@@ -1,0 +1,119 @@
+// Two ways to run these: open test.html in a browser, or type "node tests.js".
+// Run them after every change. A cross means something that worked is now broken.
+// Found a bug? First add a test here that shows it, then fix it.
+
+const inBrowser = typeof document !== "undefined";
+if (!inBrowser) for (const file of ["settings.js", "rules.js"])
+  require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
+
+const still = { moveX: 0, moveZ: 0, aimX: 0, aimZ: 5, shooting: false };
+let crosses = 0;
+
+function test(name, check) {
+  let problem = "";
+  try { newGame(1); game.scrap = 100000; check(); } catch (error) { problem = error.message || String(error); crosses++; }
+  const text = problem ? name + ": " + problem : name;
+  if (!inBrowser) return console.log(problem ? "BAD  " : "good ", text);
+  const line = document.createElement("div");
+  line.className = problem ? "bad" : "good";
+  line.textContent = text;
+  document.getElementById("list").append(line);
+}
+function expect(ok, problem) { if (!ok) throw new Error(problem); }
+function run(seconds, controls = still, each = () => {}) {
+  for (let i = 0; i < seconds * 60; i++) { updateGame(1 / 60, controls); each(); }
+}
+// A zombie of our own, with no others around
+function oneZombie(kind, x, z) {
+  game.phase = "night"; game.toSpawn = ["walker"]; game.spawnWait = 1e9;
+  const zombie = { kind, x, z, angle: 0, hp: SETTINGS.zombies[kind].hp, rising: 0, wait: 0 };
+  game.zombies.push(zombie);
+  return zombie;
+}
+// A stand-in player that shoots at the nearest zombie
+function player() {
+  const { hero, zombies } = game;
+  let near = null, best = 17;
+  for (const z of zombies) { const far = Math.hypot(z.x - hero.x, z.z - hero.z); if (far < best) { best = far; near = z; } }
+  return near ? { ...still, aimX: near.x, aimZ: near.z, shooting: true } : still;
+}
+function buildBase() {
+  for (const [x, z] of [[2, 2], [-2, -2], [2, -2], [-2, 2], [0, -3], [0, 3], [3, 0], [-3, 0]]) if (game.scrap >= 60) placePiece("turret", x, z);
+  for (let i = -4; i <= 4; i++) for (const [x, z] of [[i, -4], [i, 4], [-4, i], [4, i]]) placePiece("wall", x, z);
+}
+function playRound(withBase) {
+  newGame(1);
+  for (let i = 0; i < 60 * 900 && game.phase !== "won" && game.phase !== "lost"; i++) {
+    if (game.phase === "day") { if (withBase) buildBase(); startNight(); }
+    updateGame(1 / 60, player());
+    game.events.length = 0;
+  }
+  return game.phase;
+}
+
+test("Building costs scrap, and removing gives half back", () => {
+  game.scrap = 100;
+  expect(placePiece("wall", 3, 3) && game.scrap === 100 - SETTINGS.pieces.wall.cost, "scrap is " + game.scrap);
+  removePiece(3, 3);
+  expect(game.scrap === 100 - SETTINGS.pieces.wall.cost / 2, "scrap is " + game.scrap);
+});
+test("You can't build without scrap, on the beacon, on another piece or on yourself", () => {
+  expect(!placePiece("wall", 0, 0), "built on the beacon");
+  expect(!placePiece("wall", toCell(game.hero.x), toCell(game.hero.z)), "built on the hero");
+  placePiece("wall", 3, 3);
+  expect(!placePiece("turret", 3, 3), "built on a wall");
+  game.scrap = 0;
+  expect(!placePiece("wall", 4, 4), "built for free");
+});
+test("The hero moves, and stops at a wall", () => {
+  for (let i = -3; i <= 3; i++) placePiece("wall", 4, i);
+  run(3, { ...still, moveX: 1 });
+  expect(game.hero.x > 4, "did not move");
+  expect(game.hero.x < 7, "went through the wall, to x " + game.hero.x);
+});
+test("The blaster stops a zombie", () => {
+  oneZombie("walker", 0, 14);
+  run(4, { ...still, aimX: 0, aimZ: 14, shooting: true });
+  expect(!game.zombies.length, "it is still there");
+});
+test("A turret stops a zombie by itself", () => {
+  placePiece("turret", 3, 0);
+  oneZombie("walker", 16, 0);
+  run(12);
+  expect(!game.zombies.length, "it is still there");
+});
+test("Spikes hurt and wear out", () => {
+  placePiece("spikes", 5, 0);
+  const zombie = oneZombie("walker", 13, 0);
+  run(3);
+  expect(zombie.hp < SETTINGS.zombies.walker.hp, "no harm done");
+  expect(!pieceAt(5, 0) || pieceAt(5, 0).hp < SETTINGS.pieces.spikes.hp, "they did not wear");
+});
+test("Zombies break walls, and are never inside one", () => {
+  buildBase();
+  for (const [key, piece] of game.pieces) if (piece.kind === "turret") game.pieces.delete(key);
+  const before = game.pieces.size;
+  for (let i = 0; i < 12; i++) oneZombie(i % 3 ? "walker" : "big", 16, i * 1.5 - 8);
+  run(25, still, () => { for (const z of game.zombies) expect(!solidAt(z.x, z.z, 0.4), "one is in a wall"); });
+  expect(game.pieces.size < before, "no wall broke");
+});
+test("A knocked-out hero comes back", () => {
+  oneZombie("big", 1, 6);
+  run(3);
+  expect(game.hero.resting > 0, "was never knocked out");
+  game.zombies = [];
+  run(SETTINGS.hero.restTime + 1);
+  expect(game.hero.hp > 0 && game.hero.resting <= 0, "still out");
+});
+test("Every night ends when its zombies are gone", () => {
+  startNight();
+  const all = game.toSpawn.length;
+  run(200, still, () => { if (game.phase === "night") game.zombies = []; });
+  expect(all > 0 && game.phase === "day" && game.night === 2, "stuck in night " + game.night);
+});
+test("With a good base you can win", () => { const end = playRound(true); expect(end === "won", "ended as " + end); });
+test("With no base you lose", () => { const end = playRound(false); expect(end === "lost", "ended as " + end); });
+
+const result = crosses ? crosses + " not working" : "All good";
+if (inBrowser) document.getElementById("result").textContent = result;
+else { console.log(result); process.exitCode = crosses ? 1 : 0; }

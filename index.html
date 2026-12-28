@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Zombie Base</title>
+  <style>
+    /* How the buttons, bars and screens look. The 3D world is not in here. */
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #18222e; }
+    body {
+      font: 600 16px/1.3 system-ui, "Segoe UI", sans-serif; color: #fff;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+    #top {
+      position: fixed; top: env(safe-area-inset-top); left: env(safe-area-inset-left); right: env(safe-area-inset-right);
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: start; padding: 12px; pointer-events: none;
+    }
+    #bars { display: grid; gap: 6px; max-width: 220px; }
+    .bar { position: relative; height: 22px; border-radius: 7px; background: #0f1720cc; overflow: hidden; }
+    .bar i { position: absolute; inset: 0; width: 100%; background: #e8902c; transform-origin: left; }
+    .bar.hero i { background: #3f9fd8; }
+    .bar span { position: relative; z-index: 1; padding-left: 9px; font-size: 13px; line-height: 22px; text-shadow: 0 1px 2px #000a; }
+    #phase { padding: 5px 16px; border-radius: 9px; background: #0f1720cc; font-size: 20px; white-space: nowrap; }
+    #scrap { justify-self: end; padding: 5px 14px; border-radius: 9px; background: #0f1720cc; white-space: nowrap; }
+    #scrap b { font-size: 20px; color: #ffd257; }
+
+    #message {
+      position: fixed; top: 84px; left: 0; right: 0; text-align: center; font-size: 26px;
+      text-shadow: 0 2px 6px #000c; opacity: 0; transition: opacity .25s; pointer-events: none;
+    }
+    #message.on { opacity: 1; }
+    #fps { position: fixed; top: 84px; left: 12px; font: 13px monospace; }
+
+    button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+    #nightButton {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(112px + env(safe-area-inset-bottom));
+      padding: 11px 24px; border-radius: 11px; background: #d8452f; font-size: 18px; box-shadow: 0 3px 0 #8e2617;
+    }
+    #nightButton:hover { background: #e9563f; }
+    #tools {
+      position: fixed; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom));
+      display: flex; justify-content: center; gap: 8px; pointer-events: none;
+    }
+    #tools button {
+      position: relative; width: 84px; height: 88px; padding: 0; border-radius: 12px; pointer-events: auto;
+      background: #0f1720cc; border: 3px solid transparent; font-size: 13px;
+    }
+    #tools button img { display: block; width: 52px; height: 52px; margin: 2px auto 0; pointer-events: none; }
+    #tools button.on { border-color: #ffd257; background: #26384a; }
+    #tools button.poor { opacity: .5; }
+    #tools button em { position: absolute; top: 3px; left: 7px; font-style: normal; color: #a9bccd; font-size: 12px; }
+    #tools button u { position: absolute; top: 3px; right: 7px; text-decoration: none; color: #ffd257; font-size: 12px; }
+
+    #stick {
+      position: fixed; display: none; left: calc(22px + env(safe-area-inset-left)); bottom: calc(118px + env(safe-area-inset-bottom));
+      width: 116px; height: 116px; border-radius: 50%; background: #0f172077; touch-action: none;
+    }
+    #stick i { position: absolute; left: 33px; top: 33px; width: 50px; height: 50px; border-radius: 50%; background: #ffffffbb; }
+    body.touch #stick { display: block; }
+    body.touch .keys, body:not(.touch) .fingers, body.touch #tools em { display: none; }
+
+    #screen { position: fixed; inset: 0; display: grid; place-items: center; padding: 14px; background: #0b121a99; }
+    #screen[hidden] { display: none; }
+    #card { width: min(440px, 100%); max-height: 100%; padding: 22px 26px; border-radius: 16px; background: #1b2937; text-align: center; }
+    #card h1 { margin: 0 0 6px; font-size: 34px; color: #ffd257; }
+    #card p { margin: 0 0 14px; font-size: 18px; }
+    #help { list-style: none; margin: 0 0 18px; padding: 0; color: #c3d1de; font-weight: 500; }
+    #help li { padding: 3px 0; }
+    #help b { color: #fff; }
+    #playButton { padding: 12px 44px; border-radius: 11px; background: #3a9b52; font-size: 20px; box-shadow: 0 3px 0 #22643a; }
+    #playButton:hover { background: #46b061; }
+
+    /* Small screens: smaller buttons, and the night button moves out of the way. */
+    @media (max-width: 560px), (max-height: 480px) {
+      #tools { gap: 5px; }
+      #tools button { width: 62px; height: 66px; font-size: 11px; border-width: 2px; border-radius: 10px; }
+      #tools button img { width: 38px; height: 38px; margin-top: 3px; }
+      #nightButton { left: auto; transform: none; right: calc(14px + env(safe-area-inset-right)); bottom: calc(92px + env(safe-area-inset-bottom)); }
+      #stick { bottom: calc(94px + env(safe-area-inset-bottom)); }
+      #bars { max-width: 130px; }
+      #top { padding: 8px; gap: 6px; }
+      #phase { font-size: 16px; padding: 5px 10px; }
+      #scrap { padding: 5px 9px; font-size: 13px; }
+      #card { padding: 14px 18px; }
+      #card h1 { font-size: 26px; }
+      #card p { font-size: 15px; margin-bottom: 8px; }
+      #help { font-size: 14px; margin-bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <!-- Top row: health, day or night, scrap -->
+  <div id="top">
+    <div id="bars">
+      <div class="bar" title="Beacon"><span>Beacon</span><i id="beaconBar"></i></div>
+      <div class="bar hero" title="You"><span>You</span><i id="heroBar"></i></div>
+    </div>
+    <div id="phase">Day 1</div>
+    <div id="scrap" title="Scrap"><b id="scrapCount">0</b> scrap</div>
+  </div>
+
+  <div id="message"></div>
+  <div id="fps" hidden></div>
+
+  <!-- Bottom row: app.js fills #tools from the pieces in settings.js -->
+  <button id="nightButton">Start night</button>
+  <div id="tools"></div>
+  <div id="stick"><i></i></div>
+
+  <!-- Title, pause and end screens -->
+  <div id="screen">
+    <div id="card">
+      <h1 id="cardTitle">Zombie Base</h1>
+      <p id="cardText">Keep the beacon lit for 5 nights.</p>
+      <ul id="help">
+        <li class="keys"><b>W A S D</b> move</li>
+        <li class="keys"><b>Mouse</b> aim, hold to shoot or build</li>
+        <li class="keys"><b>1 to 5</b> pick a tool, <b>wheel</b> zooms</li>
+        <li class="keys"><b>Enter</b> start the night, <b>P</b> pause, <b>M</b> sound</li>
+        <li class="fingers"><b>Left stick</b> move</li>
+        <li class="fingers"><b>Touch the ground</b> to shoot or build</li>
+      </ul>
+      <button id="playButton">Play</button>
+    </div>
+  </div>
+
+  <!-- The order matters: each file uses the ones above it. -->
+  <script src="three.min.js"></script>
+  <script src="settings.js"></script>
+  <script src="rules.js"></script>
+  <script src="models.js"></script>
+  <script src="view.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
