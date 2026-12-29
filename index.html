@@ -160,6 +160,56 @@
       #pause { top:calc(65px + env(safe-area-inset-top)); }
       #message { top:calc(70px + env(safe-area-inset-top)); }
     }
+    #card { max-height:calc(100dvh - 28px); overflow-y:auto; background:linear-gradient(140deg,#2c3433,#151a1c); border-top-color:var(--accent); }
+    #screen { grid-template-rows:minmax(0,1fr); background:linear-gradient(100deg,#11181da6,#10171955); }
+    #card h1 { font-weight:900; letter-spacing:.075em; color:var(--accent); }
+    #card h1 span { color:#d5d9cd; margin-top:-3px; }
+    #card p { font-size:14px; color:#e4c594; margin-top:10px; }
+    #playButton { background:var(--accent); box-shadow:none; padding:10px 24px; font-size:16px; }
+    #choices, .row { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; }
+    #choices button:not(#playButton),.row button,#rotate,#run { padding:9px 12px; min-height:42px; border-radius:5px; font-size:13px;
+      background:#394344; color:#fff; border:1px solid #676e65; }
+    #choices button:disabled,.row button:disabled { opacity:.55; }
+    #saveStatus { font-size:12px; margin-top:6px; color:#ffd09b; }
+    #preferences { padding:8px; margin:4px auto; }
+    #preferences label { display:flex; align-items:center; justify-content:space-between; min-height:37px; font-size:13px; text-align:left; }
+    select,input { accent-color:var(--accent); max-width:42%; }
+    select { background:#394344; color:white; padding:5px; }
+    #bars { gap:3px; }
+    .bar { height:17px; border-radius:3px; }
+    .bar span { font-size:11px; line-height:17px; display:block; }
+    #fuel i {background:#9e653c;} #energy i {background:#638043;}
+    #clock { max-width:min(360px,43vw); }
+    #region { font-size:11px; color:#c8d6ca; display:block; }
+    #status.alert { color:#ff9553; }
+    #task { position:fixed; bottom:calc(var(--base) + 128px); left:50%; transform:translateX(-50%); pointer-events:none; font-size:12px; background:#182023e8; padding:7px; border-radius:6px; text-align:center; }
+    #task:empty {display:none;}
+    #rotate,#run {position:fixed;right:max(12px,env(safe-area-inset-right)); bottom:calc(var(--base) + 138px);}
+    #run.active { color:var(--accent); border-color:var(--accent); }
+    #message { top:calc(110px + env(safe-area-inset-top)); }
+    .detail {padding:8px; background:#242d2e; border-left:3px solid var(--accent);}
+    #panel h3 { letter-spacing:.08em; }
+    #panel .row {justify-content:flex-start; margin:8px 0;}
+    #panel .row button {padding:7px 10px;}
+    #panel .row button.active {border-color:var(--accent);color:#ffc185;}
+    .slot.worn::after { content:""; position:absolute; width:7px;height:7px; border-radius:50%;background:#a7df92;left:4px;bottom:4px;}
+    #help {font-size:14px;}
+    @media (max-width:550px) {
+      #rotate,#run {bottom:calc(var(--base) + 166px);}
+      #task {bottom:calc(var(--base) + 117px); max-width:35%;}
+      #bars {gap:2px;} .bar {height:16px;} .bar span {font-size:10px; line-height:16px; padding-left:3px;}
+      #status,#region {font-size:10px;line-height:1.15;display:block;}
+      #card {padding:13px;}
+    }
+    @media (max-height:480px) and (min-width:551px) {
+      #rotate,#run {bottom:calc(var(--base) + 114px);}
+      #task {bottom:calc(var(--base) + 62px);left:27%;}
+      #card {padding:10px 15px;} #help {font-size:12px;margin-bottom:6px;}
+      #card h1 {font-size:24px;} #card p {margin:4px auto;}
+      #message {top:calc(82px + env(safe-area-inset-top));font-size:14px;}
+      #pause { top:calc(70px + env(safe-area-inset-top));}
+      #status {font-size:11px;}
+    }
   </style>
 </head>
 <body>
@@ -170,8 +220,10 @@
     <div id="bars">
       <div class="bar" title="House"><span>House</span><i id="houseBar"></i></div>
       <div class="bar hero" title="You"><span>You</span><i id="heroBar"></i></div>
+      <div class="bar" id="fuel"><span>Hunger</span><i id="hungerBar"></i></div>
+      <div class="bar" id="energy"><span>Stamina</span><i id="staminaBar"></i></div>
     </div>
-    <div id="clock"><div id="phase">Day 1</div><small id="status"></small></div>
+    <div id="clock"><div id="phase">Day 1</div><span id="region"></span><small id="status"></small></div>
     <div id="scrap">Wood <b id="woodCount"></b> Stone <b id="stoneCount"></b> Scrap <b id="scrapCount"></b></div>
   </div>
 
@@ -179,6 +231,9 @@
   <div id="fps" hidden></div>
 
   <!-- Equipment belt and menus -->
+  <div id="task"></div>
+  <button id="rotate" hidden>Rotate</button>
+  <button id="run" class="fingers">Run</button>
   <button id="action">Gather</button>
   <button id="pause" aria-label="Pause"></button>
   <div id="dock">
@@ -203,28 +258,39 @@
   <div id="screen">
     <div id="card">
       <h1 id="cardTitle">DEADWIRE<span>HORDE PROTOCOL</span></h1>
-      <p id="cardText">Survival v0.3 · Fortify your home.</p>
+      <p id="cardText">Survival v0.4 · Fortify your home.</p>
       <ul id="help">
-        <li class="keys"><b>W A S D</b> move</li>
+        <li class="keys"><b>W A S D</b> move · <b>Shift</b> sprint · <b>R</b> rotate</li>
         <li class="keys"><b>Mouse</b> aim, hold to shoot or build</li>
         <li class="keys"><b>1 to 6</b> equip, <b>wheel</b> zooms</li>
         <li class="keys"><b>E</b> gather or use gate, <b>P</b> pause, <b>M</b> sound</li>
         <li class="keys"><b>B</b> build · <b>I</b> pack · <b>T</b> tech</li>
-        <li class="fingers"><b>Left stick</b> move</li>
+        <li class="fingers"><b>Left stick</b> move · Pause to save</li>
         <li class="fingers"><b>Touch the ground</b> to shoot or build</li>
         <li class="fingers">Equip a tool, then tap the action</li>
       </ul>
-      <button id="playButton">Play</button>
+      <div id="preferences" hidden></div>
+      <div id="choices">
+        <button id="auto" hidden>Continue</button><button id="manual" hidden>Load manual</button>
+        <button id="playButton" disabled>Loading…</button>
+        <button id="save" hidden>Save game</button><button id="settings">Settings</button>
+      </div>
+      <div id="saveStatus" role="status"></div>
     </div>
   </div>
 
   <!-- The order matters: each file uses the ones above it. -->
   <script src="three.min.js"></script>
-  <script src="settings.js?v=03"></script>
-  <script src="rules.js?v=03"></script>
-  <script src="models.js?v=03"></script>
-  <script src="view.js?v=03"></script>
-  <script src="menus.js?v=03"></script>
-  <script src="app.js?v=03"></script>
+  <script src="settings.js?v=04"></script>
+  <script src="world.js?v=04"></script>
+  <script src="rules.js?v=04"></script>
+  <script src="models.js?v=04"></script>
+  <script src="architecture.js?v=04"></script>
+  <script src="landscape.js?v=04"></script>
+  <script src="actors.js?v=04"></script>
+  <script src="saves.js?v=04"></script>
+  <script src="view.js?v=04"></script>
+  <script src="menus.js?v=04"></script>
+  <script src="app.js?v=04"></script>
 </body>
 </html>

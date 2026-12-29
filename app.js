@@ -3,6 +3,7 @@
 
 const el = (id) => document.getElementById(id);
 const STEP = 1 / 60;                     // the rules always move in steps this long, on every computer
+let redraw=true;
 let playing = false;                     // false on the title, pause and end screens
 let clock = 0, leftOver = 0, lastTime = 0, lastCell = "";
 let frames = 0, frameTime = 0, slowSeconds = 0, messageTimer = 0;
@@ -19,12 +20,19 @@ function useNearby() {
     if (!game.slots[game.selected]) equip(game.selected);
     return;
   }
-  const item = nearby();
+  const item = localAction();
+  if (item?.kind==="locker") { activeChest=item; return openMenu("Storage"); }
+  if (item?.kind==="bed") {
+    game.hero.stamina=100;
+    return say("Rested · stamina full");
+  }
+  if (item?.kind==="plot" && !item.planted) return say(interact(item)?"Seeds planted":"Gather seeds");
   if (item?.kind === "bench") return openMenu("Workbench");
   if (item?.kind === "plot" && item.growth < 1) return say("Growing " + Math.floor(item.growth*100) + "%");
   const required = GEAR.tools[item?.kind];
   if (required && required !== input.tool) return say("Equip " + itemName(required));
-  if (!interact()) say(item ? "Step clear" : "Move closer");
+  if (!interact(item)) say(!item?"Move closer":game.hero.stamina<SURVIVAL.swingCost?"Catch your breath":"Step clear");
+  else if (item.kind==="pickup") say("+"+materials(item.goods));
 }
 
 function start() {
@@ -35,7 +43,10 @@ function start() {
   }
   setUpInput(el("view"));
   setupMenus();
-  el("playButton").onclick = playPressed;
+  setupCheckpoints();
+  el("playButton").onclick = ()=>playPressed();
+  el("run").onclick=()=>el("run").classList.toggle("active");
+  el("rotate").onclick=()=>game.rotation=(game.rotation+Math.PI/2)%(2*Math.PI);
   el("action").onclick = useNearby;
   el("pause").onclick = pause;
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
@@ -55,6 +66,7 @@ function keyPressed(code) {              // called by the controls below
   }
   if (menu) return openMenu(menu);
   if (code === "Escape" && building()) return equip(game.selected);
+  if (code==="KeyR" && playing && building()) el("rotate").click();
   if (code === "KeyM") { soundOn = !soundOn; say(soundOn ? "Sound on" : "Sound off"); }
   if (code === "KeyF") el("fps").hidden = !el("fps").hidden;
   if (!playing && (code === "Enter" || code === "NumpadEnter")) playPressed();
@@ -64,7 +76,12 @@ function keyPressed(code) {              // called by the controls below
   if (playing && number && +number[2]>=1 && +number[2]<=6) equip(number[2]-1);
 }
 
-function playPressed() {
+function playPressed(restoring=false) {
+  if (loading) return;
+  if (!restoring && !started && savedSlots.auto && !confirm("Start fresh? The next autosave will replace Continue. Manual saves are kept.")) return;
+  started=true;
+  el("preferences").hidden=true;
+  el("settings").textContent="Settings";
   wakeSound();
   if (game.phase === "lost") { newGame(); equip(0); resetCamera(); }
   if (game.phase === "day" && !game.pieces.size) say("Axe for trees · Pickaxe for rocks");
@@ -76,7 +93,9 @@ function playPressed() {
 function pause() {
   if (!playing) return;
   if (panel) closeMenu();
+  el("run").classList.remove("active");
   letGo();
+  writeSave();
   showCard("Paused", "", "Carry on");
 }
 
@@ -88,6 +107,7 @@ function showCard(title, text, button) {
   el("playButton").textContent = button;
   el("playButton").hidden = !button;
   el("screen").hidden = false;
+  showSaves();
 }
 
 function say(text) {
@@ -111,7 +131,8 @@ function useTool() {                     // while it is held, so you can draw a 
   if (input.tool === "repair") {
     const cost = repairCost(cx, cz);
     if (!cost) { if (first) say("Choose damaged structure"); return; }
-    if (repair(cx, cz)) say("Used " + materials(cost));
+    const used=game.stock.patch?"Repair kit":materials(cost);
+    if (repair(cx, cz)) say("Used " + used);
     else say("Need " + materials(cost));
     return;
   }
@@ -127,7 +148,9 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));   // after a long gap, don't jump
   lastTime = now;
-  if (panel) return;
+  if (panel || (!playing && !redraw)) return;
+  redraw=false;
+  if (playing && (saveClock+=dt)>SURVIVAL.saveSeconds) { saveClock=0; writeSave(); }
   readInput();
   if (playing) {
     clock += dt;
@@ -146,13 +169,16 @@ function frame(now) {
 
 function tellPlayer(event) {
   playSound(event.type);
+  if (event.type==="night" && hordeDay()) playSound("warning");
   showEvent(event);
   if (SETTINGS.yields[event.type]) say("+" + materials(SETTINGS.yields[event.type]));
+  if (event.type==="crafted") say("Crafting complete");
+  if (event.type==="shot") recoil=.12;
   if (event.type === "food") say("+" + GEAR.cropYield + " food");
   if (event.type === "full") say("Inventory full");
   if (event.type === "warning") say("Horde in " + SETTINGS.warningSeconds + "s");
   if (event.type === "night") say(hordeDay() ? "Horde incoming" : "Nightfall");
-  if (event.type === "dawn") say("Day " + game.day);
+  if (event.type === "dawn") say((game.day>1 && (game.day-1)%SETTINGS.hordeInterval===0?"Horde cleared · ":"")+"Day "+game.day);
   if (event.type === "down") say("Knocked out");
   if (event.type === "lost") {
     letGo();
@@ -169,7 +195,7 @@ function drawBars(dt) {
   const minutes = Math.floor((day ? 360 : 1080) + game.elapsed * 720 / length) % 1440;
   const pad = n => String(n).padStart(2, "0");
   setText("phase", `Day ${game.day} · ${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`);
-  const left = game.zombies.length + game.toSpawn.length;
+  const left = game.zombies.filter(z=>!z.roam).length + game.toSpawn.length;
   const home = Math.hypot(game.hero.x, game.hero.z);
   const direction = Math.round(Math.atan2(-game.hero.x, game.hero.z) * 4 / Math.PI);
   const guide = home > 10 ? "Home " + ["N","NE","E","SE","S","SW","W","NW"][(direction + 8) % 8] + " " + Math.round(home) : "";
@@ -177,9 +203,17 @@ function drawBars(dt) {
   const notice = day && hordeDay() ? "Horde in " + Math.ceil(length-game.elapsed) + "s" :
     !day && hordeDay() && left ? "Horde active" : "Horde in " + days + (days===1?" day":" days");
   setText("status", [guide, notice, left ? left+" infected":""].filter(Boolean).join(" · "));
-  const item = nearby();
-  const action = GEAR.healing[input.tool] ? "Use" : item?.kind === "gate" ? (item.open ? "Close" : "Open") :
-    ({tree:"Chop",rock:"Mine",plot:"Harvest",bench:"Craft"})[item?.kind] || (item?"Salvage":"Gather");
+  const item = localAction();
+  setText("region",district(game.hero.x,game.hero.z));
+  el("status").classList.toggle("alert",hordeDay());
+  el("hungerBar").style.transform="scaleX("+game.hero.hunger/100+")";
+  el("staminaBar").style.transform="scaleX("+game.hero.stamina/100+")";
+  const progress=100*(1-game.swing/(SETTINGS.harvestTime*(game.learned.has("Survival")?GEAR.harvestMultiplier:1)));
+  setText("task",game.swing?"Gather "+Math.round(progress)+"%": game.job?
+    (game.job.left<=0?"Pack full":itemName(game.job.key)+" · "+Math.ceil(game.job.left)+"s"):
+    item?.kind==="plot" && item.planted?"Crop "+Math.floor(item.growth*100)+"%":"");
+  const action = GEAR.healing[input.tool] ? "Use" : ["gate","door","entry"].includes(item?.kind) ? (item.open ? "Close" : "Open") :
+    ({tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Gather",pickup:"Pick up",bed:"Rest",locker:"Storage",plot:item?.planted?"Harvest":"Plant",bench:"Craft"})[item?.kind] || (item?"Salvage":"Gather");
   setText("action", (document.body.classList.contains("touch") ? "" : "E · ") + action);
   el("action").classList.toggle("ready", !!item || !!GEAR.healing[input.tool]);
   syncBelt();
@@ -225,6 +259,7 @@ function setUpInput(canvas) {
   addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^(Arrow|Space|Enter)/.test(e.code)) e.preventDefault();
+    if (e.target.closest?.("#preferences")) return;
     if (!e.repeat) keyPressed(e.code);
     if (!panel) keys.add(e.code);
   });
@@ -290,7 +325,7 @@ function setUpInput(canvas) {
 }
 
 function setTouch(on) {
-  document.body.classList.toggle("touch", on);
+  document.body.classList.toggle("touch", options.touch==="Auto"?on:options.touch==="Touch");
 }
 
 function pointAt(e) {
@@ -311,11 +346,16 @@ function letGo() {
 // Once a frame: turn keys, stick and mouse into numbers for the game.
 function readInput() {
   const down = (...codes) => (codes.some((code) => keys.has(code)) ? 1 : 0);
+  input.sprint=!!down("ShiftLeft","ShiftRight") || el("run").classList.contains("active");
   input.moveX = down("KeyD", "ArrowRight") - down("KeyA", "ArrowLeft") + stick.x;
   input.moveZ = down("KeyS", "ArrowDown") - down("KeyW", "ArrowUp") + stick.z;
   // The blaster aims at chest height, building tools at the ground.
   const at = groundUnder(mouse.x, mouse.y, input.tool === "blaster" ? 1 : 0);
-  if (at) { input.aimX = at.x; input.aimZ = at.z; }
+  if (!input.pointing && !input.using) {
+    const moving=input.moveX || input.moveZ;
+    input.aimX=game.hero.x+(moving ? input.moveX : Math.sin(game.hero.angle));
+    input.aimZ=game.hero.z+(moving ? input.moveZ : Math.cos(game.hero.angle));
+  } else if (at) { input.aimX = at.x; input.aimZ = at.z; }
 }
 
 
@@ -335,6 +375,8 @@ function wakeSound() {
 
 // A note that slides from one pitch to another.
 function tone(from, to, seconds, volume, type = "square", delay = 0) {
+  volume*=options.master*options.effects;
+  if (!volume) return;
   const start = audio.currentTime + delay, note = audio.createOscillator(), loud = audio.createGain();
   note.type = type;
   note.frequency.setValueAtTime(from, start);
@@ -358,6 +400,9 @@ const SOUNDS = {
   break: () => tone(160, 40, 0.3, 0.14, "sawtooth"),
   ouch: () => tone(340, 150, 0.16, 0.12, "sawtooth"),
   down: () => tone(300, 50, 0.7, 0.14, "sawtooth"),
+  herbs:()=>tone(330,170,.13,.06,"triangle"),
+  ore:()=>tone(1290,430,.19,.09,"sine"),
+  cache:()=>tone(530,210,.16,.07),
   tree: () => tone(195, 55, .18, .18, "triangle"),
   rock: () => tone(1240, 620, .19, .09, "sine"),
   crate: () => tone(260, 100, .16, .12),
