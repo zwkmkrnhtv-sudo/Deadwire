@@ -3,10 +3,21 @@
 
 const SETTINGS = {
   cell: 2,            // how wide one building square is
-  gridHalf: 10,       // the yard is 21 x 21 squares: 10 each way from the beacon
-  startScrap: 150,
-  dawnScrap: 50,      // extra scrap for getting through a night
-  beaconHp: 300,
+  gridHalf: 40,
+  start: { wood: 40, stone: 20, scrap: 10 },
+  houseHp: 500,
+  houseRepair: { wood: 8, stone: 4 },
+  repairFraction: 0.25,
+  reach: 3.6,
+  harvestTime: 0.65,
+  regrowDays: 2,
+  yields: {
+    tree: { wood: 25 }, rock: { stone: 20 }, crate: { scrap: 15 },
+    debris: { scrap: 10 }, salvage: { scrap: 20 },
+  },
+  daySeconds: 180, nightSeconds: 60, hordeInterval: 3, warningSeconds: 45,
+  spawnRadius: 28,
+  spawnGap: 0.85,
 
   hero: { hp: 100, speed: 8, reload: 0.22, damage: 20, range: 18, heal: 4, restTime: 4 },
   bulletSpeed: 40,
@@ -14,25 +25,26 @@ const SETTINGS = {
   // The pieces you can build. Add one here, add its model in models.js, and it gets a button by itself.
   // solid: zombies and the hero can't walk through it.
   pieces: {
-    wall:   { name: "Wall",   cost: 10, hp: 140, solid: true },
-    spikes: { name: "Spikes", cost: 15, hp: 60,  solid: false, damage: 30, slow: 0.45, wear: 8 },
-    turret: { name: "Turret", cost: 50, hp: 90,  solid: true, range: 10, damage: 14, reload: 0.6 },
+    wall:   { name: "Wall",   cost: { wood: 10 }, hp: 140, solid: true },
+    stone: { name: "Stone", cost: { stone: 12 }, hp: 320, solid: true },
+    gate: { name: "Gate", cost: { wood: 15, scrap: 2 }, hp: 160, solid: true },
+    spikes: { name: "Spikes", cost: { wood: 8, stone: 3 }, hp: 60,  solid: false, damage: 30, slow: 0.45, wear: 8 },
+    turret: { name: "Turret", cost: { stone: 10, scrap: 20 }, hp: 90,  solid: true, range: 10, damage: 14, reload: 0.6 },
   },
 
   // damage is for one hit, and a zombie hits once a second.
   zombies: {
-    walker: { hp: 60,  speed: 2.0, damage: 14, scrap: 5,  size: 1 },
-    runner: { hp: 35,  speed: 4.2, damage: 9,  scrap: 6,  size: 0.85 },
-    big:    { hp: 320, speed: 1.4, damage: 45, scrap: 25, size: 1.7 },
+    walker: { hp: 60,  speed: 2.0, damage: 14, size: 1 },
+    runner: { hp: 35,  speed: 4.2, damage: 9,  size: 0.85 },
+    big:    { hp: 320, speed: 1.4, damage: 45, size: 1.7 },
   },
 
-  // One line for each night. Get through the last one and you win.
-  nights: [
-    { walker: 8 },
+  // Repeat the last wave after reaching the toughest horde.
+  patrol: { walker: 3 },
+  hordes: [
     { walker: 12, runner: 4 },
-    { walker: 14, runner: 8, big: 1 },
+    { walker: 18, runner: 8, big: 1 },
     { walker: 22, runner: 16, big: 4 },
     { walker: 30, runner: 26, big: 8 },
   ],
-  spawnGap: 1.1,      // seconds between zombies on night 1; later nights are faster
 };

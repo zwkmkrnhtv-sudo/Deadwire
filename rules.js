@@ -2,16 +2,17 @@
 // so test.html can play whole rounds of it in a second.
 //
 // Positions: x is left and right, z is near and far. A square is named by whole numbers, cx and cz.
-// The beacon stands on square 0, 0.
+// The house stands on square 0, 0.
 
 let game;
 
 function newGame(seed = Date.now()) {
   game = {
-    phase: "day",            // "day", "night", "won" or "lost"
-    night: 1,
-    scrap: SETTINGS.startScrap,
-    beaconHp: SETTINGS.beaconHp,
+    phase: "day",            // "day", "night", "lost"
+    day: 1, elapsed: 0,
+    nodes: new Map(), ruins: [], swing: 0,
+    stock: { ...SETTINGS.start },
+    houseHp: SETTINGS.houseHp,
     hero: { x: 0, z: 4, angle: 0, hp: SETTINGS.hero.hp, wait: 0, resting: 0 },
     pieces: new Map(),       // "cx,cz" -> piece
     zombies: [],
@@ -21,6 +22,8 @@ function newGame(seed = Date.now()) {
     events: [],              // what just happened, for sounds and effects
     seed: seed % 2147483647 || 1,
   };
+  populateWorld();
+
 }
 
 // Random numbers from a seed: the same seed gives the same round, so a test never passes by luck.
@@ -38,17 +41,115 @@ function happened(type, x = 0, z = 0) {
 const toCell = (v) => Math.round(v / SETTINGS.cell);
 const pieceAt = (cx, cz) => game.pieces.get(cx + "," + cz);
 
-function canPlace(kind, cx, cz) {
-  const half = SETTINGS.gridHalf, spec = SETTINGS.pieces[kind];
-  if (Math.abs(cx) > half || Math.abs(cz) > half) return false;
-  if ((cx === 0 && cz === 0) || pieceAt(cx, cz)) return false;
-  if (game.scrap < spec.cost) return false;
-  if (spec.solid) {                      // never build on top of someone
-    const inTheWay = (who) =>
-      Math.abs(who.x - cx * SETTINGS.cell) < 1.6 && Math.abs(who.z - cz * SETTINGS.cell) < 1.6;
-    if (inTheWay(game.hero) || game.zombies.some(inTheWay)) return false;
+const atHome = (x, z) => Math.abs(x) <= 1 && Math.abs(z) <= 1;
+const affordable = cost => Object.entries(cost).every(([key, n]) => game.stock[key] >= n);
+
+function pay(cost) {
+  if (!affordable(cost)) return false;
+  for (const [key, n] of Object.entries(cost)) game.stock[key] -= n;
+  return true;
+}
+
+function populateWorld() {
+  function add(kind, cx, cz) {
+    game.nodes.set(cx + "," + cz, { kind, cx, cz, x: cx * SETTINGS.cell, z: cz * SETTINGS.cell });
+  }
+  add("tree", -3, 2);
+  add("rock", 3, 2);
+  add("crate", 2, -3);
+  const limit = SETTINGS.gridHalf - 2;
+  for (let x = -limit; x <= limit; x += 2) for (let z = -limit; z <= limit; z += 2) {
+    if (Math.max(Math.abs(x), Math.abs(z)) < 6) continue;
+    const forest = Math.sin(x / 4) * Math.cos(z / 5) > 0;
+    const roll = random();
+    if (roll < 0.018) {
+      game.ruins.push({ x: x * SETTINGS.cell, z: z * SETTINGS.cell });
+      add("crate", x, z + 1);
+    } else if (roll < 0.05) add("salvage", x, z);
+    else if (roll < 0.09) add("debris", x, z);
+    else if (roll < 0.2) add("rock", x, z);
+    else if (roll < (forest ? 0.68 : 0.31)) add("tree", x, z);
+  }
+}
+
+function nearby() {
+  let best = SETTINGS.reach, target = null;
+  const { x, z } = game.hero;
+  const radius = Math.ceil(best / SETTINGS.cell);
+  for (let i = toCell(x) - radius; i <= toCell(x) + radius; i++)
+    for (let j = toCell(z) - radius; j <= toCell(z) + radius; j++) {
+      const item = pieceAt(i, j) || game.nodes.get(i + "," + j);
+      if (!item || item.returnDay || (!SETTINGS.yields[item.kind] && item.kind !== "gate")) continue;
+      const distance = Math.hypot(item.x - x, item.z - z);
+      if (distance <= best) { target = item; best = distance; }
+    }
+  return target;
+}
+
+function occupied(cx, cz) {
+  const close = who => Math.abs(who.x - cx * SETTINGS.cell) < 1.6 && Math.abs(who.z - cz * SETTINGS.cell) < 1.6;
+  return close(game.hero) || game.zombies.some(close);
+}
+
+function interact() {
+  const item = nearby();
+  if (!item || game.swing || game.hero.resting > 0) return false;
+  if (item.kind === "gate") {
+    if (item.open && occupied(item.cx, item.cz)) return false;
+    item.open = !item.open;
+    happened("build", item.x, item.z);
+  } else {
+    game.swing = SETTINGS.harvestTime;
+    game.target = item;
   }
   return true;
+}
+
+function harvest(dt) {
+  if (!game.swing) return;
+  const item = game.target;
+  const dx = item.x - game.hero.x, dz = item.z - game.hero.z;
+  if (game.hero.resting > 0 || Math.hypot(dx, dz) > SETTINGS.reach) {
+    game.swing = 0;
+    return;
+  }
+  game.hero.angle = Math.atan2(dx, dz);
+  game.swing = Math.max(0, game.swing - dt);
+  if (game.swing) return;
+  item.returnDay = game.day + SETTINGS.regrowDays;
+  for (const [key, n] of Object.entries(SETTINGS.yields[item.kind])) game.stock[key] += n;
+  happened(item.kind, item.x, item.z);
+}
+
+function repairCost(cx, cz) {
+  if (atHome(cx, cz)) return game.houseHp < SETTINGS.houseHp ? SETTINGS.houseRepair : null;
+  const piece = pieceAt(cx, cz);
+  if (!piece) return null;
+  const spec = SETTINGS.pieces[piece.kind];
+  if (piece.hp >= spec.hp) return null;
+  return Object.fromEntries(Object.entries(spec.cost).map(([k,n]) => [k, Math.ceil(n * SETTINGS.repairFraction)]));
+}
+
+function repair(cx, cz) {
+  const cost = repairCost(cx, cz);
+  if (!cost || !pay(cost)) return false;
+  if (atHome(cx, cz)) {
+    game.houseHp = Math.min(SETTINGS.houseHp, game.houseHp + SETTINGS.houseHp * SETTINGS.repairFraction);
+  } else {
+    const piece = pieceAt(cx, cz);
+    piece.hp = SETTINGS.pieces[piece.kind].hp;
+  }
+  happened("build", cx * SETTINGS.cell, cz * SETTINGS.cell);
+  return true;
+}
+
+function canPlace(kind, cx, cz) {
+  const spec = SETTINGS.pieces[kind];
+  if (Math.max(Math.abs(cx), Math.abs(cz)) > SETTINGS.gridHalf || atHome(cx, cz) || pieceAt(cx, cz)) return false;
+  const node = game.nodes.get(cx + "," + cz);
+  if (node && !node.returnDay) return false;
+  if (game.ruins.some(r => r.x === cx * SETTINGS.cell && r.z === cz * SETTINGS.cell)) return false;
+  return affordable(spec.cost) && !(spec.solid && occupied(cx, cz));
 }
 
 function placePiece(kind, cx, cz) {
@@ -56,15 +157,15 @@ function placePiece(kind, cx, cz) {
   const spec = SETTINGS.pieces[kind];
   const piece = { kind, cx, cz, x: cx * SETTINGS.cell, z: cz * SETTINGS.cell, hp: spec.hp, angle: 0, wait: 0 };
   game.pieces.set(cx + "," + cz, piece);
-  game.scrap -= spec.cost;
+  pay(spec.cost);
   happened("build", piece.x, piece.z);
   return true;
 }
 
-function removePiece(cx, cz) {           // gives half of the scrap back
+function removePiece(cx, cz) {           // gives half of the materials back
   const piece = pieceAt(cx, cz);
   if (!piece) return false;
-  game.scrap += Math.floor(SETTINGS.pieces[piece.kind].cost / 2);
+  for (const [key, n] of Object.entries(SETTINGS.pieces[piece.kind].cost)) game.stock[key] += Math.floor(n / 2);
   game.pieces.delete(cx + "," + cz);
   happened("remove", piece.x, piece.z);
   return true;
@@ -77,26 +178,45 @@ function hurtPiece(piece, amount) {
   happened("break", piece.x, piece.z);
 }
 
-// The solid piece (or "beacon") that something of this size would touch at x, z. Nothing there: null.
+// The solid piece (or "house") that something of this size would touch at x, z. Nothing there: null.
 function solidAt(x, z, size) {
   for (const px of [x - size, x + size]) for (const pz of [z - size, z + size]) {
     const cx = toCell(px), cz = toCell(pz);
-    if (cx === 0 && cz === 0) return "beacon";
+    if (atHome(cx, cz)) return "house";
     const piece = pieceAt(cx, cz);
-    if (piece && SETTINGS.pieces[piece.kind].solid) return piece;
+    if (piece && !piece.open && SETTINGS.pieces[piece.kind].solid) return piece;
   }
   return null;
 }
 
 // ---------- Day and night ----------
 
-function startNight() {
-  if (game.phase !== "day") return;
+function hordeDay() {
+  return game.day % SETTINGS.hordeInterval === 0;
+}
+
+function tickTime(dt) {
+  const length = game.phase === "day" ? SETTINGS.daySeconds : SETTINGS.nightSeconds;
+  const warning = length - SETTINGS.warningSeconds;
+  if (game.phase === "day" && hordeDay() && game.elapsed < warning && game.elapsed + dt >= warning)
+    happened("warning");
+  game.elapsed += dt;
+  if (game.elapsed < length - 1e-8) return;
+  game.elapsed = 0;
+  if (game.phase === "night") {
+    game.phase = "day";
+    game.day++;
+    for (const [key, node] of game.nodes)
+      if (node.returnDay <= game.day && !game.pieces.has(key)) delete node.returnDay;
+    happened("dawn");
+    return;
+  }
   game.phase = "night";
-  game.toSpawn = [];
-  for (const [kind, count] of Object.entries(SETTINGS.nights[game.night - 1]))
+  const wave = Math.min(SETTINGS.hordes.length, game.day / SETTINGS.hordeInterval);
+  const counts = hordeDay() ? SETTINGS.hordes[wave - 1] : SETTINGS.patrol;
+  for (const [kind, count] of Object.entries(counts))
     for (let i = 0; i < count; i++) game.toSpawn.push(kind);
-  for (let i = game.toSpawn.length - 1; i > 0; i--) {          // shuffle them
+  for (let i = game.toSpawn.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [game.toSpawn[i], game.toSpawn[j]] = [game.toSpawn[j], game.toSpawn[i]];
   }
@@ -104,24 +224,15 @@ function startNight() {
   happened("night");
 }
 
-function endNight() {
-  if (game.night === SETTINGS.nights.length) {
-    game.phase = "won";
-    happened("won");
-    return;
-  }
-  game.phase = "day";
-  game.night++;
-  game.scrap += SETTINGS.dawnScrap;
-  game.beaconHp = Math.min(SETTINGS.beaconHp, game.beaconHp + 60);
-  for (const piece of game.pieces.values()) piece.hp = SETTINGS.pieces[piece.kind].hp;   // dawn repairs everything
-  happened("dawn");
-}
-
 function spawnZombie(kind) {
-  const edge = (SETTINGS.gridHalf + 1) * SETTINGS.cell;
+  const edge = SETTINGS.spawnRadius;
   const along = (random() * 2 - 1) * edge;
-  const [x, z] = [[along, -edge], [along, edge], [-edge, along], [edge, along]][Math.floor(random() * 4)];
+  let [x, z] = [[along, -edge], [along, edge], [-edge, along], [edge, along]][Math.floor(random() * 4)];
+  // Spawn outside a wall even if the player fortified the whole spawn ring.
+  while (solidAt(x, z, 0.45)) {
+    if (Math.abs(x) >= Math.abs(z)) x += Math.sign(x) * SETTINGS.cell;
+    else z += Math.sign(z) * SETTINGS.cell;
+  }
   game.zombies.push({ kind, x, z, angle: 0, hp: SETTINGS.zombies[kind].hp, rising: 1, wait: 0 });
 }
 
@@ -129,29 +240,30 @@ function spawnZombie(kind) {
 
 // controls: { moveX, moveZ, aimX, aimZ, shooting }
 function updateGame(dt, controls) {
-  if (game.phase === "won" || game.phase === "lost") return;
+  if (game.phase === "lost") return;
+  tickTime(dt);
   updateHero(dt, controls);
+  harvest(dt);
   updateTurrets(dt);
   updateBullets(dt);
-  if (game.phase !== "night") return;
 
   game.spawnWait -= dt;
   if (game.toSpawn.length && game.spawnWait <= 0) {
     spawnZombie(game.toSpawn.pop());
-    game.spawnWait = SETTINGS.spawnGap / (0.7 + game.night * 0.3);
+    game.spawnWait = SETTINGS.spawnGap;
   }
   updateZombies(dt);
 
-  if (game.beaconHp <= 0) {
-    game.beaconHp = 0;
+  if (game.houseHp <= 0) {
+    game.houseHp = 0;
     game.phase = "lost";
     happened("lost");
-  } else if (!game.toSpawn.length && !game.zombies.length) endNight();
+  }
 }
 
 function updateHero(dt, controls) {
   const hero = game.hero, spec = SETTINGS.hero;
-  if (hero.resting > 0) {                // knocked out: back by the beacon after a rest
+  if (hero.resting > 0) {                // knocked out: back by the house after a rest
     hero.resting -= dt;
     if (hero.resting <= 0) hero.hp = spec.hp;
     return;
@@ -170,7 +282,7 @@ function updateHero(dt, controls) {
 
   hero.angle = Math.atan2(controls.aimX - hero.x, controls.aimZ - hero.z);
   hero.wait -= dt;
-  if (controls.shooting && hero.wait <= 0) {
+  if (!game.swing && controls.shooting && hero.wait <= 0) {
     hero.wait = spec.reload;
     shoot(hero.x, hero.z, hero.angle, spec.damage, spec.range);
     happened("shot", hero.x, hero.z);
@@ -223,7 +335,7 @@ function updateBullets(dt) {
 function hurtZombie(zombie, amount) {
   zombie.hp -= amount;
   if (zombie.hp > 0) return happened("hit", zombie.x, zombie.z);
-  game.scrap += SETTINGS.zombies[zombie.kind].scrap;
+
   happened("pop", zombie.x, zombie.z);
 }
 
@@ -234,7 +346,7 @@ function updateZombies(dt) {
     const spec = SETTINGS.zombies[zombie.kind];
     zombie.wait -= dt;
 
-    // Go for the hero when close, or else for the beacon.
+    // Go for the hero when close, or else for the house.
     const heroNear = hero.resting <= 0 && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 5;
     const toX = (heroNear ? hero.x : 0) - zombie.x, toZ = (heroNear ? hero.z : 0) - zombie.z;
     const far = Math.hypot(toX, toZ) || 1;
@@ -263,9 +375,9 @@ function updateZombies(dt) {
 function hit(zombie, spec, target) {
   if (zombie.wait > 0) return;
   zombie.wait = 1;
-  if (target === "beacon") {
-    game.beaconHp -= spec.damage;
-    happened("beacon");
+  if (target === "house") {
+    game.houseHp -= spec.damage;
+    happened("house");
   } else if (target === "hero") {
     const hero = game.hero;
     hero.hp -= spec.damage;

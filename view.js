@@ -1,8 +1,8 @@
 // The 3D view. It looks at "game" and shows it; it never changes the rules.
 
-let renderer, scene, camera, sun, sky, beaconGlow, ghost, ghostRange;
+let houseMesh, renderer, scene, camera, sun, sky, houseGlow, ghost, ghostRange;
 let zoom = 1;                            // mouse wheel
-let shake = 0;                           // a knock on the camera when the beacon is hit
+let shake = 0;                           // a knock on the camera when the house is hit
 let night = 0;                           // 0 is day, 1 is night, and it fades between them
 const cameraSpot = { x: 0, z: 4 };
 
@@ -15,7 +15,7 @@ function geometryOf(name) {
 }
 
 function makeMesh(name) {
-  const glows = name === "bullet" || name === "beaconLight";
+  const glows = name === "bullet";
   const mesh = new THREE.Mesh(geometryOf(name), glows ? glowPaint : paint);
   mesh.castShadow = !glows;
   mesh.receiveShadow = !glows;
@@ -49,10 +49,13 @@ function setUpView(canvas) {
 
   scene.add(new THREE.Mesh(yardGeometry(), paint), makeMeshFrom(sceneryParts()));
   scene.children.at(-2).receiveShadow = true;
-  scene.add(makeMesh("beacon"), makeMesh("beaconLight"));
-  beaconGlow = new THREE.PointLight(0xffb545, 0, 26, 1.4);
-  beaconGlow.position.y = 4.6;
-  scene.add(beaconGlow);
+  houseMesh = makeMesh("house");
+  houseMesh.material = paint.clone();
+  houseMesh.material.transparent = true;
+  scene.add(houseMesh);
+  houseGlow = new THREE.PointLight(0xffb545, 0, 26, 1.4);
+  houseGlow.position.y = 4.6;
+  scene.add(houseGlow);
 
   // The see-through copy that shows where a piece will go, and a ring for how far a turret reaches.
   ghost = new THREE.Group();
@@ -183,24 +186,38 @@ function showEvent({ type, x, z }) {
   if (type === "remove" || type === "break") puff(x, 0.8, z, 0x9a6b3f, 14, 9);
   if (type === "thump") puff(x, 0.9, z, 0xc99a63, 3, 6);
   if (type === "ouch") puff(x, 1.2, z, 0xe8762c, 5, 6);
-  if (type === "beacon") { puff(0, 1.5, 0, 0xffc94a, 8, 9); shake = 0.35; }
+  if (SETTINGS.yields[type]) puff(x, 1, z, type === "tree" ? 0xbb8642 : 0xcacccd, 14, 6);
+  if (type === "house") { puff(0, 1.5, 0, 0xffc94a, 8, 9); shake = 0.35; }
 }
 
 // ---------- Drawing one frame ----------
 
 function drawGame(dt, time, input) {
   const hero = game.hero;
+  // Let the player see the strip directly behind the roof.
+  houseMesh.material.opacity = hero.z < -3 && hero.z > -9 && Math.abs(hero.x) < 3.8 ? .28 : 1;
   const heroMesh = meshesFor(hero, ["hero"])[0];
   const walking = input.moveX || input.moveZ;
   heroMesh.position.set(hero.x, walking && hero.resting <= 0 ? Math.abs(Math.sin(time * 11)) * 0.16 : 0, hero.z);
   heroMesh.rotation.set(hero.resting > 0 ? -1.4 : 0, hero.angle, 0, "YXZ");
 
+  for (const item of [ ...game.nodes.values(), ...game.ruins ]) {
+    if (item.returnDay || Math.hypot(item.x - hero.x, item.z - hero.z) > 46) continue;
+    const mesh = meshesFor(item, [item.kind || "ruin"])[0];
+    mesh.position.set(item.x, 0, item.z);
+    mesh.rotation.z = game.target === item ? Math.sin(game.swing * 25) * .1 : 0;
+  }
+  if (game.swing) {
+    const tool = meshesFor(game, ["repair"])[0];
+    tool.position.set(hero.x + Math.sin(hero.angle), 1, hero.z + Math.cos(hero.angle));
+    tool.rotation.set(Math.sin(game.swing * 10) * .95 + .6, hero.angle, 0, "YXZ");
+  }
   for (const piece of game.pieces.values()) {
     const health = piece.hp / SETTINGS.pieces[piece.kind].hp;
     meshesFor(piece, modelsFor(piece.kind)).forEach((mesh, i) => {
       mesh.position.set(piece.x, 0, piece.z);
       mesh.rotation.y = i ? piece.angle : 0;             // only the top part of a turret turns
-      mesh.scale.y = 0.5 + 0.5 * health;                 // a damaged piece is a shorter piece
+      mesh.scale.y = piece.open ? .06 : 0.5 + 0.5 * health;                 // a damaged piece is a shorter piece
     });
   }
   for (const zombie of game.zombies) {
@@ -246,7 +263,8 @@ const DAY_LIGHT = new THREE.Color(0xffffff);
 const DAY_SUN = new THREE.Color(0xfff0d2), NIGHT_SUN = new THREE.Color(0x8fb0ff);
 
 function drawLight(dt, time) {
-  const goal = game.phase === "night" || game.phase === "lost" ? 1 : 0;
+  const dusk = Math.max(0, (game.elapsed / SETTINGS.daySeconds - .9) * 10);
+  const goal = game.phase === "day" ? dusk : 1;
   night += Math.max(-dt, Math.min(dt, goal - night));    // about a second from one to the other
   scene.background.lerpColors(DAY_SKY, NIGHT_SKY, night);
   scene.fog.color.copy(scene.background);
@@ -254,7 +272,13 @@ function drawLight(dt, time) {
   sun.intensity = 2.6 - 1.7 * night;
   sky.color.lerpColors(DAY_LIGHT, NIGHT_SUN, night);
   sky.intensity = 1.7 - 0.9 * night;
-  beaconGlow.intensity = night * (90 + Math.sin(time * 9) * 8) * (game.beaconHp > 0 ? 1 : 0);
+  houseGlow.intensity = night * (90 + Math.sin(time * 9) * 8) * (game.houseHp > 0 ? 1 : 0);
+}
+
+function resetCamera() {
+  cameraSpot.x = game.hero.x;
+  cameraSpot.z = game.hero.z;
+  night = shake = 0;
 }
 
 function moveCamera(dt) {
@@ -265,6 +289,8 @@ function moveCamera(dt) {
   const far = zoom * (camera.aspect < 1 ? 1.35 : 1);     // stand back on a tall phone screen
   const jolt = shake * Math.sin(shake * 90) * 0.8;
   camera.position.set(cameraSpot.x + jolt, 19 * far, cameraSpot.z + 15 * far);
+  sun.target.position.set(cameraSpot.x, 0, cameraSpot.z);
+  sun.position.set(cameraSpot.x - 18, 30, cameraSpot.z + 14);
   camera.lookAt(cameraSpot.x + jolt, 0, cameraSpot.z - 0.5);
 }
 

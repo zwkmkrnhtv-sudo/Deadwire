@@ -2,11 +2,20 @@
 // In this order: start, buttons and screens, building, the loop, keyboard mouse and touch, sound.
 
 const el = (id) => document.getElementById(id);
-const TOOLS = ["blaster", ...Object.keys(SETTINGS.pieces), "remove"];
+const TOOLS = ["blaster", "wall", "spikes", "turret", "remove", "stone", "gate", "repair"];
 const STEP = 1 / 60;                     // the rules always move in steps this long, on every computer
 let playing = false;                     // false on the title, pause and end screens
 let clock = 0, leftOver = 0, lastTime = 0, lastCell = "";
 let frames = 0, frameTime = 0, slowSeconds = 0, messageTimer = 0;
+
+function materials(cost) {
+  return Object.entries(cost).map(([key,n]) => n + " " + key).join(" + ");
+}
+
+function useNearby() {
+  wakeSound();
+  if (playing && !game.swing && !interact()) say(nearby() ? "Step clear" : "Move closer");
+}
 
 function start() {
   newGame();
@@ -17,14 +26,15 @@ function start() {
   setUpInput(el("view"));
   TOOLS.forEach((tool, i) => {
     const button = document.createElement("button"), spec = SETTINGS.pieces[tool];
-    const name = spec ? spec.name : tool === "remove" ? "Remove" : "Blaster";
+    const name = spec ? spec.name : tool[0].toUpperCase() + tool.slice(1);
     button.id = "tool-" + tool;
-    button.innerHTML = `<em>${i + 1}</em>${spec ? `<u>${spec.cost}</u>` : ""}<img alt="" src="${takePicture(modelsFor(tool))}">${name}`;
+    button.innerHTML = `<em>${i + 1}</em>${spec ? `<u>${Object.entries(spec.cost).map(([k,n]) => n + k[0] + (k === "scrap" ? "c" : "")).join(" ")}</u>` : ""}<img alt="" src="${takePicture(modelsFor(tool))}">${name}`;
     button.onclick = () => { wakeSound(); pickTool(tool); button.blur(); };
     el("tools").append(button);
   });
   el("playButton").onclick = playPressed;
-  el("nightButton").onclick = () => { wakeSound(); startNight(); el("nightButton").blur(); };
+  el("action").onclick = useNearby;
+  el("pause").onclick = pause;
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
   pickTool("blaster");
   requestAnimationFrame(frame);
@@ -34,6 +44,8 @@ function start() {
 
 function pickTool(tool) {
   input.tool = tool;
+  if (playing && SETTINGS.pieces[tool]) say(materials(SETTINGS.pieces[tool].cost));
+  if (playing && tool === "repair") say("Tap damaged wall or house");
   for (const one of TOOLS) el("tool-" + one).classList.toggle("on", one === tool);
 }
 
@@ -41,7 +53,8 @@ function keyPressed(code) {              // called by the controls below
   wakeSound();
   if (code === "KeyM") { soundOn = !soundOn; say(soundOn ? "Sound on" : "Sound off"); }
   if (code === "KeyF") el("fps").hidden = !el("fps").hidden;
-  if (code === "Enter" || code === "NumpadEnter") playing ? startNight() : playPressed();
+  if (!playing && (code === "Enter" || code === "NumpadEnter")) playPressed();
+  if (code === "KeyE") useNearby();
   if (code === "KeyP" || code === "Escape") playing ? pause() : playPressed();
   const number = /^(Digit|Numpad)(\d)$/.exec(code);
   if (number && TOOLS[number[2] - 1]) pickTool(TOOLS[number[2] - 1]);
@@ -49,8 +62,8 @@ function keyPressed(code) {              // called by the controls below
 
 function playPressed() {
   wakeSound();
-  if (game.phase === "won" || game.phase === "lost") newGame();
-  if (game.phase === "day" && !game.pieces.size) say("Build your base");
+  if (game.phase === "lost") { newGame(); pickTool("blaster"); resetCamera(); }
+  if (game.phase === "day" && !game.pieces.size) say("Approach a tree or rock");
   playing = true;
   el("screen").hidden = true;
   el("playButton").blur();
@@ -85,15 +98,22 @@ function toolStarted() {                 // called by the controls below
 }
 
 function useTool() {                     // while it is held, so you can draw a row of walls
-  if (!input.using || input.tool === "blaster") return;
+  if (!input.using || game.hero.resting > 0 || input.tool === "blaster") return;
   const cx = toCell(input.aimX), cz = toCell(input.aimZ), cell = cx + "," + cz;
   if (cell === lastCell) return;
   const first = lastCell === "";
   lastCell = cell;
+  if (input.tool === "repair") {
+    const cost = repairCost(cx, cz);
+    if (!cost) { if (first) say("Choose damaged structure"); return; }
+    if (repair(cx, cz)) say("Used " + materials(cost));
+    else say("Need " + materials(cost));
+    return;
+  }
   const worked = input.tool === "remove" ? removePiece(cx, cz) : placePiece(input.tool, cx, cz);
   if (worked || !first) return;
   playSound("no");
-  if (SETTINGS.pieces[input.tool] && game.scrap < SETTINGS.pieces[input.tool].cost) say("Not enough scrap");
+  if (SETTINGS.pieces[input.tool] && !affordable(SETTINGS.pieces[input.tool].cost)) say("Need " + materials(SETTINGS.pieces[input.tool].cost));
 }
 
 // ---------- The loop ----------
@@ -121,22 +141,40 @@ function frame(now) {
 function tellPlayer(event) {
   playSound(event.type);
   showEvent(event);
-  if (event.type === "night") say("Here they come");
-  if (event.type === "dawn") say("Dawn: +" + SETTINGS.dawnScrap + " scrap");
+  if (SETTINGS.yields[event.type]) say("+" + materials(SETTINGS.yields[event.type]));
+  if (event.type === "warning") say("Horde in " + SETTINGS.warningSeconds + "s");
+  if (event.type === "night") say(hordeDay() ? "Horde incoming" : "Nightfall");
+  if (event.type === "dawn") say("Day " + game.day);
   if (event.type === "down") say("Knocked out");
-  if (event.type === "won") showCard("You made it", "The beacon is still lit.", "Play again");
-  if (event.type === "lost") showCard("The beacon went out", "You got to night " + game.night + ".", "Try again");
+  if (event.type === "lost") {
+    letGo();
+    showCard("House destroyed", "You reached day " + game.day + ".", "Try again");
+  }
 }
 
 function drawBars(dt) {
-  el("beaconBar").style.transform = `scaleX(${game.beaconHp / SETTINGS.beaconHp})`;
+  el("houseBar").style.transform = `scaleX(${game.houseHp / SETTINGS.houseHp})`;
   el("heroBar").style.transform = `scaleX(${game.hero.hp / SETTINGS.hero.hp})`;
-  setText("scrapCount", game.scrap);
+  for (const key in game.stock) setText(key + "Count", game.stock[key]);
+  const day = game.phase === "day";
+  const length = day ? SETTINGS.daySeconds : SETTINGS.nightSeconds;
+  const minutes = Math.floor((day ? 360 : 1080) + game.elapsed * 720 / length) % 1440;
+  const pad = n => String(n).padStart(2, "0");
+  setText("phase", `Day ${game.day} · ${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`);
   const left = game.zombies.length + game.toSpawn.length;
-  setText("phase", game.phase === "night" ? `Night ${game.night}: ${left} left` : `Day ${game.night} of ${SETTINGS.nights.length}`);
-  el("nightButton").hidden = game.phase !== "day" || !playing;
+  const home = Math.hypot(game.hero.x, game.hero.z);
+  const direction = Math.round(Math.atan2(-game.hero.x, game.hero.z) * 4 / Math.PI);
+  const guide = home > 10 ? "Home " + ["N","NE","E","SE","S","SW","W","NW"][(direction + 8) % 8] + " " + Math.round(home) : "";
+  const notice = day && hordeDay() ? "Horde in " + Math.ceil(length - game.elapsed) + "s" :
+    left ? left + " infected" : "Horde day " + (game.day + SETTINGS.hordeInterval - game.day % SETTINGS.hordeInterval);
+  setText("status", [guide, notice].filter(Boolean).join(" · "));
+  const item = nearby();
+  const action = item?.kind === "gate" ? (item.open ? "Close" : "Open") :
+    item?.kind === "tree" ? "Chop" : item?.kind === "rock" ? "Mine" : item ? "Salvage" : "Gather";
+  setText("action", (document.body.classList.contains("touch") ? "" : "E · ") + action);
+  el("action").classList.toggle("ready", !!item);
   for (const kind in SETTINGS.pieces)
-    el("tool-" + kind).classList.toggle("poor", game.scrap < SETTINGS.pieces[kind].cost);
+    el("tool-" + kind).classList.toggle("poor", !affordable(SETTINGS.pieces[kind].cost));
   messageTimer -= dt;
   if (messageTimer <= 0) el("message").classList.remove("on");
 }
@@ -194,6 +232,7 @@ function setUpInput(canvas) {
     pointAt(e);
     input.using = true;
     toolStarted();
+    if (playing) { readInput(); useTool(); }
   });
   canvas.addEventListener("pointermove", (e) => {
     if (e.pointerType === "mouse" || e.pointerId === viewFinger) pointAt(e);
@@ -300,10 +339,15 @@ const SOUNDS = {
   break: () => tone(160, 40, 0.3, 0.14, "sawtooth"),
   ouch: () => tone(340, 150, 0.16, 0.12, "sawtooth"),
   down: () => tone(300, 50, 0.7, 0.14, "sawtooth"),
-  beacon: () => { tone(200, 90, 0.25, 0.16); tone(880, 660, 0.2, 0.06, "sine"); },
+  tree: () => tone(195, 55, .18, .18, "triangle"),
+  rock: () => tone(1240, 620, .19, .09, "sine"),
+  crate: () => tone(260, 100, .16, .12),
+  debris: () => tone(480, 210, .16, .08),
+  salvage: () => tone(570, 190, .16, .09),
+  warning: () => tone(330, 660, .7, .09),
+  house: () => { tone(200, 90, 0.25, 0.16); tone(880, 660, 0.2, 0.06, "sine"); },
   night: () => { tone(220, 208, 0.6, 0.12, "sawtooth"); tone(165, 156, 0.9, 0.12, "sawtooth", 0.35); },
   dawn: () => [392, 494, 587, 784].forEach((n, i) => tone(n, n, 0.22, 0.1, "triangle", i * 0.12)),
-  won: () => [392, 494, 587, 784, 988, 1175].forEach((n, i) => tone(n, n, 0.35, 0.12, "triangle", i * 0.14)),
   lost: () => [330, 277, 233, 165].forEach((n, i) => tone(n, n * 0.97, 0.45, 0.12, "sawtooth", i * 0.25)),
 };
 
