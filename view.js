@@ -1,6 +1,8 @@
 // The 3D view. It looks at "game" and shows it; it never changes the rules.
 
 let houseMesh, renderer, scene, camera, sun, sky, houseGlow, ghost, ghostRange;
+const heldModels = {};
+let stride = 0;
 let zoom = 1;                            // mouse wheel
 let shake = 0;                           // a knock on the camera when the house is hit
 let night = 0;                           // 0 is day, 1 is night, and it fades between them
@@ -32,6 +34,7 @@ function setUpView(canvas) {
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color();
@@ -42,7 +45,8 @@ function setUpView(canvas) {
   sun = new THREE.DirectionalLight(0xffffff, 2.4);
   sun.position.set(-18, 30, 14);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const resolution = matchMedia("(pointer:coarse)").matches ? 1024 : 2048;
+  sun.shadow.mapSize.set(resolution, resolution);
   sun.shadow.normalBias = 0.05;
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 80 });
   scene.add(sky, sun, sun.target);
@@ -54,7 +58,7 @@ function setUpView(canvas) {
   houseMesh.material.transparent = true;
   scene.add(houseMesh);
   houseGlow = new THREE.PointLight(0xffb545, 0, 26, 1.4);
-  houseGlow.position.y = 4.6;
+  houseGlow.position.set(0,3.4,3.5);
   scene.add(houseGlow);
 
   // The see-through copy that shows where a piece will go, and a ring for how far a turret reaches.
@@ -80,13 +84,40 @@ function resizeView() {
   camera.updateProjectionMatrix();
 }
 
-// The ground: one flat shape with a slightly different green on every square of the yard.
+// Vertex-painted ground and batched grass, independent of the survival random seed.
 function yardGeometry() {
-  const parts = [["box", 0x5d7f45, [240, 0.2, 240], [0, -0.16, 0]]];
-  const half = SETTINGS.gridHalf, cell = SETTINGS.cell;
-  for (let cx = -half; cx <= half; cx++) for (let cz = -half; cz <= half; cz++)
-    parts.push(["box", (cx + cz) % 2 ? 0x7da257 : 0x76994f, [cell, 0.1, cell], [cx * cell, -0.05, cz * cell]]);
-  return buildModel(parts);
+  const size = SETTINGS.gridHalf * SETTINGS.cell * 3;
+  const ground = new THREE.PlaneGeometry(size, size, 190, 190).rotateX(-Math.PI/2);
+  const position = ground.attributes.position, colors = [];
+  let seed = 391;
+  const randomUnit = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const path = (x,z) => Math.min(Math.abs(x - 2*Math.sin(z*.25)), Math.abs(z-7-3*Math.sin(x*.13)));
+  const dirt = new THREE.Color(0x9c805a), meadow = new THREE.Color(0x829153);
+  for (let i=0; i<position.count; i++) {
+    const x = position.getX(i), z = position.getZ(i);
+    const patch = .48 + .22*Math.cos(x*.47) + .21*Math.sin(z*.38+x*.18);
+    const color = new THREE.Color(0x495e36).lerp(meadow, patch);
+    const trail = Math.max(0, Math.min(1, 1.6 - path(x,z)*.72 + randomUnit()*.32));
+    color.lerp(dirt,trail).multiplyScalar(.86+randomUnit()*.24);
+    colors.push(color.r,color.g,color.b);
+  }
+  ground.setAttribute("color", new THREE.Float32BufferAttribute(colors,3));
+  const blades = [], shades = [];
+  for (let i=0; i<5000; i++) {
+    const x = (randomUnit()-.5)*size*.7, z = (randomUnit()-.5)*size*.7;
+    if (path(x,z)<2) continue;
+    const c = new THREE.Color(randomUnit()<.2 ? 0xb9a367 : 0x7d9445);
+    for (let j=-2;j<=2;j++) {
+      const a = x+j*.095, b = z+randomUnit()*.24;
+      blades.push(a,0,b, a+.1,0,b, a+j*.13,.17+randomUnit()*.32,b-.12);
+      shades.push(.055,.085,.025,.055,.085,.025,c.r,c.g,c.b);
+    }
+  }
+  const grass = new THREE.BufferGeometry();
+  grass.setAttribute("position",new THREE.Float32BufferAttribute(blades,3));
+  grass.setAttribute("color",new THREE.Float32BufferAttribute(shades,3));
+  scene.add(new THREE.Mesh(grass,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})));
+  return ground;
 }
 
 // Trees, rocks and old fence posts around the yard: a hundred things, but one shape to draw.
@@ -197,25 +228,45 @@ function drawGame(dt, time, input) {
   // Let the player see the strip directly behind the roof.
   houseMesh.material.opacity = hero.z < -3 && hero.z > -9 && Math.abs(hero.x) < 3.8 ? .28 : 1;
   const heroMesh = meshesFor(hero, ["hero"])[0];
-  const walking = input.moveX || input.moveZ;
-  heroMesh.position.set(hero.x, walking && hero.resting <= 0 ? Math.abs(Math.sin(time * 11)) * 0.16 : 0, hero.z);
-  heroMesh.rotation.set(hero.resting > 0 ? -1.4 : 0, hero.angle, 0, "YXZ");
+  const walking = Math.min(1, Math.hypot(input.moveX,input.moveZ));
+  stride += (walking - stride) * Math.min(1,dt*12);
+  const bob = (1-Math.cos(time*18))*.055*stride;
+  const swing = Math.sin(Math.PI * game.swing / (SETTINGS.harvestTime * (game.learned.has("Survival") ? GEAR.harvestMultiplier : 1)));
+  heroMesh.position.set(hero.x, hero.resting <= 0 ? bob : 0, hero.z);
+  heroMesh.rotation.set(hero.resting > 0 ? -1.4 : swing*.23, hero.angle, Math.sin(time*9)*stride*.048, "YXZ");
 
   for (const item of [ ...game.nodes.values(), ...game.ruins ]) {
-    if (item.returnDay || Math.hypot(item.x - hero.x, item.z - hero.z) > 46) continue;
+    const distance = Math.hypot(item.x - hero.x, item.z - hero.z);
+    if (item.returnDay || distance > 46) continue;
     const mesh = meshesFor(item, [item.kind || "ruin"])[0];
     mesh.position.set(item.x, 0, item.z);
+    mesh.castShadow = distance < 23;
+    if (item.kind === "tree" || item.kind === "rock") {
+      mesh.rotation.y = item.x + item.z;
+      mesh.scale.setScalar(.91 + .16*Math.sin(item.x*5+item.z));
+    }
     mesh.rotation.z = game.target === item ? Math.sin(game.swing * 25) * .1 : 0;
   }
-  if (game.swing) {
-    const tool = meshesFor(game, ["repair"])[0];
-    tool.position.set(hero.x + Math.sin(hero.angle), 1, hero.z + Math.cos(hero.angle));
-    tool.rotation.set(Math.sin(game.swing * 10) * .95 + .6, hero.angle, 0, "YXZ");
+  for (const mesh of Object.values(heldModels)) mesh.visible = false;
+  const held = input.tool === "blaster" ? "weapon" : input.tool;
+  if (["weapon","axe","pick","pry","repair"].includes(held) && hero.resting <= 0) {
+    if (!heldModels[held]) scene.add(heldModels[held] = makeMesh(held));
+    const tool = heldModels[held], angle = hero.angle;
+    tool.visible = true;
+    const forward = held === "weapon" ? .51 : .34;
+    tool.position.set(hero.x+.29*Math.cos(angle)+forward*Math.sin(angle), 1.07+bob-swing*.3,
+      hero.z-.29*Math.sin(angle)+forward*Math.cos(angle));
+    tool.rotation.set(held === "weapon" ? 0 : .35+swing*1.78,angle,0,"YXZ");
   }
   for (const piece of game.pieces.values()) {
-    const health = piece.hp / SETTINGS.pieces[piece.kind].hp;
+    const health = piece.hp / piece.maxHp;
     meshesFor(piece, modelsFor(piece.kind)).forEach((mesh, i) => {
       mesh.position.set(piece.x, 0, piece.z);
+      if (piece.kind === "plot" && i) {
+        mesh.position.y = .2;
+        mesh.scale.y = .15 + piece.growth;
+        return;
+      }
       mesh.rotation.y = i ? piece.angle : 0;             // only the top part of a turret turns
       mesh.scale.y = piece.open ? .06 : 0.5 + 0.5 * health;                 // a damaged piece is a shorter piece
     });
@@ -260,7 +311,7 @@ function drawGhost(input) {
 
 const DAY_SKY = new THREE.Color(0xa9d3e8), NIGHT_SKY = new THREE.Color(0x18243f);
 const DAY_LIGHT = new THREE.Color(0xffffff);
-const DAY_SUN = new THREE.Color(0xfff0d2), NIGHT_SUN = new THREE.Color(0x8fb0ff);
+const DAY_SUN = new THREE.Color(0xffe6c6), NIGHT_SUN = new THREE.Color(0x89a6d9);
 
 function drawLight(dt, time) {
   const dusk = Math.max(0, (game.elapsed / SETTINGS.daySeconds - .9) * 10);
@@ -268,6 +319,8 @@ function drawLight(dt, time) {
   night += Math.max(-dt, Math.min(dt, goal - night));    // about a second from one to the other
   scene.background.lerpColors(DAY_SKY, NIGHT_SKY, night);
   scene.fog.color.copy(scene.background);
+  scene.fog.near = 36 - night*16;
+  scene.fog.far = 85 - night*24;
   sun.color.lerpColors(DAY_SUN, NIGHT_SUN, night);
   sun.intensity = 2.6 - 1.7 * night;
   sky.color.lerpColors(DAY_LIGHT, NIGHT_SUN, night);

@@ -2,7 +2,6 @@
 // In this order: start, buttons and screens, building, the loop, keyboard mouse and touch, sound.
 
 const el = (id) => document.getElementById(id);
-const TOOLS = ["blaster", "wall", "spikes", "turret", "remove", "stone", "gate", "repair"];
 const STEP = 1 / 60;                     // the rules always move in steps this long, on every computer
 let playing = false;                     // false on the title, pause and end screens
 let clock = 0, leftOver = 0, lastTime = 0, lastCell = "";
@@ -14,7 +13,18 @@ function materials(cost) {
 
 function useNearby() {
   wakeSound();
-  if (playing && !game.swing && !interact()) say(nearby() ? "Step clear" : "Move closer");
+  if (!playing || panel || game.swing || game.hero.resting > 0) return;
+  if (GEAR.healing[input.tool]) {
+    if (!consume(input.tool)) say("Already healthy");
+    if (!game.slots[game.selected]) equip(game.selected);
+    return;
+  }
+  const item = nearby();
+  if (item?.kind === "bench") return openMenu("Workbench");
+  if (item?.kind === "plot" && item.growth < 1) return say("Growing " + Math.floor(item.growth*100) + "%");
+  const required = GEAR.tools[item?.kind];
+  if (required && required !== input.tool) return say("Equip " + itemName(required));
+  if (!interact()) say(item ? "Step clear" : "Move closer");
 }
 
 function start() {
@@ -24,46 +34,40 @@ function start() {
     return;
   }
   setUpInput(el("view"));
-  TOOLS.forEach((tool, i) => {
-    const button = document.createElement("button"), spec = SETTINGS.pieces[tool];
-    const name = spec ? spec.name : tool[0].toUpperCase() + tool.slice(1);
-    button.id = "tool-" + tool;
-    button.innerHTML = `<em>${i + 1}</em>${spec ? `<u>${Object.entries(spec.cost).map(([k,n]) => n + k[0] + (k === "scrap" ? "c" : "")).join(" ")}</u>` : ""}<img alt="" src="${takePicture(modelsFor(tool))}">${name}`;
-    button.onclick = () => { wakeSound(); pickTool(tool); button.blur(); };
-    el("tools").append(button);
-  });
+  setupMenus();
   el("playButton").onclick = playPressed;
   el("action").onclick = useNearby;
   el("pause").onclick = pause;
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
-  pickTool("blaster");
+  equip(0);
   requestAnimationFrame(frame);
 }
 
 // ---------- Buttons and keys ----------
 
-function pickTool(tool) {
-  input.tool = tool;
-  if (playing && SETTINGS.pieces[tool]) say(materials(SETTINGS.pieces[tool].cost));
-  if (playing && tool === "repair") say("Tap damaged wall or house");
-  for (const one of TOOLS) el("tool-" + one).classList.toggle("on", one === tool);
-}
-
 function keyPressed(code) {              // called by the controls below
   wakeSound();
+  const menu = {KeyB:"Building",KeyI:"Inventory",KeyT:"Technology"}[code];
+  if (panel) {
+    if (code === "Escape" || menu === panel) closeMenu();
+    else if (menu) openMenu(menu);
+    return;
+  }
+  if (menu) return openMenu(menu);
+  if (code === "Escape" && building()) return equip(game.selected);
   if (code === "KeyM") { soundOn = !soundOn; say(soundOn ? "Sound on" : "Sound off"); }
   if (code === "KeyF") el("fps").hidden = !el("fps").hidden;
   if (!playing && (code === "Enter" || code === "NumpadEnter")) playPressed();
   if (code === "KeyE") useNearby();
   if (code === "KeyP" || code === "Escape") playing ? pause() : playPressed();
   const number = /^(Digit|Numpad)(\d)$/.exec(code);
-  if (number && TOOLS[number[2] - 1]) pickTool(TOOLS[number[2] - 1]);
+  if (playing && number && +number[2]>=1 && +number[2]<=6) equip(number[2]-1);
 }
 
 function playPressed() {
   wakeSound();
-  if (game.phase === "lost") { newGame(); pickTool("blaster"); resetCamera(); }
-  if (game.phase === "day" && !game.pieces.size) say("Approach a tree or rock");
+  if (game.phase === "lost") { newGame(); equip(0); resetCamera(); }
+  if (game.phase === "day" && !game.pieces.size) say("Axe for trees · Pickaxe for rocks");
   playing = true;
   el("screen").hidden = true;
   el("playButton").blur();
@@ -71,6 +75,7 @@ function playPressed() {
 
 function pause() {
   if (!playing) return;
+  if (panel) closeMenu();
   letGo();
   showCard("Paused", "", "Carry on");
 }
@@ -98,7 +103,7 @@ function toolStarted() {                 // called by the controls below
 }
 
 function useTool() {                     // while it is held, so you can draw a row of walls
-  if (!input.using || game.hero.resting > 0 || input.tool === "blaster") return;
+  if (!input.using || game.hero.resting > 0 || !building()) return;
   const cx = toCell(input.aimX), cz = toCell(input.aimZ), cell = cx + "," + cz;
   if (cell === lastCell) return;
   const first = lastCell === "";
@@ -122,6 +127,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));   // after a long gap, don't jump
   lastTime = now;
+  if (panel) return;
   readInput();
   if (playing) {
     clock += dt;
@@ -142,6 +148,8 @@ function tellPlayer(event) {
   playSound(event.type);
   showEvent(event);
   if (SETTINGS.yields[event.type]) say("+" + materials(SETTINGS.yields[event.type]));
+  if (event.type === "food") say("+" + GEAR.cropYield + " food");
+  if (event.type === "full") say("Inventory full");
   if (event.type === "warning") say("Horde in " + SETTINGS.warningSeconds + "s");
   if (event.type === "night") say(hordeDay() ? "Horde incoming" : "Nightfall");
   if (event.type === "dawn") say("Day " + game.day);
@@ -155,7 +163,7 @@ function tellPlayer(event) {
 function drawBars(dt) {
   el("houseBar").style.transform = `scaleX(${game.houseHp / SETTINGS.houseHp})`;
   el("heroBar").style.transform = `scaleX(${game.hero.hp / SETTINGS.hero.hp})`;
-  for (const key in game.stock) setText(key + "Count", game.stock[key]);
+  for (const key in SETTINGS.start) setText(key + "Count", game.stock[key]);
   const day = game.phase === "day";
   const length = day ? SETTINGS.daySeconds : SETTINGS.nightSeconds;
   const minutes = Math.floor((day ? 360 : 1080) + game.elapsed * 720 / length) % 1440;
@@ -165,16 +173,16 @@ function drawBars(dt) {
   const home = Math.hypot(game.hero.x, game.hero.z);
   const direction = Math.round(Math.atan2(-game.hero.x, game.hero.z) * 4 / Math.PI);
   const guide = home > 10 ? "Home " + ["N","NE","E","SE","S","SW","W","NW"][(direction + 8) % 8] + " " + Math.round(home) : "";
-  const notice = day && hordeDay() ? "Horde in " + Math.ceil(length - game.elapsed) + "s" :
-    left ? left + " infected" : "Horde day " + (game.day + SETTINGS.hordeInterval - game.day % SETTINGS.hordeInterval);
-  setText("status", [guide, notice].filter(Boolean).join(" · "));
+  const days = SETTINGS.hordeInterval - game.day % SETTINGS.hordeInterval;
+  const notice = day && hordeDay() ? "Horde in " + Math.ceil(length-game.elapsed) + "s" :
+    !day && hordeDay() && left ? "Horde active" : "Horde in " + days + (days===1?" day":" days");
+  setText("status", [guide, notice, left ? left+" infected":""].filter(Boolean).join(" · "));
   const item = nearby();
-  const action = item?.kind === "gate" ? (item.open ? "Close" : "Open") :
-    item?.kind === "tree" ? "Chop" : item?.kind === "rock" ? "Mine" : item ? "Salvage" : "Gather";
+  const action = GEAR.healing[input.tool] ? "Use" : item?.kind === "gate" ? (item.open ? "Close" : "Open") :
+    ({tree:"Chop",rock:"Mine",plot:"Harvest",bench:"Craft"})[item?.kind] || (item?"Salvage":"Gather");
   setText("action", (document.body.classList.contains("touch") ? "" : "E · ") + action);
-  el("action").classList.toggle("ready", !!item);
-  for (const kind in SETTINGS.pieces)
-    el("tool-" + kind).classList.toggle("poor", !affordable(SETTINGS.pieces[kind].cost));
+  el("action").classList.toggle("ready", !!item || !!GEAR.healing[input.tool]);
+  syncBelt();
   messageTimer -= dt;
   if (messageTimer <= 0) el("message").classList.remove("on");
 }
@@ -218,7 +226,7 @@ function setUpInput(canvas) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^(Arrow|Space|Enter)/.test(e.code)) e.preventDefault();
     if (!e.repeat) keyPressed(e.code);
-    keys.add(e.code);
+    if (!panel) keys.add(e.code);
   });
   addEventListener("keyup", (e) => keys.delete(e.code));
   addEventListener("blur", letGo);       // or else a key stays "down" after you switch windows
@@ -230,7 +238,8 @@ function setUpInput(canvas) {
     viewFinger = e.pointerId;
     canvas.setPointerCapture?.(e.pointerId);
     pointAt(e);
-    input.using = true;
+    // Mouse paints a row. Touch previews while dragging and commits on release.
+    input.using = !(e.pointerType !== "mouse" && building());
     toolStarted();
     if (playing) { readInput(); useTool(); }
   });
@@ -239,6 +248,12 @@ function setUpInput(canvas) {
   });
   const up = (e) => {
     if (e.pointerId !== viewFinger) return;
+    if (e.type === "pointerup" && e.pointerType !== "mouse" && building() && playing && !panel) {
+      pointAt(e);
+      readInput();
+      input.using = true;
+      useTool();
+    }
     viewFinger = null;
     input.using = false;
     if (e.pointerType !== "mouse") input.pointing = false;
@@ -286,6 +301,10 @@ function pointAt(e) {
 
 function letGo() {
   keys.clear();
+  stick.id = viewFinger = null;
+  stick.x = stick.z = 0;
+  el("stick").firstElementChild.style.transform = "";
+  input.pointing = false;
   input.using = false;
 }
 

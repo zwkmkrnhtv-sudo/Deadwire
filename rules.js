@@ -11,7 +11,8 @@ function newGame(seed = Date.now()) {
     phase: "day",            // "day", "night", "lost"
     day: 1, elapsed: 0,
     nodes: new Map(), ruins: [], swing: 0,
-    stock: { ...SETTINGS.start },
+    stock: {}, slots: [...GEAR.belt, ...Array(GEAR.capacity).fill(null)],
+    learned: new Set(), selected: 0,
     houseHp: SETTINGS.houseHp,
     hero: { x: 0, z: 4, angle: 0, hp: SETTINGS.hero.hp, wait: 0, resting: 0 },
     pieces: new Map(),       // "cx,cz" -> piece
@@ -22,6 +23,7 @@ function newGame(seed = Date.now()) {
     events: [],              // what just happened, for sounds and effects
     seed: seed % 2147483647 || 1,
   };
+  receive({ ...SETTINGS.start, blaster:1, axe:1, pick:1, pry:1, food:GEAR.starterFood });
   populateWorld();
 
 }
@@ -44,9 +46,50 @@ const pieceAt = (cx, cz) => game.pieces.get(cx + "," + cz);
 const atHome = (x, z) => Math.abs(x) <= 1 && Math.abs(z) <= 1;
 const affordable = cost => Object.entries(cost).every(([key, n]) => game.stock[key] >= n);
 
+// Slot entries identify stacks. Counts live in one place even after swapping.
+function moveStack(from, to) {
+  const slots = game.slots;
+  if (!slots[from] || !(to in slots)) return false;
+  [slots[from], slots[to]] = [slots[to], slots[from]];
+  return true;
+}
+
+function receive(goods) {
+  const missing = Object.keys(goods).filter(k => goods[k] && !game.slots.includes(k));
+  if (missing.length > game.slots.filter(k => !k).length) return false;
+  for (const key of missing) {
+    const pocket = game.slots.indexOf(null, GEAR.belt.length);
+    game.slots[pocket < 0 ? game.slots.indexOf(null) : pocket] = key;
+  }
+  for (const [key,n] of Object.entries(goods)) game.stock[key] = (game.stock[key] || 0) + n;
+  return true;
+}
+
+function consume(key) {
+  if (!GEAR.healing[key] || game.hero.resting > 0 || game.hero.hp >= SETTINGS.hero.hp || !pay({[key]:1})) return false;
+  game.hero.hp = Math.min(SETTINGS.hero.hp, game.hero.hp + GEAR.healing[key]);
+  return true;
+}
+
+function research(key) {
+  const [, , cost, prior, locked] = TECH[key];
+  if (locked || game.learned.has(key) || (prior && !game.learned.has(prior)) || !pay(cost)) return false;
+  game.learned.add(key);
+  return true;
+}
+
+function craft(key) {
+  const recipe = GEAR.recipes[key];
+  if (!recipe || !nearby("bench") || !affordable(recipe) || !receive({[key]:1})) return false;
+  return pay(recipe);
+}
+
 function pay(cost) {
   if (!affordable(cost)) return false;
-  for (const [key, n] of Object.entries(cost)) game.stock[key] -= n;
+  for (const [key, n] of Object.entries(cost)) {
+    game.stock[key] -= n;
+    if (!game.stock[key]) game.slots[game.slots.indexOf(key)] = null;
+  }
   return true;
 }
 
@@ -72,14 +115,15 @@ function populateWorld() {
   }
 }
 
-function nearby() {
+function nearby(kind) {
   let best = SETTINGS.reach, target = null;
   const { x, z } = game.hero;
   const radius = Math.ceil(best / SETTINGS.cell);
   for (let i = toCell(x) - radius; i <= toCell(x) + radius; i++)
     for (let j = toCell(z) - radius; j <= toCell(z) + radius; j++) {
       const item = pieceAt(i, j) || game.nodes.get(i + "," + j);
-      if (!item || item.returnDay || (!SETTINGS.yields[item.kind] && item.kind !== "gate")) continue;
+      if (!item || item.returnDay || (kind && item.kind !== kind)) continue;
+      if (!SETTINGS.yields[item.kind] && !["gate","plot","bench"].includes(item.kind)) continue;
       const distance = Math.hypot(item.x - x, item.z - z);
       if (distance <= best) { target = item; best = distance; }
     }
@@ -94,12 +138,17 @@ function occupied(cx, cz) {
 function interact() {
   const item = nearby();
   if (!item || game.swing || game.hero.resting > 0) return false;
-  if (item.kind === "gate") {
+  if (item.kind === "plot") {
+    if (item.growth < 1 || !receive({food:GEAR.cropYield})) return false;
+    item.growth = 0;
+    happened("food", item.x, item.z);
+  } else if (item.kind === "gate") {
     if (item.open && occupied(item.cx, item.cz)) return false;
     item.open = !item.open;
     happened("build", item.x, item.z);
   } else {
-    game.swing = SETTINGS.harvestTime;
+    if (!GEAR.tools[item.kind] || game.slots[game.selected] !== GEAR.tools[item.kind]) return false;
+    game.swing = SETTINGS.harvestTime * (game.learned.has("Survival") ? GEAR.harvestMultiplier : 1);
     game.target = item;
   }
   return true;
@@ -116,8 +165,8 @@ function harvest(dt) {
   game.hero.angle = Math.atan2(dx, dz);
   game.swing = Math.max(0, game.swing - dt);
   if (game.swing) return;
+  if (!receive(SETTINGS.yields[item.kind])) { happened("full"); return; }
   item.returnDay = game.day + SETTINGS.regrowDays;
-  for (const [key, n] of Object.entries(SETTINGS.yields[item.kind])) game.stock[key] += n;
   happened(item.kind, item.x, item.z);
 }
 
@@ -126,7 +175,7 @@ function repairCost(cx, cz) {
   const piece = pieceAt(cx, cz);
   if (!piece) return null;
   const spec = SETTINGS.pieces[piece.kind];
-  if (piece.hp >= spec.hp) return null;
+  if (piece.hp >= piece.maxHp) return null;
   return Object.fromEntries(Object.entries(spec.cost).map(([k,n]) => [k, Math.ceil(n * SETTINGS.repairFraction)]));
 }
 
@@ -137,7 +186,7 @@ function repair(cx, cz) {
     game.houseHp = Math.min(SETTINGS.houseHp, game.houseHp + SETTINGS.houseHp * SETTINGS.repairFraction);
   } else {
     const piece = pieceAt(cx, cz);
-    piece.hp = SETTINGS.pieces[piece.kind].hp;
+    piece.hp = piece.maxHp;
   }
   happened("build", cx * SETTINGS.cell, cz * SETTINGS.cell);
   return true;
@@ -156,6 +205,9 @@ function placePiece(kind, cx, cz) {
   if (!canPlace(kind, cx, cz)) return false;
   const spec = SETTINGS.pieces[kind];
   const piece = { kind, cx, cz, x: cx * SETTINGS.cell, z: cz * SETTINGS.cell, hp: spec.hp, angle: 0, wait: 0 };
+  if (kind === "stone" && game.learned.has("Construction")) piece.hp += GEAR.masonryBonus;
+  piece.maxHp = piece.hp;
+  if (kind === "plot") piece.growth = 0;
   game.pieces.set(cx + "," + cz, piece);
   pay(spec.cost);
   happened("build", piece.x, piece.z);
@@ -165,7 +217,8 @@ function placePiece(kind, cx, cz) {
 function removePiece(cx, cz) {           // gives half of the materials back
   const piece = pieceAt(cx, cz);
   if (!piece) return false;
-  for (const [key, n] of Object.entries(SETTINGS.pieces[piece.kind].cost)) game.stock[key] += Math.floor(n / 2);
+  const refund = Object.entries(SETTINGS.pieces[piece.kind].cost).map(([k,n]) => [k, Math.floor(n/2)]);
+  if (!receive(Object.fromEntries(refund))) return false;
   game.pieces.delete(cx + "," + cz);
   happened("remove", piece.x, piece.z);
   return true;
@@ -244,7 +297,7 @@ function updateGame(dt, controls) {
   tickTime(dt);
   updateHero(dt, controls);
   harvest(dt);
-  updateTurrets(dt);
+  updateStructures(dt);
   updateBullets(dt);
 
   game.spawnWait -= dt;
@@ -294,9 +347,13 @@ function shoot(x, z, angle, damage, range) {
   game.bullets.push({ x: x + dx, z: z + dz, dx, dz, angle, damage, left: range });
 }
 
-function updateTurrets(dt) {
+function updateStructures(dt) {
   for (const piece of game.pieces.values()) {
     const spec = SETTINGS.pieces[piece.kind];
+    if (piece.kind === "plot") {
+      const rate = game.learned.has("Agriculture") ? GEAR.growthMultiplier : 1;
+      piece.growth = Math.min(1, piece.growth + dt * rate / GEAR.growSeconds);
+    }
     if (!spec.reload) continue;          // only pieces that shoot have a reload time
     piece.wait -= dt;
     let target = null, best = spec.range;

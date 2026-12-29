@@ -27,6 +27,8 @@ const SETTINGS = {
   pieces: {
     wall:   { name: "Wall",   cost: { wood: 10 }, hp: 140, solid: true },
     stone: { name: "Stone", cost: { stone: 12 }, hp: 320, solid: true },
+    plot: { name:"Crop plot", cost:{ wood:8, stone:2 }, hp:70, solid:false },
+    bench: { name:"Workbench", cost:{ wood:15, scrap:5 }, hp:140, solid:true },
     gate: { name: "Gate", cost: { wood: 15, scrap: 2 }, hp: 160, solid: true },
     spikes: { name: "Spikes", cost: { wood: 8, stone: 3 }, hp: 60,  solid: false, damage: 30, slow: 0.45, wear: 8 },
     turret: { name: "Turret", cost: { stone: 10, scrap: 20 }, hp: 90,  solid: true, range: 10, damage: 14, reload: 0.6 },
@@ -47,4 +49,35 @@ const SETTINGS = {
     { walker: 22, runner: 16, big: 4 },
     { walker: 30, runner: 26, big: 8 },
   ],
+};
+
+// One stack per item type. The first six positions are the equipped belt.
+const ITEMS = {
+  blaster: ["Blaster", "Hold on the ground to fire."],
+  axe: ["Axe", "Chop trees for wood."],
+  pick: ["Pickaxe", "Mine boulders for stone."],
+  pry: ["Pry bar", "Salvage crates, debris and metal piles."],
+  food: ["Food", "Eat to recover 25 health."],
+  ration: ["Ration", "Eat to recover 55 health."],
+  kit: ["Medkit", "Use to recover 70 health."],
+  wood: ["Wood", "Timber for walls, gates and workbenches."],
+  stone: ["Stone", "Reinforce walls and defenses."],
+  scrap: ["Scrap", "Recovered metal for equipment and research."],
+};
+const GEAR = {
+  capacity: 24, starterFood:2, cropYield:2, masonryBonus:100, harvestMultiplier:.7, growthMultiplier:2,
+  belt: ["blaster","axe","pick","pry","food",null],
+  tools: { tree:"axe", rock:"pick", crate:"pry", debris:"pry", salvage:"pry" },
+  healing: { food:25, kit:70, ration:55 },
+  growSeconds: 45,
+  recipes: { ration: { food:2 }, kit: { food:1, scrap:2 } },
+};
+const TECH = {
+  Survival: ["Field training","Harvest 30% faster.", { scrap:5 }],
+  Construction: ["Masonry","Add 100 health to new stone walls.", { stone:10, scrap:5 }, "Survival"],
+  Agriculture: ["Irrigation","Grow crops twice as fast.", { wood:10, scrap:5 }, "Survival"],
+  Manufacturing: ["Assembly line","Automate production.", { scrap:40 }, "Construction", true],
+  Electricity: ["Power grid","Connect generators and batteries.", { scrap:30 }, "Manufacturing", true],
+  "Zombie modification": ["Signal control","Command modified infected.", { scrap:60 }, "Electricity", true],
+  Transportation: ["Motor pool","Restore vehicles.", { scrap:50 }, "Manufacturing", true],
 };

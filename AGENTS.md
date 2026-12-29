@@ -33,6 +33,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `rules.js` | The rules. No drawing, no sound, no keyboard in here |
 | `models.js` | The 3D models, each one a list of simple shapes and colors |
 | `view.js` | The 3D view: camera, light, effects. It reads the game and never changes it |
+| `menus.js` | Building categories, technology, inventory, crafting and hotbar |
 | `app.js` | Start, main loop, buttons, keyboard, mouse, touch, sound |
 | `tests.js`, `test.html` | The tests |
 | `three.min.js` | Three.js 0.188.0, the 3D library. Never edit it |
@@ -49,7 +50,7 @@ Keep these true:
   `view.js` and `app.js` turn that into effects and sound.
 
 To add a piece to build: one line in `pieces` in `settings.js`, one model with the same name in `models.js`.
-Its button and picture appear by themselves. Add what it does in `rules.js`, and a test.
+List it under BUILD in menus.js for its button and picture. Add what it does in `rules.js`, and a test.
 
 ## What makes it good
 - **Feel comes first.** Moving, aiming and hitting must feel right before there is more of anything. A key
@@ -87,6 +88,7 @@ In this order, because each step can be played and helps the next one. Tick it o
 ## Decisions
 The owner's choices, newest first. Add a line when they decide something, so it isn't asked again.
 
+- v0.3 keeps three-day hordes and uses 24 backpack slots plus six hotbar slots. Keep mobile portrait and landscape controls usable.
 - v0.2 uses the house as home. Reserve the beacon for optional future research. No currency rewards for kills or dawn.
 - DEADWIRE: HORDE PROTOCOL — Build. Survive. Adapt. Control.
 - Working story, still open to change. A former field technician starts alone after a failed experiment to restore nerve function spreads an infection. The infected respond to electronic signals. The beacon can command modified infected but attracts wild hordes. Who is still transmitting?
