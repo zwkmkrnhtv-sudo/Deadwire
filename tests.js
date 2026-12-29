@@ -11,7 +11,7 @@ let crosses = 0;
 
 function test(name, check) {
   let problem = "";
-  try { newGame(1); game.stock = { wood: 2000, stone: 2000, scrap: 2000 }; check(); } catch (error) { problem = error.message || String(error); crosses++; }
+  try { newGame(1); receive({ wood:1960, stone:1980, scrap:1990 }); check(); } catch (error) { problem = error.message || String(error); crosses++; }
   const text = problem ? name + ": " + problem : name;
   if (!inBrowser) return console.log(problem ? "BAD  " : "good ", text);
   const line = document.createElement("div");
@@ -100,6 +100,8 @@ test("Harvest requires proximity and pays once per node", () => {
   expect(!interact(), "harvested from home");
   for (const [x,z,key,total] of [[-5,4,"wood",65],[5,4,"stone",40],[4,-5,"scrap",25]]) {
     Object.assign(game.hero,{x,z});
+    expect(!interact(), "wrong tool worked");
+    game.selected = {wood:1,stone:2,scrap:3}[key];
     expect(interact() && !interact(), "overlapping swings");
     run(1);
     expect(game.stock[key] === total && !interact(), key);
@@ -144,6 +146,47 @@ test("A defended house survives past day five with scheduled warnings", () => {
 test("An undefended house can fall", () => {
   run(2 * (SETTINGS.daySeconds + SETTINGS.nightSeconds));
   expect(game.phase === "lost", "house still standing");
+});
+
+test("24 backpack slots and six belt slots share stacks", () => {
+  newGame(1);
+  expect(game.slots.length === 30 && moveStack(6,0), "move");
+  receive({wood:5});
+  expect(game.slots[0] === "wood" && game.slots[6] === "blaster" && game.stock.wood === 45, "swap");
+  expect(pay({wood:45}) && !game.slots[0], "empty stack");
+  receive({wood:25});
+  expect(game.slots.filter(k=>k==="wood").length === 1, "duplicate");
+});
+test("Technology respects costs, locks and prerequisites", () => {
+  newGame(1);
+  expect(!research("Construction") && research("Survival") && !research("Survival"), "requirements");
+  expect(research("Construction") && !research("Manufacturing") && game.stock.scrap===0, "locked");
+  receive({stone:2});
+  placePiece("stone",2,3);
+  expect(pieceAt(2,3).hp===420, "masonry");
+});
+test("Farm, craft at a bench and use a medkit", () => {
+  expect(!craft("kit") && placePiece("plot",0,3) && !interact(), "early harvest or crafting");
+  run(GEAR.growSeconds+1);
+  expect(interact() && game.stock.food===4 && !interact(), "crop");
+  expect(placePiece("bench",1,2) && craft("kit") && game.stock.food===3, "craft");
+  game.hero.hp=20;
+  expect(consume("kit") && game.hero.hp===90 && !consume("kit"), "healing");
+});
+
+test("Rations and medkits use the same inventory as the hotbar", () => {
+  newGame(1);
+  placePiece("bench",1,2);
+  expect(craft("ration") && !game.slots[4] && !craft("kit"), "food spent twice");
+  moveStack(game.slots.indexOf("ration"), 5);
+  game.hero.hp = 5;
+  expect(consume(game.slots[5]) && game.hero.hp === 60 && !game.slots[5], "ration use");
+});
+test("A full pack rejects new stacks without losing existing items", () => {
+  game.slots = game.slots.map((key,i)=>key || "reserved"+i);
+  const wood = game.stock.wood;
+  expect(!receive({wood:5,kit:1}) && game.stock.wood===wood, "partial deposit");
+  expect(receive({wood:5}) && game.stock.wood===wood+5, "existing stack");
 });
 
 const result = crosses ? crosses + " not working" : "All good";
