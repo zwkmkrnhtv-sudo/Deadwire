@@ -11,7 +11,7 @@ let crosses = 0;
 
 function test(name, check) {
   let problem = "";
-  try { newGame(1); game.scrap = 100000; check(); } catch (error) { problem = error.message || String(error); crosses++; }
+  try { newGame(1); game.stock = { wood: 2000, stone: 2000, scrap: 2000 }; check(); } catch (error) { problem = error.message || String(error); crosses++; }
   const text = problem ? name + ": " + problem : name;
   if (!inBrowser) return console.log(problem ? "BAD  " : "good ", text);
   const line = document.createElement("div");
@@ -38,31 +38,21 @@ function player() {
   return near ? { ...still, aimX: near.x, aimZ: near.z, shooting: true } : still;
 }
 function buildBase() {
-  for (const [x, z] of [[2, 2], [-2, -2], [2, -2], [-2, 2], [0, -3], [0, 3], [3, 0], [-3, 0]]) if (game.scrap >= 60) placePiece("turret", x, z);
+  for (const [x, z] of [[2, 2], [-2, -2], [2, -2], [-2, 2], [0, -3], [0, 3], [3, 0], [-3, 0]]) placePiece("turret", x, z);
   for (let i = -4; i <= 4; i++) for (const [x, z] of [[i, -4], [i, 4], [-4, i], [4, i]]) placePiece("wall", x, z);
 }
-function playRound(withBase) {
-  newGame(1);
-  for (let i = 0; i < 60 * 900 && game.phase !== "won" && game.phase !== "lost"; i++) {
-    if (game.phase === "day") { if (withBase) buildBase(); startNight(); }
-    updateGame(1 / 60, player());
-    game.events.length = 0;
-  }
-  return game.phase;
-}
-
-test("Building costs scrap, and removing gives half back", () => {
-  game.scrap = 100;
-  expect(placePiece("wall", 3, 3) && game.scrap === 100 - SETTINGS.pieces.wall.cost, "scrap is " + game.scrap);
+test("Building costs wood, and removing gives half back", () => {
+  game.stock.wood = 100;
+  expect(placePiece("wall", 3, 3) && game.stock.wood === 100 - SETTINGS.pieces.wall.cost.wood, "wood is " + game.stock.wood);
   removePiece(3, 3);
-  expect(game.scrap === 100 - SETTINGS.pieces.wall.cost / 2, "scrap is " + game.scrap);
+  expect(game.stock.wood === 100 - SETTINGS.pieces.wall.cost.wood / 2, "wood is " + game.stock.wood);
 });
-test("You can't build without scrap, on the beacon, on another piece or on yourself", () => {
-  expect(!placePiece("wall", 0, 0), "built on the beacon");
+test("You can't build without wood, on the house, on another piece or on yourself", () => {
+  expect(!placePiece("wall", 0, 0), "built on the house");
   expect(!placePiece("wall", toCell(game.hero.x), toCell(game.hero.z)), "built on the hero");
   placePiece("wall", 3, 3);
   expect(!placePiece("turret", 3, 3), "built on a wall");
-  game.scrap = 0;
+  game.stock.wood = 0;
   expect(!placePiece("wall", 4, 4), "built for free");
 });
 test("The hero moves, and stops at a wall", () => {
@@ -105,14 +95,56 @@ test("A knocked-out hero comes back", () => {
   run(SETTINGS.hero.restTime + 1);
   expect(game.hero.hp > 0 && game.hero.resting <= 0, "still out");
 });
-test("Every night ends when its zombies are gone", () => {
-  startNight();
-  const all = game.toSpawn.length;
-  run(200, still, () => { if (game.phase === "night") game.zombies = []; });
-  expect(all > 0 && game.phase === "day" && game.night === 2, "stuck in night " + game.night);
+test("Harvest requires proximity and pays once per node", () => {
+  newGame(1);
+  expect(!interact(), "harvested from home");
+  for (const [x,z,key,total] of [[-5,4,"wood",65],[5,4,"stone",40],[4,-5,"scrap",25]]) {
+    Object.assign(game.hero,{x,z});
+    expect(interact() && !interact(), "overlapping swings");
+    run(1);
+    expect(game.stock[key] === total && !interact(), key);
+  }
+  expect(placePiece("turret", 4, 4) && game.stock.scrap === 5 && game.stock.stone === 30, "mixed payment");
 });
-test("With a good base you can win", () => { const end = playRound(true); expect(end === "won", "ended as " + end); });
-test("With no base you lose", () => { const end = playRound(false); expect(end === "lost", "ended as " + end); });
+test("Open gates allow passage and cannot close on someone", () => {
+  expect(placePiece("gate",0,3) && solidAt(0,6,.5), "missing gate");
+  expect(interact() && !solidAt(0,6,.5), "blocked");
+  game.hero.z = 6;
+  expect(!interact(), "trapped");
+  game.hero.z = 4;
+  expect(interact() && solidAt(0,6,.5), "did not shut");
+});
+test("Repair spends materials only on damaged defenses", () => {
+  placePiece("stone",0,3);
+  const piece = pieceAt(0,3);
+  expect(!repair(0,3), "unneeded repair");
+  hurtPiece(piece, 150);
+  const before = game.stock.stone;
+  expect(repair(0,3) && piece.hp === SETTINGS.pieces.stone.hp && game.stock.stone < before, "wall repair");
+  game.houseHp -= 80;
+  expect(repair(1,1) && game.houseHp === SETTINGS.houseHp, "house repair");
+});
+test("No scrap from kills or dawn", () => {
+  const before = game.stock.scrap;
+  hurtZombie(oneZombie("walker",10,10),100);
+  game.elapsed = SETTINGS.nightSeconds - 1;
+  run(1);
+  expect(game.phase === "day" && game.day === 2 && game.stock.scrap === before, "unexpected reward or clock");
+});
+test("A defended house survives past day five with scheduled warnings", () => {
+  buildBase();
+  const warnings = [];
+  for (let i=0; i<60*6*(SETTINGS.daySeconds+SETTINGS.nightSeconds); i++) {
+    updateGame(1/60, player());
+    for (const event of game.events) if (event.type === "warning") warnings.push(game.day);
+    game.events.length = 0;
+  }
+  expect(game.phase === "day" && game.day === 7 && warnings.join() === "3,6", "day " + game.day);
+});
+test("An undefended house can fall", () => {
+  run(2 * (SETTINGS.daySeconds + SETTINGS.nightSeconds));
+  expect(game.phase === "lost", "house still standing");
+});
 
 const result = crosses ? crosses + " not working" : "All good";
 if (inBrowser) document.getElementById("result").textContent = result;

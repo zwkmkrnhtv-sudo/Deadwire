@@ -3,8 +3,8 @@
 Read this whole file before you change anything.
 
 ## The game
-A 3D base-building game in a web page. By day you spend scrap on walls, spikes and turrets. By night
-zombies come for the beacon. Keep it lit for five nights and you win.
+A 3D browser survival game. Gather wood, stone and scrap to fortify and repair your house.
+Time passes automatically. Defend against hordes every third night and survive as long as possible.
 It is played mostly on a computer with keyboard and mouse. It must also work on a phone with touch.
 
 The owner decides what the game becomes. They may be new to code, so explain in plain words, and leave
@@ -75,18 +75,19 @@ In this order, because each step can be played and helps the next one. Tick it o
 
 - [x] 1. **Make it yours:** a new name, colors, and the look of the hero (`index.html`, `models.js`)
 - [ ] 2. **Better feel:** a small kick when shooting, zombies knocked back a little, a flash on a hit
-- [ ] 3. **A gate** the hero can walk through and zombies can't
+- [x] 3. **A gate** that opens and closes for passage
 - [ ] 4. **Upgrades:** click a wall or turret to make it stronger, twice, and see the difference
-- [ ] 5. **Scrap to collect:** piles out in the yard, so there is a reason to leave the base by day
+- [x] 5. **Scrap to collect:** piles out in the yard, so there is a reason to leave the base by day
 - [ ] 6. **A new zombie** that does something different: jumps walls, or spits at turrets
 - [ ] 7. **Saving:** carry on after closing the page
 - [ ] 8. **More nights and a boss,** with a best score
-- [ ] 9. **A bigger map** with places to explore
+- [x] 9. **A bigger map** with places to explore
 - [ ] 10. **Two players.** Hard: leave it until the rest is solid
 
 ## Decisions
 The owner's choices, newest first. Add a line when they decide something, so it isn't asked again.
 
+- v0.2 uses the house as home. Reserve the beacon for optional future research. No currency rewards for kills or dawn.
 - DEADWIRE: HORDE PROTOCOL — Build. Survive. Adapt. Control.
 - Working story, still open to change. A former field technician starts alone after a failed experiment to restore nerve function spreads an infection. The infected respond to electronic signals. The beacon can command modified infected but attracts wild hordes. Who is still transmitting?
 - Grounded, low-poly industrial look with improvised gear. Olive #515B3B, concrete #777D7E, charcoal #292D30, weathered brown #80634B, amber #D79A36 and blue #529FAE. Olive jacket, cargo pants, utility pack, gloves and boots. Aim for overgrown days, orange sunsets and foggy floodlit nights.
