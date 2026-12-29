@@ -32,6 +32,9 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `settings.js` | Every number: costs, health, speeds, the list of nights |
 | `rules.js` | The rules. No drawing, no sound, no keyboard in here |
 | `models.js` | The 3D models, each one a list of simple shapes and colors |
+| `world.js` | Regions, house collision, local interactions, equipment, crafting and survival |
+| `actors.js`, `architecture.js`, `landscape.js` | Animated characters, buildings, terrain and instanced scenery |
+| `saves.js` | Versioned IndexedDB saves and user settings |
 | `view.js` | The 3D view: camera, light, effects. It reads the game and never changes it |
 | `menus.js` | Building categories, technology, inventory, crafting and hotbar |
 | `app.js` | Start, main loop, buttons, keyboard, mouse, touch, sound |
@@ -80,7 +83,7 @@ In this order, because each step can be played and helps the next one. Tick it o
 - [ ] 4. **Upgrades:** click a wall or turret to make it stronger, twice, and see the difference
 - [x] 5. **Scrap to collect:** piles out in the yard, so there is a reason to leave the base by day
 - [ ] 6. **A new zombie** that does something different: jumps walls, or spits at turrets
-- [ ] 7. **Saving:** carry on after closing the page
+- [x] 7. **Saving:** carry on after closing the page
 - [ ] 8. **More nights and a boss,** with a best score
 - [x] 9. **A bigger map** with places to explore
 - [ ] 10. **Two players.** Hard: leave it until the rest is solid
@@ -88,6 +91,7 @@ In this order, because each step can be played and helps the next one. Tick it o
 ## Decisions
 The owner's choices, newest first. Add a line when they decide something, so it isn't asked again.
 
+- v0.4 prioritizes a grounded low-poly world, an accessible home and local saves. Preserve the manual checkpoint separately from the autosave.
 - v0.3 keeps three-day hordes and uses 24 backpack slots plus six hotbar slots. Keep mobile portrait and landscape controls usable.
 - v0.2 uses the house as home. Reserve the beacon for optional future research. No currency rewards for kills or dawn.
 - DEADWIRE: HORDE PROTOCOL — Build. Survive. Adapt. Control.

@@ -1,14 +1,15 @@
 // Plain HTML controls shared by touch and mouse. All menus suspend the simulation.
 const BUILD = {
-  Structures: ["wall","stone","gate","repair","remove","Foundation","Floor"],
+  Structures: ["wall","stone","gate","repair","remove","foundation","boards","paving","door","roof"],
   Defense: ["spikes","turret"],
   Farming: ["plot","Irrigator"],
   Manufacturing: ["bench","Assembler"],
-  Power: ["Generator","Battery"],
-  Storage: ["Storage crate","Warehouse"],
+  Power: ["lamp","Generator","Battery"],
+  Storage: ["locker","Warehouse"],
   Research: ["Laboratory","Modification station"],
 };
 const pictures = {};
+let thumbChanged=false;
 const itemName = key => ITEMS[key]?.[0] || SETTINGS.pieces[key]?.name || ({repair:"Repair",remove:"Remove"})[key] || key;
 let panel = "", category = "Structures", source = null, lastBelt = "";
 
@@ -16,15 +17,16 @@ function icon(key) {
   if (!pictures[key]) {
     const model = key === "stone" ? "rock" : key;
     pictures[key] = takePicture(modelsFor(model));
+    thumbChanged=true;
   }
   return '<img alt="" src="' + pictures[key] + '">';
 }
 
 function slot(i) {
   const key = game.slots[i];
-  const content = key ? icon(key) + ((GEAR.healing[key] || key in SETTINGS.start) ? '<b>'+game.stock[key]+'</b>' : '') : '';
+  const content = key ? icon(key) + ((game.stock[key]>1 || !(key in SURVIVAL.wardrobe) && !["blaster","pick","pry","axe"].includes(key)) ? '<b>'+game.stock[key]+'</b>' : '') : '';
   const label = key ? itemName(key) : "Empty";
-  return `<button class="slot ${source === i ? "chosen" : i === game.selected ? "equipped" : ""}"
+  return `<button class="slot ${game.worn[key]?"worn":""} ${source === i ? "chosen" : i === game.selected ? "equipped" : ""}"
     data-slot="${i}" title="${label}" aria-label="${label} slot ${i+1}">${content}
     ${i<6 ? '<small>'+(i+1)+'</small>' : ''}</button>`;
 }
@@ -35,6 +37,8 @@ function syncBelt() {
   lastBelt = signature;
   el("tools").innerHTML = GEAR.belt.map((_,i)=>slot(i)).join("");
   el("tools").classList.toggle("placing", building());
+  el("rotate").hidden=!building();
+  el("run").hidden=building();
   el("cancel").hidden = !building();
   el("cancel").textContent = itemName(input.tool) + " · Cancel";
 }
@@ -46,7 +50,7 @@ function building() {
 function equip(i) {
   viewFinger = null;
   game.selected = i;
-  input.tool = game.slots[i] || "";
+  input.tool = game.slots[i]==="stone"?"rock":game.slots[i] || "";
   input.using = false;
   game.swing = 0;
   syncBelt();
@@ -55,6 +59,7 @@ function equip(i) {
 function openMenu(name) {
   if (!playing) return;
   letGo();
+  inventoryNote="";
   panel = name;
   source = null;
   el("overlay").hidden = false;
@@ -71,14 +76,47 @@ function closeMenu() {
   lastBelt = "";
 }
 
+let activeChest=null, inventoryNote="";
+function classification(key) {
+  const category=SURVIVAL.wardrobe[key] || (GEAR.healing[key]?"Medical & food":
+    ["axe","pick","pry","hoe","blaster"].includes(key)?"Equipment":"Materials");
+  const rarity=["vest","pack","kit"].includes(key)?"Rare":key in GEAR.recipes?"Uncommon":"Common";
+  return category+" · "+rarity;
+}
 function inventoryHTML() {
-  const cells = game.slots.map((_,i)=>slot(i));
-  const key = game.slots[source ?? game.selected];
-  const description = key ? '<b>'+itemName(key)+'</b> · '+ITEMS[key][1] : 'Empty slot';
-  return `<div class="detail">${description}<br>${source === null ? "Choose an item, then tap a destination." : "Tap a slot to swap or tap again to deselect."}</div>
+  const cells=game.slots.map((_,i)=>slot(i));
+  const key=game.slots[source ?? game.selected];
+  const description=key?'<b>'+itemName(key)+'</b> · '+classification(key)+'<br>'+ITEMS[key][1]:"Empty slot";
+  const clothes=Object.entries(SURVIVAL.wardrobe).map(([id,label])=>
+    `<button data-wear="${id}" class="${game.worn[id]?"active":""}" ${game.stock[id]?"":"disabled"}>${label} · ${game.worn[id]?itemName(id):"Empty"}</button>`).join("");
+  return `<div class="row"><button data-go="Crafting">Craft</button><button data-sort>Sort</button>
+    <button data-drop="${key}" ${key&&!game.worn[key]?"":"disabled"}>Drop stack</button>
+    ${SURVIVAL.wardrobe[key]?`<button data-wear="${key}">${game.worn[key]?"Remove":"Wear"}</button>`:""}</div>
+    <div class="detail">${description}<br>${inventoryNote || (source===null?"Tap item, then destination.":"Tap a slot to swap or tap again to deselect.")}</div>
     <div class="cells">${cells.slice(0,6).join("")}</div>
-    <h3>Backpack · ${game.slots.slice(6).filter(Boolean).length} / ${GEAR.capacity}</h3>
-    <div class="cells">${cells.slice(6).join("")}</div>`;
+    <h3>Backpack · ${game.slots.slice(6).filter(Boolean).length} / ${game.slots.length-6}</h3>
+    <div class="cells">${cells.slice(6).join("")}</div>
+    <h3>Equipment</h3><div class="row">${clothes}</div>`;
+}
+function recipeHTML() {
+  const bench=nearby("bench");
+  const recipes=Object.entries(GEAR.recipes).map(([key,cost])=>{
+    const station=requiresBench(key) && !bench;
+    const ok=!game.job && !station && affordable(cost);
+    const needs=Object.entries(cost).map(([id,n])=>itemName(id)+" "+(game.stock[id]||0)+"/"+n).join(" · ");
+    return `<button class="entry" data-craft="${key}" ${ok?"":"disabled"}>${icon(key)}
+      <span>${itemName(key)} ×${game.stock[key]||0}<small>${needs} · ${CRAFT_TIME[key]||2}s</small></span>
+      <strong>${station?"At bench":game.job?"Busy":ok?"Craft":"Need more"}</strong></button>`;
+  }).join("");
+  return '<div class="row"><button data-go="Inventory">Pack</button> Have / required</div>'+recipes;
+}
+function storageHTML() {
+  function list(stock,take) {
+    return Object.entries(stock).filter(([id,n])=>n && (take || !game.worn[id])).map(([id,n])=>
+      `<button class="entry" data-store="${id}" data-take="${take}">${icon(id)}<span>${itemName(id)} ×${n}</span>
+      <strong>${take?"Take":"Store"}</strong></button>`).join("") || "Empty";
+  }
+  return '<h3>Crate</h3>'+list(activeChest.contents||{},true)+'<h3>Carried · tap to store stack</h3>'+list(game.stock,false);
 }
 
 function buildingHTML() {
@@ -111,13 +149,11 @@ function renderMenu() {
   if (panel === "Inventory") html = inventoryHTML();
   if (panel === "Building") html = buildingHTML();
   if (panel === "Technology") html = techHTML();
-  if (panel === "Workbench") html = Object.entries(GEAR.recipes).map(([key,cost])=>
-    `<button class="entry" data-craft="${key}" ${affordable(cost)?"":"disabled"}>${icon(key)}
-    <span>${itemName(key)} · ${game.stock[key]||0} owned<small>${materials(cost)}</small></span>
-    <strong>${affordable(cost)?"Craft":"Need more"}</strong></button>`).join("");
+  if (panel==="Workbench" || panel==="Crafting") html=recipeHTML();
+  if (panel==="Storage") html=storageHTML();
   el("content").innerHTML = html;
   // Thumbnail rendering temporarily uses the game canvas. Restore the paused scene.
-  renderer.render(scene, camera);
+  if (thumbChanged) { renderer.render(scene, camera); thumbChanged=false; }
   el("supplies").textContent = materials(Object.fromEntries(Object.keys(SETTINGS.start).map(k=>[k,game.stock[k]])));
 }
 
@@ -136,6 +172,18 @@ function setupMenus() {
     const button = e.target.closest("button");
     if (!button || button.disabled) return;
     const {slot,tab,place,tech,craft:recipe} = button.dataset;
+    const {sort,drop,wear:clothing,go,store,take}=button.dataset;
+    inventoryNote="";
+    if(go) return openMenu(go);
+    if(store) storeStack(store,activeChest,take==="true");
+    if(clothing && !wear(clothing)) inventoryNote="Empty the last six slots before removing the pack.";
+    if(sort!==undefined) {
+      const sorted=game.slots.slice(6).filter(Boolean).sort((a,b)=>itemName(a).localeCompare(itemName(b)));
+      game.slots.fill(null,6);
+      sorted.forEach((v,i)=>game.slots[i+6]=v);
+      source=null;
+    }
+    if(drop && dropStack(drop)) source=null;
     if (slot !== undefined) {
       if (source === null) source = game.slots[+slot] ? +slot : null;
       else { moveStack(source,+slot); source = null; }
@@ -150,7 +198,7 @@ function setupMenus() {
       return;
     }
     if (tech) research(tech);
-    if (recipe) craft(recipe);
+    if (recipe && beginRecipe(recipe)) { closeMenu(); say("Crafting "+itemName(recipe)); return; }
     renderMenu();
   };
 }

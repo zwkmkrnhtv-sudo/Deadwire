@@ -3,7 +3,7 @@
 // Found a bug? First add a test here that shows it, then fix it.
 
 const inBrowser = typeof document !== "undefined";
-if (!inBrowser) for (const file of ["settings.js", "rules.js"])
+if (!inBrowser) for (const file of ["settings.js", "world.js", "rules.js"])
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
 
 const still = { moveX: 0, moveZ: 0, aimX: 0, aimZ: 5, shooting: false };
@@ -166,10 +166,11 @@ test("Technology respects costs, locks and prerequisites", () => {
   expect(pieceAt(2,3).hp===420, "masonry");
 });
 test("Farm, craft at a bench and use a medkit", () => {
-  expect(!craft("kit") && placePiece("plot",0,3) && !interact(), "early harvest or crafting");
-  run(GEAR.growSeconds+1);
-  expect(interact() && game.stock.food===4 && !interact(), "crop");
-  expect(placePiece("bench",1,2) && craft("kit") && game.stock.food===3, "craft");
+  expect(!beginRecipe("kit") && placePiece("plot",0,3) && interact() && !interact(), "early harvest or crafting");
+  updateStructures(SURVIVAL.cropDays*(SETTINGS.daySeconds+SETTINGS.nightSeconds));
+  expect(interact() && game.stock.food===4 && !pieceAt(0,3).planted, "crop");
+  expect(placePiece("bench",1,2) && beginRecipe("kit") && game.stock.food===3, "craft");
+  run(2.1);
   game.hero.hp=20;
   expect(consume("kit") && game.hero.hp===90 && !consume("kit"), "healing");
 });
@@ -177,7 +178,8 @@ test("Farm, craft at a bench and use a medkit", () => {
 test("Rations and medkits use the same inventory as the hotbar", () => {
   newGame(1);
   placePiece("bench",1,2);
-  expect(craft("ration") && !game.slots[4] && !craft("kit"), "food spent twice");
+  expect(beginRecipe("ration") && !game.slots[4] && !beginRecipe("kit"), "food spent twice");
+  run(1.1);
   moveStack(game.slots.indexOf("ration"), 5);
   game.hero.hp = 5;
   expect(consume(game.slots[5]) && game.hero.hp === 60 && !game.slots[5], "ration use");
@@ -187,6 +189,105 @@ test("A full pack rejects new stacks without losing existing items", () => {
   const wood = game.stock.wood;
   expect(!receive({wood:5,kit:1}) && game.stock.wood===wood, "partial deposit");
   expect(receive({wood:5}) && game.stock.wood===wood+5, "existing stack");
+});
+
+test("Home door blocks movement, opens for entry and never closes through the player",()=>{
+  run(.5,{...still,moveZ:-1});
+  expect(game.hero.z>=3,"walked through door");
+  expect(interact(localAction()),"open");
+  run(.08,{...still,moveZ:-1});
+  expect(!interact(homeAction()),"closed onto hero");
+  run(.34,{...still,moveZ:-1});
+  expect(homeInterior(game.hero.x,game.hero.z),"no entrance");
+  expect(placePiece("bench",1,-1),"indoor crafting space");
+});
+test("A foundation, rotated door and roof share a grid space",()=>{
+  game.rotation=Math.PI/2;
+  for (const kind of ["foundation","roof","door"]) expect(placePiece(kind,0,3),kind);
+  expect(pieceAt(0,3).rotation===game.rotation && interact() && !solidAt(0,6,.5),"rotation or opening");
+  expect(removePiece(0,3) && topPiece(0,3).kind==="roof" && removePiece(0,3) && topPiece(0,3).kind==="foundation","layer removal");
+});
+test("Equipment, storage and drops preserve counts",()=>{
+  receive({pack:1,vest:1});
+  expect(wear("pack") && game.slots.length===36 && wear("vest"),"wear");
+  const chest={contents:game.chest}, wood=game.stock.wood;
+  expect(!dropStack("pack") && storeStack("wood",chest) && !game.stock.wood,"store");
+  expect(storeStack("wood",chest,true) && dropStack("wood") && takeDrop(game.drops[0]),"retrieve");
+  expect(game.stock.wood===wood && !game.drops.length && wear("pack") && game.slots.length===30,"counts");
+});
+test("Sprint drains stamina, rest restores it and food reduces hunger",()=>{
+  run(2,{...still,moveZ:1,sprint:true});
+  expect(game.hero.stamina<80 && game.hero.z>20,"sprint");
+  run(4);
+  expect(game.hero.stamina===100 && game.hero.hunger<100 && consume("food") && game.hero.hunger===100,"rest or food");
+});
+test("Crops require a seed and multiple days of growth",()=>{
+  placePiece("plot",0,3);
+  const piece=pieceAt(0,3);
+  const cycle=SETTINGS.daySeconds+SETTINGS.nightSeconds;
+  updateStructures(cycle);
+  expect(piece.growth===0 && interact() && game.stock.seed===1,"plant");
+  updateStructures(cycle);
+  expect(piece.growth===.5 && !interact(),"harvested early");
+  updateStructures(cycle);
+  expect(interact() && !piece.planted && game.stock.food===4,"harvest");
+});
+test("Crafting takes time and does not double spend",()=>{
+  const before=game.stock.wood;
+  expect(beginRecipe("plank") && !beginRecipe("plank") && !game.stock.plank,"queue");
+  run(1.1);
+  expect(game.stock.wood===before-3 && game.stock.plank===1 && !game.job,"completion");
+});
+test("A distant landmark has loot and a limited local encounter",()=>{
+  const site=game.ruins.find(r=>r.kind==="lab");
+  Object.assign(game.hero,{x:site.x,z:site.z});
+  run(.25);
+  expect(game.zombies.length===site.risk && game.zombies.every(z=>z.roam),"local infected");
+  expect(nearby("cache") && !walkBlocked(site.x,site.z+3,.5) && walkBlocked(site.x+3.6,site.z,.5),"site geometry");
+});
+test("A hit pushes a zombie back without pushing it through a wall",()=>{
+  const target=oneZombie("walker",0,9);
+  shoot(0,7,0,20,10);
+  updateBullets(.025);
+  expect(target.z>9 && target.flinch>0,"no reaction");
+  target.z=8.5;
+  game.pieces.set("0,5",{kind:"wall"});
+  shoot(0,6.5,0,20,10);
+  updateBullets(.025);
+  expect(!solidAt(target.x,target.z,.45),"pushed into structure");
+});
+
+test("Harvested trees never regrow through a new foundation",()=>{
+  const tree=game.nodes.get("-3,2");
+  tree.returnDay=2;
+  expect(placePiece("foundation",-3,2),"foundation");
+  game.phase="night";
+  tickTime(SETTINGS.nightSeconds);
+  expect(tree.returnDay===2,"tree grew through floor");
+  removePiece(-3,2);
+  game.phase="night";
+  tickTime(SETTINGS.nightSeconds);
+  expect(!tree.returnDay,"tree failed to regrow");
+});
+test("Horde survivors leave at dawn and the next attack is larger",()=>{
+  game.day=3;
+  tickTime(SETTINGS.daySeconds);
+  const first=game.toSpawn.length;
+  spawnZombie(game.toSpawn.pop());
+  tickTime(SETTINGS.nightSeconds);
+  expect(game.phase==="day" && !game.zombies.length && !game.toSpawn.length,"no recovery");
+  game.day=6;
+  tickTime(SETTINGS.daySeconds);
+  expect(game.toSpawn.length>first,"flat difficulty");
+});
+test("A harvest and a checkpoint retain the same node reference",()=>{
+  game.hero.x=-5;
+  game.selected=1;
+  expect(interact(),"no swing");
+  const original=game;
+  game=structuredClone(game);
+  run(1);
+  expect(game.nodes.get("-3,2").returnDay && !original.nodes.get("-3,2").returnDay,"lost map link");
 });
 
 const result = crosses ? crosses + " not working" : "All good";

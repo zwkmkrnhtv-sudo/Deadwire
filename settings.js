@@ -3,7 +3,7 @@
 
 const SETTINGS = {
   cell: 2,            // how wide one building square is
-  gridHalf: 40,
+  gridHalf: 76,
   start: { wood: 40, stone: 20, scrap: 10 },
   houseHp: 500,
   houseRepair: { wood: 8, stone: 4 },
@@ -69,7 +69,6 @@ const GEAR = {
   belt: ["blaster","axe","pick","pry","food",null],
   tools: { tree:"axe", rock:"pick", crate:"pry", debris:"pry", salvage:"pry" },
   healing: { food:25, kit:70, ration:55 },
-  growSeconds: 45,
   recipes: { ration: { food:2 }, kit: { food:1, scrap:2 } },
 };
 const TECH = {
@@ -81,3 +80,45 @@ const TECH = {
   "Zombie modification": ["Signal control","Command modified infected.", { scrap:60 }, "Electricity", true],
   Transportation: ["Motor pool","Restore vehicles.", { scrap:50 }, "Manufacturing", true],
 };
+
+const SURVIVAL = {
+  hungerPerSecond: .036, staminaPerSecond: 15, recovery: 13, sprint: 1.55,
+  swingCost: 7, meal: 32, cropDays: 2, saveSeconds: 30, wanderRange: 9,
+  harvestGear: {tree:"axe",rock:"pick",ore:"pick",herbs:"",cache:"pry"},
+  wardrobe: {jacket:"Clothing", vest:"Armor", pack:"Backpack"},
+  packSlots: 6, damageReduction: .3, knockback: .39,
+};
+Object.assign(SETTINGS.pieces,{
+  foundation:{name:"Foundation",cost:{stone:5,wood:3},hp:240,layer:"base"},
+  boards:{name:"Wood floor",cost:{plank:1},hp:90,layer:"base"},
+  paving:{name:"Stone floor",cost:{block:2},hp:180,layer:"base"},
+  roof:{name:"Roof",cost:{wood:6},hp:120,layer:"roof"},
+  door:{name:"Door",cost:{wood:8,scrap:1},hp:130,solid:true},
+  locker:{name:"Storage crate",cost:{box:1},hp:150,solid:true},
+  lamp:{name:"Floodlight",cost:{wood:4,scrap:3},hp:75,solid:true},
+});
+Object.assign(ITEMS,{
+  seed:["Seeds","Plant in an empty crop plot."], fiber:["Plant fiber","Weave into equipment."],
+  ore:["Metal ore","Used for armor and tools."], plank:["Planks","Build crates or use for timber construction."],
+  block:["Stone blocks","Cut stone for construction."], box:["Crate kit","Build a storage crate under Storage."],
+  patch:["Repair kit","Used first when repairing damage."], hoe:["Garden hoe","Keep in your pack for faster crop growth."],
+  jacket:["Field jacket","Wear to slow hunger loss."],vest:["Plate vest","Reduces damage by 30%."],
+  pack:["Trail pack","Adds six slots when worn."],
+});
+Object.assign(SETTINGS.yields,{
+  herbs:{seed:3,fiber:6}, ore:{ore:8,stone:10}, cache:{seed:4,food:2,scrap:22,ore:6,fiber:5},
+});
+Object.assign(GEAR.tools,SURVIVAL.harvestGear);
+Object.assign(GEAR.recipes,{
+  plank:{wood:3},block:{stone:3},box:{plank:2,scrap:1},patch:{fiber:2,wood:2},
+  axe:{wood:4,stone:3},pick:{wood:4,ore:2},pry:{ore:3},hoe:{wood:4,ore:2},
+  vest:{fiber:5,ore:6},pack:{fiber:6,scrap:3},jacket:{fiber:4},
+});
+const CRAFT_TIME = {kit:2,ration:1,plank:1,block:1,vest:5,pack:4};
+const SITES = [
+  ["Pine Rest","cabin",-32,-26,1],["West Garage","garage",-54,8,2],
+  ["Relay Camp","camp",28,30,1],["Crossroads","store",46,6,2],
+  ["Freight Depot","warehouse",-86,68,3],["North Lab","lab",54,-88,4],
+  ["Ridge Station","camp",-102,-98,3],["East Mill","warehouse",112,76,4],
+  ["Creek House","cabin",12,112,2],["Hill Market","store",-4,-124,3],
+];
