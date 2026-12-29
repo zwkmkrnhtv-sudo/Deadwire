@@ -1,4 +1,4 @@
-# Zombie Base: rules for the AI
+# DEADWIRE: HORDE PROTOCOL: rules for the AI
 
 Read this whole file before you change anything.
 
@@ -73,7 +73,7 @@ an email address, a phone number, a password or a key. If the owner asks for one
 ## What to build next
 In this order, because each step can be played and helps the next one. Tick it off in the same change.
 
-- [ ] 1. **Make it yours:** a new name, colors, and the look of the hero (`index.html`, `models.js`)
+- [x] 1. **Make it yours:** a new name, colors, and the look of the hero (`index.html`, `models.js`)
 - [ ] 2. **Better feel:** a small kick when shooting, zombies knocked back a little, a flash on a hit
 - [ ] 3. **A gate** the hero can walk through and zombies can't
 - [ ] 4. **Upgrades:** click a wall or turret to make it stronger, twice, and see the difference
@@ -87,4 +87,8 @@ In this order, because each step can be played and helps the next one. Tick it o
 ## Decisions
 The owner's choices, newest first. Add a line when they decide something, so it isn't asked again.
 
+- DEADWIRE: HORDE PROTOCOL — Build. Survive. Adapt. Control.
+- Working story, still open to change. A former field technician starts alone after a failed experiment to restore nerve function spreads an infection. The infected respond to electronic signals. The beacon can command modified infected but attracts wild hordes. Who is still transmitting?
+- Grounded, low-poly industrial look with improvised gear. Olive #515B3B, concrete #777D7E, charcoal #292D30, weathered brown #80634B, amber #D79A36 and blue #529FAE. Olive jacket, cargo pants, utility pack, gloves and boots. Aim for overgrown days, orange sunsets and foggy floodlit nights.
+- Long-term goal. Grow from a lone survivor into a settlement leader. Capture and modify infected as workers, guards and scouts, command squads or control one directly. Explore, automate factories and test the settlement against larger hordes. Single-player first.
 - Web page and Three.js, not Godot: it runs from a link and needs nothing installed.
