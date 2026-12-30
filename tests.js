@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","pieces","techs","places","world","inventory","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","pieces","techs","places","bunker","boss","friends","world","inventory","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -629,7 +629,7 @@ test("The cabin radio: find the parts, fix it, follow the signals",()=>{
   expect(mendRadio()==="fixed" && waitingSignal().id==="farm" && listen().id==="farm" && !waitingSignal(),"first signal");
   expect(leads().length===1 && leads()[0].size>20,"a rough area, not a door");
   game.found.add("hens"); expect(listen().id==="town","second signal");
-  game.found.add("amp"); game.found.add("board"); expect(mendRadio()==="stronger" && listen().id==="twelve" && !leads().length,"the last signal");
+  game.found.add("amp"); game.found.add("board"); expect(mendRadio()==="stronger" && listen().id==="twelve" && leads().length===1 && leads()[0].id==="twelve","the last signal");
   const again=unpackGame(packGame(game)); expect(again.radio.amp && again.radio.heard.length===3 && again.found.has("hens"),"forgotten in the save");
 });
 test("Turrets need the board from the town, and hens need finding first",()=>{
@@ -655,6 +655,7 @@ test("A place wakes when you come and sleeps when you leave",()=>{
 });
 test("The way into every building and to every find is open",()=>{
   for (const key in FINDS) {
+    if (isUnder(FINDS[key].x)) continue;
     const f=FINDS[key]; let ok=false;
     // Spread out from the find over free ground until open land is reached.
     const seen=new Set(), todo=[[0,0]], free=(i,j)=>!walkBlocked(f.x+i*.4,f.z+j*.4,.38);

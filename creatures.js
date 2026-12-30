@@ -121,6 +121,7 @@ const crows=[];
 let crowWait=2;
 function updateCrows(dt,time) {
   const hero=game.hero;
+  if (isUnder(hero.x)) { crows.length=0; return; }
   crowWait-=dt;
   if (crowWait<=0 && crows.length<7 && night<.4) {
     crowWait=5+Math.random()*8;

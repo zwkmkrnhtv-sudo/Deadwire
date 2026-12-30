@@ -19,6 +19,8 @@ function groundAt(x,z) {
   // The big places: trodden yards on the farm, dust and rubble in the town.
   const farm=outside(PLACES.farm,x,z), town=outside(PLACES.town,x,z);
   if(farm<4) site=Math.max(site,step01(4,-3,farm)*(.34+.5*step01(.4,.66,n1)));
+  const base=outside(PLACES.twelve,x,z);
+  if(base<5) site=Math.max(site,step01(5,-3,base)*(.42+.5*step01(.35,.6,n1)));
   if(town<6) site=Math.max(site,step01(6,-3,town)*(.5+.45*step01(.35,.6,n1)));
   const bald=step01(.62,.8,n1*.62+n3*.42)*.85;
   const wood=Math.max(step01(-10,-30,x),step01(.16,.45,Math.sin(x*.135)*Math.cos(z*.11)));
@@ -343,8 +345,8 @@ function placementOf(item) {
 }
 function scatter(hero) {
   for(const [kind,batch] of batches) if(!coverKinds.has(kind)) batch.count=0;
-  updateCover(hero);
-  roadside(hero);
+  if(isUnder(hero.x)) { for(const kind of coverKinds) { const batch=batches.get(kind); if(batch) batch.visible=false; } cover.dirty=true; }
+  else { updateCover(hero); roadside(hero); }
   const far=options.distance, back=(far>30?20:16)*Math.max(1,options.zoom), size=BLOCK*2;
   for(const [key,list] of land.blocks) {
     const [a,b]=key.split(",");

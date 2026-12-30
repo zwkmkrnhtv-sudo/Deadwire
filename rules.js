@@ -9,7 +9,7 @@ let game;
 function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules = {} } = {}) {
   seed = Math.abs(Math.floor(seed)) % 2147483647 || 1;
   game = {
-    version: 4, name, difficulty,
+    version: 5, name, difficulty,
     rules: { ...DIFFICULTIES[difficulty], ...rules },
     phase: "day",            // "day", "night", "lost"
     day: 1, elapsed: 0, played: 0,
@@ -26,6 +26,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     chest: { slots: emptySlots(18) },
     drops: [], nodes: new Map(), taken: new Map(), visited: {},
     found: new Set(), radio: { fixed: false, amp: false, heard: [] }, places: {}, supply: null, seen: new Set(),
+    friends: [], bunkers: {}, cages: [],
     swing: 0, target: null,
     zombies: [], animals: [], bullets: [], lures: [], goal: 0, toSpawn: [], spawnWait: 0,
     events: [],              // what just happened, for sounds and effects
@@ -102,12 +103,14 @@ function dawn() {
   regrow();
   for (const p of game.pieces.values()) if (p.kind === "coop") p.eggs = Math.min(SETTINGS.pieces.coop.most, (p.eggs || 0) + SETTINGS.pieces.coop.lays);
   supplyDawn();
+  friendsDawn();
   happened("dawn");
 }
 // After the house fell: the horde moves on, and you dig yourself out. What you built and stored is still yours.
 function recover() {
   if (game.phase !== "lost") return;
   for (const key in game.places) sleepPlace(key);
+  if (bunkerNow()) clearBunker(bunkerNow());
   game.zombies = []; game.toSpawn = []; game.bullets = [];
   game.houseHp = houseMost() * .2;
   Object.assign(game.hero, { x: 0, z: 4, hp: 50, resting: 0 });
@@ -157,6 +160,7 @@ function updateGame(dt, controls) {
     game.spawnWait = game.spawnGap || SETTINGS.spawnGap;
   }
   updateZombies(dt);
+  updateFriends(dt);
 
   if (game.houseHp <= 0) {
     game.houseHp = 0;
@@ -189,7 +193,7 @@ function updateHero(dt, controls) {
   const length = Math.hypot(moveX, moveZ);
   if (length > 1) { moveX /= length; moveZ /= length; }        // diagonal is not faster
   const edge = (SETTINGS.gridHalf + 0.5) * SETTINGS.cell;
-  const clamp = (v) => Math.max(-edge, Math.min(edge, v));
+  const clamp = (v) => isUnder(hero.x) ? v : Math.max(-edge, Math.min(edge, v));
   // Try left-right and near-far on their own, so the hero slides along walls.
   const step = spec.speed * dt * (hero.running ? SURVIVAL.sprint : 1) * gearFactor("speed");
   const x = clamp(hero.x + moveX * step), z = clamp(hero.z + moveZ * step);
@@ -208,8 +212,12 @@ function updateZombies(dt) {
     zombie.wait -= dt;
     zombie.flinch = Math.max(0, (zombie.flinch || 0) - dt);
     zombie.mad = Math.max(0, (zombie.mad || 0) - dt);
+    if (spec.boss) { updateBoss(zombie, dt); continue; }
     if (zombie.stun > 0) { zombie.stun -= dt; continue; }
-    if (zombie.roam && (hero.resting > 0 || Math.hypot(hero.x - zombie.x, hero.z - zombie.z) > SURVIVAL.wanderRange)) {
+    if (isUnder(zombie.x)) { updateUnder(zombie, spec, dt); continue; }
+    const cage = cageLure(zombie), ally = game.friends.length ? closestFriend(zombie, zombie.mad > 0 ? 9 : 3.6) : null;
+    if (cage && cageCatch(zombie, cage)) continue;
+    if (zombie.roam && !cage && !ally && (hero.resting > 0 || Math.hypot(hero.x - zombie.x, hero.z - zombie.z) > SURVIVAL.wanderRange)) {
       wander(zombie, dt);
       const pit = pieceAt(toCell(zombie.x), toCell(zombie.z));
       if (pit?.kind === "pit") fallIn(zombie, pit);
@@ -219,8 +227,9 @@ function updateZombies(dt) {
     // Go for the hero when close, or else for the house.
     const heroNear = hero.resting <= 0 && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < (zombie.roam ? SURVIVAL.wanderRange : zombie.mad > 0 ? 14 : 6);
     // A noisy can draws them away, unless you stand right there.
-    const lure = !zombie.roam && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 2.6) && game.lures.find(l => Math.hypot(l.x - zombie.x, l.z - zombie.z) < 17);
-    const goal = lure || (heroNear ? hero : { x: 0, z: 0 });
+    const lure = cage || !zombie.roam && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 2.6) && game.lures.find(l => Math.hypot(l.x - zombie.x, l.z - zombie.z) < 17);
+    const foe = ally && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < Math.hypot(ally.x - zombie.x, ally.z - zombie.z)) ? ally : heroNear ? hero : null;
+    const goal = lure || foe || (zombie.roam ? { x: zombie.originX, z: zombie.originZ } : { x: 0, z: 0 });
     const toX = goal.x - zombie.x, toZ = goal.z - zombie.z;
     const far = Math.hypot(toX, toZ) || 1;
     zombie.angle = Math.atan2(toX, toZ);
@@ -247,7 +256,7 @@ function updateZombies(dt) {
       continue;
     }
     if (lure && far < 1.6) continue;
-    if (heroNear && !lure && far < 1.4) hit(zombie, spec, "hero");
+    if (foe && !lure && far < 1.4) hit(zombie, spec, foe === hero ? "hero" : foe);
     else if (blocked) {
       // Slide around corners when a diagonal route is open. Break closed defenses.
       if (blocked !== "house" && Math.abs(toX) > 1 && Math.abs(toZ) > 1 && !solidAt(x, zombie.z, .45)) zombie.x = x;
@@ -259,6 +268,11 @@ function updateZombies(dt) {
   }
   game.zombies = game.zombies.filter((z) => z.hp > 0);
   spreadOut();
+}
+function closestFriend(zombie, range) {
+  let best = range, who = null;
+  for (const f of game.friends) if (!f.down) { const d = Math.hypot(f.x - zombie.x, f.z - zombie.z); if (d < best) { best = d; who = f; } }
+  return who;
 }
 // Out through the open south side of a ruin, or round the outside of it.
 function aroundRuin(zombie, x, z, step) {
@@ -284,6 +298,7 @@ function hit(zombie, spec, target) {
     game.houseHp -= spec.breaks * SETTINGS.houseTough * game.rules.enemies;
     happened("house", zombie.x * .85, zombie.z * .85);
   } else if (target === "hero") hurtHero(spec.damage * game.rules.enemies);
+  else if (target.order) hurtFriend(target, spec.damage * game.rules.enemies);
   else {
     happened("thump", target.x, target.z);
     hurtPiece(target, spec.breaks * game.rules.enemies);
@@ -299,6 +314,7 @@ function hurtHero(damage) {
   hero.hp = 0;
   hero.attack = null;
   hero.resting = SETTINGS.hero.restTime;
+  if (bunkerNow()) clearBunker(bunkerNow());
   for (const [x, z] of [[0, 4], [0, -8], [4, 0], [-4, 0], [0, 2], [2, 0], [0, -2], [-2, 0]])
     if (!solidAt(x, z, 0.5)) { hero.x = x; hero.z = z; break; }
   happened("down");
@@ -314,7 +330,8 @@ function spreadOut() {
     const room = 0.55 * (SETTINGS.zombies[a.kind].size + SETTINGS.zombies[b.kind].size);
     if (far >= room) continue;
     const px = (dx / far) * (room - far) * 0.2, pz = (dz / far) * (room - far) * 0.2;
-    if (!solidAt(a.x - px, a.z - pz, 0.45)) { a.x -= px; a.z -= pz; }
-    if (!solidAt(b.x + px, b.z + pz, 0.45)) { b.x += px; b.z += pz; }
+    const shut = (x, z) => solidAt(x, z, .45) || (isUnder(x) && siteWall(x, z, .4));
+    if (!SETTINGS.zombies[a.kind].boss && !shut(a.x - px, a.z - pz)) { a.x -= px; a.z -= pz; }
+    if (!SETTINGS.zombies[b.kind].boss && !shut(b.x + px, b.z + pz)) { b.x += px; b.z += pz; }
   }
 }

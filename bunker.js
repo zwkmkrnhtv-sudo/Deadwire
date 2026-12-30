@@ -1,0 +1,233 @@
+// Military bunkers: what is under the ground. A bunker is a drawing made of letters, so another one
+// is another drawing. It lies far outside the land, and the stairs take you there and back.
+// Nothing in this file draws. The pictures are in under.js, the bosses in boss.js.
+
+// One letter is two by two metres.
+//   # wall   . floor   E the stairs up   p pillar   v an air shaft the infected climb out of
+//   D blast door, opens with the power   L the lower door, opened from the desk   k generator   n the desk
+//   s the cell of the one that listens   g its glass   b where the boss sleeps   T glass tank   B bunk   t table
+const BUNKERS = {
+  twelve:{ name:"Site Twelve", place:"twelve", door:[44,-186.5], x:1000, z:0, boss:"ram",
+    plan:[
+      "###################",
+      "####.v.......v.####",
+      "###.............###",
+      "###..p.......p..###",
+      "###.............###",
+      "###......b......###",
+      "###.............###",
+      "###..p.......p..###",
+      "###.............###",
+      "####...........####",
+      "#########L#########",
+      "#...#.........#...#",
+      "#.s.g..T...T..D...#",
+      "#...#.........#...#",
+      "#####..T...T..#####",
+      "####.....n.....####",
+      "####...........####",
+      "#########D#########",
+      "#B..B#.......#..k.#",
+      "#....#.......#....#",
+      "#...............t.#",
+      "#B..B#.......#....#",
+      "######.......######",
+      "########.E.########",
+      "###################",
+    ],
+    infected:[["walker",7,19],["walker",11,20],["runner",9,18],["walker",2,20],["walker",3,18],["walker",6,13],["walker",12,14],["runner",9,12],["walker",8,16],["runner",16,12]],
+    nodes:[["footlocker",3,18],["footlocker",3,21],["footlocker",1,19],["medbox",5,16],["cache",16,11],["cache",17,13],["footlocker",15,13],["cupboard",14,20],["medbox",13,16]] },
+};
+for (const key in BUNKERS) {
+  const b=BUNKERS[key];
+  b.key=key; b.wide=b.plan[0].length; b.deep=b.plan.length;
+  b.left=b.x-b.wide; b.top=b.z-b.deep;
+  b.spots={};
+  b.plan.forEach((row,j)=>[...row].forEach((c,i)=>{ if (!"#.".includes(c)) (b.spots[c]||=[]).push([b.left+i*2+1,b.top+j*2+1,i,j]); }));
+}
+const UNDER_X=600;                       // everything beyond this is under the ground
+const isUnder=x=>x>UNDER_X;
+const bunkerAt=x=>{ if (isUnder(x)) for (const key in BUNKERS) if (Math.abs(x-BUNKERS[key].x)<100) return BUNKERS[key]; return null; };
+const bunkerNow=()=>bunkerAt(game.hero.x);
+const spotOf=(b,i,j)=>[b.left+i*2+1,b.top+j*2+1];
+const cellIn=(b,x,z)=>[Math.floor((x-b.left)/2),Math.floor((z-b.top)/2)];
+const letterAt=(b,i,j)=>b.plan[j]?.[i]??"#";
+const bunkerState=key=>game.bunkers[key]||={power:false,lower:false,boss:"asleep",cell:"shut",left:BUNKERS[key].infected.map((_,i)=>i)};
+// Where you are on the land: under the ground that is the way in.
+function surfaceSpot(who=game.hero) {
+  const b=bunkerAt(who.x);
+  return b?{x:b.door[0],z:b.door[1]}:{x:who.x,z:who.z};
+}
+
+const SOLID_LETTERS="#pTkntB";
+function closedAt(b,letter) {
+  if (SOLID_LETTERS.includes(letter)) return true;
+  const s=bunkerState(b.key);
+  return letter==="D"?!s.power:letter==="L"?!s.lower || s.boss==="awake":letter==="g"?s.cell!=="open":false;
+}
+// Half as wide as the thing in a cell: a pillar is thinner than its square.
+const BLOCK_SIZE={p:.75,T:.8,k:.9,n:.85,t:.8,B:.85};
+function bunkerWall(b,x,z,radius=0) {
+  const [a1,b1]=cellIn(b,x-radius,z-radius), [a2,b2]=cellIn(b,x+radius,z+radius);
+  for (let i=a1;i<=a2;i++) for (let j=b1;j<=b2;j++) {
+    const letter=letterAt(b,i,j);
+    if (letter==="." || !closedAt(b,letter)) continue;
+    const half=BLOCK_SIZE[letter];
+    if (!half) return letter;
+    if (letter==="p" && bunkerState(b.key).broken?.includes(i+","+j)) continue;
+    const [cx,cz]=spotOf(b,i,j);
+    if (Math.abs(x-cx)<half+radius && Math.abs(z-cz)<half+radius) return letter;
+  }
+  return "";
+}
+
+// ---------- Finding the way ----------
+
+// How many steps each square is from a goal. Worked out again a few times a second at most.
+const ways=new Map();
+function wayMap(b,x,z) {
+  const [gi,gj]=cellIn(b,x,z), key=b.key+gi+","+gj, old=ways.get(key);
+  if (old && Math.abs(game.played-old.at)<.5 && old.game===game) return old.far;
+  const far=new Int16Array(b.wide*b.deep).fill(-1), todo=[[gi,gj]];
+  far[gj*b.wide+gi]=0;
+  for (let n=0;n<todo.length;n++) {
+    const [i,j]=todo[n], d=far[j*b.wide+i];
+    for (const [a,c] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const at=(j+c)*b.wide+i+a;
+      if (i+a<0 || j+c<0 || i+a>=b.wide || j+c>=b.deep || far[at]>=0 || closedAt(b,letterAt(b,i+a,j+c))) continue;
+      far[at]=d+1; todo.push([i+a,j+c]);
+    }
+  }
+  if (ways.size>24) ways.clear();
+  ways.set(key,{at:game.played,game,far});
+  return far;
+}
+const stepsTo=(b,from,goal)=>{ const [i,j]=cellIn(b,from.x,from.z); return wayMap(b,goal.x,goal.z)[j*b.wide+i]??-1; };
+function clearLine(b,x1,z1,x2,z2,radius=.4) {
+  const far=Math.hypot(x2-x1,z2-z1), n=Math.ceil(far/.5);
+  for (let k=1;k<n;k++) if (bunkerWall(b,x1+(x2-x1)*k/n,z1+(z2-z1)*k/n,radius)) return false;
+  return true;
+}
+// The next spot to walk to on the way to a goal: straight there when nothing is between.
+function nextSpot(b,from,goal) {
+  if (clearLine(b,from.x,from.z,goal.x,goal.z)) return goal;
+  const far=wayMap(b,goal.x,goal.z), [i,j]=cellIn(b,from.x,from.z);
+  let best=far[j*b.wide+i], spot=null;
+  for (const [a,c] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    const d=far[(j+c)*b.wide+i+a];
+    if (d>=0 && (best<0 || d<best)) { best=d; const [x,z]=spotOf(b,i+a,j+c); spot={x,z}; }
+  }
+  return spot;
+}
+// One step for anybody down here. It slides along walls.
+function stepUnder(b,who,goal,step,radius=.42) {
+  const to=nextSpot(b,who,goal);
+  if (!to) return false;
+  const dx=to.x-who.x, dz=to.z-who.z, far=Math.hypot(dx,dz)||1, go=Math.min(step,far);
+  const x=who.x+dx/far*go, z=who.z+dz/far*go;
+  let moved=false;
+  if (!bunkerWall(b,x,who.z,radius)) { who.x=x; moved=true; }
+  if (!bunkerWall(b,who.x,z,radius)) { who.z=z; moved=true; }
+  if (!moved) { const [i,j]=cellIn(b,who.x,who.z), [cx,cz]=spotOf(b,i,j); who.x+=(cx-who.x)*.2; who.z+=(cz-who.z)*.2; }
+  return true;
+}
+
+// ---------- In and out ----------
+
+function enterBunker(key) {
+  const b=BUNKERS[key], s=bunkerState(key), [x,z]=b.spots.E[0];
+  for (const f of game.friends) if (friendComes(f)) Object.assign(f,{x:x-1.4+game.friends.indexOf(f)*1.4,z:z-1.2});
+  Object.assign(game.hero,{x,z:z-1.6,angle:Math.PI});
+  if (s.boss==="awake") s.boss="asleep";
+  game.zombies=game.zombies.filter(q=>!isUnder(q.x));
+  for (const n of s.left) { const [kind,i,j]=b.infected[n], [zx,zz]=spotOf(b,i,j); addZombie(kind,zx,zz,{roam:true,place:"under",spot:n,originX:zx,originZ:zz,idle:random()*4,rising:0}); }
+  if (s.boss!=="dead") { const [bx,bz]=b.spots.b[0]; addZombie(b.boss,bx,bz,{roam:true,place:"under",boss:true,rising:0,does:"sleep",t:0}); }
+  game.animals=[];
+  if (!game.visited[b.name+" below"]) game.visited[b.name+" below"]=game.day;
+  happened("stairs",x,z,"down");
+}
+function leaveBunker() {
+  const b=bunkerNow();
+  if (!b) return;
+  clearBunker(b);
+  const [x,z]=b.door;
+  for (const f of game.friends) if (isUnder(f.x)) Object.assign(f,{x:x-1.4+game.friends.indexOf(f)*1.4,z:z+2.6});
+  Object.assign(game.hero,{x,z:z+1.7,angle:0});
+  happened("stairs",x,z,"up");
+}
+// The ones still standing are remembered. A boss you didn't beat heals and goes back to sleep.
+function clearBunker(b) {
+  const s=bunkerState(b.key);
+  s.left=game.zombies.filter(q=>isUnder(q.x) && q.hp>0 && q.spot!==undefined).map(q=>q.spot);
+  if (s.boss==="awake") s.boss="asleep";
+  game.zombies=game.zombies.filter(q=>!isUnder(q.x));
+  game.lures=[]; game.bullets=[];
+}
+
+// ---------- What you can do down here ----------
+
+function bunkerAction() {
+  const hero=game.hero, b=bunkerNow();
+  if (!b) {
+    for (const key in BUNKERS) { const [x,z]=BUNKERS[key].door; if (Math.hypot(hero.x-x,hero.z-z)<2.3) return {kind:"hatch",key,x,z}; }
+    return null;
+  }
+  const s=bunkerState(b.key), near=(letter,reach=2.3)=>{ const at=b.spots[letter]?.find(([x,z])=>Math.hypot(hero.x-x,hero.z-z)<reach); return at && {x:at[0],z:at[1]}; };
+  let at;
+  if (at=near("E",1.5)) return {kind:"stairs",...at};
+  if (!s.power && (at=near("k",2.6))) return {kind:"generator",...at};
+  if (at=near("n",2.5)) return found("notes") && s.lower?null:{kind:"desk",...at};
+  if (s.cell!=="open" && (at=near("g",2.6))) return {kind:"cell",...at};
+  return null;
+}
+// Gives back a word for what happened, or "" for nothing.
+function useBunker(item) {
+  if (item.kind==="hatch") { enterBunker(item.key); return "down"; }
+  const b=bunkerNow(), s=bunkerState(b.key);
+  if (item.kind==="stairs") { if (s.boss==="awake") return "locked"; leaveBunker(); return "up"; }
+  if (item.kind==="generator") {
+    if (s.power) return "";
+    s.power=true;
+    // The noise wakes everybody up here.
+    for (const z of game.zombies) if (z.place==="under" && !z.boss) z.heard=12;
+    happened("power",item.x,item.z);
+    return "power";
+  }
+  if (item.kind==="desk") {
+    if (!found("notes")) { takeFind("notes"); return "notes"; }
+    if (s.lower) return "";
+    s.lower=true;
+    happened("lower",...b.spots.L[0]);
+    return "lower";
+  }
+  if (item.kind==="cell") {
+    if (!found("helmet")) return "nohelmet";
+    if (game.friends.length>=FRIENDS_MOST) return "toomany";
+    s.cell="open";
+    const [x,z]=b.spots.s[0];
+    addFriend({name:"Seven",special:true,look:7*2520+3,x,z});
+    return "friend";
+  }
+  return "";
+}
+
+// ---------- The infected down here ----------
+
+// The closest one of you and your friends.
+function closestOf(zombie,range) {
+  const hero=game.hero;
+  let best=range, who=null;
+  if (hero.resting<=0) { const d=Math.hypot(hero.x-zombie.x,hero.z-zombie.z); if (d<best) { best=d; who=hero; } }
+  for (const f of game.friends) if (!f.down) { const d=Math.hypot(f.x-zombie.x,f.z-zombie.z); if (d<best-.5) { best=d; who=f; } }
+  return who;
+}
+function updateUnder(zombie,spec,dt) {
+  const b=bunkerAt(zombie.x), who=closestOf(zombie,zombie.heard>0?60:11);
+  zombie.heard=Math.max(0,(zombie.heard||0)-dt);
+  if (who && (zombie.mad>0 || clearLine(b,zombie.x,zombie.z,who.x,who.z,.2))) zombie.heard=Math.max(zombie.heard,4);
+  if (!who || !(zombie.heard>0) || stepsTo(b,zombie,who)<0) return wander(zombie,dt);
+  const far=Math.hypot(who.x-zombie.x,who.z-zombie.z), to=nextSpot(b,zombie,who)||who;
+  zombie.angle=Math.atan2(to.x-zombie.x,to.z-zombie.z);
+  if (far<1.4) hit(zombie,spec,who===game.hero?"hero":who);
+  else stepUnder(b,zombie,who,spec.speed*dt);
+}

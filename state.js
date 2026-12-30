@@ -1,7 +1,7 @@
 // Turns the running game into one line of text and back, for saves and for save files you can share.
 // Old saves are brought up to date here, one version at a time, so they keep working.
 
-const STATE_VERSION = 4;
+const STATE_VERSION = 5;
 
 const typeOf = value => Object.prototype.toString.call(value).slice(8, -1);
 const packValue = (key, value) => typeOf(value) === "Map" ? { $map: [...value] } : typeOf(value) === "Set" ? { $set: [...value] } : value;
@@ -9,7 +9,7 @@ const unpackValue = (key, value) => value?.$map ? new Map(value.$map) : value?.$
 
 function packGame(one = game) {
   // The land grows back by itself, and sounds, bolts and a half-finished swing don't need keeping.
-  const { nodes, events, bullets, target, swing, hero: { attack, ...hero }, ...rest } = one;
+  const { nodes, events, bullets, cages, target, swing, hero: { attack, ...hero }, ...rest } = one;
   return JSON.stringify({ ...rest, hero, version: STATE_VERSION }, packValue);
 }
 function unpackGame(text) {
@@ -61,6 +61,11 @@ const UPGRADES = {
   3(old) {
     const turrets = new Set(old.learned || []).has("Turrets") || [...new Map(old.pieces).values()].some(p => p.kind === "turret");
     return { ...old, version: 4, goal: 0, goalSkip: true, found: new Set(turrets ? ["board"] : []) };
+  },
+  // 0.9 heard Site Twelve, but could not say where it is. It calls again.
+  4(old) {
+    const radio = old.radio && { ...old.radio, heard: old.radio.heard.filter(id => id !== "twelve") };
+    return { ...old, version: 5, radio, goal: Math.min(old.goal, 21) };
   },
 };
 

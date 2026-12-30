@@ -32,6 +32,7 @@ function stockAnimals(dt) {
   if (game.herdWait>0) return;
   game.herdWait=WILDLIFE.every;
   const {x,z}=game.hero;
+  if (isUnder(x)) { game.animals=[]; return; }
   game.animals=game.animals.filter(a=>Math.hypot(a.x-x,a.z-z)<WILDLIFE.gone);
   if (game.phase!=="day" || game.animals.length>=WILDLIFE.most) return;
   const way=random()*6.283, far=WILDLIFE.near+random()*(WILDLIFE.far-WILDLIFE.near), a=x+Math.sin(way)*far, b=z+Math.cos(way)*far;

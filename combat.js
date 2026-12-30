@@ -15,7 +15,7 @@ function nearestFoe(range) {
   for (const list of [game.zombies,game.animals]) {
     for (const foe of list) {
       const far=Math.hypot(foe.x-x,foe.z-z)-.4*sizeOf(foe);
-      if (far<best && !(foe.rising>.4)) { best=far; found=foe; }
+      if (far<best && !(foe.rising>.4) && !(isUnder(x) && !clearLine(bunkerAt(x),x,z,foe.x,foe.z,.1))) { best=far; found=foe; }
     }
     if (found) return found;             // the infected come first
   }
@@ -49,7 +49,7 @@ function landBlow() {
     if (foe.hp<=0 || foe.rising>.4 || far>spec.reach+.45*sizeOf(foe) || (far>.6 && angleBetween(Math.atan2(dx,dz),hero.angle)>spec.arc)) continue;
     // Walls stop a blow. A spear goes over the top.
     const wall=solidAt((foe.x+hero.x)/2,(foe.z+hero.z)/2,.05);
-    if (wall==="house" || (wall && !spec.over)) continue;
+    if (wall==="house" || (wall && !spec.over) || (isUnder(hero.x) && !clearLine(bunkerNow(),hero.x,hero.z,foe.x,foe.z,.1))) continue;
     near.push([far,foe,dx/(far||1),dz/(far||1)]);
   }
   near.sort((a,b)=>a[0]-b[0]);
@@ -57,6 +57,7 @@ function landBlow() {
   if (near.length && stack && ITEMS[stack.key].melee) wearDown(stack);
 }
 function strikeFoe(foe,damage,dx,dz,push,stun=0) {
+  if (SETTINGS.zombies[foe.kind]?.boss) push=stun=0;
   const by=push/Math.max(.6,sizeOf(foe)), x=foe.x+dx*by, z=foe.z+dz*by;
   if (!solidAt(x,z,.45) && !siteWall(x,z)) { foe.x=x; foe.z=z; }
   foe.flinch=.16;
@@ -94,6 +95,7 @@ function updateBullets(dt) {
     bullet.x+=bullet.dx*step;
     bullet.z+=bullet.dz*step;
     bullet.left-=step;
+    if (isUnder(bullet.x) && bunkerWall(bunkerAt(bullet.x),bullet.x,bullet.z)) bullet.left=Math.min(bullet.left,0);
     if (bullet.kind==="can") {
       if (bullet.left<=0) { game.lures.push({x:bullet.x,z:bullet.z,left:bullet.lure}); happened("clatter",bullet.x,bullet.z); }
       continue;
@@ -110,7 +112,9 @@ function updateBullets(dt) {
   if (game.lures.length) game.lures=game.lures.filter(l=>l.left>0);
 }
 function hurtZombie(zombie,amount) {
+  if (zombie.boss) amount*=bossTakes(zombie);
   zombie.hp-=amount;
   if (zombie.hp>0) return happened("hit",zombie.x,zombie.z);
+  if (zombie.boss) return bossBeaten(zombie);
   happened("pop",zombie.x,zombie.z,zombie);
 }

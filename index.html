@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="deadwire-32.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>DEADWIRE: HORDE PROTOCOL</title>
-  <link rel="stylesheet" href="style.css?v=09">
+  <link rel="stylesheet" href="style.css?v=010">
 </head>
 <body class="away">
   <canvas id="view"></canvas>
@@ -28,6 +28,8 @@
       <div id="clock"><div id="phase">Day 1</div><span id="region"></span><span id="way"></span></div>
       <div id="right"><div id="hordeBox"><small id="hordeLabel">Next horde</small><b id="horde"></b></div><button id="pause" aria-label="Pause"></button></div>
     </div>
+    <button id="crew" data-panel="Friends" title="Friends" hidden><span id="crewText"></span></button>
+    <div id="boss" hidden><b id="bossName"></b><div class="health"><i id="bossBar"></i></div></div>
     <button id="goal" data-panel="Map" title="Open the map"><b id="goalText"></b><span id="goalWay"></span></button>
     <div id="message" role="status"></div>
     <div id="fps" hidden></div>
@@ -66,46 +68,52 @@
 
   <!-- The order matters: each file uses the ones above it. -->
   <script src="three.min.js"></script>
-  <script src="settings.js?v=09"></script>
-  <script src="items.js?v=09"></script>
-  <script src="pieces.js?v=09"></script>
-  <script src="techs.js?v=09"></script>
-  <script src="places.js?v=09"></script>
-  <script src="world.js?v=09"></script>
-  <script src="inventory.js?v=09"></script>
-  <script src="walls.js?v=09"></script>
-  <script src="traps.js?v=09"></script>
-  <script src="animals.js?v=09"></script>
-  <script src="combat.js?v=09"></script>
-  <script src="goals.js?v=09"></script>
-  <script src="rules.js?v=09"></script>
-  <script src="build.js?v=09"></script>
-  <script src="state.js?v=09"></script>
-  <script src="models.js?v=09"></script>
-  <script src="structures.js?v=09"></script>
-  <script src="architecture.js?v=09"></script>
-  <script src="weapons.js?v=09"></script>
-  <script src="gear.js?v=09"></script>
-  <script src="fort.js?v=09"></script>
-  <script src="settlements.js?v=09"></script>
-  <script src="surfaces.js?v=09"></script>
-  <script src="fire.js?v=09"></script>
-  <script src="flora.js?v=09"></script>
-  <script src="landscape.js?v=09"></script>
-  <script src="body.js?v=09"></script>
-  <script src="actors.js?v=09"></script>
-  <script src="pit.js?v=09"></script>
-  <script src="creatures.js?v=09"></script>
-  <script src="effects.js?v=09"></script>
-  <script src="saves.js?v=09"></script>
-  <script src="sound.js?v=09"></script>
-  <script src="atmosphere.js?v=09"></script>
-  <script src="camera.js?v=09"></script>
-  <script src="view.js?v=09"></script>
-  <script src="input.js?v=09"></script>
-  <script src="radio.js?v=09"></script>
-  <script src="menus.js?v=09"></script>
-  <script src="title.js?v=09"></script>
-  <script src="app.js?v=09"></script>
+  <script src="settings.js?v=010"></script>
+  <script src="items.js?v=010"></script>
+  <script src="pieces.js?v=010"></script>
+  <script src="techs.js?v=010"></script>
+  <script src="places.js?v=010"></script>
+  <script src="bunker.js?v=010"></script>
+  <script src="boss.js?v=010"></script>
+  <script src="friends.js?v=010"></script>
+  <script src="world.js?v=010"></script>
+  <script src="inventory.js?v=010"></script>
+  <script src="walls.js?v=010"></script>
+  <script src="traps.js?v=010"></script>
+  <script src="animals.js?v=010"></script>
+  <script src="combat.js?v=010"></script>
+  <script src="goals.js?v=010"></script>
+  <script src="rules.js?v=010"></script>
+  <script src="build.js?v=010"></script>
+  <script src="state.js?v=010"></script>
+  <script src="models.js?v=010"></script>
+  <script src="structures.js?v=010"></script>
+  <script src="architecture.js?v=010"></script>
+  <script src="weapons.js?v=010"></script>
+  <script src="gear.js?v=010"></script>
+  <script src="fort.js?v=010"></script>
+  <script src="settlements.js?v=010"></script>
+  <script src="surfaces.js?v=010"></script>
+  <script src="fire.js?v=010"></script>
+  <script src="flora.js?v=010"></script>
+  <script src="landscape.js?v=010"></script>
+  <script src="body.js?v=010"></script>
+  <script src="actors.js?v=010"></script>
+  <script src="pit.js?v=010"></script>
+  <script src="under.js?v=010"></script>
+  <script src="companions.js?v=010"></script>
+  <script src="creatures.js?v=010"></script>
+  <script src="effects.js?v=010"></script>
+  <script src="saves.js?v=010"></script>
+  <script src="sound.js?v=010"></script>
+  <script src="atmosphere.js?v=010"></script>
+  <script src="camera.js?v=010"></script>
+  <script src="view.js?v=010"></script>
+  <script src="input.js?v=010"></script>
+  <script src="radio.js?v=010"></script>
+  <script src="crew.js?v=010"></script>
+  <script src="menus.js?v=010"></script>
+  <script src="title.js?v=010"></script>
+  <script src="app.js?v=010"></script>
 </body>
 </html>

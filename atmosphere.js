@@ -92,7 +92,7 @@ function drawLight(dt, time) {
   const fraction=clamp01(game.elapsed/(day?SETTINGS.daySeconds:SETTINGS.nightSeconds));
   const dawn=day?step01(.16,0,fraction):0, dusk=day?step01(.76,.95,fraction):0, dark=day?step01(.96,1.02,fraction):0;
   // How dark it is, for the lamps: they come on at dusk and go out after sunrise.
-  const goal=day?Math.max(dusk*.5+dark,dawn*.35):1;
+  const goal=isUnder(game.hero.x)?1:day?Math.max(dusk*.5+dark,dawn*.35):1;
   night+=(goal-night)*(1-Math.exp(-dt*3));
   const alert=!day && hordeDay();
   blendHours(day?{dawn,sunset:dusk*(1-dark),night:dark,day:1-dawn-dusk*(1-dark)-dark}:
@@ -134,9 +134,10 @@ function drawLight(dt, time) {
   const flame=1+.05*Math.sin(time*9)+.04*Math.sin(time*23.7);
   houseGlow.color.set(alert?0xff6a35:0xffb066);
   houseGlow.intensity=night*(alert?74:62)*flame*(game.houseHp>0?1:0);
-  materialOf("halo").opacity=night*.6*flame;
+  materialOf("halo").opacity=night*.6*flame; materialOf("halo").color.setHex(0xffa551);
   materialOf("warmth").opacity=.13+night*.3;
   materialOf("glow").color.setScalar(.75+.5*night);
+  if(isUnder(game.hero.x)) underLight();
   updateDust(time);
   drawRain();
 }
@@ -177,7 +178,7 @@ function setUpDust() {
 }
 function updateDust() {
   const u=dust.material.uniforms;
-  dust.visible=look.level!=="Low" && weather.rain<.2;
+  dust.visible=!isUnder(game.hero.x) && look.level!=="Low" && weather.rain<.2;
   u.night.value=night;
   u.color.value.setRGB(.95,.9-.02*night,.72-.45*night);
   u.strength.value=.34+.4*night;
