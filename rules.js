@@ -9,7 +9,7 @@ let game;
 function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules = {} } = {}) {
   seed = Math.abs(Math.floor(seed)) % 2147483647 || 1;
   game = {
-    version: 4, name, difficulty,
+    version: 5, name, difficulty,
     rules: { ...DIFFICULTIES[difficulty], ...rules },
     phase: "day",            // "day", "night", "lost"
     day: 1, elapsed: 0, played: 0,
@@ -25,7 +25,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     rotation: 0, builds: 0,
     chest: { slots: emptySlots(18) },
     drops: [], nodes: new Map(), taken: new Map(), visited: {},
-    found: new Set(), radio: { fixed: false, amp: false, heard: [] }, places: {}, supply: null, seen: new Set(),
+    found: new Set(), radio: { fixed: false, amp: false, heard: [] }, places: {}, supply: null, seen: new Set(), openDoors: new Set(),
     swing: 0, target: null,
     zombies: [], animals: [], bullets: [], lures: [], goal: 0, toSpawn: [], spawnWait: 0,
     events: [],              // what just happened, for sounds and effects
@@ -35,6 +35,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
   dropAt(...SETTINGS.table, [newStack("axe")]);
   for (const [key, n] of Object.entries(SETTINGS.trunk)) putIn(game.chest.slots, newStack(key, n));
   growLand();
+  homeCoop();
   firstAnimals();
 }
 
@@ -100,7 +101,7 @@ function dawn() {
   game.elapsed = 0;
   game.day++;
   regrow();
-  for (const p of game.pieces.values()) if (p.kind === "coop") p.eggs = Math.min(SETTINGS.pieces.coop.most, (p.eggs || 0) + SETTINGS.pieces.coop.lays);
+  for (const p of game.pieces.values()) if (p.kind === "coop" && found("hens")) p.eggs = Math.min(SETTINGS.pieces.coop.most, (p.eggs || 0) + SETTINGS.pieces.coop.lays);
   supplyDawn();
   happened("dawn");
 }
@@ -220,7 +221,7 @@ function updateZombies(dt) {
     const heroNear = hero.resting <= 0 && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < (zombie.roam ? SURVIVAL.wanderRange : zombie.mad > 0 ? 14 : 6);
     // A noisy can draws them away, unless you stand right there.
     const lure = !zombie.roam && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 2.6) && game.lures.find(l => Math.hypot(l.x - zombie.x, l.z - zombie.z) < 17);
-    const goal = lure || (heroNear ? hero : { x: 0, z: 0 });
+    const goal = throughDoor(zombie, lure || (heroNear ? hero : { x: 0, z: 0 }));
     const toX = goal.x - zombie.x, toZ = goal.z - zombie.z;
     const far = Math.hypot(toX, toZ) || 1;
     zombie.angle = Math.atan2(toX, toZ);
@@ -247,14 +248,14 @@ function updateZombies(dt) {
       continue;
     }
     if (lure && far < 1.6) continue;
-    if (heroNear && !lure && far < 1.4) hit(zombie, spec, "hero");
+    if (heroNear && !lure && goal === hero && far < 1.4) hit(zombie, spec, "hero");
     else if (blocked) {
       // Slide around corners when a diagonal route is open. Break closed defenses.
       if (blocked !== "house" && Math.abs(toX) > 1 && Math.abs(toZ) > 1 && !solidAt(x, zombie.z, .45)) zombie.x = x;
       else if (blocked !== "house" && Math.abs(toX) > 1 && Math.abs(toZ) > 1 && !solidAt(zombie.x, z, .45)) zombie.z = z;
       else hit(zombie, spec, blocked);
     }
-    else if (siteWall(x, z)) aroundRuin(zombie, x, z, speed * dt);
+    else if (siteWall(x, z)) beatDoor(zombie) || aroundRuin(zombie, x, z, speed * dt);
     else { zombie.x = x; zombie.z = z; }
   }
   game.zombies = game.zombies.filter((z) => z.hp > 0);

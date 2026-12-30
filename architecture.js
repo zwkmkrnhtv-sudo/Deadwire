@@ -126,44 +126,26 @@ function landmark(kind) {
   const metal=["garage","warehouse","lab"].includes(kind);
   const wall={garage:[tin,0x7c7d74],warehouse:[tin,0x6d7a78],lab:[cement,0x8d8f88],store:[bricks,0x7d5747],cabin:[timber,0x7c6c59]}[kind];
   const [stuff,c]=wall;
-  add(cement(0x6e6c65,8.1,.16,6.1,0,.0,0),kind==="cabin"||kind==="store"?repeat(9,i=>timber([0x786450,0x86705a,0x6d5a48][i%3],7.6,.06,.62,0,.1,i*.64-2.56)):cement(0x7a786f,7.5,.05,5.5,0,.09,0));
-  if(kind==="cabin") {
-    add(boards(13,(i,b)=>timber(b,8,.29,.24,0,.2+i*.255,-3)),
-      sides.map(s=>[boards(10-(s>0?3:0),(i,b)=>timber(b,.24,.29,6-(i>6?1.6:0),s*3.9,.2+i*.255,i>6?-.8:0)),boards(5-(s>0?2:0),(i,b)=>timber(b,2.44,.29,.24,s*2.77,.2+i*.255,3))]));
-  } else {
-    add(repeat(4,i=>stuff(c,2.02,3.4-(i===3&&metal?.35:0),.26,i*2-3,1.7,-3)),
-      sides.map(s=>repeat(3,i=>stuff(c,.24,[2.7,2.4,1.5][i]-(s>0?.2*i:0),2,s*3.9,[1.35,1.2,.75][i]-(s>0?.1*i:0),i*2-2))),
-      sides.map(s=>stuff(c,2.46,1.2-(s>0?.25:0),.26,s*2.77,.6-(s>0?.12:0),3)),
-      sides.map(s=>cement(0x7a786f,2.5,.12,.34,s*2.77,1.24-(s>0?.25:0),3)));
-  }
-  // Frame, broken eaves, windows, ivy, rubble along the walls.
-  const post=metal?steel:timber, pc=metal?0x565c5b:beam;
-  add(sides.flatMap(s=>[post(pc,.26,3.75,.3,s*3.88,1.87,-2.92),post(pc,.24,2.85,.26,s*3.88,1.42,-.95),post(pc,.24,1.7,.26,s*3.88,.85,1.05),post(pc,.28,1.45,.32,s*3.88,.72,2.95),post(pc,.2,1.35,.32,s*1.56,.67,3)]),
-    post(pc,8,.2,.24,0,3.45,-2.86),post(pc,.18,.18,2.3,-3.88,2.85,-1.85),post(pc,.16,.16,1.8,2.2,3.2,-2.1,14),
-    sides.flatMap(s=>windowFrame(2*s,1.95,-2.8,{boarded:(s>0)===(kind!=="store")})),
-    repeat(4,i=>(metal?tin:timber)(metal?[0x6b706b,0x7f7a6e,0x7a5b46][i%3]:[0x6b5f51,0x7c6c59][i%2],1.96,.06,[1.7,1.2,1.75,.8][i],i*2-3,3.55,-2.95+[1.7,1.2,1.75,.8][i]/2,3+wobble(i,2),0,wobble(i,1.5))),
-    repeat(9,i=>["rockS",[0x807d74,0x6f6d66,wall[1]][i%3],[.36,.2,.3],[wobble(i,3.4),.14,i%2?-2.5+wobble(i+3,.2):2.5+wobble(i,.2)],[0,i*55,0],"stone"]));
+  add(rooms(kind,{wall:stuff,c,trim:metal?0x565c5b:0x5c4a38,...{
+    garage:{top:"tin",high:3.3,door:0x7a4438,roof:0x6b706b,inner:0x7d8078,boarded:1}, warehouse:{top:"tin",high:3.7,door:0x59605f,roof:0x7f7a6e,inner:0x76807e,boarded:0}, lab:{top:"flat",high:3.4,door:0x6d7a78,roof:0x7a7c78,inner:0xa9b0aa,boarded:1},
+    store:{top:"flat",high:3.3,planks:true,floor:0x786450,front:0x7a4438,door:0x4e5f52,roof:0x6b6a62,inner:0xa39a7c,boarded:1}, cabin:{top:"gable",high:2.9,planks:true,floor:0x786450,door:0x5a4632,roof:0x5b5046,inner:0x7d6b57,boarded:1} }[kind]}));
   if(kind==="lab") {
     add(steel(0xaaa99c,1.3,1.3,.08,0,2.15,-2.82),steel(amber,.92,.2,.1,0,2.15,-2.79),steel(amber,.2,.92,.1,0,2.15,-2.79),
       pipe(iron,.16,7,-3,3.5,-2),repeat(5,i=>steel(iron,.7-.09*i,.05,.05,-3,2+i,-2,0,45*(i%2))),["ball",0x8d8f88,[1.9,.6,1.9],[-3,6.4,-2],[28,0,0],"metal"],
       steel(0x6d7370,1.1,1.75,.6,2.6,.97,-2.4),repeat(4,i=>plainBox(i%2?0xd9782c:0x3f5b56,.18,.09,.04,2.25+i*.22,1.45-.2*(i%2),-2.08)),steel(0x7d8280,1.8,.08,.8,-.6,1,-2.35),
       sides.map(s=>steel(iron,.08,.95,.7,-.6+s*.8,.55,-2.35)),pipe(0x8a5630,.6,.95,-3.3,.55,.6),pipe(0x565c41,.6,.95,-3.25,.55,1.35));
-    siteLights.lab=[0,2.9,-2.4];
   }
-  if(kind==="store") add(repeat(11,i=>canvas(i%2?0xa9a28c:0x7a4438,.7,.05,1.62,i*.7-3.5,3.05-wobble(i,.03),-2.05,16)),timber(0x5d6a5a,4.4,.8,.1,0,3.95,-2.75,-4),timber(cream,3.9,.12,.12,0,3.95,-2.69,-4),
+  if(kind==="store") add(timber(0x5d6a5a,4.4,.7,.1,0,3.35,3.2),timber(cream,3.9,.12,.12,0,3.35,3.24),
     sides.map(s=>[timber(0x6d5c4a,.9,1.7,.5,s*3.2,.95,-1.6+.9*(s>0)),repeat(3,i=>timber(pale,.95,.05,.55,s*3.2,.5+i*.55,-1.6+.9*(s>0))),repeat(5,i=>steel([0x7a4438,0x5c6649,0x8f7a4a][i%3],.17,.22,.17,s*3.2-.32+i*.16,.64+.55*(i%3),-1.5+.9*(s>0)))]),
     timber(old,1.7,.95,.62,2.4,.55,1.6,0,0,0),timber(pale,1.8,.07,.72,2.4,1.05,1.6));
   if(kind==="garage") add(repeat(4,i=>["tube",0x272624,[1.02,.3,1.02],[-2.9+wobble(i,.05),.26+i*.3,-2.1],[wobble(i,2),i*30,0],"plain"]),
     pipe(0x8a5630,.62,.95,3.3,.57,-1.9),pipe(0x59605f,.62,.95,3.25,.57,-1.15),pipe(0x7a4438,.62,.95,3.32,.42,.1,0,30,90),
     steel(0x7a4438,.95,.85,.5,-.2,.52,-2.5),repeat(3,i=>steel(dark,.85,.03,.04,-.2,.3+i*.24,-2.24)),steel(0x7d8280,1.6,.06,.05,1.4,1.1,-2.7),repeat(5,i=>steel(0x9aa09c,.05,.4,.04,.75+i*.32,1.5,-2.68,0,0,wobble(i,8))),
-    timber(old,2.3,.6,.12,0,3.98,-2.8,0,0,-3));
+    timber(old,2.3,.6,.12,0,2.85,3.2,0,0,-3));
   if(kind==="warehouse") add(repeat(3,i=>timber(old,6.6,.12,.85,0,.5+i*.95,-2.4)),repeat(4,i=>steel(iron,.1,3.1,.8,i*2.1-3.15,1.6,-2.4)),
     repeat(9,i=>timber([0x7d6b57,pale,0x6d5c4a][i%3],.72,.55,.6,(i%5)*1.3-2.6+wobble(i,.12),.85+Math.floor(i/5)*.95,-2.4,0,wobble(i,8))),
     canvas(army,1.5,.55,.75,1.9,2.68,-2.4,0,4),timber(old,1.25,.14,1.2,3,.18,1.7),repeat(3,i=>canvas(0x8c8158,.95,.24,.62,3,.36+i*.22,1.7,0,wobble(i,14))));
   if(kind==="cabin") add(masonry(0x77746a,1.5,1.35,.75,-2.6,.75,-2.6),plainBox(0x171412,.85,.7,.5,-2.6,.6,-2.35),masonry(0x84806f,.95,3.6,.6,-2.6,2.9,-2.75),repeat(7,i=>["rockS",[0x8a8679,0x6d6b64][i%2],[.5,.34,.4],[-2.6+wobble(i,.32),1.5+i*.42,-2.42],[0,i*70,0],"stone"]),
     timber(old,1.9,.09,.95,1.9,.88,-1.9),sides.map(s=>timber(beam,.12,.8,.8,1.9+s*.8,.45,-1.9)),timber(pale,.5,.07,.5,.6,.5,-1.7,0,20,4));
-  siteLights[kind] ||= [kind==="garage"?1:-.8,3.05,-2.35];
-  add(steel(dark,.3,.18,.3,siteLights[kind][0],siteLights[kind][1]+.14,siteLights[kind][2]));
   return parts;
 }
-for(const [,kind,,,,place] of SITES) if(!place) MODELS[kind] ||= landmark(kind);      // the rest is in settlements.js

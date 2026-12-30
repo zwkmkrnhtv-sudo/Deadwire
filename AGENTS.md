@@ -38,6 +38,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `rules.js` | The day, the hordes, the hero, the zombies |
 | `walls.js` | Palisades that join up, house walls on edges, upgrades of the house |
 | `places.js` | The farm, the town, the radio and its signals, things there is only one of, the way home |
+| `doors.js` | Closed buildings: who is inside, their doors, how the infected get in |
 | `traps.js` | What each trap does |
 | `combat.js` | Blows, arrows, thrown things, what a hit does |
 | `animals.js` | Deer, rabbits, boar: where they live, how they flee and fight |
@@ -49,6 +50,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `fort.js` | Palisades, house walls, traps and furniture: models and how they are drawn |
 | `weapons.js` | How round and curved shapes are made (skin, lathe, sweep), and every weapon and hand tool |
 | `fire.js` | Flames, their glow, sparks and smoke |
+| `houses.js` | Walls, windows and roofs of closed buildings, and what is hidden while you are in |
 | `settlements.js` | Models of the farm, the town, the radio, hens and coop |
 | `pit.js` | The leaf trap: a real hole in the ground, and who is in it |
 | `gear.js` | Food, small finds, the campfire and the crows |

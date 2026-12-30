@@ -341,7 +341,9 @@ function placementOf(item) {
   placements.set(item,spot);
   return spot;
 }
-function scatter(hero) {
+let drawStep=0;
+function scatter(hero,dt=0) {
+  drawStep=dt;
   for(const [kind,batch] of batches) if(!coverKinds.has(kind)) batch.count=0;
   updateCover(hero);
   roadside(hero);
@@ -357,6 +359,8 @@ function scatterBlock(list,hero,far,back) {
     const x=item.x,z=item.z,dx=x-hero.x,dz=z-hero.z,d=dx*dx+dz*dz;
     if(d>far*far || towardEye(dx,dz)>back) continue;
     const spot=placementOf(item);
+    if(spot.site===undefined) spot.site=siteInside(x,z);
+    if(spot.site && !doorOpenAt(spot.site) && siteInside(hero.x,hero.z)!==spot.site) continue;
     if(item.returnDay) {
       if(topPiece(item.cx,item.cz)) continue;
       if(item.kind==="berries") addMatrix("berries",spot.matrix);           // the bush stays, the berries grow back
@@ -374,12 +378,16 @@ function scatterBlock(list,hero,far,back) {
   }
 }
 function scatterRuins(hero,far) {
-  for(const [,kind,sx,sz] of SITES) if(Math.hypot(sx-hero.x,sz-hero.z)<far+5) {
+  for(const house of SITES) if(Math.hypot(house[2]-hero.x,house[3]-hero.z)<far+5) {
+    const [,kind,sx,sz]=house;
     const site={kind,x:sx,z:sz}, y=elevation(sx,sz);
-    instance(site.kind,site.x,y,site.z,0);
+    const closed=isClosed(house);
+    if(closed) drawHouse(house,y,hero,drawStep); else instance(site.kind,site.x,y,site.z,0);
     if(site.kind!=="camp") {
       transform.position.set(site.x,y+.05,site.z); transform.rotation.set(0,0,0); transform.scale.set(5.6,1,4.6); transform.updateMatrix();
       addMatrix("contactBox",transform.matrix);
+      if(closed && siteInside(hero.x,hero.z)===house) continue;
+      if(closed) { for(let i=0;i<4;i++) instance("ivy",site.x+[-3.3,4.12,-4.12,3.4][i],y+[2.9,2.6,2.7,2.8][i],site.z+[3.16,-1.6,1.8,-3.16][i],[0,1.57,-1.57,3.14][i],[.85,.8,.95,.8][i]); continue; }
       for(let i=0;i<3;i++) instance("ivy",site.x+[-3.2,3.9+.17,-4.05][i],y+[3.45,2.5,2.6][i],site.z+[-2.72,-1.6,-1.2][i],[0,1.57,-1.57][i],[.8,.75,.9][i]);
     }
   }

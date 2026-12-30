@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.1: Real buildings with doors (Dec 30)
+**Changed**
+- Every building in Millbrook, and the old cabins, shops, garages, warehouses and the lab, is closed now: four walls with windows, a whole roof and one door. Open it with E, by clicking it, or with the orange button.
+- You can't see what is inside from the street. Once you are in, the roof and the walls toward the camera go away and the camera comes a little closer.
+- The infected use doors too. They beat on a closed one until it gives way.
+- Arrows, blows and hands no longer reach through the walls of a building.
+- The farm and the camps stay open.
+- The chicken coop stands beside your cabin from the start, also in older saves. Find the hens and bring them home.
+
 ## 0.9: The radio (Dec 30)
 **New**
 - A broken radio in the cabin. Find a battery and copper wire, fix it, and it picks up signals from people who are gone. Each one gives you a rough area to look in, not a door.

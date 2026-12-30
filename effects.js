@@ -133,7 +133,7 @@ function setUpRain() {
   scene.add(rainLines);
 }
 function drawRain() {
-  rainLines.visible=weather.rain>.03 && !homeInterior(game.hero.x,game.hero.z);
+  rainLines.visible=weather.rain>.03 && !homeInterior(game.hero.x,game.hero.z) && !siteInside(game.hero.x,game.hero.z);
   rainLines.material.uniforms.strength.value=Math.min(1,weather.rain*(look.level==="Low"?.6:1));
   rainLines.material.uniforms.color.value.setRGB(.72,.78,.84).multiplyScalar(1-.55*night);
 }

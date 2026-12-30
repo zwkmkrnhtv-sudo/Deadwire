@@ -151,7 +151,7 @@ function rootAt(actor,yaw,scale,lift=0,tilt=0,roll=0) {
   transform.updateMatrix();
   return rootM.copy(transform.matrix);
 }
-const floorAt=(x,z)=>elevation(x,z)+(homeInterior(x,z)?.27:0)+(game.layers.has("base:"+toCell(x)+","+toCell(z))?.13:0);
+const floorAt=(x,z)=>elevation(x,z)+(homeInterior(x,z)?.27:siteInside(x,z)?.14:0)+(game.layers.has("base:"+toCell(x)+","+toCell(z))?.13:0);
 
 function animateHero(dt,time,input) {
   const hero=game.hero, pose=poseOf(hero), down=hero.resting>0, item=ITEMS[input.tool];
