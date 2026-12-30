@@ -42,6 +42,11 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `base.js` | The big base buildings: squares they take, machines, the watchtower |
 | `cabin.js` | Your cabin's four steps, and the plans of the last two |
 | `floors.js` | How buildings work: walls, doors, stairs, floors, and how the infected find their way |
+| `bunker.js` | Military bunkers: each one is a drawing in letters on a page of its own far below. Doors, power, ways, who waits there |
+| `boss.js` | The bosses and their moves. The Ram |
+| `friends.js` | What companions can do beyond the lab: Seven, underground, the Ram's power, the cage trap. Orders and work are in `rules.js`, modules in `build.js` |
+| `under.js`, `companions.js` | What bunkers, bosses, friends and the cage look like |
+| `crew.js` | The companions sign and the boss bar. The menu is `labHTML` in `menus.js` |
 | `traps.js` | What each trap does |
 | `combat.js` | Blows, arrows, thrown things, what a hit does |
 | `animals.js` | Deer, rabbits, boar: where they live, how they flee and fight |
@@ -146,6 +151,7 @@ Update the last three in the same change, and never tick something that isn't fi
 ## Decisions
 The owner's choices, newest first. Add a line when they decide something, so it isn't asked again.
 
+- 0.13 joined Site Nine with Project REANIMATION: there is one companion system (`game.crew`), one menu for it, and new bosses give modules.
 - Project REANIMATION builds on the 0.12 cabin and Millbrook. Discover control through Site Twelve and the radio, then build a laboratory. Keep companions persistent and modification non-graphic.
 - v0.6: from here on the owner's master plan is in GAME_DESIGN.md. The horde stays every third day, scrap stays a material, the house stays home, building, backpack and technology stay separate menus, and the bottom of the screen is for equipment. PC becomes the main platform later; phones must keep working.
 - v0.5 is a graphics overhaul: grounded, semi-realistic low-poly in an abandoned world. Muted forest greens, weathered browns, concrete greys, charcoal, and orange only for technology and warnings. Phones start on Medium, computers on High. The building grid shows only while building. No rules of the game changed. Better characters and animations come in later updates.

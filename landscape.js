@@ -19,6 +19,8 @@ function groundAt(x,z) {
   // The big places: trodden yards on the farm, dust and rubble in the town.
   const farm=outside(PLACES.farm,x,z), town=outside(PLACES.town,x,z);
   if(farm<4) site=Math.max(site,step01(4,-3,farm)*(.34+.5*step01(.4,.66,n1)));
+  const base=outside(PLACES.nine,x,z);
+  if(base<5) site=Math.max(site,step01(5,-3,base)*(.42+.5*step01(.35,.6,n1)));
   if(town<6) site=Math.max(site,step01(6,-3,town)*(.5+.45*step01(.35,.6,n1)));
   const bald=step01(.62,.8,n1*.62+n3*.42)*.85;
   const wood=Math.max(step01(-10,-30,x),step01(.16,.45,Math.sin(x*.135)*Math.cos(z*.11)));
@@ -162,7 +164,7 @@ function instance(kind,x,y,z,yaw,scale=1,tilt=0,roll=0,tall=1) {
 const lean=new THREE.Quaternion(), turnAbout=new THREE.Quaternion();
 function flatMatrix(x,z,yaw,wide,deep,lift=.035) {
   transform.position.set(flatX(x),elevation(x,z)+lift,z);
-  lean.setFromUnitVectors(UP,siteInside(x,z)?UP:slope(flatX(x),z));
+  lean.setFromUnitVectors(UP,siteInside(x,z)||isUnder(x)?UP:slope(flatX(x),z));
   transform.quaternion.copy(lean).multiply(turnAbout.setFromAxisAngle(UP,yaw));
   transform.scale.set(wide,1,deep);
   transform.updateMatrix();

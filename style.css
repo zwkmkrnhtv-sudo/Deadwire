@@ -125,6 +125,13 @@ button.entry:hover:not(:disabled) { border-color:var(--accent); } .entry.off { b
 .lead { border-left:4px solid #7fc4d8; } .lead.main { border-color:var(--accent); } .entry em { flex:none; width:34px; font:bold 26px system-ui,sans-serif; text-align:center; color:#ffce8a; }
 @media (min-width:700px) { .split.map { grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr); } } #map { display:block; width:100%; max-height:min(600px,calc(100vh - 110px)); border-radius:8px; background:#20282a; } #map text { font-family:system-ui,sans-serif; font-weight:700; paint-order:stroke; stroke:#15191a; stroke-width:.24em; stroke-linejoin:round; }
 
+/* ---------- Friends, and the boss ---------- */
+#crew { position:absolute; left:var(--left); top:calc(var(--topEdge) + 92px); padding:5px 11px; border-radius:8px; border-left:4px solid #59d0e8; background:#14191be0; font-size:13px; font-weight:600; text-align:left; white-space:pre-line; line-height:1.35; }
+#boss { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--base) + var(--slot) + 22px); width:min(46vw,460px); text-align:center; text-shadow:0 1px 4px #000; } #boss b { display:block; margin-bottom:4px; color:#ffd0b8; }
+.health { height:10px; border-radius:5px; background:#0c0f10cc; overflow:hidden; } .health i { display:block; height:100%; border-radius:5px; background:#59d0e8; transform-origin:left; } #boss .health { height:13px; } #boss .health i { background:#d8452a; }
+.crew section { padding:12px 14px; margin-bottom:10px; border-radius:8px; background:#1d2527; border-left:4px solid #59d0e8; } .crew .who b { font-size:18px; margin-right:8px; } .crew .who small { color:var(--soft); } .crew .health { margin:8px 0 10px; }
+.orders { gap:6px; margin-bottom:8px; } .orders button { flex:1; min-height:44px; } .orders .on { background:#2f7f92; color:#fff; border-color:#7fe4f6; }
+
 /* ---------- Main menu, saves and settings ---------- */
 #screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:linear-gradient(100deg,#0f1517d9,#10171966); padding:var(--topEdge) var(--rightEdge) var(--base) var(--left); }
 #screen[data-name=title] { justify-content:flex-start; padding-left:max(7vw,var(--left)); background:linear-gradient(90deg,#0d1214f0,#0d1214a8 34%,#0d121400 72%); }
@@ -165,6 +172,7 @@ summary { min-height:40px; padding:9px 0; cursor:pointer; color:#ffbd7a; }
   #task { bottom:calc(var(--base) + var(--slot) + 62px); } #placing { bottom:calc(var(--base) + var(--slot) + 190px); }
   #top { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:5px; } .bar { height:14px; } .bar span { font-size:10px; line-height:14px; padding-left:5px; } .bar.hero { height:17px; } .bar.hero span { line-height:17px; }
   #clock { padding:4px 8px; font-size:10px; } #phase { font-size:14px; } #right { flex-direction:column; align-items:flex-end; } #hordeBox b { font-size:15px; }
+  #crew { top:calc(var(--topEdge) + 148px); font-size:12px; } #boss { width:74vw; bottom:calc(var(--base) + var(--slot) + 236px); }
   #goal { left:10px; right:62px; top:calc(var(--topEdge) + 82px); width:auto; max-width:none; transform:none; text-align:left; padding:5px 12px; } #message { top:calc(var(--topEdge) + 148px); }
   #card { padding:16px; } .split, .split.even { grid-template-columns:minmax(0,1fr); gap:8px; } .cells.gear { grid-template-columns:repeat(6,minmax(0,1fr)); } .slot em { font-size:8px; }
   .cards { grid-template-columns:1fr; } .saves article>img { width:84px; height:56px; } #content { padding:9px; }

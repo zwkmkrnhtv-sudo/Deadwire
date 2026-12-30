@@ -5,6 +5,9 @@ const built=(...kinds)=>[...game.pieces.values()].some(p=>kinds.includes(p.kind)
 const HOME={x:0,z:3,name:"Home"};
 const findSpot=key=>({x:FINDS[key].x,z:FINDS[key].z,name:FINDS[key].where});
 const placeSpot=key=>({x:PLACES[key].x,z:PLACES[key].z,name:PLACES[key].name,place:key});
+const below=()=>bunkerState("nine");
+// Down there it points at the spot; from outside at the place.
+const underSpot=letter=>{ const b=BUNKERS.nine; if (bunkerNow()!==b) return placeSpot(b.place); const [x,z]=b.spots[letter][0]; return {x,z,name:{k:"Generator",n:"The lab",b:"The lower hall",g:"The glass cell"}[letter]}; };
 const GOALS=[
   ["Take the axe from the table",()=>holds("axe") || game.day>1],
   ["Open the door and go outside",()=>!homeInterior(game.hero.x,game.hero.z)],
@@ -29,6 +32,20 @@ const GOALS=[
   ["Fit the amplifier to the radio",()=>game.radio.amp,()=>HOME],
   ["Someone is calling. Listen to the radio",()=>heard("twelve"),()=>HOME],
   ["Patch up your cabin: open Build",()=>game.houseLevel>0,()=>HOME],
+  ["Learn Infection Analysis: open Tech",()=>game.learned.has("Analysis")],
+  ["Build the workstation, a containment module and the modification station",()=>anyBuilt("scopeDesk") && anyBuilt("cell12") && anyBuilt("rigBench"),()=>HOME],
+  ["Make your first companion at the modification station",()=>game.crew.length>0,()=>HOME],
+  ["A new signal. Listen to the radio",()=>heard("nine"),()=>HOME],
+  ["Find Site Nine, far in the north",()=>!!game.visited["Site Nine below"],()=>placeSpot("nine")],
+  ["Turn the power on",()=>below().power,()=>underSpot("k")],
+  ["Read the notes on the desk in the lab",()=>found("notes"),()=>underSpot("n")],
+  ["Something is behind the lower door. Get ready, then open it",()=>below().lower,()=>underSpot("n")],
+  ["Beat the Ram. Get it to run into a pillar",()=>below().boss==="dead",()=>underSpot("b")],
+  ["Take the helmet and the coil",()=>found("helmet") && found("ramcoil"),()=>underSpot("b")],
+  ["Put the helmet on the one in the glass cell",()=>below().cell==="open",()=>underSpot("g")],
+  ["Bring Seven home",()=>game.crew.some(c=>c.special && Math.hypot(c.x,c.z)<25),()=>HOME],
+  ["Give a companion the Ram's power",()=>game.crew.some(c=>c.modules.includes("ram")),()=>HOME],
+  ["Learn the cage trap, bait it and catch one",()=>game.trapped>0,()=>HOME],
   ["Research turrets",()=>game.learned.has("Turrets")],
   ["Build a turret",()=>built("turret"),()=>HOME],
   ["Build a sawmill. Learn First machines",()=>built("sawmill") || game.houseLevel>1,()=>HOME],

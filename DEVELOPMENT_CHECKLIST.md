@@ -7,7 +7,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 4 Terrain: grass, dirt, gravel, leaves, stumps, hills, grid only while building.
 - [~] 5 Models: ten kinds of trees, rocks, 14 kinds of buildings with rooms, up to three floors, cellars, stairs and roofs. Missing: factories, bridges
 - [~] 6 Player: rounded body with a face, practical outfit, clothes that show, tool or weapon in hand. Missing: colors to choose in the menu
-- [~] 7 Zombies: seven realistic bodies with torn, dirty clothes, three kinds. The Warden and companions wear link rigs. More variants remain open
+- [~] 7 Zombies: seven realistic bodies with torn, dirty clothes, three kinds. The Warden, the Ram and companions wear their own gear. More variants remain open
 - [~] 8 Animation: joints, walking and running that match the ground, chopping, mining, picking, building, fighting with each weapon, falling. Missing: carrying, opening doors
 - [x] 9 Light: moving sun, sunset, night, lamps, mist, clouds, rain, fog, storm
 - [x] 10 Materials: wood, metal, stone, concrete, cloth with bumps; tone mapping; soft corners on High
@@ -39,7 +39,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 
 ## Open world (28 to 33)
 - [~] 28 304 by 304 metres, made in blocks as you walk. One town with 13 buildings. Missing: industry, more regions
-- [~] 29 Eleven old places including Site Twelve
+- [~] 29 Twelve old places including Site Twelve and Site Nine
 - [~] 30 Interiors: rooms, doors, stairs, 40 pieces of furniture, 15 kinds of things to search. Missing: locked doors, keys
 - [~] 31 Loot tables: crates, junk and caches sometimes hold extra. Missing: tables for each kind of place
 - [~] 32 Wandering infected near old places. Missing: survivors, events, signals
@@ -50,16 +50,16 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 35 Walker, runner, brute
 - [x] 36 Eight weapons with their own reach, speed and push; stun, knockback, luring, sound
 - [x] 37 Every third day, countdown, warning, growing without end, recovery
-- [~] 38 Site Twelve Warden with a warning light and a rush attack
+- [~] 38 Site Twelve's Warden, and Site Nine's Ram with four moves you can read. More to come
 
 ## Modified infected (39 to 45)
 - [x] Site Twelve, follow-up signal, two documents, Warden, blueprint and return to the cabin radio
 - [x] Workstation, containment modules, modification station and linked component storage
-- [~] Walker and runner capture, six modules, up to three named companions, escort, guard, gathering, condition, XP and persistent orders. Missing squad controls and advanced roles
+- [~] Walker and runner capture, seven modules, up to three named companions, escort, guard, gathering, condition, XP and persistent orders. Missing squad controls and advanced roles
 - [~] Wood and stone deliveries pause at full storage. Long-distance work outside loaded terrain remains limited
 
 ## Research, machines, power, automation (46 to 53)
-- [~] 46 Technology menu with needs and costs. Seventeen technologies work, and a research tent makes them cheaper
+- [~] 46 Technology menu with needs and costs. Nineteen technologies work, and a research tent makes them cheaper
 - [~] 47 to 53 First machines: sawmill, smelter, smokehouse. Phase cores and worker deliveries are in. Missing electricity, belts, robots, production overview
 
 ## Vehicles and settlements (54 to 57)
@@ -93,9 +93,10 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] Palisade walls, and separate normal walls for a house
 - [x] Traps: stakes, barbed wire, jaw trap, swinging log, fire trench, leaf trap
 - [x] The radio, its leads, a farm and a town (never tried on a real phone yet)
-- [~] Site Twelve has a Warden protecting a blueprint. Other military bunkers remain open.
-- [ ] A cage trap that catches the infected alive, unlocked by bunker research
-- [~] Zombie control with a fitted link rig and modification station. A separate helmet remains open.
+- [x] The first military bunker with a boss whose power you take home (Site Nine and the Ram), after the Warden at Site Twelve
+- [ ] More bunkers and labs, each with its own boss and power
+- [x] A cage trap that catches the infected alive, unlocked by bunker research
+- [~] Zombie control: link, modification station, seven modules, the worker role. Missing: more roles, squad orders
 
 ## Known issues
 - Not measured on a real phone. On a computer without a graphics chip, Medium draws about three times slower than version 0.4 did.

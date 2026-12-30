@@ -98,7 +98,7 @@ Object.assign(MODELS,{
 Object.assign(MODELS,{
   hay:[canvas(0xb59a54,1.5,.75,.95,0,.38,0,0,8),canvas(0xa88c48,1.45,.7,.9,.1,1.1,.05,0,-10),...[-.4,.4].flatMap(x=>[canvas(0x7a6a3a,.04,.77,.97,x,.38,0,0,8),canvas(0x7a6a3a,.04,.72,.92,x+.1,1.1,.05,0,-10)]),...repeat(10,i=>pipe(0xc9ae68,.022,.5,wobble(i,.7),.1+.13*i,.5*(i%2?1:-1),wobble(i,60),i*40,60,"plain"))],
   cupboard:[timber(0x87755c,1.5,.9,.6,0,.5,0),timber(0x6d5a48,1.6,.07,.68,0,.98,0),timber(0x87755c,1.5,.9,.4,0,1.95,-.12),...sides.flatMap(s=>[timber(0x9a8a6c,.66,.76,.04,s*.36,.5,.31),timber(0x9a8a6c,.66,.76,.04,s*.36-(s>0?0:.0),1.95,.1,0,s>0?-38:0),steel(0xc9b27a,.05,.12,.05,s*.1,.55,.35)]),...repeat(4,i=>["tube",[0xb0743a,0x7a4438,0x5c6649][i%3],[.16,.22,.16],[i*.2+.1,1.1,-.05],[0,0,0],"metal"])],
-  medbox:[steel(0xdadcd4,.9,1.5,.5,0,.8,0),plainBox(0xa0302a,.34,.11,.03,0,1.2,.26),plainBox(0xa0302a,.11,.34,.03,0,1.2,.26),steel(0xb9beb8,.04,1.3,.03,.32,.8,.26),canvas(0xe2dfd2,.4,.16,.3,-.1,1.62,0,0,14),["tube",0x7fa396,[.12,.22,.12],[.26,1.66,.05],[0,0,0],"plain"]],
+  medbox:[steel(0xb9bbb0,.9,1.5,.5,0,.8,0),plainBox(0x2f7a4a,.34,.11,.03,0,1.2,.26),plainBox(0x2f7a4a,.11,.34,.03,0,1.2,.26),steel(0xb9beb8,.04,1.3,.03,.32,.8,.26),canvas(0xe2dfd2,.4,.16,.3,-.1,1.62,0,0,14),["tube",0x7fa396,[.12,.22,.12],[.26,1.66,.05],[0,0,0],"plain"]],
   footlocker:[steel(0x566772,1.3,.55,.7,0,.35,0),steel(0x4d5d68,1.34,.14,.74,0,.68,0,-6),...sides.map(s=>steel(0x2b3336,.08,.6,.74,s*.42,.36,0)),steel(0xc9b27a,.14,.16,.05,0,.56,.37)],
 });
 
@@ -159,7 +159,7 @@ function drawPlaces(hero,far,dt,time) {
   }
   for (const key in FINDS) {
     const f=FINDS[key];
-    if (found(key) || Math.hypot(flatX(f.x)-hero.x,f.z-hero.z)>30 || !inView(f.x,f.z)) continue;
+    if (found(key) || f.quiet || f.when && !f.when() || Math.hypot(flatX(f.x)-hero.x,f.z-hero.z)>30 || !inView(f.x,f.z)) continue;
     const y=elevation(f.x,f.z);
     instance(f.model,f.x,y,f.z,.35,1.15);
     if (key==="hens") for (let i=0;i<3;i++) instance("hen",f.x+i*.36-.36,y+.06,f.z+.1*(i-1),.8+i*1.9+.4*Math.sin(time*1.3+i),1.05,.1*Math.max(0,Math.sin(time*2.7+i*2)));

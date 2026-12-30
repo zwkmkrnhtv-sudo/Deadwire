@@ -15,7 +15,7 @@ function nearestFoe(range) {
   for (const list of [game.zombies,game.animals]) {
     for (const foe of list) {
       const far=Math.hypot(foe.x-x,foe.z-z)-.4*sizeOf(foe);
-      if (far<best && !(foe.rising>.4)) { best=far; found=foe; }
+      if (far<best && !(foe.rising>.4) && !(isUnder(x) && !clearLine(bunkerAt(x),x,z,foe.x,foe.z,.1))) { best=far; found=foe; }
     }
     if (found) return found;             // the infected come first
   }
@@ -57,6 +57,7 @@ function landBlow() {
   if (near.length && stack && ITEMS[stack.key].melee) wearDown(stack);
 }
 function strikeFoe(foe,damage,dx,dz,push,stun=0) {
+  if (SETTINGS.zombies[foe.kind]?.boss) push=stun=0;
   const by=push/Math.max(.6,sizeOf(foe)), x=foe.x+dx*by, z=foe.z+dz*by;
   if (!solidAt(x,z,.45) && !siteWall(x,z,.3)) { foe.x=x; foe.z=z; }
   foe.flinch=.16;
@@ -113,8 +114,10 @@ function updateBullets(dt) {
   if (game.lures.length) game.lures=game.lures.filter(l=>l.left>0);
 }
 function hurtZombie(zombie,amount) {
+  if (zombie.boss) amount*=bossTakes(zombie);
   zombie.hp-=amount;
   if (zombie.hp>0) return happened("hit",zombie.x,zombie.z);
   if(zombie.warden) game.wardenDown=true;
+  if (zombie.boss) return bossBeaten(zombie);
   happened("pop",zombie.x,zombie.z,zombie);
 }

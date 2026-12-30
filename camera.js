@@ -37,7 +37,7 @@ function moveCamera(dt) {
   indoors+=((housed?1:0)-indoors)*(1-Math.exp(-dt*5));
   const far=24.4*(1-.2*indoors)*(1+.3*lens.high)*options.zoom*(camera.aspect<1?1.12:1);        // stand back on a tall phone screen
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
-  const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=landHeight(lens.x,lens.z)+lens.up;
+  const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=isUnder(who.x)?0:landHeight(lens.x,lens.z)+lens.up;
   const jx=jolt*lens.toEyeZ, jz=-jolt*lens.toEyeX;
   camera.position.set(lens.x+jx+lens.toEyeX*(flat-.5),level+up,lens.z+jz+lens.toEyeZ*(flat-.5));
   camera.lookAt(lens.x+jx-lens.toEyeX*.5,level,lens.z+jz-lens.toEyeZ*.5);
@@ -54,7 +54,7 @@ const towardEye=(dx,dz)=>dx*lens.toEyeX+dz*lens.toEyeZ;
 // Where on the ground (or at a height above it) is this spot on the screen?
 const ray=new THREE.Raycaster(), plane=new THREE.Plane(new THREE.Vector3(0,1,0),0), spot=new THREE.Vector3();
 function groundUnder(screenX,screenY,height) {
-  const page=PAGE*levelOf(game.hero.x), floor=siteInside(game.hero.x,game.hero.z)?elevation(game.hero.x,game.hero.z):null;
+  const page=PAGE*levelOf(game.hero.x), floor=siteInside(game.hero.x,game.hero.z)||isUnder(game.hero.x)?elevation(game.hero.x,game.hero.z):null;
   if (flat) return { x:game.hero.x+(screenX/innerWidth-.5)*20, z:game.hero.z+(screenY/innerHeight-.5)*20 };
   ray.setFromCamera(new THREE.Vector2((screenX/innerWidth)*2-1,1-(screenY/innerHeight)*2),camera);
   plane.constant=-height;

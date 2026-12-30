@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.13: Site Nine (Dec 30)
+Builds on Project REANIMATION (0.12.1). Site Twelve, the Warden, the laboratory, modules and workers all stay as they are.
+
+**New**
+- A second, bigger bunker far in the north: Site Nine. The radio calls about it once your first companion stands. Above ground a fenced army camp; below a sleeping room, a generator room, a lab, a glass cell and a big hall. The power is out when you arrive, and switching it on makes noise.
+- Its boss, the Ram. Each move shows itself first: a red strip before it charges, a red ring before it slams. Get it to run into a pillar and it can't move for a moment; then a hit does double. At half its strength it calls for help. If you go down, it heals and sleeps again.
+- Seven, in the glass cell, joins your companions for good with the helmet that the Ram guards. It comes on top of the three.
+- Two more research projects: the cage trap (bait it with food; what it catches goes to a free containment module, from any distance) and the Ram's power (a module: the companion runs through a whole group).
+- Companions go underground with you, wear out when a boss hits them, and never stay behind.
+- G or the blue sign opens Companions. New goals lead through the lab and Site Nine. Sounds for all of it.
+
+**Changed**
+- Companions wear a steel cap with a visor and a pack that move with the body, and a rack when they carry. You can see who sits in a containment module.
+- The sign at Site Twelve shows its number.
+- Old saves go on at the first new goal that isn't done.
+
 ## 0.12.1 — Project REANIMATION
 
 - Listen again after Site Twelve calls the amplified radio. Follow the new map lead southwest of Freight Depot. Go downstairs, watch for the Warden's warning light and search the southeast server room. Bring the neural control plans back to the cabin radio.

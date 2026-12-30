@@ -17,7 +17,7 @@ let viewFinger=null, turning=null, pinch=null;
 const ACTIONS={
   up:["Move up","KeyW"], left:["Move left","KeyA"], down:["Move down","KeyS"], right:["Move right","KeyD"],
   sprint:["Sprint","ShiftLeft"], use:["Use, gather, open","KeyE"], attack:["Attack","Space"], turnPiece:["Rotate a piece","KeyR"],
-  Building:["Build menu","KeyB"], Inventory:["Backpack","KeyI"], Crafting:["Crafting","KeyC"], Technology:["Technology","KeyT"], Map:["Map","KeyM"],
+  Building:["Build menu","KeyB"], Inventory:["Backpack","KeyI"], Crafting:["Crafting","KeyC"], Technology:["Technology","KeyT"], Map:["Map","KeyM"], Companions:["Companions","KeyG"],
   lookLeft:["Turn camera left","KeyQ"], lookRight:["Turn camera right","KeyX"],
   pause:["Pause","KeyP"], sound:["Sound on or off","KeyN"], speed:["Show speed","KeyF"],
 };

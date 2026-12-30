@@ -1,7 +1,7 @@
 // Turns the running game into one line of text and back, for saves and for save files you can share.
 // Old saves are brought up to date here, one version at a time, so they keep working.
 
-const STATE_VERSION = 5;
+const STATE_VERSION = 6;
 
 const typeOf = value => Object.prototype.toString.call(value).slice(8, -1);
 const packValue = (key, value) => typeOf(value) === "Map" ? { $map: [...value] } : typeOf(value) === "Set" ? { $set: [...value] } : value;
@@ -9,7 +9,7 @@ const unpackValue = (key, value) => value?.$map ? new Map(value.$map) : value?.$
 
 function packGame(one = game) {
   // The land grows back by itself, and sounds, bolts and a half-finished swing don't need keeping.
-  const { nodes, events, bullets, target, swing, hero: { attack, ...hero }, ...rest } = one;
+  const { nodes, events, bullets, cages, target, swing, hero: { attack, ...hero }, ...rest } = one;
   return JSON.stringify({ ...rest, hero, version: STATE_VERSION }, packValue);
 }
 function unpackGame(text) {
@@ -64,6 +64,8 @@ const UPGRADES = {
   },
   // 0.9 let you build the coop. Now one stands at the cabin from the start.
   4(old) { return { ...old, version: 5, coopDue: true }; },
+  // 0.13 has new goals between the old ones. Go past everything that is done already.
+  5(old) { return { ...old, version: 6, goal: Math.min(old.goal || 0, 22), goalSkip: old.goalSkip || old.goal > 21 }; },
 };
 
 // Whatever a save doesn't have yet gets the value of a new game. Things this version doesn't know are left out.

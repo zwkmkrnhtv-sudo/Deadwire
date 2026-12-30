@@ -25,7 +25,7 @@ HOUSE_LOOKS.oldhouse={ ...HOUSE_LOOKS.familyhouse, c:0x8f8468, trim:0x5f6a5c, ro
 HOUSE_LOOKS.hillhouse={ ...HOUSE_LOOKS.familyhouse, c:0x7c4a3c, trim:0xa9a28e, roof:0x3f4446, boarded:3 };
 
 // Letters for the signs, five dots high.
-const LETTERS={ A:"25755", B:"65656", C:"34443", D:"65556", E:"74647", F:"74644", G:"34553", H:"55755", I:"72227", K:"55655", L:"44447", M:"57755", N:"65555", O:"25552", P:"65644", R:"65655", S:"34216", T:"72222", U:"55557", " ":"00000" };
+const LETTERS={ A:"25755", B:"65656", C:"34443", D:"65556", E:"74647", F:"74644", G:"34553", H:"55755", I:"72227", K:"55655", L:"44447", M:"57755", N:"65555", O:"25552", P:"65644", R:"65655", S:"34216", T:"72222", U:"55557", 1:"26227", 2:"61247", 9:"75711", " ":"00000" };
 function writing(text,c,size,put) {
   const wide=text.length*4-1;
   [...text].forEach((l,n)=>[...(LETTERS[l]||"00000")].forEach((row,r)=>{ for (let k=0;k<3;k++) if (+row>>(2-k)&1) put(c,(n*4+k-(wide-1)/2)*size,(2-r)*size,size*.98,size*.98); }));
@@ -229,6 +229,7 @@ function prepareHouses(at) {
 // Can you see what is at this spot? Not through walls and floors, unless a door to the street stands open.
 function inView(x,z) {
   const house=siteInside(x,z), hero=game.hero, mine=siteInside(hero.x,hero.z), level=levelOf(hero.x);
+  if (level< -10) return levelOf(x)===level;
   if (!house) return level>=0;
   if (house===mine) { if (levelOf(x)===level) return true; const hole=floorOf(house,level)?.hole; return !!hole && levelOf(x)===level-1 && alongStairs(house,hole,x,z)>.15; }
   return !mine && !levelOf(x) && houseOpen(house) && Math.hypot(house.x-hero.x,house.z-hero.z)<18;

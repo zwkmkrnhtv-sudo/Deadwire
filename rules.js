@@ -9,7 +9,7 @@ let game;
 function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules = {} } = {}) {
   seed = Math.abs(Math.floor(seed)) % 2147483647 || 1;
   game = {
-    version: 5, name, difficulty,
+    version: 6, name, difficulty,
     rules: { ...DIFFICULTIES[difficulty], ...rules },
     phase: "day",            // "day", "night", "lost"
     day: 1, elapsed: 0, played: 0,
@@ -27,6 +27,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     drops: [], nodes: new Map(), taken: new Map(), visited: {},
     decoded:false, wardenDown:false, crew:[],
     found: new Set(), radio: { fixed: false, amp: false, heard: [] }, places: {}, supply: null, seen: new Set(), openDoors: new Set(),
+    bunkers: {}, cages: [], trapped: 0,
     swing: 0, target: null,
     zombies: [], animals: [], bullets: [], lures: [], goal: 0, toSpawn: [], spawnWait: 0,
     events: [],              // what just happened, for sounds and effects
@@ -110,6 +111,7 @@ function dawn() {
 function recover() {
   if (game.phase !== "lost") return;
   for (const key in game.places) sleepPlace(key);
+  if (bunkerNow()) clearBunker(bunkerNow());
   game.zombies = []; game.toSpawn = []; game.bullets = [];
   game.houseHp = houseMost() * .2;
   Object.assign(game.hero, { x: 0, z: 4, hp: 50, resting: 0, tower: null });
@@ -231,7 +233,11 @@ function updateZombies(dt) {
     zombie.wait -= dt;
     zombie.flinch = Math.max(0, (zombie.flinch || 0) - dt);
     zombie.mad = Math.max(0, (zombie.mad || 0) - dt);
+    if (spec.boss) { updateBoss(zombie, dt); continue; }
     if (zombie.stun > 0) { zombie.stun -= dt; continue; }
+    if (isUnder(zombie.x)) { updateUnder(zombie, spec, dt); continue; }
+    const cage = zombie.warden ? null : cageLure(zombie);
+    if (cage && cageCatch(zombie, cage)) continue;
     // Those who live out there notice you when they are close and nothing solid is in between. Then they
     // stay after you for a while, around corners and over stairs.
     zombie.after = Math.max(0, (zombie.after || 0) - dt);
@@ -240,7 +246,7 @@ function updateZombies(dt) {
       if (hero.resting <= 0 && far < SURVIVAL.wanderRange && (far < 3 || sameRoom(zombie, hero))) zombie.after = SURVIVAL.chase;
       if (hero.resting > 0 || gap(hero, zombie) > SURVIVAL.wanderRange * 2.2) zombie.after = 0;
     }
-    if (zombie.roam && !zombie.after && !zombie.mad) {
+    if (zombie.roam && !zombie.after && !zombie.mad && !cage) {
       wander(zombie, dt);
       climb(zombie);
       const pit = pieceAt(toCell(zombie.x), toCell(zombie.z));
@@ -249,9 +255,9 @@ function updateZombies(dt) {
     }
 
     // Go for the hero when close, or else for the house.
-    const heroNear = hero.resting <= 0 && (zombie.roam || gap(hero, zombie) < (zombie.mad > 0 ? 14 : 6));
+    const heroNear = hero.resting <= 0 && (zombie.roam ? zombie.after > 0 || zombie.mad > 0 : gap(hero, zombie) < (zombie.mad > 0 ? 14 : 6));
     // A noisy can draws them away, unless you stand right there.
-    const lure = !zombie.roam && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 2.6) && game.lures.find(l => Math.hypot(l.x - zombie.x, l.z - zombie.z) < 17);
+    const lure = cage || !zombie.roam && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 2.6) && game.lures.find(l => Math.hypot(l.x - zombie.x, l.z - zombie.z) < 17);
     const goal = wayTo(zombie, lure || (heroNear ? hero : { x: 0, z: 0 }));
     const toX = goal.x - zombie.x, toZ = goal.z - zombie.z;
     const far = Math.hypot(toX, toZ) || 1;
@@ -346,6 +352,7 @@ function hurtHero(damage) {
   hero.attack = null;
   hero.tower = null;
   hero.resting = SETTINGS.hero.restTime;
+  if (bunkerNow()) clearBunker(bunkerNow());
   for (const [x, z] of [[0, 4], [0, -8], [4, 0], [-4, 0], [0, 2], [2, 0], [0, -2], [-2, 0]])
     if (!solidAt(x, z, 0.5)) { hero.x = x; hero.z = z; break; }
   happened("down");
@@ -361,8 +368,9 @@ function spreadOut() {
     const room = 0.55 * (SETTINGS.zombies[a.kind].size + SETTINGS.zombies[b.kind].size);
     if (far >= room) continue;
     const px = (dx / far) * (room - far) * 0.2, pz = (dz / far) * (room - far) * 0.2;
-    if (!solidAt(a.x - px, a.z - pz, 0.45) && !solidNode(a.x-px,a.z-pz,.4)) { a.x -= px; a.z -= pz; }
-    if (!solidAt(b.x + px, b.z + pz, 0.45) && !solidNode(b.x+px,b.z+pz,.4)) { b.x += px; b.z += pz; }
+    const shut = (x, z) => solidAt(x, z, .45) || solidNode(x, z, .4) || (isUnder(x) && siteWall(x, z, .4));
+    if (!SETTINGS.zombies[a.kind].boss && !shut(a.x - px, a.z - pz)) { a.x -= px; a.z -= pz; }
+    if (!SETTINGS.zombies[b.kind].boss && !shut(b.x + px, b.z + pz)) { b.x += px; b.z += pz; }
   }
 }
 
@@ -408,6 +416,7 @@ function detour(c,goal) {
   return path;
 }
 function crewWalk(c,goal,dt,stop) {
+  if(isUnder(c.x)) return walkUnder(c,goal,dt,stop);
   if(gap(c,goal)<=stop && sameRoom(c,goal)) { c.path=[]; return true; }
   if(c.path?.length && gap(c,c.path.at(-1))<.13) c.path.pop();
   const next=c.path?.at(-1)||wayTo(c,goal), dx=next.x-c.x,dz=next.z-c.z;
@@ -467,6 +476,8 @@ function updateCrew(dt) {
     if(solidNode(c.x,c.z,.32)) clearNode(c);
     c.wait=Math.max(0,c.wait-dt);
     c.scan-=dt;
+    if(isUnder(c.x) && !isUnder(game.hero.x)) bringUp(c);
+    if(c.dash>0) { ramOn(c,dt); continue; }
     if(c.delay>0) { c.delay-=dt; continue; }
     if(c.order==="Gather" && (c.condition>0 || loadOf(c))) { runWorker(c,dt); continue; }
     if(c.order==="Gather") issueOrder(c,"Hold");
@@ -474,7 +485,8 @@ function updateCrew(dt) {
     c.task=c.condition>0?c.order:"Needs service · movement only";
     if(c.condition>0 && c.wait<=0 && ["Guard","Follow"].includes(c.order)) {
       const radius=c.order==="Guard"?(c.modules.includes("sensor")?9:6):3;
-      const foe=game.zombies.find(z=>z.hp>0 && z.rising<=0 && gap(z,goal)<radius && gap(z,c)<radius && sameRoom(c,z));
+      if(ramReady(c,goal,dt)) continue;
+      const foe=game.zombies.find(z=>z.hp>0 && z.rising<=0 && z.does!=="sleep" && gap(z,goal)<radius && gap(z,c)<radius && sameRoom(c,z));
       if(foe) {
         c.task="Defending";
         if(crewWalk(c,foe,dt,1.6)) {

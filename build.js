@@ -147,7 +147,7 @@ function solidAt(x, z, size) {
 
 // ---------- Using what is close ----------
 
-const usable = kind => kind in SETTINGS.yields || SETTINGS.pieces[kind]?.crop || SETTINGS.pieces[kind]?.climbs || SETTINGS.pieces[kind]?.opens || SETTINGS.pieces[kind]?.actsAs || kind === "bed" || kind === "jaws" || kind === "fire" || kind === "pit" || kind === "coop" || SETTINGS.pieces[kind]?.station || SETTINGS.pieces[kind]?.slots;
+const usable = kind => kind in SETTINGS.yields || SETTINGS.pieces[kind]?.crop || SETTINGS.pieces[kind]?.climbs || SETTINGS.pieces[kind]?.opens || SETTINGS.pieces[kind]?.actsAs || kind === "bed" || kind === "jaws" || kind === "fire" || kind === "pit" || kind === "cage" || kind === "coop" || SETTINGS.pieces[kind]?.station || SETTINGS.pieces[kind]?.slots;
 function nearby(kind) {
   let best = SETTINGS.reach, target = null;
   const { x, z } = game.hero, up = towerOf(game.hero);
@@ -328,11 +328,11 @@ function linkTarget() {
   return game.zombies.find(z=>z.hp>0 && !z.warden && z.kind!=="big" && z.rising<=0 &&
     gap(z,game.hero)<=CREW.reach && sameRoom(game.hero,z));
 }
+const newSubject=(kind,look,condition)=>({name:"Echo "+(game.serial=(game.serial||0)+1),kind,look,condition,modules:[],cargo:{},role:"Escort",task:"Contained",xp:0});
 function contain() {
   const pod=pods().find(p=>!p.subject), z=linkTarget();
   if(!knows("Containment") || !pod || !z) return false;
-  pod.subject={name:"Echo "+(game.serial=(game.serial||0)+1),kind:z.kind,look:z.look,
-    condition:Math.ceil(100*z.hp/z.maxHp),modules:[],cargo:{},role:"Escort",task:"Contained",xp:0};
+  pod.subject=newSubject(z.kind,z.look,Math.ceil(100*z.hp/z.maxHp));
   game.zombies.splice(game.zombies.indexOf(z),1);
   return true;
 }
@@ -344,7 +344,7 @@ function fitRig(c,key) {
   const mod=RIGS[key], pod=pods().find(p=>p.subject===c);
   if(!mod || !subjects().includes(c) || !labReady() || !knows(mod.need) || c.modules.includes(key) || c.modules.length>=CREW.slots) return false;
   if(!pod && gap(c,game.hero)>CREW.reach) return false;
-  if(pod && (key!=="link" || game.crew.length>=CREW.limit)) return false;
+  if(pod && (key!=="link" || crewFull())) return false;
   if(!pay(mod.cost)) return false;
   c.modules.push(key);
   if(pod) {
@@ -357,6 +357,7 @@ function fitRig(c,key) {
       }
     }
     game.crew.push(c);
+    happened("friend",c.x,c.z,c.name);
   }
   return true;
 }

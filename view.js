@@ -99,6 +99,16 @@ function showEvent({ type, x, z, more }) {
   if (type==="fall") { dustAt(x,.2,z,0x9a8a6c,9,1.6,1.4,.4); for (const c of LEAF_COLORS) puff(x,.3,z,c,6,5,.1); }
   if (type==="pulled") { pullOut(more); dustAt(x,.1,z,0x9a8a6c,4,1.4,1,.3); poseOf(game.hero).tap=1; }
   if (type==="found") { for (let i=0;i<3;i++) puff(x,.8,z,[0xffc069,0xffe0a0,0xd9782c][i],7,4,.06); poseOf(game.hero).tap=1; }
+  if (type==="bossdown") { ramFalls={z:{...more,does:"dead",flinch:0},t:0}; poses.set(ramFalls.z,poseOf(more)); if (options.shake) lens.shake=.5; for (let i=0;i<4;i++) dustAt(x+Math.sin(i*1.6)*1.4,.2,z+Math.cos(i*1.6)*1.4,0x9a958a,4,2,1.4,.5); }
+  if (type==="crash") { dustAt(x,1,z,0xa8a59b,12,2.4,1.8,.5); puff(x,1.4,z,0x85867f,16,7,.16); if (options.shake) lens.shake=.45; }
+  if (type==="pillar") { dustAt(x,1,z,0xa8a59b,16,3,2.4,.7); puff(x,1.8,z,0x85867f,26,8,.2); }
+  if (type==="slam") { for (let i=0;i<10;i++) dustAt(x+Math.sin(i*.63)*2.6,.1,z+Math.cos(i*.63)*2.6,0xa8a59b,1,1.6,1.2,.45); if (options.shake) lens.shake=.4; }
+  if (type==="roar" && options.shake) lens.shake=.5;
+  if (type==="friend") for (let i=0;i<3;i++) puff(x,1.6,z,[0x59d0e8,0xbfeef6,0x2f9ab4][i],8,4,.07);
+  if (type==="worndown") dustAt(x,.3,z,0x9a937a,5,1.1,1.1,.3);
+  if (type==="ramming") dustAt(x,.2,z,0x9a8a6c,5,1.4,1.1,.35);
+  if (type==="caged") { dustAt(x,.2,z,0x9a8a6c,8,2,1.3,.4); if (options.shake) lens.shake=Math.max(lens.shake,.15); }
+  if (type==="stairs") { resetCamera(); stepAt={x:game.hero.x,z:game.hero.z}; }
   if (type==="hunted") { layDown(more); dustAt(x,.2,z,0xa8977a,5,1.2,1,.3); }
   if (type==="hit") puff(x,1.2,z,0xd9c48a,3,5,.07);
   if (type==="build") { dustAt(x,.1,z,0xa8977a,7,2.2,1.3,.38); puff(x,.4,z,0xb39a72,7,4,.09); poseOf(game.hero).tap=1; }
@@ -131,6 +141,7 @@ function drawGame(dt, time, input) {
   houseGlow.position.z=inside?-2:3.5;
   recoil=Math.max(0,recoil-dt);
   clearCrowds();
+  clearMarks();
   for (const g of groundTiles) g.visible=!below;
   scatter(here,dt);
   if (!below) addMatrix("contactBox",homeShadow());
@@ -138,27 +149,23 @@ function drawGame(dt, time, input) {
   animateHero(dt,time,input);
   if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
   for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z)) {
+    if (z.boss) { animateRam(z,dt,time); addMatrix("contact",flatMatrix(z.x,z.z,0,1.7,1.7,.05)); continue; }
     animateInfected(z,dt,time);
     if(z.warden && z.rising<=0) {
       const y=floorAt(z.x,z.z);
-      instance("linkRig",z.x,y,z.z,z.angle,SETTINGS.zombies[z.kind].size);
+      strapOn("linkRig",rootM,B.chest);
       if(z.cycle>WARDEN.warn) glowAt(z.x,y+2.55,z.z,z.cycle>WARDEN.rush?.65:2);
     }
     const wide=.62*SETTINGS.zombies[z.kind].size;
     if (!(z.rising>.4)) addMatrix("contact",flatMatrix(z.x,z.z,0,wide,wide,.05));
-  }
-  for(const c of game.crew) if(gap(c,hero)<options.distance && inView(c.x,c.z)) {
-    animateInfected(c,dt,time);
-    const y=floorAt(c.x,c.z), size=SETTINGS.zombies[c.kind].size;
-    instance("linkRig",c.x,y,c.z,c.angle,size);
-    if(c.modules.includes("cargo")) instance("cargoRig",c.x,y,c.z,c.angle,size);
-    addMatrix("contact",flatMatrix(c.x,c.z,0,.62,.62,.05));
   }
   for (const a of game.animals) if (!below && Math.hypot(a.x-here.x,a.z-hero.z)<options.distance) {
     animateAnimal(a,dt,time);
     const wide=.95*ANIMAL_SCALE[a.kind]*PLANS[a.kind].long+.12;
     addMatrix("contact",flatMatrix(a.x,a.z,0,wide,wide,.05));
   }
+  drawCrew(hero,options.distance,dt,time);
+  if (ramFalls) { ramFalls.t+=dt; animateRam(ramFalls.z,dt,time,ramFalls.t); if (ramFalls.t>3.8) ramFalls=null; }
   animateResting(dt,time);
   updateCrows(dt,time);
   animateFallen(dt);
@@ -198,6 +205,8 @@ function drawGame(dt, time, input) {
         lamp.intensity=night*22;
       }
     }
+    if (piece.kind==="cage") { drawCage(piece,base,dt,time); continue; }
+    if (piece.subject) drawCaught(piece,piece.subject,dt,time);
     if (drawFort(piece,base,health,dt,time) || drawYard(piece,base,dt,time)) continue;
     modelsFor(piece.kind).forEach((name, i) => {
       if (piece.kind === "plot" && i) {
@@ -230,6 +239,7 @@ function drawGame(dt, time, input) {
       lamp.intensity=night*22*flicker;
     }
   }
+  if (isUnder(hero.x)) lights=drawUnder(hero,dt,time,lights);
   if (!inside && night>.12) glowAt(0,2.7,3.2,1.6);
   if ((night>.2||below) && lights<lampPool.length && !inside) {          // you always see a little around you; a lamp on your cap shows more
     const lamp=lampPool[lights++], strong=ITEMS[game.gear.extra?.key]?.light?1:0, ahead=.4+strong*2.6;

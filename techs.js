@@ -8,6 +8,8 @@ const TECHS = {
   Command:{name:"Basic Companion Management",branch:"Zombie research",about:"Return home, guard an area and fit sensors.",needs:["Control"],cost:{scrap:12}},
   Augment:{name:"Mechanical Augmentation",branch:"Zombie research",about:"Unlock mobility, reinforcement and cargo racks.",needs:["Control"],cost:{scrap:15,ore:3}},
   Worker:{name:"Worker Specialization",branch:"Zombie research",about:"Fit a worker interface to gather wood or stone.",needs:["Command","Augment"],cost:{scrap:15,circuit:1}},
+  Cage:{name:"Cage trap",branch:"Zombie research",about:"Build a trap that catches one alive for your lab, day or night.",find:"notes",needs:["Containment"],cost:{scrap:20,ore:6}},
+  Ram:{name:"The Ram's power",branch:"Zombie research",about:"A companion with this runs right through a group.",find:"ramcoil",needs:["Control"],cost:{scrap:30,ore:10,circuit:1}},
   Survival:{ name:"Field training", branch:"Survival", about:"Harvest 30% faster.", cost:{scrap:5} },
   Construction:{ name:"Masonry", branch:"Construction", about:"New stone walls get 100 more health.", cost:{stone:10,scrap:5}, needs:["Survival"] },
   Carpentry:{ name:"Carpentry", branch:"Construction", about:"Storage sheds and watchtowers. You need it to build a bigger cabin.", cost:{plank:15,scrap:15}, needs:["Construction"] },
@@ -27,7 +29,8 @@ const RIGS={
   frame:{name:"Reinforced frame",need:"Augment",cost:{ore:5},about:"Less wear in combat"},
   cargo:{name:"Cargo attachment",need:"Augment",cost:{wood:8,scrap:4},about:"Carry 100 units"},
   worker:{name:"Worker interface",need:"Worker",cost:{scrap:8},about:"Gather and return to a component store"},
-  sensor:{name:"Sensor module",need:"Command",cost:{circuit:1},about:"Longer guard range"}
+  sensor:{name:"Sensor module",need:"Command",cost:{circuit:1},about:"Longer guard range"},
+  ram:{name:"The Ram's power",need:"Ram",cost:{scrap:15,circuit:2},about:"Runs through a whole group"}
 };
 const CREW={limit:3,slots:5,reach:5,pace:4,fast:6,capacity:40,expanded:100,
   workRadius:12,workTime:2,damage:18,service:{scrap:3},scan:.4};
