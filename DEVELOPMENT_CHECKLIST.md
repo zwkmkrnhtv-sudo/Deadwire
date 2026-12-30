@@ -46,8 +46,8 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 33 World map that fills in, with leads and home. Missing: your own markers
 
 ## Infected and hordes (34 to 38)
-- [~] 34 Roam, notice, group, attack walls. Missing: hearing, finding a way in
-- [~] 35 Walker, runner, brute, armored guard
+- [~] 34 Roam, notice, group, attack walls. They find a gap or the weakest spot. Missing: hearing
+- [~] 35 Walker, runner, brute, armored guard, climber, gas carrier
 - [x] 36 Eight weapons with their own reach, speed and push; stun, knockback, luring, sound
 - [x] 37 Every third day, countdown, warning, growing without end, recovery
 - [~] 38 Site Twelve's Warden, Site Nine's Ram and Site Four's Howler, each with moves you can read. More to come

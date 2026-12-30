@@ -152,6 +152,7 @@ function animateFriend(f,dt,time,helmet=true) {
   if (f.dash>0) { const pose=poseOf(f); pose.speed=Math.max(pose.speed,9); }
   animateInfected(f,dt,time);
   if (f.kind==="guard") strapOn("guardVest",rootM,B.chest);
+  if (f.kind==="climber") { strapOn("climberL",rootM,B.foreL); strapOn("climberR",rootM,B.foreR); }
   if (!helmet) return;
   strapOn("rig",rootM,B.head);
   strapOn("rigLight",rootM,B.head);
@@ -191,5 +192,5 @@ function drawCaught(p,record,dt,time) {
   const h=game.hero, near=Math.hypot(h.x-p.x,h.z-p.z)<7;
   who.angle=near?Math.atan2(h.x-p.x,h.z-p.z):p.rotation+.6*Math.sin(time*.5); who.wait=near?1-((time*.7)%1):0;
   animateInfected(who,dt,time);
-  if (who.kind==="guard") drawGuardGear(rootM);
+  drawKindGear(who,time);
 }

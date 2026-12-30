@@ -233,13 +233,13 @@ function drawBowString(bow,draw) {
 // ---------- The infected ----------
 
 const infectedModel=(at,l)=>l.model+(Math.hypot(at.x-game.hero.x,at.z-game.hero.z)<look.fullBody?"":"Far");
-const zombieLooks=new WeakMap(), GUARD_CLOTH=hue(0x4d5640,0x575c46,0x434836);
+const zombieLooks=new WeakMap(), GUARD_CLOTH=hue(0x4d5640,0x575c46,0x434836), CLIMB_CLOTH=hue(0x3a4146,0x4a443c,0x2f3133), GAS_CLOTH=hue(0x6b5a38,0x4a4438);
 const DEAD_MODELS=["dead1","dead2","dead3","dead4","dead5"], HARD_HATS=hue(0xb0923a,0x9b9b90,0x5f7480);
 function lookOf(actor) {
   let l=zombieLooks.get(actor);
   if (l) return l;
   const n=actor.look||1, pick=(list,k)=>list[Math.floor(n/k)%list.length];
-  const model=actor.kind==="big"?"brute":actor.kind==="runner"?"runner":actor.kind==="guard"?["dead1","dead3","dead5"][n%3]:DEAD_MODELS[n%5];
+  const model=actor.kind==="big"?"brute":actor.kind==="runner"||actor.kind==="climber"?"runner":actor.kind==="gas"?["dead5","dead1"][n%2]:actor.kind==="guard"?["dead1","dead3","dead5"][n%3]:DEAD_MODELS[n%5];
   const size=SETTINGS.zombies[actor.kind].size, bulk=.95+(n%13)/13*.13, tall=.94+(n%17)/17*.12;
   let sizes=null;
   if (actor.kind==="big") sizes={[B.chest]:[1.16,1.02,1.16],[B.hips]:[1.08,1,1.08],[B.armL]:[1.2,1.03,1.2],[B.armR]:[1.2,1.03,1.2],[B.foreL]:[1.28,1.03,1.28],[B.foreR]:[1.28,1.03,1.28],[B.thighL]:[1.12,1,1.12],[B.thighR]:[1.12,1,1.12]};
@@ -248,6 +248,8 @@ function lookOf(actor) {
     dyes:[pick(DEAD.skin,1),pick(DEAD.coat,3),pick(DEAD.legs,5),pick(DEAD.boots,2),pick(DEAD.hair,11),pick(HARD_HATS,5)],
     limp:actor.kind==="walker" && n%3===0?.55:0, arms:actor.kind==="runner"?"back":actor.kind==="big"?"heavy":["reach","hang","one","reach"][n%4], tilt:((n%9)-4)*.07 };
   if (actor.kind==="guard") { l.dyes[1]=GUARD_CLOTH[n%2]; l.dyes[2]=GUARD_CLOTH[2]; l.arms=["reach","one","reach"][n%3]; }
+  if (actor.kind==="climber") { l.dyes[1]=CLIMB_CLOTH[n%2]; l.dyes[2]=CLIMB_CLOTH[2]; l.arms="back"; l.sizes={[B.armL]:[1,1.08,1],[B.armR]:[1,1.08,1],[B.foreL]:[1,1.1,1],[B.foreR]:[1,1.1,1]}; }
+  if (actor.kind==="gas") { l.dyes[1]=GAS_CLOTH[0]; l.dyes[2]=GAS_CLOTH[1]; l.arms="hang"; l.limp=.4; }
   zombieLooks.set(actor,l);
   return l;
 }
@@ -264,14 +266,14 @@ function animateInfected(actor,dt,time) {
   bend(B.head,-stoop*.5+.1*Math.sin(time*.9+n)-flinch*.4,.22*Math.sin(time*.6+n*2),l.tilt*2+.08*Math.sin(time*1.7+n));
   for (const s of sides) {
     const a=B[s>0?"armL":"armR"], f=B[s>0?"foreL":"foreR"], w=Math.sin(time*2.1+n+s);
-    if (rise>.05) { bend(a,-2.7+.3*w,0,s*.25); bend(f,-.5); continue; }
+    if (rise>.05 || actor.over) { bend(a,-2.7+.3*w,0,s*.25); bend(f,-.5); continue; }
     if (l.arms==="back") { bend(a,.55+.35*s*sway*run-lunge*2.6,0,s*.35); bend(f,-.5-lunge*.4); }
     else if (l.arms==="heavy") { bend(a,-.35-.35*s*sway-lunge*1.9,0,s*.32); bend(f,-.45-lunge*.3); }
     else if (l.arms==="reach" || (l.arms==="one" && s>0)) { bend(a,-1.18+.12*w-lunge*.75,-s*.12,s*.06); bend(f,-.35-.12*w); }
     else { bend(a,-.12-.4*s*sway*run-lunge*1.9,0,s*.12); bend(f,-.3-.1*w); }
   }
   placeBones(bends,l.sizes,hipMove.set(0,lift,0));
-  drawFigure(infectedModel(actor,l),rootAt(actor,pose.yaw,l.scale,-2*rise*size),{dyes:l.dyes,parts:l.parts,flash:(actor.flinch||0)*2.4});
+  drawFigure(infectedModel(actor,l),rootAt(actor,pose.yaw,l.scale,-2*rise*size+(actor.over?climbHeight(actor):0)),{dyes:l.dyes,parts:l.parts,flash:(actor.flinch||0)*2.4});
 }
 
 // ---------- Falling down ----------

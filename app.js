@@ -287,7 +287,7 @@ function tellPlayer(event) {
   if (type==="full") say("Pack full");
   if (type==="worn") say("Something wore out. Check your gear.");
   if (type==="broken") say("Worn out. Fix it with a repair kit.");
-  if (type==="warning") say("Horde in "+SETTINGS.warningSeconds+" seconds");
+  if (type==="warning") say("Horde in "+SETTINGS.warningSeconds+" seconds"+(newTonight().length?" · New: "+newTonight().map(k=>KIND_NAMES[k]).join(", "):""));
   if (type==="night") say(hordeDay()?"The horde is here":"Nightfall");
   if (type==="dawn") { say((game.day>1 && hordeDay(game.day-1)?"Horde gone · ":"")+"Day "+game.day); writeSave(); }
   if (type==="down") say("Knocked out");

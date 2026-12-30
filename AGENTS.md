@@ -45,6 +45,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `bunker.js` | Military bunkers: each one is a drawing in letters on a page of its own far below. Doors, power, ways, who waits there |
 | `boss.js` | The bosses and their moves. The Ram |
 | `howler.js` | Site Four's boss, its power for companions, and the guards' armor. A new boss is a file like this: a line in `SETTINGS.zombies` and one in `BOSSES` |
+| `horde.js` | How a horde finds its way (a map of costs from the house outward), climbers and gas carriers |
+| `hordelook.js` | What each kind of infected wears, and the blast |
 | `howlerlook.js` | How Site Four, the Howler and the guards look. A new boss gets a line in `BOSS_LOOKS` |
 | `friends.js` | What companions can do beyond the lab: Seven, underground, the Ram's power, the cage trap. Orders and work are in `rules.js`, modules in `build.js` |
 | `under.js`, `companions.js` | What bunkers, bosses, friends and the cage look like |

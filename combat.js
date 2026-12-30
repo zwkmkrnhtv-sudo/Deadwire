@@ -119,5 +119,6 @@ function hurtZombie(zombie,amount) {
   if (zombie.hp>0) return happened("hit",zombie.x,zombie.z);
   if(zombie.warden) game.wardenDown=true;
   if (zombie.boss) return bossBeaten(zombie);
+  goesOff(zombie);
   happened("pop",zombie.x,zombie.z,zombie);
 }
