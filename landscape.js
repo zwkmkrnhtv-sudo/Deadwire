@@ -50,7 +50,7 @@ function groundMaterial(level) {
       vec2 g=vWorld.xz;
       vec4 mask=texture2D(groundMask,g/${WORLD_SIZE.toFixed(1)}+.5);
       vec4 grass=texture(groundMap,vec3(g/5.3,0.)), grassFar=texture(groundMap,vec3(g.yx/31.+.37,0.),3.2);
-      grass.rgb=mix(grass.rgb,texture(groundMap,vec3(g/5.3,0.),3.).rgb,.42);
+      grass.rgb*=1.9/(1.+dot(grass.rgb,vec3(4.6)));                      // pale blades must not shine
       grass.rgb*=vec3(.96,1.02,.88)*mix(vec3(1.),grassFar.rgb/vec3(.0825,.0803,.0284),.7);
       vec4 dirt=texture(groundMap,vec3(g/4.6,1.)), gravel=texture(groundMap,vec3(g/3.4,2.)), litter=texture(groundMap,vec3(g/3.9,3.));
       dirt.rgb*=.8+.5*texture(groundMap,vec3(g.yx/17.3,1.)).a;
