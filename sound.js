@@ -113,7 +113,7 @@ const SOUNDS={
   dawn:()=>[392,494,587,784].forEach((n,i)=>tone(n,n,.32,.07,"triangle",i*.14)),
   lost:()=>[330,277,233,165].forEach((n,i)=>tone(n,n*.97,.5,.1,"sawtooth",i*.28)),
   thunder:()=>{ hiss(120,2.6,.5,.4,"lowpass",.5,50); hiss(900,.5,.12,.5,"bandpass",.45,200); },
-  step:()=>{ const wood=homeInterior(game.hero.x,game.hero.z)||!!siteInside(game.hero.x,game.hero.z); hiss(wood?300:road(game.hero.x,game.hero.z)<2?900:2100,.06,wood?.07:.03,wood?2:.7); },
+  step:()=>{ const wood=homeInterior(game.hero.x,game.hero.z)||!!siteInside(game.hero.x,game.hero.z); hiss(wood?300:road(flatX(game.hero.x),game.hero.z)<2?900:2100,.06,wood?.07:.03,wood?2:.7); },
   groan:()=>{ const p=70+Math.random()*50; tone(p*1.3,p,.7,.05,"sawtooth"); hiss(p*5,.6,.06,2,"bandpass",.05,p*3); },
 };
 const OFTEN={step:.12, hit:.04, turret:.07, groan:.35};
@@ -123,7 +123,7 @@ function playSound(type,x,z) {
   if (audio.currentTime-(lastPlayed[type]??-1)<(OFTEN[type]||.05)) return;   // forty at once is only noise
   let volume=1, side=0;
   if (x!==undefined && (x || z)) {
-    const dx=x-game.hero.x, dz=z-game.hero.z, far=Math.hypot(dx,dz);
+    const dx=flatX(x)-flatX(game.hero.x), dz=z-game.hero.z, far=gap({x,z},game.hero);
     volume=far<6?1:Math.max(0,1-(far-6)/42)**1.6;
     if (volume<.02) return;
     side=Math.max(-.8,Math.min(.8,(dx*lens.toEyeZ-dz*lens.toEyeX)/18));

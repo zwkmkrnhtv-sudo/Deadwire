@@ -22,8 +22,9 @@ function setUpEffects() {
   setUpRain();
 }
 function puff(x,y,z,color,count,speed,size=.11) {
-  if (flat) return;
+  if (flat || !inView(x,z)) return;
   const level=elevation(x,z);
+  x=flatX(x);
   for (let i=0;i<count;i++) {
     if (chips.length>=220) chips.shift();
     chips.push({x,y:y+level,z,color,life:.5+Math.random()*.6,vx:(Math.random()-.5)*speed,vy:Math.random()*speed*.8+1,vz:(Math.random()-.5)*speed,
@@ -31,8 +32,9 @@ function puff(x,y,z,color,count,speed,size=.11) {
   }
 }
 function dustAt(x,y,z,color,count,wide,size,strength=.4) {
-  if (flat) return;
+  if (flat || !inView(x,z)) return;
   const level=elevation(x,z);
+  x=flatX(x);
   chipColor.set(color);
   for (let i=0;i<count;i++) {
     if (dustBits.length>=150) dustBits.shift();

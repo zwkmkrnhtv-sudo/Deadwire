@@ -14,8 +14,8 @@ function groundAt(x,z) {
   const worn=step01(2.6,1.15,path+(n1-.5)*1.5)*(.42+.62*step01(.1,.75,path)+(n2-.5)*.55);
   const yard=step01(4.6,.2,Math.max(0,beside(x,z+2,3,5))+(n1-.5)*3.6+(n2-.5))*.9;
   let site=0;
-  for(const [,,sx,sz] of sitesNear(x,z)) if(Math.abs(x-sx)<11 && Math.abs(z-sz)<11)
-    site=Math.max(site,step01(4.6,.3,Math.max(0,beside(x-sx,z-sz,4,3))+(n1-.5)*4+(n2-.5)));
+  for(const {2:sx,3:sz,house,pad=4} of sitesNear(x,z)) if(Math.abs(x-sx)<pad+7 && Math.abs(z-sz)<pad+7)
+    site=Math.max(site,step01(4.6,.3,Math.max(0,beside(x-sx,z-sz,house?house.wide:4,house?house.deep:3))+(n1-.5)*4+(n2-.5)));
   // The big places: trodden yards on the farm, dust and rubble in the town.
   const farm=outside(PLACES.farm,x,z), town=outside(PLACES.town,x,z);
   if(farm<4) site=Math.max(site,step01(4,-3,farm)*(.34+.5*step01(.4,.66,n1)));
@@ -102,7 +102,7 @@ function createTerrain() {
     const pos=surface.attributes.position,nor=surface.attributes.normal;
     for(let k=0;k<pos.count;k++) {
       const x=pos.getX(k)+(i+.5)*span-half,z=pos.getZ(k)+(j+.5)*span-half;
-      pos.setXYZ(k,x,elevation(x,z),z);
+      pos.setXYZ(k,x,landHeight(x,z),z);
       const n=slope(x,z);
       nor.setXYZ(k,n.x,n.y,n.z);
     }
@@ -117,7 +117,7 @@ function createTerrain() {
 }
 const slopeNormal=new THREE.Vector3();
 function slope(x,z) {
-  return slopeNormal.set(elevation(x-.4,z)-elevation(x+.4,z),.8,elevation(x,z-.4)-elevation(x,z+.4)).normalize();
+  return slopeNormal.set(landHeight(x-.4,z)-landHeight(x+.4,z),.8,landHeight(x,z-.4)-landHeight(x,z+.4)).normalize();
 }
 
 // ---------- Drawing many of one thing at once ----------
@@ -152,7 +152,7 @@ function addMatrix(kind,matrix) {
   batch.instanceMatrix.array.set(matrix.elements,batch.count++*16);
 }
 function instance(kind,x,y,z,yaw,scale=1,tilt=0,roll=0,tall=1) {
-  transform.position.set(x,y,z);
+  transform.position.set(flatX(x),y,z);
   transform.rotation.set(tilt,yaw,roll,"YXZ");
   transform.scale.set(scale,scale*tall,scale);
   transform.updateMatrix();
@@ -161,8 +161,8 @@ function instance(kind,x,y,z,yaw,scale=1,tilt=0,roll=0,tall=1) {
 // A soft dark spot where something touches the ground. It leans with the hill.
 const lean=new THREE.Quaternion(), turnAbout=new THREE.Quaternion();
 function flatMatrix(x,z,yaw,wide,deep,lift=.035) {
-  transform.position.set(x,elevation(x,z)+lift,z);
-  lean.setFromUnitVectors(UP,slope(x,z));
+  transform.position.set(flatX(x),elevation(x,z)+lift,z);
+  lean.setFromUnitVectors(UP,siteInside(x,z)?UP:slope(flatX(x),z));
   transform.quaternion.copy(lean).multiply(turnAbout.setFromAxisAngle(UP,yaw));
   transform.scale.set(wide,1,deep);
   transform.updateMatrix();
@@ -209,16 +209,16 @@ function coverCell(a,b) {
       if(Math.max(Math.abs(x),Math.abs(z))>WORLD_SIZE/2-3) continue;
       if(beside(x,z+2,3.25,5.3)<0 || (Math.abs(x)<1.5 && z>2.5 && z<5)) continue;
       let near=0,inside=false;
-      for(const [,,sx,sz] of sitesNear(x,z)) { const d=beside(x-sx,z-sz,4.2,3.3); if(d<0) inside=true; else if(d<5) near=1-d/5; }
+      for(const {2:sx,3:sz,house} of sitesNear(x,z)) { const d=beside(x-sx,z-sz,house?house.wide+.3:4.2,house?house.deep+.3:3.3); if(d<0?!house||nearFloor(house,x,z):false) inside=true; else if(d<5) near=Math.max(near,1-Math.max(0,d)/5); }
       const near2=outside(PLACES.town,x,z);
-      if(near2<0 && (Math.abs(z+66)<5.8 || Math.abs(z+47)<5.8)) continue;       // not through the asphalt
+      if(near2<0 && (Math.abs(z+62)<5.8 || Math.abs(x-192)<5.8)) continue;       // not through the asphalt
       if(near2<0) near=Math.max(near,.5);
       if(inside) continue;
       const s=groundAt(x,z);
       if(grow(s,worldNoise(x*.42+3,z*.42),worldNoise(x*.17+60,z*.17+20),near)<luck) continue;
       if(flat) flatMatrix(x,z,turn,grown,grown,.03);
       else {
-        transform.position.set(x,elevation(x,z),z);
+        transform.position.set(x,landHeight(x,z),z);
         transform.rotation.set(0,turn,0);
         transform.scale.setScalar(grown*(kind==="grass"?.8+.5*s.tone:1));
         transform.updateMatrix();
@@ -287,11 +287,11 @@ function placementOf(item) {
   else if(kind==="berries") { scale=.82+.2*size; wide=1.25; }
   else if(kind==="mushrooms"||kind==="stones") { scale=.95+.25*size; wide=.7; }
   else if(kind==="ore") wide=1.6;
-  else if(kind==="crate"||kind==="cache") { scale=1; wide=1.35; }
+  else if(kind==="crate"||kind==="cache") { scale=item.turn===undefined?1:.62; wide=1.35; }
   else if(kind in SETTINGS.yields && !["ore","debris","salvage"].includes(kind)) { scale=1; wide=kind==="wreck"?2.3:1.2; }
-  const y=elevation(x,z), yaw=["crate","cache","cupboard","medbox","footlocker","hay"].includes(item.kind)?turn*.08:item.kind==="wreck"?1.57+turn*.08:turn;
+  const y=elevation(x,z), yaw=item.turn!==undefined?item.turn:["crate","cache","cupboard","medbox","footlocker","hay"].includes(item.kind)?turn*.08:item.kind==="wreck"?1.57+turn*.08:turn;
   spot={kind,scale,yaw,y,shadow:flatMatrix(x,z,0,wide*scale,wide*scale).clone(),litter:flatMatrix(x,z,turn,wide*scale*.95,wide*scale*.95,.05).clone()};
-  transform.position.set(x,y,z);
+  transform.position.set(flatX(x),y,z);
   transform.rotation.set(0,yaw,0);
   transform.scale.setScalar(scale);
   transform.updateMatrix();
@@ -303,22 +303,25 @@ let drawStep=0;
 function scatter(hero,dt=0) {
   drawStep=dt;
   for(const [kind,batch] of batches) if(!coverKinds.has(kind)) batch.count=0;
+  const below=levelOf(game.hero.x)<0;
   updateCover(hero);
-  roadside(hero);
+  for(const kind of coverKinds) { const batch=batches.get(kind); if(batch) batch.visible=!below && batch.count>0; }
+  if(!below) roadside(hero);
   const far=options.distance, back=(far>30?20:16)*Math.max(1,options.zoom), size=BLOCK*2;
   for(const [key,list] of land.blocks) {
     const [a,b]=key.split(",");
-    if(Math.max(Math.abs((+a+.5)*size-hero.x),Math.abs((+b+.5)*size-hero.z))<far+size/2) scatterBlock(list,hero,far,back);
+    if(Math.max(Math.abs(flatX((+a+.5)*size)-hero.x),Math.abs((+b+.5)*size-hero.z))<far+size/2) scatterBlock(list,hero,far,back);
   }
   scatterRuins(hero,far);
 }
 function scatterBlock(list,hero,far,back) {
+  const below=levelOf(game.hero.x)<0;
   for(const item of list) {
-    const x=item.x,z=item.z,dx=x-hero.x,dz=z-hero.z,d=dx*dx+dz*dz;
+    const x=flatX(item.x),z=item.z,dx=x-hero.x,dz=z-hero.z,d=dx*dx+dz*dz;
     if(d>far*far || towardEye(dx,dz)>back) continue;
     const spot=placementOf(item);
-    if(spot.site===undefined) spot.site=siteInside(x,z);
-    if(spot.site && !doorOpenAt(spot.site) && siteInside(hero.x,hero.z)!==spot.site) continue;
+    if(spot.site===undefined) spot.site=siteInside(item.x,z);
+    if((spot.site||levelOf(item.x)||below) && !inView(item.x,z)) continue;
     if(item.returnDay) {
       if(topPiece(item.cx,item.cz)) continue;
       if(item.kind==="berries") addMatrix("berries",spot.matrix);           // the bush stays, the berries grow back
@@ -336,20 +339,20 @@ function scatterBlock(list,hero,far,back) {
   }
 }
 function scatterRuins(hero,far) {
-  for(const house of SITES) if(Math.hypot(house[2]-hero.x,house[3]-hero.z)<far+5) {
-    const [,kind,sx,sz]=house;
-    const site={kind,x:sx,z:sz}, y=elevation(sx,sz);
-    const closed=isClosed(house);
-    if(closed) drawHouse(house,y,hero,drawStep); else instance(site.kind,site.x,y,site.z,0);
-    if(site.kind!=="camp") {
-      transform.position.set(site.x,y+.05,site.z); transform.rotation.set(0,0,0); transform.scale.set(5.6,1,4.6); transform.updateMatrix();
-      addMatrix("contactBox",transform.matrix);
-      if(closed && siteInside(hero.x,hero.z)===house) continue;
-      if(closed) { for(let i=0;i<4;i++) instance("ivy",site.x+[-3.3,4.12,-4.12,3.4][i],y+[2.9,2.6,2.7,2.8][i],site.z+[3.16,-1.6,1.8,-3.16][i],[0,1.57,-1.57,3.14][i],[.85,.8,.95,.8][i]); continue; }
-      for(let i=0;i<3;i++) instance("ivy",site.x+[-3.2,3.9+.17,-4.05][i],y+[3.45,2.5,2.6][i],site.z+[-2.72,-1.6,-1.2][i],[0,1.57,-1.57][i],[.8,.75,.9][i]);
-    }
+  const below=levelOf(game.hero.x)<0, back=16*Math.max(1,options.zoom);      // what is far behind the camera needs no drawing
+  prepareHouses(hero);
+  for(const site of SITES) if(Math.hypot(site[2]-hero.x,site[3]-hero.z)<far+(site.pad||5)) {
+    const {1:kind,2:sx,3:sz,house}=site, y=landHeight(sx,sz);
+    if(below && siteInside(game.hero.x,game.hero.z)!==house || towardEye(sx-hero.x,sz-hero.z)>back+(site.pad||5)) continue;
+    if(house) drawHouse(house,game.hero,drawStep); else instance(kind,sx,y,sz,0);
+    if(kind==="camp" || below) continue;
+    transform.position.set(sx,y+.05,sz); transform.rotation.set(0,0,0); transform.scale.set(house?house.wide*1.32:5.6,1,house?house.deep*1.36:4.6); transform.updateMatrix();
+    addMatrix("contactBox",transform.matrix);
+    if(house) { if(siteInside(game.hero.x,game.hero.z)!==house) houseIvy(house,y); continue; }
+    for(let i=0;i<3;i++) instance("ivy",sx+[-3.2,3.9+.17,-4.05][i],y+[3.45,2.5,2.6][i],sz+[-2.72,-1.6,-1.2][i],[0,1.57,-1.57][i],[.8,.75,.9][i]);
   }
   for(const d of game.drops) {
+    if((levelOf(d.x) || below || siteInside(d.x,d.z)) && !inView(d.x,d.z)) continue;
     const only=d.slots.length===1 && MODELS["hold_"+d.slots[0].key], hunted=d.slots.some(s=>s.key==="meat"), [tx,tz]=SETTINGS.table;
     if(d.x===tx && d.z===tz) instance("hold_"+d.slots[0].key,d.x+.05,1.09,d.z-.42,1.5,1,0,1.57);
     else if(only) instance("hold_"+d.slots[0].key,d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.32:.08),d.z-.3,2.2,1,0,1.53);
@@ -376,7 +379,7 @@ function roadside(hero) {
 }
 // Dead wires sag from pole to pole. Some have snapped and hang down.
 function oldWires() {
-  const points=[],tall=5.55,thin=.018;
+  const elevation=landHeight, points=[],tall=5.55,thin=.018;
   for(let i=-POLES;i<POLES;i++) for(const side of [-1,1]) {
     if(!hasPole(i)) continue;
     const [x1,z1]=poleSpot(i),y1=elevation(x1,z1)+tall, whole=hasPole(i+1) && (i*3+side+30)%5>0;

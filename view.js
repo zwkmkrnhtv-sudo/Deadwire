@@ -91,7 +91,7 @@ function resizeView() {
 
 // ---------- What an event looks like ----------
 
-const NODE_CHIPS={tree:0x8a6a45,rock:0x8f8d86,ore:0x9a7a5c,crate:0x7d6b57,cache:0x7d6b57,debris:0x7a6a58,salvage:0x8a5630,herbs:0x6f8040,berries:0x7a9446,mushrooms:0xa87a50,stones:0x8f8d86,hay:0xb59a54,cupboard:0x87755c,wreck:0x8a5630,medbox:0xc9c9c0,footlocker:0x566772};
+const NODE_CHIPS={tree:0x8a6a45,rock:0x8f8d86,ore:0x9a7a5c,crate:0x7d6b57,cache:0x7d6b57,debris:0x7a6a58,salvage:0x8a5630,herbs:0x6f8040,berries:0x7a9446,mushrooms:0xa87a50,stones:0x8f8d86,hay:0xb59a54,cupboard:0x87755c,wreck:0x8a5630,medbox:0xc9c9c0,footlocker:0x566772,wardrobe:0x87755c,desk:0x7d6b57,safe:0x59605f};
 const SOFT_NODES=new Set(["herbs","berries","mushrooms","hay"]);
 function showEvent({ type, x, z, more }) {
   if (flat) return;
@@ -126,7 +126,7 @@ function drawGame(dt, time, input) {
   const hero = game.hero;
   if (flat) return;
   moveCamera(dt);
-  const inside=homeInterior(hero.x,hero.z);
+  const inside=homeInterior(hero.x,hero.z), here={x:flatX(hero.x),z:hero.z}, below=levelOf(hero.x)<0;      // here: where you see yourself
   houseGlow.position.z=inside?-2:3.5;
   // Step inside and the roof goes away, with the walls that face the camera.
   home.houseRoof.visible=!inside;
@@ -142,16 +142,17 @@ function drawGame(dt, time, input) {
   home.homeDoor.rotation.y+=(Number(game.doorOpen)*1.57-home.homeDoor.rotation.y)*Math.min(1,dt*11);
   recoil=Math.max(0,recoil-dt);
   clearCrowds();
-  scatter(hero,dt);
-  addMatrix("contactBox",homeShadow());
+  for (const g of groundTiles) g.visible=!below;
+  scatter(here,dt);
+  if (!below) addMatrix("contactBox",homeShadow());
   animateHero(dt,time,input);
   if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
-  for (const z of game.zombies) if(Math.hypot(z.x-hero.x,z.z-hero.z)<options.distance) {
+  for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z)) {
     animateInfected(z,dt,time);
     const wide=.62*SETTINGS.zombies[z.kind].size;
     if (!(z.rising>.4)) addMatrix("contact",flatMatrix(z.x,z.z,0,wide,wide,.05));
   }
-  for (const a of game.animals) if (Math.hypot(a.x-hero.x,a.z-hero.z)<options.distance) {
+  for (const a of game.animals) if (!below && Math.hypot(a.x-here.x,a.z-hero.z)<options.distance) {
     animateAnimal(a,dt,time);
     const wide=.95*ANIMAL_SCALE[a.kind]*PLANS[a.kind].long+.12;
     addMatrix("contact",flatMatrix(a.x,a.z,0,wide,wide,.05));
@@ -213,26 +214,25 @@ function drawGame(dt, time, input) {
   if (groundTiles.length && (groundTiles[0].renderOrder<0)!==(openPits>0)) for (const g of groundTiles) g.renderOrder=openPits?-2:0;
   openPits=0;
   drawPulled(dt);
-  drawPlaces(hero,options.distance,dt,time);
+  drawPlaces(here,options.distance,dt,time);
   if (Math.hypot(hero.x,hero.z)<30) drawRadio(time);
-  for (const [,kind,sx,sz] of SITES) {            // one old lamp still burns in each abandoned place
-    const site={x:sx,z:sz};
-    if (night<.1 || Math.hypot(sx-hero.x,sz-hero.z)>34) continue;
-    const [x,y,z]=siteLights[kind], flicker=.82+.18*Math.sin(time*7+site.x)*Math.sin(time*2.3+site.z), level=elevation(site.x,site.z);
-    glowAt(site.x+x,level+y,site.z+z,1.1*flicker);
+  for (const old of SITES) {              // one old lamp still burns in each abandoned place
+    if (night<.1 || below || Math.hypot(old[2]-here.x,old[3]-here.z)>34) continue;
+    const level=landHeight(old[2],old[3]), [lx,ly,lz]=siteLights[old[1]]||[], [x,y,z]=old.house?houseLamp(old.house):[old[2]+lx,level+ly,old[3]+lz], flicker=.82+.18*Math.sin(time*7+x)*Math.sin(time*2.3+z);
+    glowAt(x,y,z,1.1*flicker);
     if (lights<lampPool.length) {
       const lamp=lampPool[lights++];
-      lamp.position.set(site.x+x,level+y+.1,site.z+z+.4);
+      lamp.position.set(x,y+.1,z+.4);
       lamp.color.setHex(0xff9a4a);
       lamp.intensity=night*22*flicker;
     }
   }
   if (!inside && night>.12) glowAt(0,2.7,3.2,1.6);
-  if (night>.2 && lights<lampPool.length && !inside) {          // you always see a little around you; a lamp on your cap shows more
+  if ((night>.2||below) && lights<lampPool.length && !inside) {          // you always see a little around you; a lamp on your cap shows more
     const lamp=lampPool[lights++], strong=ITEMS[game.gear.extra?.key]?.light?1:0, ahead=.4+strong*2.6;
-    lamp.position.set(hero.x+Math.sin(hero.angle)*ahead,elevation(hero.x,hero.z)+3.4,hero.z+Math.cos(hero.angle)*ahead);
+    lamp.position.set(here.x+Math.sin(hero.angle)*ahead,elevation(hero.x,hero.z)+(siteInside(hero.x,hero.z)?2.6:3.4),hero.z+Math.cos(hero.angle)*ahead);
     lamp.color.setHex(strong?0xfff0d0:0xc8d0e0);
-    lamp.intensity=night*(strong?38:11);
+    lamp.intensity=(below?1:night)*(strong?38:below?20:11);
   }
   for (;lights<lampPool.length;lights++) lampPool[lights].intensity=0;
   flushInstances();

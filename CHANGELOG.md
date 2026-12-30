@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.11: Real buildings (Dec 30)
+**New**
+- Millbrook is a real town now: two streets, a crossing and 13 buildings, each with its own shape. A clinic with a wing, a police station with a cellar, a three-floor apartment house, a diner, a grocer, a church with a tower, a garage, a radio shop and five houses.
+- Rooms with doors, and stairs you walk up and down. You see only the floor you are on.
+- Upper floors and cellars hold the best things: safes, wardrobes, desks. The amplifier is upstairs in the radio shop and the targeting board is in the police cellar.
+- The infected live in the rooms too. They notice you when nothing solid is in between, follow you around corners and over the stairs, and beat on closed doors.
+- The cabins, shops, garages, warehouses and the lab out in the wild are real buildings as well.
+- About 40 pieces of furniture. It blocks your way, and theirs.
+
+**Changed**
+- The map shows the true shape of every building.
+- Old saves open as before. If you saved inside a building that changed, you stand in front of it.
+
 ## 0.10: A darker, dirtier, more real look (Dec 30)
 **New**
 - The survivor has a real body and face, with a field jacket, gloves and a canvas bag, all stained and worn. Hats, scarf, packs, plate vest, knee guards and boots are remade to fit.

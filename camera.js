@@ -3,6 +3,7 @@
 
 const lens={
   x:0, z:4,                              // the spot it follows, a little behind the player
+  up:0,                                  // how high above the land: stairs and floors
   yaw:0, yawGoal:0,                      // which way it looks, in radians. 0 looks north.
   shake:0,                               // a knock when the house is hit
   toEyeX:0, toEyeZ:1,                    // from the player to the camera, on the ground
@@ -15,12 +16,15 @@ const turnCamera=by=>{ lens.yawGoal+=by; };
 
 function resetCamera() {
   const who=game.hero;
-  lens.x=who.x; lens.z=who.z;
+  lens.x=flatX(who.x); lens.z=who.z; lens.up=stepUp(who.x,who.z);
   lens.shake=0;
 }
 function moveCamera(dt) {
   const who=game.hero, follow=1-Math.exp(-dt*options.sensitivity);
-  lens.x+=(who.x-lens.x)*follow;
+  const at=flatX(who.x);
+  if (Math.hypot(at-lens.x,who.z-lens.z)>60) resetCamera();
+  lens.up+=(stepUp(who.x,who.z)-lens.up)*(1-Math.exp(-dt*8));
+  lens.x+=(at-lens.x)*follow;
   lens.z+=(who.z-lens.z)*follow;
   lens.yaw+=(lens.yawGoal-lens.yaw)*(1-Math.exp(-dt*9));
   if (Math.abs(lens.yawGoal-lens.yaw)<1e-4) lens.yaw=lens.yawGoal;
@@ -31,11 +35,11 @@ function moveCamera(dt) {
   indoors+=((housed?1:0)-indoors)*(1-Math.exp(-dt*5));
   const far=24.4*(1-.2*indoors)*options.zoom*(camera.aspect<1?1.12:1);        // stand back on a tall phone screen
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
-  const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=elevation(lens.x,lens.z);
+  const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=landHeight(lens.x,lens.z)+lens.up;
   const jx=jolt*lens.toEyeZ, jz=-jolt*lens.toEyeX;
   camera.position.set(lens.x+jx+lens.toEyeX*(flat-.5),level+up,lens.z+jz+lens.toEyeZ*(flat-.5));
   camera.lookAt(lens.x+jx-lens.toEyeX*.5,level,lens.z+jz-lens.toEyeZ*.5);
-  shared.hero.value.set(who.x,elevation(who.x,who.z)+1.1,who.z);
+  shared.hero.value.set(at,elevation(who.x,who.z)+1.1,who.z);
 }
 // Turns "up on the screen" into a direction on the map.
 function screenToWorld(x,z) {
@@ -48,12 +52,15 @@ const towardEye=(dx,dz)=>dx*lens.toEyeX+dz*lens.toEyeZ;
 // Where on the ground (or at a height above it) is this spot on the screen?
 const ray=new THREE.Raycaster(), plane=new THREE.Plane(new THREE.Vector3(0,1,0),0), spot=new THREE.Vector3();
 function groundUnder(screenX,screenY,height) {
+  const page=PAGE*levelOf(game.hero.x), floor=siteInside(game.hero.x,game.hero.z)?elevation(game.hero.x,game.hero.z):null;
   if (flat) return { x:game.hero.x+(screenX/innerWidth-.5)*20, z:game.hero.z+(screenY/innerHeight-.5)*20 };
   ray.setFromCamera(new THREE.Vector2((screenX/innerWidth)*2-1,1-(screenY/innerHeight)*2),camera);
   plane.constant=-height;
   for (let i=0;i<3;i++) {
     if (!ray.ray.intersectPlane(plane,spot)) return null;
-    plane.constant=-height-elevation(spot.x,spot.z);
+    plane.constant=-height-(floor===null?landHeight(spot.x,spot.z):floor);
   }
-  return ray.ray.intersectPlane(plane,spot);
+  if (!ray.ray.intersectPlane(plane,spot)) return null;
+  spot.x+=page;
+  return spot;
 }

@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","pieces","techs","places","world","doors","inventory","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","pieces","techs","places","blueprints","world","floors","inventory","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -287,13 +287,12 @@ test("Crafting takes time and does not double spend",()=>{
   expect(!beginRecipe("plank"),"crafted without materials");
 });
 test("A distant landmark has loot and a limited local encounter",()=>{
-  const [,,x,z,risk]=SITES.find(r=>r[1]==="lab"), site={x,z};
-  Object.assign(game.hero,{x,z});
+  const house=HOUSES.find(h=>h.name==="North Lab");
+  Object.assign(game.hero,{x:house.x+1,z:house.z+house.deep+1.2});
   run(.25);
-  expect(game.zombies.length===risk && game.zombies.every(z=>z.roam),"local infected");
-  expect(walkBlocked(site.x,site.z+3,.5),"walks through a closed door");
-  game.openDoors.add("North Lab");
-  expect(nearby("cache") && !walkBlocked(site.x,site.z+3,.5) && walkBlocked(site.x+3.6,site.z,.5),"site geometry");
+  expect(game.zombies.length<=4 && game.zombies.length>1 && game.zombies.every(z=>z.roam),"local infected");
+  const door=doorAction(); expect(door && walkBlocked(door.x,door.z,.5),"walks through a closed door");
+  interact(door); expect(!walkBlocked(door.x,door.z,.5) && walkBlocked(door.x+1.2,door.z,.5),"site geometry");
 });
 test("A hit pushes a zombie back without pushing it through a wall",()=>{
   const target=oneZombie("walker",0,9);
@@ -655,17 +654,33 @@ test("A place wakes when you come and sleeps when you leave",()=>{
   Object.assign(game.hero,{x:PLACES.farm.x+PLACES.farm.a+20,z:PLACES.farm.z}); visitPlaces();
   expect(game.zombies.filter(z=>z.place==="farm").length>=many-1,"never comes back");
 });
-test("The way into every building and to every find is open",()=>{
-  for (const site of SITES) game.openDoors.add(site[0]);
-  for (const key in FINDS) {
-    const f=FINDS[key]; let ok=false;
-    // Spread out from the find over free ground until open land is reached.
-    const seen=new Set(), todo=[[0,0]], free=(i,j)=>!walkBlocked(f.x+i*.4,f.z+j*.4,.38);
-    let start=null; for (let i=-4;i<=4;i++) for (let j=-4;j<=4;j++) if (!start && Math.hypot(i,j)<4.2 && free(i,j)) start=[i,j];
-    expect(start,"no room next to "+key); todo[0]=start; seen.add(start+"");
-    while (todo.length && !ok) { const [i,j]=todo.pop(); if (Math.hypot(i,j)>40) ok=true; for (const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) { const k=(i+a)+","+(j+b); if (!seen.has(k) && seen.size<20000 && free(i+a,j+b)) { seen.add(k); todo.push([i+a,j+b]); } } }
-    expect(ok,"locked in: "+key);
+// Walks over everything that can be reached from the street, stairs too, and gives back the spots.
+function walkAll(house) {
+  for (const d of house.plan.doors) game.openDoors.add(doorKey(house,d.n));
+  const step=.4, seen=new Set(), main=house.plan.doors.find(d=>d.type!=="door"), [a,b]=SIDE_WAY[main.side], todo=[[house.ox+main.x+a,house.oz+main.z+b]], spots=[];
+  while (todo.length) {
+    const [x,z]=todo.pop(), key=Math.round(x/step)+","+Math.round(z/step);
+    if (seen.has(key) || !houseAround(x,z,2) || walkBlocked(x,z,.5)) continue;
+    seen.add(key); const who={x,z}; climb(who); spots.push(who);
+    for (const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]) todo.push([who.x+i*step,who.z+j*step]);
   }
+  return spots;
+}
+test("Every room, every thing to search and every find can be reached",()=>{
+  const bad=[];
+  for (const house of HOUSES) {
+    const spots=walkAll(house), near=(x,z,far)=>spots.some(s=>Math.hypot(s.x-x,s.z-z)<far && sameRoom(s,{x,z}));
+    for (const floor of house.plan.floors) {
+      const page=floor.level*PAGE, stairs=[floor.hole,floor.plan.stairs && house.plan.stairs.find(s=>s.level===floor.level)].filter(Boolean);
+      floor.rooms.forEach((row,j)=>[...row].forEach((c,i)=>{
+        if (c===" " || stairs.some(s=>(s.i===i && s.j===j) || (s.i+s.a===i && s.j+s.b===j)) || floor.blocks.some(([a,b,w,d])=>Math.abs(a-i*2)<w && Math.abs(b-j*2)<d)) return;
+        if (!near(house.ox+i*2+page,house.oz+j*2,1.5)) bad.push(house.kind+" floor "+floor.level+" "+c+i+","+j);
+      }));
+      for (const [kind,i,j,side] of floor.plan.loot) { const s=standAt(kind,i,j,side); if (!near(house.ox+s.x+page,house.oz+s.z,SETTINGS.reach-.6)) bad.push(house.kind+" "+floor.level+" "+kind+i+","+j); }
+    }
+    for (const f of Object.values(FINDS)) if (siteInside(f.x,f.z)===house && !near(f.x,f.z,2.2)) bad.push(house.name+" find");
+  }
+  expect(!bad.length,bad.length+": "+bad.slice(0,60).join("; "));
 });
 test("The radio warns you in time to walk home before a horde",()=>{
   game.radio.fixed=true; game.day=3; game.phase="day"; Object.assign(game.hero,{x:-178,z:-16});
@@ -685,18 +700,35 @@ test("An older save joins the story at the radio, not at the first axe",()=>{
   game=makeWhole(old); growLand(); run(1);
   expect(game.radio && !game.radio.fixed && /radio|battery|wire/i.test(goalNow().text),"asks for: "+goalNow().text);
 });
-test("A closed building: one door, and nothing goes through its walls",()=>{
-  const site=SITES.find(s=>s[0]==="Clinic"), [,,x,z]=site;
-  Object.assign(game.hero,{x,z:z+4.2});
-  run(1,{...still,moveZ:-1}); expect(game.hero.z>z+3,"through a closed door");
-  const door=localAction(); expect(door?.kind==="siteDoor" && interact(door) && doorOpenAt(site),"open it");
-  run(.6,{...still,moveZ:-1}); expect(siteInside(game.hero.x,game.hero.z)===site,"walk in");
-  expect(interact(doorAction()||{kind:"siteDoor",site}) ,"shut it behind you");
-  Object.assign(game.hero,{x,z:z-1}); oneZombie("walker",x+1.5,z+6);
-  const z1=game.zombies[0]; Object.assign(z1,{mad:99,roam:false}); let inside=0;
+test("Buildings: closed doors, stairs, and walls nothing goes through",()=>{
+  const house=HOUSES.find(h=>h.name==="Clinic"), door=house.plan.doors[0], x=house.ox+door.x, z=house.oz+door.z;
+  Object.assign(game.hero,{x,z:z+1.6});
+  run(1,{...still,moveZ:-1}); expect(game.hero.z>z+.4,"through a closed door");
+  const at=localAction(); expect(at?.kind==="siteDoor" && interact(at) && doorOpenAt(house,door.n),"open it");
+  run(.4,{...still,moveZ:-1}); expect(siteInside(game.hero.x,game.hero.z)===house,"walk in");
+  expect(interact(doorAction()),"shut it behind you");
+  game.places.town={day:1,left:[],awake:true}; game.zombies=[];
+  const z1=oneZombie("walker",x+1.5,z+5); let inside=0;
   run(3,still,()=>{ z1.mad=9; if (siteInside(z1.x,z1.z)) inside++; }); expect(!inside && game.hero.hp===100,"walked through the wall");
-  run(12,still,()=>{ z1.mad=9; }); expect(doorOpenAt(site),"never beats the door down");
-  game=unpackGame(packGame(game)); expect(doorOpenAt(site),"door forgotten in the save");
+  run(14,still,()=>{ z1.mad=9; }); expect(doorOpenAt(house,door.n),"never beats the door down");
+  game=unpackGame(packGame(game)); expect(doorOpenAt(house,door.n),"door forgotten in the save");
+});
+test("The infected follow you over stairs, up and down",()=>{
+  for (const [name,level] of [["Elm Court",2],["Police station",-1],["Freight Depot",1]]) {
+    freshGame(); game.places.town={day:1,left:[],awake:true};
+    const house=HOUSES.find(h=>h.name===name), step=house.plan.stairs.find(s=>level<0?s.level===level:s.level===level-1);
+    // You stand where the stairs end, a walker stands in the street behind the building.
+    const [a,b]=level<0?[-step.a,-step.b]:[step.a*2,step.b*2];
+    Object.assign(game.hero,{x:house.ox+(step.i+a)*2+level*PAGE,z:house.oz+(step.j+b)*2});
+    expect(!walkBlocked(game.hero.x,game.hero.z,.5),"no room to stand: "+name);
+    const z1=oneZombie("runner",house.x,house.z-house.deep-2.5); z1.roam=true; let pages=new Set();
+    for (let t=0;t<90 && game.hero.hp===100;t++) run(1,still,()=>{ z1.mad=30; z1.after=9; pages.add(levelOf(z1.x)); });
+    expect(game.hero.hp<100,name+": stuck on floor "+levelOf(z1.x)+" at "+((flatX(z1.x)-house.ox)/2).toFixed(1)+","+((z1.z-house.oz)/2).toFixed(1));
+  }
+});
+test("An old save inside a new wall puts you on free ground",()=>{
+  const house=HOUSES.find(h=>h.name==="Grocer"); Object.assign(game.hero,{x:house.ox-1,z:house.oz}); game=unpackGame(packGame(game)); growLand(); run(.1);
+  expect(!walkBlocked(game.hero.x,game.hero.z,.5),"still stuck");
 });
 test("The coop stands at the cabin from the start, never on something you built",()=>{
   newGame(5); const coop=[...game.pieces.values()].find(p=>p.kind==="coop");

@@ -14,21 +14,23 @@ const SETTINGS = {
   harvestTime: 0.9,                      // one tree or rock, in two blows
   strikes: [.33, .83],
   regrowDays: 2,
-  regrow: { berries:1, mushrooms:1, stones:3, hay:4, cupboard:6, wreck:6, medbox:6, footlocker:6 },      // days, where it's different
+  regrow: { berries:1, mushrooms:1, stones:3, hay:4, cupboard:6, wreck:6, medbox:6, footlocker:6, wardrobe:6, desk:6, safe:12 },      // days, where it's different
   yields: {           // what one tree, rock or pile gives
     tree: { wood: 25 }, rock: { stone: 20 }, crate: { scrap: 15 },
     debris: { scrap: 10 }, salvage: { scrap: 20 },
     herbs: { seed:3, fiber:6 }, ore: { ore:8, stone:10 }, cache: { food:2, scrap:18, circuit:1, fiber:4 },
     berries: { berry:6, seed:1 }, mushrooms: { mushroom:3 }, stones: { stone:6 },
     hay: { fiber:14, seed:1 }, cupboard: { food:2 }, wreck: { scrap:26 }, medbox: { fiber:4 }, footlocker: { arrow:10 },
+    wardrobe: { fiber:8 }, desk: { scrap:6 }, safe: { circuit:2, scrap:10 },
   },
   finds: {            // what else can be in there, and how often
     crate: { food:.35, arrow:.2, fiber:.3 }, debris: { food:.12, fiber:.3 },
     cache: { circuit:.5, kit:.3, patch:.4, arrow:.4, lampcap:.08, ration:.25 },
     salvage: { circuit:.12, ore:.4 },
     cupboard: { ration:.3, berry:.4, seed:.4 }, wreck: { circuit:.35, patch:.3 }, medbox: { kit:.8 }, footlocker: { patch:.5, kit:.25, helmet:.12, vest:.05 }, hay: { food:.1 },
+    wardrobe: { patch:.5, boots:.12, jacket:.1, pack:.06 }, desk: { circuit:.4, food:.2, patch:.15 }, safe: { circuit:.6, kit:.6, helmet:.25, vest:.2, lampcap:.2, ration:.4 },
   },
-  tools: { tree:"axe", rock:"pick", ore:"pick", salvage:"pry", cache:"pry", crate:"", debris:"", herbs:"", berries:"", mushrooms:"", stones:"", hay:"", cupboard:"", wreck:"pry", medbox:"", footlocker:"" },
+  tools: { tree:"axe", rock:"pick", ore:"pick", salvage:"pry", cache:"pry", crate:"", debris:"", herbs:"", berries:"", mushrooms:"", stones:"", hay:"", cupboard:"", wreck:"pry", medbox:"", footlocker:"", wardrobe:"", desk:"", safe:"pry" },
   daySeconds: 180, nightSeconds: 60, hordeInterval: 3, warningSeconds: 45,
   spawnRadius: 28,
   spawnGap: 0.85,
@@ -59,7 +61,7 @@ const SETTINGS = {
 
 const SURVIVAL = {
   hungerPerSecond: .05, staminaPerSecond: 15, recovery: 13, sprint: 1.55,
-  swingCost: 7, cropDays: 2, saveSeconds: 30, wanderRange: 9,
+  swingCost: 7, cropDays: 2, saveSeconds: 30, wanderRange: 9, chase: 7,
   knockback: .39,
 };
 

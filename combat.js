@@ -49,7 +49,7 @@ function landBlow() {
     if (foe.hp<=0 || foe.rising>.4 || far>spec.reach+.45*sizeOf(foe) || (far>.6 && angleBetween(Math.atan2(dx,dz),hero.angle)>spec.arc)) continue;
     // Walls stop a blow. A spear goes over the top.
     const wall=solidAt((foe.x+hero.x)/2,(foe.z+hero.z)/2,.05);
-    if (wall==="house" || (wall && !spec.over) || !sameRoom(foe,hero) && siteWall((foe.x+hero.x)/2,(foe.z+hero.z)/2)) continue;
+    if (wall==="house" || (wall && !spec.over) || !sameRoom(foe,hero)) continue;
     near.push([far,foe,dx/(far||1),dz/(far||1)]);
   }
   near.sort((a,b)=>a[0]-b[0]);
@@ -58,7 +58,7 @@ function landBlow() {
 }
 function strikeFoe(foe,damage,dx,dz,push,stun=0) {
   const by=push/Math.max(.6,sizeOf(foe)), x=foe.x+dx*by, z=foe.z+dz*by;
-  if (!solidAt(x,z,.45) && !siteWall(x,z)) { foe.x=x; foe.z=z; }
+  if (!solidAt(x,z,.45) && !siteWall(x,z,.3)) { foe.x=x; foe.z=z; }
   foe.flinch=.16;
   foe.stun=Math.max(foe.stun||0,stun/sizeOf(foe));
   foe.mad=6;                             // whoever gets hit comes after you

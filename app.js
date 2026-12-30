@@ -150,8 +150,8 @@ function toolStarted() {                 // called by input.js
   const cx=toCell(input.aimX), cz=toCell(input.aimZ), hero=game.hero;
   if (nearestFoe(4.5)) return;
   // A click on a door opens it, when you stand close.
-  const door=siteDoorNear(input.aimX,input.aimZ,1.3);
-  if (door && Math.hypot(door[2]-hero.x,door[3]+3-hero.z)<3.2) { clicked={kind:"siteDoor"}; return useNearby({kind:"siteDoor",site:door}); }
+  const door=doorsNear(input.aimX,input.aimZ,1.3)[0];
+  if (door && Math.hypot(door.x-hero.x,door.z-hero.z)<3.2) { clicked={kind:"siteDoor"}; return useNearby(door); }
   if (Math.abs(input.aimX)<1 && Math.abs(input.aimZ-3)<1.3 && Math.hypot(hero.x,hero.z-3)<3.2) { clicked={kind:"entry"}; return useNearby({kind:"entry",open:game.doorOpen}); }
   for (const [a,b] of [[0,0],[0,1],[1,0],[-1,0],[0,-1]]) {
     const item=pieceAt(cx+a,cz+b) || game.nodes.get((cx+a)+","+(cz+b));
@@ -287,7 +287,7 @@ function drawBars(dt) {
   setText("hordeLabel",active?"Horde":"Next horde");
   el("hordeBox").classList.toggle("alert",active||seconds<=SETTINGS.warningSeconds);
   el("hordeBox").classList.toggle("near",hordeDay());
-  const far=Math.hypot(hero.x,hero.z);
+  const far=Math.hypot(flatX(hero.x),hero.z);
   setText("way",far>14?`Home ${arrowTo(0,0)} ${Math.round(far)} m · ${walkText(far)}`:"");
   const item=localAction(), inHand=ITEMS[input.tool];
   setText("task",game.swing?"":game.jobs[0]?itemName(game.jobs[0].key)+" · "+Math.ceil(game.jobs[0].left)+" s":item?.kind==="plot" && item.planted?"Crop "+Math.floor(item.growth*100)+"%":"");
@@ -295,7 +295,7 @@ function drawBars(dt) {
   el("swing").hidden=!game.swing;
   const eats=!item && inHand && (inHand.eat||inHand.heal);
   const action=eats?(inHand.eat?"Eat":"Use"):["gate","door","houseDoor","entry","siteDoor"].includes(item?.kind)?(item.open?"Close":"Open"):
-    item?.slots && item.kind!=="pickup"?"Open":({tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",bench:"Craft",find:"Take",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
+    item?.slots && item.kind!=="pickup"?"Open":({tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",bench:"Craft",find:"Take",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
       radio:!game.radio.fixed?(RADIO_PARTS.every(found)?"Fix":"Look"):waitingSignal()?"Listen":"Radio"})[item?.kind]||(item?trapNeeds(item)||"Salvage":"");
   el("action").hidden=!action;
   setText("actionKey",keyName(keyFor("use")));

@@ -53,7 +53,7 @@ function whyNotEdge(kind,cx,cz,side) {
   const [x,z]=edgeMiddle(cx,cz,side), close=who=>Math.abs(who.x-x)<(side==="x"?.65:1.4) && Math.abs(who.z-z)<(side==="z"?.65:1.4);
   if (homeEdge(cx,cz,side)) return "House in the way";
   if (edgeAt(cx,cz,side)) return "Already built";
-  if (siteWall(x,z,.5)) return "Ruin in the way";
+  if (houseAround(x,z,1) || siteWall(x,z,.5)) return "Ruin in the way";
   if (close(game.hero) || game.zombies.some(close)) return "Someone is there";
   return affordable(priceOf(kind))?"":"Need more";
 }

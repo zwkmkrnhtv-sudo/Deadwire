@@ -4,8 +4,8 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 
 ## Graphics (3 to 10)
 - [x] 3 Direction: grounded, muted, orange accents
-- [~] 4 Terrain: grass, dirt, gravel, leaves, stumps, hills, grid only while building. Missing: asphalt
-- [~] 5 Models: ten kinds of trees, rocks, six kinds of old buildings. Missing: more building kinds
+- [~] 4 Terrain: grass, dirt, gravel, leaves, stumps, hills, grid only while building.
+- [~] 5 Models: ten kinds of trees, rocks, 14 kinds of buildings with rooms, up to three floors, cellars, stairs and roofs. Missing: factories, bridges
 - [~] 6 Player: rounded body with a face, practical outfit, clothes that show, tool or weapon in hand. Missing: colors to choose in the menu
 - [~] 7 Zombies: seven realistic bodies with torn, dirty clothes, three kinds. Missing: special kinds, modified looks
 - [~] 8 Animation: joints, walking and running that match the ground, chopping, mining, picking, building, fighting with each weapon, falling. Missing: carrying, opening doors
@@ -38,9 +38,9 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 27 Seeds, plots, growth, harvest. Missing: different crops, greenhouse, water
 
 ## Open world (28 to 33)
-- [~] 28 304 by 304 metres, made in blocks as you walk. Missing: towns, industry, more regions
+- [~] 28 304 by 304 metres, made in blocks as you walk. One town with 13 buildings. Missing: industry, more regions
 - [~] 29 Ten old places of six kinds
-- [~] 30 Interiors with furniture. Missing: more rooms and containers
+- [~] 30 Interiors: rooms, doors, stairs, 40 pieces of furniture, 15 kinds of things to search. Missing: locked doors, keys
 - [~] 31 Loot tables: crates, junk and caches sometimes hold extra. Missing: tables for each kind of place
 - [~] 32 Wandering infected near old places. Missing: survivors, events, signals
 - [~] 33 World map that fills in, with leads and home. Missing: your own markers

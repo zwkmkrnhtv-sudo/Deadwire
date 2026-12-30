@@ -258,9 +258,9 @@ function materialOf(name) {
   const own=["contact","contactBox","halo","flash","glow","flame","warmth","pitMouth"].includes(name)?name:name+look.level;
   return made[own] ||= MATERIALS[name](look.level);
 }
-const TALL=new Set(["pole","sign","lamp","roof","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","braces","bulwark","silo","waterTower","windpump","bus","streetLamp","phoneBox","coop","plankWall","windowWall","brickWall","brickWindow","houseDoorFrame","houseDoorLeaf","fireplace","shelf",...SITES.filter(s=>!isClosed(s)).map(s=>s[1])]);
+const TALL=new Set(["pole","sign","lamp","roof","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","braces","bulwark","silo","waterTower","windpump","bus","streetLamp","phoneBox","coop","plankWall","windowWall","brickWall","brickWindow","houseDoorFrame","houseDoorLeaf","fireplace","shelf","camp","farmhouse","barn"]);
 function paintFor(kind) {
   if(MATERIALS[kind]) return kind;
   if(["bulb","homeGlow","lampGlow","bullet"].includes(kind)) return "glow";
-  return BLADES.has(kind)?"blades":FLORA[kind]?"leaves":TALL.has(kind)||/(Shell|Roof|Wall[NESW])$/.test(kind)?"tall":"paint";
+  return BLADES.has(kind)?"blades":FLORA[kind]?"leaves":TALL.has(kind)||/:(shell|[NESW])$/.test(kind)?"tall":"paint";
 }

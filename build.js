@@ -26,7 +26,7 @@ function whyNot(kind, cx, cz, side) {
   if (spec.layer ? game.layers.has(spec.layer + ":" + cx + "," + cz) : pieceAt(cx, cz)) return "Already built";
   const node = game.nodes.get(cx + "," + cz);
   if (node && !node.returnDay) return "Clear it first";
-  if (siteWall(cx * 2, cz * 2, .75) || sitesNear(cx * 2, cz * 2).some(([, , x, z]) => x === cx * 2 && z === cz * 2)) return "Ruin in the way";
+  if (houseAround(cx * 2, cz * 2, 1) || siteWall(cx * 2, cz * 2, .75) || sitesNear(cx * 2, cz * 2).some(([, , x, z]) => x === cx * 2 && z === cz * 2)) return "Ruin in the way";
   if (spec.solid && occupied(cx, cz)) return "Someone is there";
   if (!affordable(priceOf(kind))) return "Need more";
   return "";
@@ -188,7 +188,7 @@ function interact(item = nearby()) {
     if (!item.eggs || !receive({ egg: item.eggs })) return false;
     happened("food", item.x, item.z, { egg: item.eggs });
     item.eggs = 0;
-  } else if (item.kind === "siteDoor") return useSiteDoor(item.site);
+  } else if (item.kind === "siteDoor") return useSiteDoor(item);
   else if (item.kind === "find") return takeFind(item.key);
   else if (SETTINGS.pieces[item.kind]?.trap) return tendTrap(item);
   else if (SETTINGS.pieces[item.kind]?.opens) {

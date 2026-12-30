@@ -9,16 +9,20 @@ const PLACES = {
     nodes:[["hay",-164,-10],["hay",-162,-12],["hay",-176,-24],["hay",-168,-24],["cupboard",-194,-24],["cupboard",-190,-24],["wreck",-198,-6],["herbs",-184,0],["herbs",-180,-2],["herbs",-176,0],["herbs",-172,-2],["berries",-200,-16],["berries",-202,-20],["crate",-160,-22],["debris",-186,-14]],
     blocks:[[-159.5,-26,2.1,2.1],[-187,-4,1.2,2],[-166,-13.5,1.5,1]],
     props:[["silo",-159.5,-26,0],["tractor",-187,-4,.5],["haystack",-166,-13.5,.2],["scarecrow",-178,2,.3],["trough",-180,-19,.1],["windpump",-200,-28,.4],...[0,1,2,3,4,5,6].map(i=>["furrow",-184+i*2.2,-1,0]),...[0,1,2,3,4,5,6,7,8,9,10,11,12].map(i=>["farmFence",-203+i*4,4.2,0]),...[0,1,2,3,4,5].map(i=>["farmFence",-205,2-i*4,1.571])] },
-  town:{ name:"Millbrook", x:192, z:-62, a:34, b:27, risk:3, infected:{walker:15,runner:6,big:2},
-    nodes:[["cupboard",168,-76],["cupboard",172,-76],["cupboard",196,-76],["cupboard",200,-76],["medbox",184,-58],["medbox",188,-58],["footlocker",182,-76],["footlocker",188,-76],["wreck",178,-66],["wreck",204,-66],["wreck",192,-46],["wreck",164,-48],["wreck",220,-48],["crate",208,-70],["crate",176,-70],["debris",164,-60],["debris",216,-64],["cache",210,-76],["cache",214,-58]],
-    blocks:[[196,-65.6,4.6,1.35],[210,-46.5,2.2,1.1],[172,-45.6,2.2,1.1],[161,-68,1,1]],
-    props:[...[0,1,2,3,4,5,6,7].flatMap(i=>[["street",164+i*8,-66,0],["street",164+i*8,-47,0]]),["crossing",178,-56.5,0],["crossing",192,-56.5,0],["crossing",206,-56.5,0],["bus",196,-65.6,.12],["car",210,-46.5,.25],["carBurnt",172,-45.6,-.3],["streetLamp",166,-62.6,0],["streetLamp",190,-62.6,0],["streetLamp",214,-62.6,0],["streetLamp",178,-43.6,0],["streetLamp",202,-43.6,0],["waterTower",161,-68,0],["hydrant",186,-62.4,0],["barricade",222,-66,1.571],["barricade",222,-47,1.571],["bench2",182,-70,0],["phoneBox",206,-70.4,0]] },
+  town:{ name:"Millbrook", x:192, z:-62, a:46, b:46, risk:3, infected:{walker:24,runner:8,big:2}, indoors:.5,
+    nodes:[["wreck",176,-60],["wreck",212,-64],["wreck",194,-88],["wreck",190,-34],["wreck",206,-36],["wreck",216,-34],["crate",186,-84],["crate",218,-84],["crate",170,-40],["cache",228,-84],["debris",166,-84],["debris",222,-40],["debris",182,-104],["salvage",210,-38],["herbs",174,-28],["herbs",178,-24],["berries",166,-22]],
+    blocks:[[196,-61.4,4.6,1.35],[226,-64,2.2,1.1],[160,-60.4,2.2,1.1],[190,-50,1.1,2.2],[152,-26,1,1]],
+    props:[["junction",192,-62,0],...[1,2,3,4,5].flatMap(i=>[["street",192-i*8,-62,0],["street",192+i*8,-62,0],["street",192,-62-i*8,1.571],["street",192,-62+i*8,1.571]]),
+      ["bus",196,-61.4,.12],["car",226,-64,.25],["carBurnt",160,-60.4,-.3],["car",190,-50,1.7],
+      ["streetLamp",166,-67.2,0],["streetLamp",184,-67.2,0],["streetLamp",216,-67.2,0],["streetLamp",174,-56.8,3.142],["streetLamp",208,-56.8,3.142],["streetLamp",228,-56.8,3.142],["streetLamp",186.8,-84,1.571],["streetLamp",197.2,-36,-1.571],
+      ["waterTower",152,-26,0],["hydrant",186.4,-67.6,0],["hydrant",198,-56.2,0],["barricade",236,-62,1.571],["barricade",148,-62,1.571],["barricade",192,-105,0],["barricade",192,-19,0],["bench2",167,-68.4,0],["bench2",176,-29,0],["phoneBox",198.6,-68.6,0],["phoneBox",185.4,-55.4,3.142]] },
 };
-// Buildings: name, kind, x, z, risk, the place they belong to.
+// Buildings: name, kind, x, z of the middle, risk, the place they belong to. Kinds are in blueprints.js.
 const PLACE_SITES = [
   ["Farmhouse","farmhouse",-192,-23,0,"farm"],["Barn","barn",-172,-24,0,"farm"],
-  ["Diner","diner",170,-75,0,"town"],["Police station","police",184,-75,0,"town"],["Town house","townhouse",198,-75,0,"town"],["Workshop","garage",212,-75,0,"town"],
-  ["Radio shop","radioshop",172,-57,0,"town"],["Clinic","clinic",186,-57,0,"town"],["Grocer","store",200,-57,0,"town"],["Row house","townhouse",214,-57,0,"town"],
+  ["Clinic","clinic",157,-74,0,"town"],["Police station","police",176,-74,0,"town"],["Grocer","grocer",207,-75,0,"town"],["Diner","diner",227,-74,0,"town"],
+  ["Blue house","familyhouse",154,-94,0,"town"],["Old house","oldhouse",174,-94,0,"town"],["Church","church",208,-96,0,"town"],["Hill house","hillhouse",228,-96,0,"town"],
+  ["Radio shop","radioshopNorth",160,-51,0,"town"],["Elm Court","apartmentsNorth",177,-50,0,"town"],["Workshop","workshopNorth",208,-50,0,"town"],["Corner house","familyhouseNorth",226,-50,0,"town"],["Garden house","hillhouse",160,-34,0,"town"],
 ];
 // How far outside a place you are. Below 0 is inside.
 const outside = (place, x, z) => Math.max(Math.abs(x - place.x) - place.a, Math.abs(z - place.z) - place.b);
@@ -57,7 +61,7 @@ const SIGNALS = [
   { id:"farm", from:"Hollow Farm", when:()=>true, place:"farm",
     text:["This is Hollow Farm, west of the pines, on the long road.","The fences are down and we had to run. The hens are still in the barn.","If anyone hears this: take them. Please don't let them have the hens."] },
   { id:"town", from:"Millbrook", when:()=>found("hens") || game.day > hordeEvery() + 1, place:"town",
-    text:["Millbrook calling, east of the quarry. The power is gone and the streets are full.","The radio shop has an amplifier. With that you could hear the army channel.","The police left a drone behind, too. Somebody clever could use its eyes."] },
+    text:["Millbrook calling, east of the quarry. The power is gone and the streets are full.","The radio shop keeps an amplifier upstairs. With that you could hear the army channel.","The police locked a drone in their cellar, too. Somebody clever could use its eyes."] },
   { id:"twelve", from:"Site Twelve", when:()=>game.radio.amp,
     text:["...all stations. Site Twelve is lost. The test subject is awake.","It was supposed to listen to us. It doesn't listen to anybody.","Do not open the lower door. I say again, do not..."] },
 ];
@@ -138,26 +142,26 @@ function sleepPlace(key) {
 function visitPlaces() {
   const hero = game.hero;
   for (const key in PLACES) {
-    const place = PLACES[key], far = outside(place, hero.x, hero.z);
+    const place = PLACES[key], far = outside(place, flatX(hero.x), hero.z);
     if (far > 34) { if (far > 60 && game.places[key]?.awake) sleepPlace(key); continue; }
     const state = placeState(key);
     if (far < 0 && !game.visited[place.name]) happened("arrived", hero.x, hero.z, key);
     if (far < 0) game.visited[place.name] ||= game.day;
     if (state.awake) continue;
     state.awake = true;
-    for (const kind of state.left) for (let tries = 0; tries < 30; tries++) {
-      const x = place.x + (random() * 2 - 1) * (place.a - 2), z = place.z + (random() * 2 - 1) * (place.b - 2);
+    state.left.forEach((kind, n) => { for (let tries = 0; tries < 30; tries++) {
+      const room = kind !== "big" && tries < 20 && n % 10 < 10 * (place.indoors || 0) ? roomFor(key) : null, x = room ? room.x : place.x + (random() * 2 - 1) * (place.a - 2), z = room ? room.z : place.z + (random() * 2 - 1) * (place.b - 2);
       if (Math.hypot(x - hero.x, z - hero.z) < 13 || walkBlocked(x, z, .7)) continue;
       addZombie(kind, x, z, { roam: true, place: key, originX: x, originZ: z, idle: random() * 4, rising: 0 });
       break;
-    }
+    } });
     state.left = [];
   }
 }
 
 // ---------- Getting home in time ----------
 
-const walkHome = () => Math.hypot(game.hero.x, game.hero.z) / SETTINGS.hero.speed;
+const walkHome = () => Math.hypot(flatX(game.hero.x), game.hero.z) / SETTINGS.hero.speed;
 function homeWarning() {
   if (!game.radio.fixed || game.warnedDay === game.day || game.phase !== "day" || !hordeDay() || walkHome() < 6) return;
   if (SETTINGS.daySeconds - game.elapsed > walkHome() * 1.5 + 35) return;
