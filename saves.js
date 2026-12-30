@@ -173,7 +173,7 @@ async function readSaveFile(file) {
 }
 
 function applyOptions() {
-  renderer.toneMappingExposure=options.brightness;
+  if (!flat) renderer.toneMappingExposure=options.brightness;
   setTouch(matchMedia("(pointer:coarse)").matches);
   applyVolume();
   if (!flat) applyLook();

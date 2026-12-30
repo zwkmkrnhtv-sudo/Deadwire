@@ -21,6 +21,19 @@ function freshGame() {
   receive({wood:40,stone:20,scrap:10,arrow:240});
   game.learned.add("Turrets");
 }
+if (!inBrowser) test("The menu preview can start without a WebGL renderer",()=>{
+  const context={flat:true,renderer:undefined,setTouch(){},applyVolume(){},matchMedia:()=>({matches:false})};
+  require("vm").runInNewContext(require("fs").readFileSync(__dirname+"/saves.js","utf8")+"\napplyOptions()",context);
+});
+test("Solid trunks and rocks block walking until harvested",()=>{
+  for(const key of ["-3,2","3,2"]) {
+    const n=game.nodes.get(key);
+    expect(walkBlocked(n.x,n.z,.4),n.kind+" missing collision");
+    takeNode(n);
+    expect(!walkBlocked(n.x,n.z,.4),"stuck after harvesting");
+  }
+});
+
 function test(name, check) {
   let problem = "";
   try { freshGame(); receive({ wood:1960, stone:1980, scrap:1990 }); check(); } catch (error) { problem = error.message || String(error); crosses++; }
@@ -844,6 +857,111 @@ test("A broken or foreign save is refused in plain words",()=>{
   expect(unpackGame(ok.state).slots.length===game.slots.length,"good one refused");
 });
 
+test("Site Twelve needs the second transmission, the Warden and a return to the cabin",()=>{
+  expect(!research("Analysis") && !takeFind("neural"),"early unlock");
+  game.radio={fixed:true,amp:true,heard:["farm","town","twelve"]};
+  expect(listen().id==="echo12" && leads().some(l=>l.id==="echo12"),"signal");
+  Object.assign(game.hero,spotIn("Site Twelve",-1,3,2));
+  wakeWarden(); wakeWarden();
+  const w=game.zombies.find(z=>z.warden);
+  expect(w && game.zombies.length===1 && !walkBlocked(w.x,w.z,.4) && !takeFind("neural"),"warden");
+  hurtZombie(w,w.hp); updateZombies(1/60);
+  Object.assign(game.hero,spotIn("Site Twelve",-1,4,4));
+  expect(interact(findNear()) && carried("phaseCore")===SITE_REWARD && !decodePlans(),"recovery");
+  game=unpackGame(packGame());
+  Object.assign(game.hero,{x:2,z:0});
+  expect(decodePlans() && research("Analysis") && !research("Interface"),"research gate");
+});
+function testLab() {
+  game.decoded=true; receive({phaseCore:6,circuit:16,ore:20});
+  expect(research("Analysis") && placePiece("scopeDesk",-1,3),"desk");
+  for(const key of ["Interface","Containment","Control","Command","Augment","Worker"]) expect(research(key),key);
+  for(const [key,i,j] of [["rigBench",1,2],["cell12",2,3],["partsBin",0,4]])
+    expect(placePiece(key,i,j),key+" "+whyNot(key,i,j));
+  addZombie("big",0,6,{rising:0});
+  expect(!contain(),"brute eligible");
+  addZombie("runner",0,5,{rising:0});
+  expect(contain() && !removePiece(2,3),"capture");
+  game.zombies=[];
+}
+test("Containment survives loading, needs a station and creates a named companion",()=>{
+  testLab();
+  game=unpackGame(packGame());
+  const c=subjects()[0];
+  game.hero.x=20;
+  expect(!fitRig(c,"link"),"remote modification");
+  game.hero.x=0;
+  expect(fitRig(c,"link") && !fitRig(c,"link") && !pods()[0].subject,"activation");
+  c.name="Relay"; issueOrder(c,"Follow");
+  game.hero.x=-7;
+  for(let i=0;i<180;i++) updateCrew(1/60);
+  expect(gap(c,game.hero)<2,"follow");
+  issueOrder(c,"Guard"); const target=addZombie("walker",c.x,c.z+1,{rising:0});
+  updateCrew(.1);
+  expect(target.hp<target.maxHp && c.condition<100,"guard");
+  const saved=unpackGame(packGame()).crew[0];
+  expect(saved.name==="Relay" && saved.order==="Guard" && saved.xp && saved.modules.includes("link"),"save");
+});
+test("A worker gathers, saves its load, waits at a full store and resumes",()=>{
+  testLab();
+  const c=subjects()[0];
+  expect(fitRig(c,"link") && fitRig(c,"worker"),"worker");
+  game.nodes=new Map([["-3,2",{cx:-3,cz:2,x:-6,z:4,kind:"tree"}]]);
+  const box=game.pieces.get("0,4");
+  box.slots=box.slots.map(()=>newStack("axe"));
+  expect(issueOrder(c,"Gather","tree","0,4"),"order");
+  for(let i=0;i<600;i++) updateCrew(1/60);
+  expect(c.cargo.wood===25 && c.task==="Storage full","cargo "+c.task+" "+c.x+","+c.z);
+  game=unpackGame(packGame());
+  const store=game.pieces.get("0,4");
+  store.slots[0]=null;
+  for(let i=0;i<300;i++) updateCrew(1/60);
+  expect(countIn(store.slots,"wood")===25 && !loadOf(game.crew[0]) && game.crew[0].job.store==="0,4","delivery");
+});
+
+test("An older save with the original call gets the follow-up without losing its cabin",()=>{
+  game.houseLevel=2;
+  game.radio={fixed:true,amp:true,heard:["farm","town","twelve"]};
+  const old=unpackValueDeep(packGame());
+  for(const key of ["crew","decoded","wardenDown"]) delete old[key];
+  game=unpackGame(old);
+  expect(!game.decoded && !game.crew.length && game.houseLevel===2 && waitingSignal()?.id==="echo12","upgrade");
+});
+test("A companion follows through an open cabin door in both directions",()=>{
+  testLab();
+  const c=subjects()[0];
+  expect(fitRig(c,"link"),"activation");
+  game.doorOpen=true;
+  game.hero.z=-1;
+  for(let i=0;i<120;i++) updateCrew(1/60);
+  expect(homeInterior(c.x,c.z),"stayed outside");
+  game.hero.z=8;
+  for(let i=0;i<180;i++) updateCrew(1/60);
+  expect(c.z>5,"stuck inside");
+});
+test("A companion takes a detour around a trunk and returns to the settlement",()=>{
+  testLab();
+  const c=subjects()[0];
+  fitRig(c,"link");
+  c.x=-10; c.z=4;
+  game.nodes.set("-3,2",{cx:-3,cz:2,x:-6,z:4,kind:"tree"});
+  issueOrder(c,"Home");
+  for(let i=0;i<400;i++) {
+    updateCrew(1/60);
+    expect(!solidNode(c.x,c.z,.32),"walked through tree");
+  }
+  expect(gap(c,HOME)<1.5,"stopped at "+c.x+","+c.z);
+});
+
+test("Removing a rig cannot lose cargo or unlink a companion",()=>{
+  testLab();
+  const c=subjects()[0];
+  expect(fitRig(c,"link") && fitRig(c,"cargo"),"attach");
+  c.cargo.wood=55;
+  expect(!detachRig(c,"link") && !detachRig(c,"cargo"),"lost equipment");
+  c.cargo={};
+  expect(detachRig(c,"cargo") && limitOf(c)===CREW.capacity,"remove");
+});
 const result = crosses ? crosses + " not working" : "All good";
 if (inBrowser) document.getElementById("result").textContent = result;
 else { console.log(result); process.exitCode = crosses ? 1 : 0; }

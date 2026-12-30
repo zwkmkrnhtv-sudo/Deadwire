@@ -8,6 +8,7 @@ const SITES = [                          // name, kind, x, z, risk
   ["Creek House","cabin",12,112,2],["Hill Market","store",-4,-124,3],
 ];
 
+SITES.push(["Site Twelve","relayVault",-118,112,3]);
 SITES.push(...PLACE_SITES);
 // What is close to a spot. The land asks this for every blade of grass, so it has to be quick.
 const NEAR=32, sitesBy=new Map(), NOTHING=[];
@@ -139,7 +140,7 @@ function regrow() {                      // each dawn; never through a floor or 
   for (const [key,day] of game.taken) {
     if (day>game.day) continue;
     const [cx,cz]=key.split(",").map(Number);
-    if (topPiece(cx,cz)) continue;
+    if (topPiece(cx,cz) || occupied(cx,cz)) continue;
     game.taken.delete(key);
     const node=game.nodes.get(key);
     if (node) delete node.returnDay;
@@ -185,7 +186,14 @@ function homeWall(x,z,radius) {
   return Math.abs(x)+radius>2.72 || z-radius< -6.72 ||
     (z+radius>2.7 && (!game.doorOpen || Math.abs(x)+radius>.94));
 }
+// Only resource nodes have a footprint. Scattered ground cover stays passable.
+function solidNode(x,z,size) {
+  const n=game.nodes.get(toCell(x)+","+toCell(z));
+  if(!n || n.returnDay || !NODE_RADIUS[n.kind]) return null;
+  return (x-n.x)**2+(z-n.z)**2 < (NODE_RADIUS[n.kind]+size)**2 ? n : null;
+}
 function walkBlocked(x,z,size) {
+  if(solidNode(x,z,size)) return true;
   if (homeWall(x,z,size) || siteWall(x,z,size)) return true;
   for (const a of [x-size,x+size]) for (const b of [z-size,z+size]) {
     const piece=pieceAt(toCell(a),toCell(b));
@@ -222,7 +230,7 @@ function localAction() {
 function explore(dt) {
   const h=game.hero;
   game.placeWait=(game.placeWait||0)-dt;
-  if (game.placeWait<=0) { game.placeWait=.3; visitPlaces(); homeWarning(); }
+  if (game.placeWait<=0) { game.placeWait=.3; visitPlaces(); homeWarning(); wakeWarden(); }
   if (game.phase!=="day" || levelOf(h.x) || Math.hypot(h.x,h.z)<21) return;
   game.scoutDelay=(game.scoutDelay||0)-dt;
   if (game.scoutDelay>0) return;
@@ -250,4 +258,11 @@ function wander(z,dt) {
   const x=z.x+Math.sin(z.angle)*dt,zNext=z.z+Math.cos(z.angle)*dt;
   if (!solidAt(x,zNext,.5) && !siteWall(x,zNext,.3)) { z.x=x; z.z=zNext; }
   else z.idle=0;
+}
+
+function clearNode(actor) {
+  for(const [a,b] of SIDE_CELLS) {
+    const x=actor.x+a,z=actor.z+b;
+    if(!walkBlocked(x,z,.5)) { actor.x=x; actor.z=z; return; }
+  }
 }

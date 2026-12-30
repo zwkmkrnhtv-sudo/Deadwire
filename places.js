@@ -31,6 +31,9 @@ const placeAt = (x, z, more = 0) => { for (const key in PLACES) if (outside(PLAC
 // ---------- Things there is only one of ----------
 
 const FINDS = {
+  log12:{name:"Shift log",model:"archive12",about:"02:14. We pulled the power. The monitor in isolation still counted footsteps. One set was ours.",where:"Site Twelve"},
+  memo12:{name:"Dispatch note",model:"archive12",about:"03:10. Twelve walked past every open door to get to the radio. I hid the plans in the southeast server room.",where:"Site Twelve"},
+  neural:{name:"Neural control blueprint",model:"decoder12",about:"Bring the plans to your cabin radio. Six phase cores recovered.",where:"Site Twelve"},
   battery:{ name:"Car battery", about:"Still holds a charge. For the radio.", x:-55.6, z:7.4, where:"West Garage" },
   wire:{ name:"Copper wire", about:"A whole roll. A good antenna for the radio.", x:26.2, z:31.6, where:"Relay Camp" },
   hens:{ name:"Three hens", about:"Alive and cross. Their coop is beside your cabin.", x:-172.4, z:-25, where:"Hollow Farm" },
@@ -48,6 +51,11 @@ function findNear() {
 }
 function takeFind(key) {
   if (!FINDS[key] || found(key)) return false;
+  if(key==="neural") {
+    if(!game.wardenDown || !heard("echo12")) return false;
+    const chips=[newStack("phaseCore",SITE_REWARD)];
+    if(!receiveStacks(chips)) dropAt(game.hero.x,game.hero.z,chips);
+  }
   game.found.add(key);
   happened("found", FINDS[key].x, FINDS[key].z, key);
   return true;
@@ -58,6 +66,8 @@ function takeFind(key) {
 // It stands in the cabin and is broken at first. Each signal comes in once its time is there, and waits until you listen.
 const RADIO = [2.05, -.4];
 const SIGNALS = [
+  { id:"echo12", from:"Repeating carrier · 12", when:()=>heard("twelve"),
+    text:["Three clicks. A voice reading your call sign, over and over.","Bearing southwest, beyond Freight Depot. Go downstairs. Silence the Warden and bring the neural control plans back to this radio."] },
   { id:"farm", from:"Hollow Farm", when:()=>true, place:"farm",
     text:["This is Hollow Farm, west of the pines, on the long road.","The fences are down and we had to run. The hens are still in the barn.","If anyone hears this: take them. Please don't let them have the hens."] },
   { id:"town", from:"Millbrook", when:()=>found("hens") || game.day > hordeEvery() + 1, place:"town",
@@ -117,6 +127,9 @@ function leads() {
   if (!game.radio.fixed) for (const key of RADIO_PARTS) if (!found(key)) list.push({ id: key, name: FINDS[key].where, x: FINDS[key].x, z: FINDS[key].z, size: 12, main: true });
   if (heard("farm") && !found("hens")) list.push({ id: "farm", name: PLACES.farm.name, x: PLACES.farm.x, z: PLACES.farm.z, size: 34, main: true });
   if (heard("town") && !(found("amp") && found("board"))) list.push({ id: "town", name: PLACES.town.name, x: PLACES.town.x, z: PLACES.town.z, size: 42, main: true });
+  if (heard("echo12") && !game.decoded) list.push(found("neural")?
+    {id:"decode",name:"Cabin radio",x:0,z:0,size:8,main:true}:
+    {id:"echo12",name:"Repeating carrier",x:-111,z:105,size:21,main:true});
   if (game.supply && game.drops.some(d => d.supply)) list.push({ id: "supply", name: "Supply crate", x: game.supply.x + 9, z: game.supply.z - 7, size: 22 });
   return list;
 }
@@ -167,4 +180,18 @@ function homeWarning() {
   if (SETTINGS.daySeconds - game.elapsed > walkHome() * 1.5 + 35) return;
   game.warnedDay = game.day;
   happened("headhome", game.hero.x, game.hero.z);
+}
+
+function wakeWarden() {
+  const h=game.hero;
+  if(game.wardenDown || levelOf(h.x)!==-1 || siteInside(h.x,h.z)?.kind!=="relayVault" || game.zombies.some(z=>z.warden)) return;
+  const {x,z}=spotIn("Site Twelve",-1,5,2);
+  const w=addZombie("big",x,z,{warden:true,roam:true,originX:x,originZ:z,idle:0,after:30});
+  w.maxHp=w.hp*=WARDEN_POWER;
+  happened("warden",x,z);
+}
+function decodePlans() {
+  if(game.decoded || !found("neural") || !heard("echo12") || !homeInterior(game.hero.x,game.hero.z)) return false;
+  game.decoded=true;
+  return true;
 }

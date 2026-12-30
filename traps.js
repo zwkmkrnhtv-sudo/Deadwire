@@ -29,6 +29,7 @@ const roomOf=kind=>SETTINGS.zombies[kind].size>1.4?3:1;
 const caughtIn=piece=>(piece.caught||[]).reduce((n,z)=>n+roomOf(z.kind),0);
 const pitFull=piece=>caughtIn(piece)>=SETTINGS.pieces.pit.room;
 function fallIn(zombie,piece) {
+  if(zombie.warden) return 1;
   if (Math.hypot(zombie.x-piece.x,zombie.z-piece.z)>.85) return 1;
   if (caughtIn(piece)+roomOf(zombie.kind)>SETTINGS.pieces.pit.room) return 1;       // no room: it goes around
   (piece.caught||=[]).push({kind:zombie.kind,look:zombie.look,x:zombie.x,z:zombie.z});

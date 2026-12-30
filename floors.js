@@ -62,6 +62,9 @@ for (const site of SITES) if (BLUEPRINTS[site[1]]) {
   HOUSES.push(house);
 }
 const spotIn=(name,level,i,j)=>{ const h=HOUSES.find(h=>h.name===name); return {x:h.ox+i*2+level*PAGE,z:h.oz+j*2}; };
+Object.assign(FINDS.log12,spotIn("Site Twelve",0,2,1));
+Object.assign(FINDS.memo12,spotIn("Site Twelve",-1,1,1));
+Object.assign(FINDS.neural,spotIn("Site Twelve",-1,4,4));
 Object.assign(FINDS.amp,spotIn("Radio shop",1,2.4,1));
 Object.assign(FINDS.board,spotIn("Police station",-1,1,3));
 Object.assign(FINDS.battery,spotIn("West Garage",0,1,1));
@@ -160,7 +163,7 @@ const doorAction=()=>doorsNear(game.hero.x,game.hero.z,1.75)[0]||null;
 function useSiteDoor({house,door,x,z}) {
   const key=doorKey(house,door.n);
   if (game.openDoors.has(key)) {         // not while someone stands in it
-    for (const who of [game.hero,...game.zombies]) if (Math.abs(who.x-x)<(door.flat?1.4:.7) && Math.abs(who.z-z)<(door.flat?.7:1.4)) return false;
+    for (const who of [game.hero,...game.zombies,...game.crew]) if (Math.abs(who.x-x)<(door.flat?1.4:.7) && Math.abs(who.z-z)<(door.flat?.7:1.4)) return false;
     game.openDoors.delete(key);
   } else game.openDoors.add(key);
   happened("door",x,z,game.openDoors.has(key));

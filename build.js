@@ -11,7 +11,7 @@ const priceOf = kind => scaled(SETTINGS.pieces[kind].cost, game.rules.buildCost)
 
 function occupied(cx, cz) {
   const close = who => Math.abs(who.x - cx * SETTINGS.cell) < 1.5 && Math.abs(who.z - cz * SETTINGS.cell) < 1.5;
-  return close(game.hero) || game.zombies.some(close);
+  return close(game.hero) || game.zombies.some(close) || game.crew.some(close);
 }
 // Why this can't stand here, in two or three words. Empty when it can.
 function whyNot(kind, cx, cz, side, turn = game.rotation) {
@@ -85,7 +85,7 @@ const healthOf = kind => SETTINGS.pieces[kind].hp + (kind === "stone" && game.le
 const refundOf = kind => Object.fromEntries(Object.entries(priceOf(kind)).map(([k, n]) => [k, Math.floor(n / 2)]));
 function removePiece(cx, cz, side) {     // gives half of the materials back
   const piece = topPiece(cx, cz, side);
-  if (!piece || piece.slots?.some(Boolean) || piece.caught?.length || piece.kind === "tower" && towerOf(game.hero) === piece || !receive(refundOf(piece.kind))) return false;
+  if (!piece || piece.subject || piece.slots?.some(Boolean) || piece.caught?.length || piece.kind === "tower" && towerOf(game.hero) === piece || !receive(refundOf(piece.kind))) return false;
   forget(piece);
   happened("remove", piece.x, piece.z);
   return true;
@@ -181,7 +181,7 @@ function interact(item = nearby()) {
   const hero = game.hero;
   if (!item || game.swing || hero.resting > 0) return false;
   if (item.kind === "entry") {
-    if (game.doorOpen && Math.abs(hero.z - 2.85) < .7) return false;
+    if (game.doorOpen && (Math.abs(hero.z - 2.85) < .7 || game.crew.some(c=>Math.abs(c.x)<1.4 && Math.abs(c.z-2.85)<.7))) return false;
     game.doorOpen = !game.doorOpen;
     happened("build", 0, 3);
   } else if (item.kind === "pickup") return takeDrop(item);
@@ -306,6 +306,10 @@ const techCost = key => scaled(TECHS[key].cost, game.rules.researchCost * (anyBu
 function whyNotLearn(key) {
   const tech = TECHS[key];
   if (game.learned.has(key)) return "Learned";
+  if (tech.branch==="Zombie research") {
+    if(!game.decoded) return "Locked";
+    if(key!=="Analysis" && !anyBuilt("scopeDesk")) return "Build workstation";
+  }
   if (tech.needs?.some(one => !game.learned.has(one)) || (tech.find && !found(tech.find))) return "Locked";
   return affordable(techCost(key)) ? "" : "Need more";
 }
@@ -314,5 +318,53 @@ function research(key) {
   pay(techCost(key));
   game.learned.add(key);
   happened("learned", game.hero.x, game.hero.z, key);
+  return true;
+}
+
+// The link only transfers ordinary, active infected. Each pod owns one record.
+const pods=()=>[...game.pieces.values()].filter(p=>p.kind==="cell12");
+const labReady=()=>anyBuilt("scopeDesk") && !!nearby("rigBench");
+function linkTarget() {
+  return game.zombies.find(z=>z.hp>0 && !z.warden && z.kind!=="big" && z.rising<=0 &&
+    gap(z,game.hero)<=CREW.reach && sameRoom(game.hero,z));
+}
+function contain() {
+  const pod=pods().find(p=>!p.subject), z=linkTarget();
+  if(!knows("Containment") || !pod || !z) return false;
+  pod.subject={name:"Echo "+(game.serial=(game.serial||0)+1),kind:z.kind,look:z.look,
+    condition:Math.ceil(100*z.hp/z.maxHp),modules:[],cargo:{},role:"Escort",task:"Contained",xp:0};
+  game.zombies.splice(game.zombies.indexOf(z),1);
+  return true;
+}
+const subjects=()=>[...pods().filter(p=>p.subject).map(p=>p.subject),...game.crew];
+const paceOf=c=>c.modules.includes("drive")?CREW.fast:CREW.pace;
+const loadOf=c=>Object.values(c.cargo).reduce((a,b)=>a+b,0);
+const limitOf=c=>c.modules.includes("cargo")?CREW.expanded:CREW.capacity;
+function fitRig(c,key) {
+  const mod=RIGS[key], pod=pods().find(p=>p.subject===c);
+  if(!mod || !subjects().includes(c) || !labReady() || !knows(mod.need) || c.modules.includes(key) || c.modules.length>=CREW.slots) return false;
+  if(!pod && gap(c,game.hero)>CREW.reach) return false;
+  if(pod && (key!=="link" || game.crew.length>=CREW.limit)) return false;
+  if(!pay(mod.cost)) return false;
+  c.modules.push(key);
+  if(pod) {
+    delete pod.subject;
+    Object.assign(c,{x:game.hero.x,z:game.hero.z,angle:0,wait:0,scan:0,path:[],order:"Follow",task:"Follow"});
+    for(const [a,b] of SIDE_CELLS) {
+      const x=c.x+a*1.25,z=c.z+b*1.25;
+      if(crewClear(x,z) && crewClear((x+c.x)/2,(z+c.z)/2) && !game.crew.some(other=>gap(other,{x,z})<1)) {
+        c.x=x; c.z=z; break;
+      }
+    }
+    game.crew.push(c);
+  }
+  return true;
+}
+
+function detachRig(c,key) {
+  if(!game.crew.includes(c) || !labReady() || gap(c,game.hero)>CREW.reach || key==="link" || !c.modules.includes(key)) return false;
+  if(key==="cargo" && loadOf(c)>CREW.capacity) return false;
+  if(key==="worker" && c.order==="Gather") issueOrder(c,"Cancel");
+  c.modules.splice(c.modules.indexOf(key),1);
   return true;
 }

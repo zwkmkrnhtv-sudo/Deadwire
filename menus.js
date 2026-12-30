@@ -105,7 +105,7 @@ function closeMenu() {
   lastBelt="";
   redraw=true;
 }
-const MENUS={Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML};
+const MENUS={Companions:labHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML};
 function renderMenu() {
   const names=Object.entries(TABS);
   el("tabs").innerHTML=names.map(([key,[label,path]])=>`<button data-go="${key}" aria-pressed="${panel===key}" title="${label} (${keyName(keyFor(key))})"><svg viewBox="0 0 24 24">${path}</svg><span>${label}</span></button>`).join("");
@@ -228,7 +228,9 @@ function buildingHTML() {
     <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${category==="Structures"?cabinHTML():""}${cards}</div>`;
 }
 function techHTML() {
-  return BRANCHES.map(branch=>{
+  const banner=game.decoded?`<div class="row big"><button data-go="Companions">${game.crew.length?"Companions":"Laboratory"}</button></div>`:"";
+  return banner+BRANCHES.map(branch=>{
+    if(branch==="Zombie research" && !game.decoded) return "";
     const list=Object.entries(TECHS).filter(([,t])=>t.branch===branch);
     if (!list.length) return "";
     return `<h3>${branch}</h3><div class="list">`+list.map(([key,t])=>{
@@ -313,6 +315,11 @@ function setupMenus() {
     const button=e.target.closest("button");
     if (!button || button.disabled || dragged) return;
     const {box,i,act,go,tab,group,place,tech,craft,n,cancel,radio}=button.dataset;
+    if(button.dataset.lab) {
+      labPressed(button.dataset.lab,+button.dataset.member);
+      renderMenu();
+      return;
+    }
     if (box) return tapSlot({box,i},e.shiftKey);
     note="";
     playSound("click");
@@ -327,4 +334,62 @@ function setupMenus() {
     if (cancel) cancelJob(+cancel);
     renderMenu();
   };
+}
+
+// Both screens use the same subject list. The game is paused during selection.
+function labHTML() {
+  const cells=pods(), free=cells.filter(p=>!p.subject).length, target=linkTarget();
+  const stores=[...game.pieces].filter(([,p])=>p.kind==="partsBin");
+  const button=(action,label,i,ok=true)=>`<button data-lab="${action}" data-member="${i}" ${ok?"":"disabled"}>${label}</button>`;
+  return `<h3>${game.crew.length?"Companions":"Laboratory"} · ${game.crew.length}/${CREW.limit}</h3>
+    <div class="entry"><span><b>Containment · ${cells.length-free}/${cells.length}</b>
+    <small>Within ${CREW.reach} m of a walker or runner, link it to a free containment module. Fit modules beside a modification station with a workstation built.</small></span></div>
+    <div class="row big">${button("capture",target?"Link "+target.kind:"No target",0,!!target && !!free && knows("Containment"))}
+    <button data-go="Technology">Research</button><button data-go="Map">Map</button></div>
+    ${note?`<p class="static">${clean(note)}</p>`:""}`+subjects().map((c,i)=>{
+    const active=game.crew.includes(c), near=gap(c,game.hero)<=CREW.reach;
+    const ready=labReady() && (!active || near);
+    const command=key=>button(key,key==="Home"?"Return home":key==="Hold"?"Hold here":key,i);
+    return `<h3>${clean(c.name)} · ${clean(c.kind)}</h3>
+      <div class="entry"><span><b>${clean(c.task)} · ${c.condition}% · ${c.xp} XP</b>
+      <small>${active?clean(c.role)+" · "+Math.round(gap(c,game.hero))+" m away":"Contained"} · ${paceOf(c)} m/s · Cargo ${loadOf(c)}/${limitOf(c)} ${clean(materials(c.cargo))}</small>
+      <small>${c.modules.map(m=>RIGS[m].name).join(" · ")} · ${CREW.slots-c.modules.length} slots free</small></span></div>
+      ${active?`<div class="row lab"><input aria-label="Companion name" maxlength="18" id="name${i}" value="${clean(c.name)}">${button("rename","Rename",i)}</div>
+       <div class="row lab">${["Follow","Hold","Cancel",...(knows("Command")?["Home","Guard"]:[])].map(command).join("")}</div>
+       <div class="row lab">${["wood","stone","scrap"].map(k=>button("load:"+k,"Give 5 "+k,i,near&&carried(k)>=5&&loadOf(c)+5<=limitOf(c))).join("")}
+       ${button("unload","Take cargo",i,near&&!!loadOf(c))}</div>
+       ${c.modules.includes("worker")?`<p>Gather within ${CREW.workRadius} m of your position. Deliver to a component store.</p>
+         ${stores.length?`<div class="row lab"><select aria-label="Delivery store" id="box${i}">${stores.map(([key,p])=>`<option value="${key}" ${key===c.job?.store?"selected":""}>Store ${p.x}, ${p.z}</option>`).join("")}</select>
+         ${button("tree","Gather wood",i)}${button("rock","Gather stone",i)}</div>`:"Build component storage first."}`:""}`:""}
+      <h3>Modification · ${ready?"Connected":"Visit station"}</h3>
+      ${ready && c.modules.length>1?`<small>Removal frees a slot. Materials are spent.</small><div class="row lab">${c.modules.filter(m=>m!=="link").map(m=>button("detach:"+m,"Remove "+RIGS[m].name,i)).join("")}</div>`:""}
+      <div class="list">${Object.entries(RIGS).filter(([k])=>!c.modules.includes(k) && (active || k==="link")).map(([k,m])=>
+        `<button class="entry" data-member="${i}" data-lab="fit:${k}" ${ready && knows(m.need) && affordable(m.cost) && c.modules.length<CREW.slots && (active || game.crew.length<CREW.limit)?"":"disabled"}>
+        <span><b>${m.name}</b><small>${m.about} · ${TECHS[m.need].name}</small><small>${needsHTML(m.cost)}</small></span><i>Install</i></button>`).join("")}</div>
+      <div class="row lab">${button("repair","Service · "+materials(CREW.service),i,ready&&c.condition<100&&affordable(CREW.service))}</div>`;
+  }).join("");
+}
+function labPressed(action,i) {
+  note="";
+  if(action==="capture") { contain(); return; }
+  const c=subjects()[i];
+  if(!c) return;
+  const [op,key]=action.split(":");
+  if(op==="detach") { if(!detachRig(c,key)) note="Unload cargo first"; return; }
+  if(op==="fit") { fitRig(c,key); return; }
+  if(op==="repair" && labReady() && pay(CREW.service)) { c.condition=100; return; }
+  if(op==="rename") { c.name=el("name"+i).value.trim().slice(0,18)||c.name; return; }
+  if(op==="load") {
+    if(carried(key)>=5 && loadOf(c)+5<=limitOf(c)) {
+      takeFrom(game.slots,key,5); c.cargo[key]=(c.cargo[key]||0)+5;
+    }
+    return;
+  }
+  if(op==="unload") {
+    if(receive(c.cargo)) c.cargo={}; else note="Backpack full";
+    return;
+  }
+  if(op==="tree" || op==="rock") {
+    if(!issueOrder(c,"Gather",op,el("box"+i).value)) note="Choose an outdoor gathering area";
+  } else issueOrder(c,op);
 }

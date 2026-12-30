@@ -36,6 +36,7 @@ items({
   block:["Stone blocks","Cut stone for paving and masonry.","Materials"],
   steel:["Steel","From a smelter. For what has to last.","Materials",{ rare:1 }],
   hide:["Hide","For boots, packs and padding.","Materials"],
+  phaseCore:["Phase core","A sealed controller from Site Twelve. Used for zombie research.","Parts",{rare:3}],
   circuit:["Circuit board","From old machines. Supply caches in the ruins have them.","Parts",{ rare:1 }],
   seed:["Seeds","Plant them in an empty crop plot.","Supplies"],
   berry:["Strawberries","Sweet and everywhere. They grow back in a day.","Food",{ eat:9, heal:4 }],

@@ -115,5 +115,6 @@ function updateBullets(dt) {
 function hurtZombie(zombie,amount) {
   zombie.hp-=amount;
   if (zombie.hp>0) return happened("hit",zombie.x,zombie.z);
+  if(zombie.warden) game.wardenDown=true;
   happened("pop",zombie.x,zombie.z,zombie);
 }
