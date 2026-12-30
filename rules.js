@@ -25,6 +25,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     rotation: 0, builds: 0,
     chest: { slots: emptySlots(HOUSE_LEVELS[0].slots) },
     drops: [], nodes: new Map(), taken: new Map(), visited: {},
+    decoded:false, wardenDown:false, crew:[],
     found: new Set(), radio: { fixed: false, amp: false, heard: [] }, places: {}, supply: null, seen: new Set(), openDoors: new Set(),
     swing: 0, target: null,
     zombies: [], animals: [], bullets: [], lures: [], goal: 0, toSpawn: [], spawnWait: 0,
@@ -152,6 +153,8 @@ function updateGame(dt, controls) {
   survival(dt, controls);
   updateHero(dt, controls);
   growLand();
+  // A pre-collision save or newly streamed block may contain an occupied trunk.
+  if(solidNode(game.hero.x,game.hero.z,.5)) clearNode(game.hero);
   harvest(dt);
   updateJobs(dt);
   explore(dt);
@@ -166,6 +169,7 @@ function updateGame(dt, controls) {
     game.spawnWait = game.spawnGap || SETTINGS.spawnGap;
   }
   updateZombies(dt);
+  updateCrew(dt);
 
   if (game.houseHp <= 0) {
     game.houseHp = 0;
@@ -254,6 +258,11 @@ function updateZombies(dt) {
     zombie.angle = Math.atan2(toX, toZ);
 
     let speed = spec.speed;
+    if(zombie.warden) {
+      zombie.cycle=((zombie.cycle||0)+dt)%WARDEN.period;
+      if(zombie.cycle>WARDEN.rush) speed*=WARDEN.boost;
+      else if(zombie.cycle>WARDEN.warn) speed=0;
+    }
     const under = pieceAt(toCell(zombie.x), toCell(zombie.z));
     if (under) {
       const pace = stepOn(zombie, under, dt);
@@ -281,6 +290,14 @@ function updateZombies(dt) {
       if (blocked !== "house" && Math.abs(toX) > 1 && Math.abs(toZ) > 1 && !solidAt(x, zombie.z, .45)) zombie.x = x;
       else if (blocked !== "house" && Math.abs(toX) > 1 && Math.abs(toZ) > 1 && !solidAt(zombie.x, z, .45)) zombie.z = z;
       else hit(zombie, spec, blocked);
+    }
+    else if (solidNode(x,z,.4)) {
+      const n=solidNode(x,z,.4), ax=zombie.x-n.x, az=zombie.z-n.z;
+      const sign=ax*toZ-az*toX>=0?1:-1;
+      const k=speed*dt/(Math.hypot(ax,az)||1);
+      const tx=zombie.x+(ax*.2-sign*az)*k, tz=zombie.z+(az*.2+sign*ax)*k;
+      if(!walkBlocked(tx,tz,.4) && !solidAt(tx,tz,.4)) { zombie.x=tx; zombie.z=tz; }
+      else if(solidNode(zombie.x,zombie.z,.4)) clearNode(zombie);
     }
     else if (siteWall(x, z, .3)) beatDoor(zombie) || (houseAround(zombie.x, zombie.z) ? slip : aroundRuin)(zombie, x, z, speed * dt);
     else { zombie.x = x; zombie.z = z; }
@@ -344,7 +361,131 @@ function spreadOut() {
     const room = 0.55 * (SETTINGS.zombies[a.kind].size + SETTINGS.zombies[b.kind].size);
     if (far >= room) continue;
     const px = (dx / far) * (room - far) * 0.2, pz = (dz / far) * (room - far) * 0.2;
-    if (!solidAt(a.x - px, a.z - pz, 0.45)) { a.x -= px; a.z -= pz; }
-    if (!solidAt(b.x + px, b.z + pz, 0.45)) { b.x += px; b.z += pz; }
+    if (!solidAt(a.x - px, a.z - pz, 0.45) && !solidNode(a.x-px,a.z-pz,.4)) { a.x -= px; a.z -= pz; }
+    if (!solidAt(b.x + px, b.z + pz, 0.45) && !solidNode(b.x+px,b.z+pz,.4)) { b.x += px; b.z += pz; }
+  }
+}
+
+// Companions share the building routes with the infected, but never attack doors.
+// A bounded local search handles player-built obstacles between doorways.
+const crewPoint=p=>({x:p.x,z:p.z});
+function issueOrder(c,order,resource,store) {
+  if(!game.crew.includes(c)) return false;
+  if(["Guard","Home"].includes(order) && !knows("Command")) return false;
+  if(order==="Gather") {
+    if(!c.modules.includes("worker") || !["tree","rock"].includes(resource) || game.pieces.get(store)?.kind!=="partsBin" || levelOf(game.hero.x)) return false;
+    c.job={resource,store,area:crewPoint(game.hero)};
+  } else if(!["Hold","Follow","Guard","Home","Cancel"].includes(order)) return false;
+  else delete c.job;
+  c.anchor=crewPoint(order==="Cancel"?c:game.hero);
+  c.role=order==="Gather"?"Worker":order==="Guard"?"Guard":"Escort";
+  c.order=order==="Cancel"?"Hold":order;
+  c.task=c.order;
+  c.delay=0;
+  c.path=[];
+  c.scan=0;
+  return true;
+}
+function crewClear(x,z) {
+  return !walkBlocked(x,z,.32) && pieceAt(toCell(x),toCell(z))?.kind!=="pit";
+}
+function detour(c,goal) {
+  const todo=[crewPoint(c)], seen=new Set(["0,0"]);
+  let best=todo[0];
+  for(let i=0;i<todo.length && i<180;i++) {
+    const p=todo[i];
+    if(gap(p,goal)<gap(best,goal)) best=p;
+    if(gap(best,goal)<1) break;
+    for(const [a,b] of SIDE_CELLS) {
+      const x=p.x+a*.75,z=p.z+b*.75,k=Math.round((x-c.x)/.75)+","+Math.round((z-c.z)/.75);
+      if(seen.has(k)) continue;
+      seen.add(k);
+      if(crewClear(x,z) && crewClear((x+p.x)/2,(z+p.z)/2)) todo.push({x,z,prev:p});
+    }
+  }
+  const path=[];
+  while(best.prev) { path.push(crewPoint(best)); best=best.prev; }
+  return path;
+}
+function crewWalk(c,goal,dt,stop) {
+  if(gap(c,goal)<=stop && sameRoom(c,goal)) { c.path=[]; return true; }
+  if(c.path?.length && gap(c,c.path.at(-1))<.13) c.path.pop();
+  const next=c.path?.at(-1)||wayTo(c,goal), dx=next.x-c.x,dz=next.z-c.z;
+  const ratio=Math.min(1,paceOf(c)*dt/(Math.hypot(dx,dz)||1));
+  c.angle=Math.atan2(dx,dz);
+  const x=c.x+dx*ratio,z=c.z+dz*ratio;
+  if(crewClear(x,z)) {
+    c.x=x; c.z=z;
+    if(climb(c)) c.path=[];
+  } else if(c.scan<=0) {
+    c.path=detour(c,levelOf(c.x)===levelOf(goal.x)?goal:next);
+    c.scan=CREW.scan;
+    if(!c.path.length) c.task="Blocked · check doors";
+  }
+  return false;
+}
+function runWorker(c,dt) {
+  const j=c.job, box=game.pieces.get(j.store);
+  if(box?.kind!=="partsBin") { c.task="Reassign storage"; return; }
+  if(loadOf(c)) {
+    c.task="Delivering";
+    if(!crewWalk(c,box,dt,1.95)) return;
+    const trial=copySlots(box.slots);
+    for(const [key,n] of Object.entries(c.cargo)) if(putIn(trial,newStack(key,n))) {
+      c.task="Storage full"; c.delay=1; return;
+    }
+    box.slots=trial;
+    c.cargo={}; c.xp++;
+    return;
+  }
+  let node=game.nodes.get(j.node);
+  if(!node || node.returnDay || node.kind!==j.resource || game.target===node && game.swing) {
+    c.task="Returning to work area";
+    if(!crewWalk(c,j.area,dt,2)) return;
+    let distance=CREW.workRadius;
+    j.node=null; j.progress=0;
+    for(const [key,n] of game.nodes) if(n.kind===j.resource && !n.returnDay && !(game.target===n && game.swing) && gap(n,j.area)<=distance) {
+      distance=gap(n,j.area); j.node=key;
+    }
+    if(!j.node) { c.task="Waiting for resources"; c.delay=2; }
+    return;
+  }
+  c.task=j.resource==="tree"?"Gathering wood":"Gathering stone";
+  if(!crewWalk(c,node,dt,1.8)) return;
+  j.progress+=dt;
+  if(j.progress<CREW.workTime) return;
+  const goods=yieldOf(node.kind);
+  for(const [key,n] of Object.entries(goods)) {
+    const fit=Math.min(n,limitOf(c)-loadOf(c));
+    if(fit) c.cargo[key]=fit;
+    if(n>fit) dropAt(node.x,node.z,[newStack(key,n-fit)]);
+  }
+  takeNode(node); j.node=null; c.condition--;
+}
+function updateCrew(dt) {
+  for(const c of game.crew) {
+    if(solidNode(c.x,c.z,.32)) clearNode(c);
+    c.wait=Math.max(0,c.wait-dt);
+    c.scan-=dt;
+    if(c.delay>0) { c.delay-=dt; continue; }
+    if(c.order==="Gather" && (c.condition>0 || loadOf(c))) { runWorker(c,dt); continue; }
+    if(c.order==="Gather") issueOrder(c,"Hold");
+    const goal=c.order==="Home"?HOME:c.order==="Follow"?game.hero:c.anchor;
+    c.task=c.condition>0?c.order:"Needs service · movement only";
+    if(c.condition>0 && c.wait<=0 && ["Guard","Follow"].includes(c.order)) {
+      const radius=c.order==="Guard"?(c.modules.includes("sensor")?9:6):3;
+      const foe=game.zombies.find(z=>z.hp>0 && z.rising<=0 && gap(z,goal)<radius && gap(z,c)<radius && sameRoom(c,z));
+      if(foe) {
+        c.task="Defending";
+        if(crewWalk(c,foe,dt,1.6)) {
+          hurtZombie(foe,CREW.damage+Math.min(8,Math.floor(c.xp/5)));
+          c.condition=Math.max(0,c.condition-(c.modules.includes("frame")?1:2));
+          c.wait=1; c.xp++;
+          game.zombies=game.zombies.filter(z=>z.hp>0);
+        }
+        continue;
+      }
+    }
+    if(crewWalk(c,goal,dt,c.order==="Follow"?1.8:.65) && c.order==="Home") issueOrder(c,"Cancel");
   }
 }

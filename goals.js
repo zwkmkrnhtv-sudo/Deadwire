@@ -39,6 +39,13 @@ const GOALS=[
 function goalNow() {
   if (game.phase==="night" && hordeDay()) return {text:"Defend the cabin",at:HOME,hot:true};
   if (game.phase==="day" && hordeDay() && SETTINGS.daySeconds-game.elapsed<Math.max(50,walkHome()*1.5+30)) return {text:"The horde comes tonight. Be home in time",at:HOME,hot:true};
+  if(heard("twelve") && !heard("echo12")) return {text:"The signal repeats. Listen again",at:HOME};
+  if(heard("echo12") && !game.decoded) {
+    if(found("neural")) return {text:"Decode the plans at your cabin radio",at:HOME};
+    if(siteInside(game.hero.x,game.hero.z)?.kind==="relayVault")
+      return {text:levelOf(game.hero.x)===0?"Look for stairs to isolation":game.wardenDown?"Search the southeast server room":"Silence the Warden"};
+    return {text:"Trace the repeated signal",at:leads().find(l=>l.id==="echo12")};
+  }
   const step=GOALS[game.goal];
   return step?{text:step[0],at:step[2]?.()}:{text:""};
 }

@@ -139,8 +139,20 @@ function drawGame(dt, time, input) {
   if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
   for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z)) {
     animateInfected(z,dt,time);
+    if(z.warden && z.rising<=0) {
+      const y=floorAt(z.x,z.z);
+      instance("linkRig",z.x,y,z.z,z.angle,SETTINGS.zombies[z.kind].size);
+      if(z.cycle>WARDEN.warn) glowAt(z.x,y+2.55,z.z,z.cycle>WARDEN.rush?.65:2);
+    }
     const wide=.62*SETTINGS.zombies[z.kind].size;
     if (!(z.rising>.4)) addMatrix("contact",flatMatrix(z.x,z.z,0,wide,wide,.05));
+  }
+  for(const c of game.crew) if(gap(c,hero)<options.distance && inView(c.x,c.z)) {
+    animateInfected(c,dt,time);
+    const y=floorAt(c.x,c.z), size=SETTINGS.zombies[c.kind].size;
+    instance("linkRig",c.x,y,c.z,c.angle,size);
+    if(c.modules.includes("cargo")) instance("cargoRig",c.x,y,c.z,c.angle,size);
+    addMatrix("contact",flatMatrix(c.x,c.z,0,.62,.62,.05));
   }
   for (const a of game.animals) if (!below && Math.hypot(a.x-here.x,a.z-hero.z)<options.distance) {
     animateAnimal(a,dt,time);
@@ -224,6 +236,18 @@ function drawGame(dt, time, input) {
     lamp.position.set(here.x+Math.sin(hero.angle)*ahead,elevation(hero.x,hero.z)+(siteInside(hero.x,hero.z)?2.6:3.4),hero.z+Math.cos(hero.angle)*ahead);
     lamp.color.setHex(strong?0xfff0d0:0xc8d0e0);
     lamp.intensity=(below?1:night)*(strong?38:below?20:11);
+  }
+  if(below && siteInside(hero.x,hero.z)?.kind==="relayVault") {
+    for(const i of [0,5]) {
+      const {x,z}=spotIn("Site Twelve",-1,i,2), y=elevation(x,z)+2.35;
+      glowAt(x,y,z,1.4);
+      if(lights<lampPool.length) {
+        const lamp=lampPool[lights++];
+        lamp.position.set(flatX(x),y,z);
+        lamp.color.setHex(0xff5020);
+        lamp.intensity=19+6*Math.sin(time*3+i);
+      }
+    }
   }
   for (;lights<lampPool.length;lights++) lampPool[lights].intensity=0;
   flushInstances();

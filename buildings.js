@@ -20,6 +20,7 @@ const HOUSE_LOOKS={
   warehouse:{ wall:tin, c:0x6d7a78, trim:0x565c5b, inner:0x76807e, roof:0x7f7a6e, leaf:"steel", floor:0x74726b, sign:["FREIGHT",0x3a3f40,0xd9a24a], boarded:3, tops:[{level:0,i:0,j:2,w:8,d:4,along:"x",rise:1.7,tin:true}] },
   lab:{ wall:cement, c:0x8d8f88, trim:0x565c5b, inner:0x8f978f, roof:0x656a66, glass:"slit", leaf:"steel", floor:0x868c86, sign:["LAB",0x33393b,0xd9782c], dish:true, boarded:5 },
 };
+HOUSE_LOOKS.relayVault={...HOUSE_LOOKS.lab,c:0x626963,inner:0x76807a,trim:0x363937,mast:true,sign:["SITE 12",0x292d2e,0xef933f]};
 HOUSE_LOOKS.oldhouse={ ...HOUSE_LOOKS.familyhouse, c:0x8f8468, trim:0x5f6a5c, roof:0x5a4638, boarded:2 };
 HOUSE_LOOKS.hillhouse={ ...HOUSE_LOOKS.familyhouse, c:0x7c4a3c, trim:0xa9a28e, roof:0x3f4446, boarded:3 };
 

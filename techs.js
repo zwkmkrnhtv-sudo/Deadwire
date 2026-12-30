@@ -1,6 +1,13 @@
 // What you can learn, what it costs and what it changes. needs: what you have to know first.
-const BRANCHES = ["Survival","Construction","Agriculture","Processing","Manufacturing","Electricity","Automation","Signal","Transport","Advanced"];
+const BRANCHES = ["Zombie research","Survival","Construction","Agriculture","Processing","Manufacturing","Electricity","Automation","Signal","Transport","Advanced"];
 const TECHS = {
+  Analysis:{name:"Infection Analysis",branch:"Zombie research",about:"Build a research workstation and component storage.",cost:{phaseCore:1,scrap:8}},
+  Interface:{name:"Neural Interface",branch:"Zombie research",about:"Build a modification station. Requires a research workstation.",needs:["Analysis"],cost:{circuit:1,scrap:8}},
+  Containment:{name:"Infected Containment",branch:"Zombie research",about:"Build containment modules and link nearby walkers or runners.",needs:["Analysis"],cost:{scrap:10,wood:10}},
+  Control:{name:"Control Module",branch:"Zombie research",about:"Install a neural controller at the modification station.",needs:["Interface","Containment"],cost:{circuit:1,scrap:12}},
+  Command:{name:"Basic Companion Management",branch:"Zombie research",about:"Return home, guard an area and fit sensors.",needs:["Control"],cost:{scrap:12}},
+  Augment:{name:"Mechanical Augmentation",branch:"Zombie research",about:"Unlock mobility, reinforcement and cargo racks.",needs:["Control"],cost:{scrap:15,ore:3}},
+  Worker:{name:"Worker Specialization",branch:"Zombie research",about:"Fit a worker interface to gather wood or stone.",needs:["Command","Augment"],cost:{scrap:15,circuit:1}},
   Survival:{ name:"Field training", branch:"Survival", about:"Harvest 30% faster.", cost:{scrap:5} },
   Construction:{ name:"Masonry", branch:"Construction", about:"New stone walls get 100 more health.", cost:{stone:10,scrap:5}, needs:["Survival"] },
   Carpentry:{ name:"Carpentry", branch:"Construction", about:"Storage sheds and watchtowers. You need it to build a bigger cabin.", cost:{plank:15,scrap:15}, needs:["Construction"] },
@@ -13,3 +20,14 @@ const TECHS = {
   Greenhouses:{ name:"Greenhouses", branch:"Agriculture", about:"Grow a lot of food in a little space.", cost:{plank:10,scrap:20,seed:6}, needs:["Agriculture","Machines"] },
 };
 const BONUS = { harvest:.7, masonry:100, crops:2, hoe:1.25, rain:1.3, water:1.5, study:.75 };
+
+const RIGS={
+  link:{name:"Neural control",need:"Control",cost:{scrap:8,circuit:1},about:"Activate Follow and Hold"},
+  drive:{name:"Mobility enhancement",need:"Augment",cost:{scrap:8},about:"Faster movement"},
+  frame:{name:"Reinforced frame",need:"Augment",cost:{ore:5},about:"Less wear in combat"},
+  cargo:{name:"Cargo attachment",need:"Augment",cost:{wood:8,scrap:4},about:"Carry 100 units"},
+  worker:{name:"Worker interface",need:"Worker",cost:{scrap:8},about:"Gather and return to a component store"},
+  sensor:{name:"Sensor module",need:"Command",cost:{circuit:1},about:"Longer guard range"}
+};
+const CREW={limit:3,slots:5,reach:5,pace:4,fast:6,capacity:40,expanded:100,
+  workRadius:12,workTime:2,damage:18,service:{scrap:3},scan:.4};

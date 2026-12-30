@@ -176,3 +176,6 @@ summary { min-height:40px; padding:9px 0; cursor:pointer; color:#ffbd7a; }
   #tabs button { padding:4px 4px 3px; } #tabs svg { width:18px; height:18px; } #content { padding:8px 10px; } .cells.gear { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none!important; } }
+.row.lab {margin:8px 0}
+.row.lab input,.row.lab select {width:150px;max-width:100%;font-size:16px;padding:7px;background:#1f2729;color:#eee;border:1px solid var(--line);border-radius:5px}
+.row.lab button {min-height:42px}

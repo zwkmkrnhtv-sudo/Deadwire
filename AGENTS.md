@@ -146,6 +146,7 @@ Update the last three in the same change, and never tick something that isn't fi
 ## Decisions
 The owner's choices, newest first. Add a line when they decide something, so it isn't asked again.
 
+- Project REANIMATION builds on the 0.12 cabin and Millbrook. Discover control through Site Twelve and the radio, then build a laboratory. Keep companions persistent and modification non-graphic.
 - v0.6: from here on the owner's master plan is in GAME_DESIGN.md. The horde stays every third day, scrap stays a material, the house stays home, building, backpack and technology stay separate menus, and the bottom of the screen is for equipment. PC becomes the main platform later; phones must keep working.
 - v0.5 is a graphics overhaul: grounded, semi-realistic low-poly in an abandoned world. Muted forest greens, weathered browns, concrete greys, charcoal, and orange only for technology and warnings. Phones start on Medium, computers on High. The building grid shows only while building. No rules of the game changed. Better characters and animations come in later updates.
 - v0.4 prioritizes a grounded low-poly world, an accessible home and local saves. Preserve the manual checkpoint separately from the autosave.

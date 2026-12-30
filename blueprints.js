@@ -101,6 +101,15 @@ const BLUEPRINTS = {
       doors:["3,5,S gate","4,5,S gate","0,2,N","7,2,E main"], loot:[["cache",7,0,"N"],["cache",0,5,"W"],["crate",0,3,"W"],["crate",7,4,"E"],["desk",0,1,"W"]],
       stuff:[["pallets",5,0,"N"],["pallets",6,0,"N"],["rack",1.5,3.5,"n"],["rack",5.8,3.5,"n"],["barrel",7,5,"E"],["crates",4,1,"W"],["cabinet",2,1,"S"],["shelves",3,1,"E"]] },
     { rooms:["AAAA    ","AAAA    "], doors:[], loot:[["safe",3,0,"E"],["footlocker",3,1,"S"]], stuff:[["cabinet",2,1,"S"],["plant",0,1,"S"]] } ] },
+  relayVault:{ look:"relayVault", low:-1, floors:[
+    { rooms:["AAABBBB","AAABBBB","HHHHHHH","CCCDDDD","CCCDDDD"], stairs:"2,2,W",
+      doors:["2,1,E","3,3,W","0,2,N","4,2,N","0,2,S","5,2,S"], tiles:"ABHCD",
+      loot:[["safe",6,0,"E"],["medbox",0,4,"S"],["footlocker",6,4,"S"]],
+      stuff:[["servers",0,0,"N"],["servers",1,0,"N"],["labTable",4,0,"N"],["bars",3,0,"W"],["hospitalBed",1,4,"S"],["cabinet",2,3,"N"],["servers",3,4,"W"],["labTable",5,4,"S"]] },
+    { rooms:["RRRLLLL","RRRLLLL","HHHHHHH","SSSWWWW","SSSWWWW"],
+      doors:["3,4,S main","3,3,N way","2,1,E","3,3,W","0,2,N","4,2,N","0,2,S","6,2,E"], tiles:"RLHSW",
+      loot:[["desk",0,0,"N"],["cache",0,4,"W"],["crate",6,4,"S"]],
+      stuff:[["servers",1,0,"N"],["chairs",2,0,"N"],["labTable",4,0,"N"],["servers",6,1,"E"],["sink",6,0,"N"],["barrel",2,4,"S"],["shelves",1,4,"S"],["lockers",5,4,"S"]] } ] },
   lab:{ look:"lab", floors:[
     { rooms:["AAASSBB","AAASSBB","HHHHHHH","CCLLLDD","CCLLLDD"],
       doors:["3,4,S main","3,3,N way","1,2,N","5,2,N","3,2,N","0,2,S","6,2,S"], tiles:"ASBHCLD",

@@ -82,3 +82,9 @@ const DIFFICULTIES = {
   Survivor: { resources:1, loot:1, needs:1, hordeEvery:3, hordeSize:1, enemies:1, buildCost:1, craftSpeed:1, researchCost:1 },
   Hardened: { resources:1, loot:.5, needs:1.5, hordeEvery:3, hordeSize:1.4, enemies:1.35, buildCost:1, craftSpeed:1, researchCost:1 },
 };
+
+const SITE_REWARD=6, WARDEN_POWER=1.6;
+
+const NODE_RADIUS={tree:.3,rock:.49,ore:.49};
+
+const WARDEN={period:7,warn:4.7,rush:5.7,boost:2.6};

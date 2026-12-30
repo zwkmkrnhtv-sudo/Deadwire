@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.1 — Project REANIMATION
+
+- Listen again after Site Twelve calls the amplified radio. Follow the new map lead southwest of Freight Depot. Go downstairs, watch for the Warden's warning light and search the southeast server room. Bring the neural control plans back to the cabin radio.
+- Open Tech for seven zombie research projects. Learn Infection Analysis and build the workstation under Build → Research. Research a containment module and a modification station. Component storage accepts deliveries.
+- Stand within five metres of a walker or runner and choose Tech → Laboratory → Link with a free pod. Beside your modification station, install Neural control to bring your first companion online. A pod holds one subject. Keep occupied pods safe.
+- Open Companions from Tech or the map. Rename up to three companions, inspect condition, fit modules, exchange cargo, follow, hold, return home or guard. Fitting a worker interface lets you designate a gathering area at your position and choose a component store. Full storage pauses deliveries. Service worn equipment with scrap.
+- Trees, large rocks and ore now block movement until harvested. Small decorative plants and pebbles remain passable. Saves keep the new research, subjects, equipment, commands and work in progress.
+- This first version works best around an active settlement. Leave doors open for companions. Workers need loaded resource nodes and may wait if you travel far away. Complex fortifications can block a route.
+
+
 ## 0.12: A big base and a better cabin (Dec 30)
 **New**
 - Your cabin gets better in three steps, under Build, Structures. Patched: a new roof, real windows, 6 more slots. Rebuilt: solid walls, a porch, lights, 8 more slots. Big: a second floor with a bedroom, a workroom with five squares for your own things and a balcony, 16 more slots. Each step makes it tougher.
