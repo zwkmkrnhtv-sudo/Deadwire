@@ -67,6 +67,7 @@ const SOUNDS={
   ignite:()=>hiss(500,.7,.22,.5,"bandpass",0,1800),
   hunted:()=>{ hiss(300,.25,.16,.8,"lowpass"); tone(520,660,.12,.03,"sine",.12); },
   caw:()=>[0,.24].forEach(d=>{ tone(760,520,.17,.035,"sawtooth",d); hiss(1500,.15,.03,3,"bandpass",d); }),
+  door:()=>{ hiss(420,.16,.12,1.2); tone(150,95,.2,.05,"triangle",.03); hiss(1400,.05,.08,1.4,"bandpass",.16); },
   found:()=>[523,659,784,1047].forEach((n,i)=>tone(n,n,.3,.05,"triangle",i*.09)),
   // Static with somebody behind it, and the radio's call when a signal waits.
   signal:()=>{ hiss(1700,1.6,.1,.6); hiss(2600,.18,.14,2,"bandpass",.1); [0,.24,.42,.75,.9,1.15].forEach((d,i)=>tone(210+60*((i*7)%4),190+50*((i*5)%4),.13,.035,"sawtooth",.15+d)); },
@@ -112,7 +113,7 @@ const SOUNDS={
   dawn:()=>[392,494,587,784].forEach((n,i)=>tone(n,n,.32,.07,"triangle",i*.14)),
   lost:()=>[330,277,233,165].forEach((n,i)=>tone(n,n*.97,.5,.1,"sawtooth",i*.28)),
   thunder:()=>{ hiss(120,2.6,.5,.4,"lowpass",.5,50); hiss(900,.5,.12,.5,"bandpass",.45,200); },
-  step:()=>{ const wood=homeInterior(game.hero.x,game.hero.z); hiss(wood?300:road(game.hero.x,game.hero.z)<2?900:2100,.06,wood?.07:.03,wood?2:.7); },
+  step:()=>{ const wood=homeInterior(game.hero.x,game.hero.z)||!!siteInside(game.hero.x,game.hero.z); hiss(wood?300:road(game.hero.x,game.hero.z)<2?900:2100,.06,wood?.07:.03,wood?2:.7); },
   groan:()=>{ const p=70+Math.random()*50; tone(p*1.3,p,.7,.05,"sawtooth"); hiss(p*5,.6,.06,2,"bandpass",.05,p*3); },
 };
 const OFTEN={step:.12, hit:.04, turret:.07, groan:.35};
@@ -155,7 +156,7 @@ function setUpAmbience() {
 }
 function updateSound(time) {
   if (!audio || !ambience.wind) return;
-  const now=audio.currentTime, inside=homeInterior(game.hero.x,game.hero.z)?.45:1;
+  const now=audio.currentTime, inside=homeInterior(game.hero.x,game.hero.z)||siteInside(game.hero.x,game.hero.z)?.45:1;
   const gust=.5+.3*Math.sin(time*.23)+.2*Math.sin(time*.61+2), wet=typeof weather==="undefined"?0:weather.rain;
   ambience.wind.loud.gain.setTargetAtTime((.05+.07*gust+wet*.05)*inside,now,.6);
   ambience.wind.filter.frequency.setTargetAtTime(230+260*gust,now,.8);

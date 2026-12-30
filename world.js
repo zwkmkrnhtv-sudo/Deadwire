@@ -153,10 +153,10 @@ function weatherNow() {
 
 // A wall rectangle is shared by the hero and the infected. Entrances face south.
 function siteWall(x,z,radius=0) {
-  for (const [,kind,sx,sz] of sitesNear(x,z)) {
-    const a=Math.abs(x-sx), b=z-sz;
+  for (const site of sitesNear(x,z)) {
+    const [,kind,sx,sz]=site, a=Math.abs(x-sx), b=z-sz, closed=!OPEN_KINDS.has(kind);
     if (kind==="camp" || a>4.1+radius || Math.abs(b)>3.2+radius) continue;
-    if (a+radius>3.75 || b-radius< -2.85 || (b+radius>2.85 && a+radius>1.55)) return true;
+    if (a+radius>3.75 || b-radius< -2.85 || (b+radius>2.85 && (closed?!doorOpenAt(site) || a+radius>DOOR_WIDE:a+radius>1.55))) return true;
   }
   const place=PLACES[placeAt(x,z)];      // wrecks, silos and the like
   if (place) for (const [bx,bz,wide,deep] of place.blocks) if (Math.abs(x-bx)<wide+radius && Math.abs(z-bz)<deep+radius) return true;
@@ -194,6 +194,8 @@ function localAction() {
   const only=findNear();
   if (only) return only;
   const item=nearby();
+  const door=doorAction();
+  if (door && (!item || !door.open || Math.hypot(x-item.x,z-item.z)>Math.hypot(x-door.x,z-door.z))) return door;
   const home=homeAction();
   if (home && (!item || (home.kind!=="entry" && z< -3.2) || Math.hypot(x-item.x,z-item.z)>2.6)) return home;
   return item || home;

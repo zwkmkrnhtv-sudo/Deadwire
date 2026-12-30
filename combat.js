@@ -49,7 +49,7 @@ function landBlow() {
     if (foe.hp<=0 || foe.rising>.4 || far>spec.reach+.45*sizeOf(foe) || (far>.6 && angleBetween(Math.atan2(dx,dz),hero.angle)>spec.arc)) continue;
     // Walls stop a blow. A spear goes over the top.
     const wall=solidAt((foe.x+hero.x)/2,(foe.z+hero.z)/2,.05);
-    if (wall==="house" || (wall && !spec.over)) continue;
+    if (wall==="house" || (wall && !spec.over) || !sameRoom(foe,hero) && siteWall((foe.x+hero.x)/2,(foe.z+hero.z)/2)) continue;
     near.push([far,foe,dx/(far||1),dz/(far||1)]);
   }
   near.sort((a,b)=>a[0]-b[0]);
@@ -94,6 +94,7 @@ function updateBullets(dt) {
     bullet.x+=bullet.dx*step;
     bullet.z+=bullet.dz*step;
     bullet.left-=step;
+    if (bullet.kind!=="can" && siteWall(bullet.x,bullet.z)) { bullet.left=0; continue; }
     if (bullet.kind==="can") {
       if (bullet.left<=0) { game.lures.push({x:bullet.x,z:bullet.z,left:bullet.lure}); happened("clatter",bullet.x,bullet.z); }
       continue;

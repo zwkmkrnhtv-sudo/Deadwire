@@ -29,7 +29,7 @@ const placeAt = (x, z, more = 0) => { for (const key in PLACES) if (outside(PLAC
 const FINDS = {
   battery:{ name:"Car battery", about:"Still holds a charge. For the radio.", x:-55.6, z:7.4, where:"West Garage" },
   wire:{ name:"Copper wire", about:"A whole roll. A good antenna for the radio.", x:26.2, z:31.6, where:"Relay Camp" },
-  hens:{ name:"Three hens", about:"Alive and cross. Build them a chicken coop at home.", x:-172.4, z:-25, where:"Hollow Farm" },
+  hens:{ name:"Three hens", about:"Alive and cross. Their coop is beside your cabin.", x:-172.4, z:-25, where:"Hollow Farm" },
   amp:{ name:"Signal amplifier", about:"With this the radio hears much further.", x:171, z:-58.4, where:"Millbrook" },
   board:{ name:"Targeting board", about:"From a police drone. Turrets need one like it.", x:185.4, z:-76.6, where:"Millbrook" },
 };
@@ -38,7 +38,7 @@ function findNear() {
   const { x, z } = game.hero;
   for (const key in FINDS) {
     const f = FINDS[key];
-    if (Math.abs(f.x - x) < 2.4 && Math.abs(f.z - z) < 2.4 && !found(key)) return { kind: "find", key, x: f.x, z: f.z };
+    if (Math.abs(f.x - x) < 2.4 && Math.abs(f.z - z) < 2.4 && !found(key) && sameRoom(f, game.hero)) return { kind: "find", key, x: f.x, z: f.z };
   }
   return null;
 }

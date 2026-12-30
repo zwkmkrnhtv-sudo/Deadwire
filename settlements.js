@@ -21,7 +21,7 @@ function shell({ wall, c, high=3.6, floor=0x6e6c65, planks=false, trim=0x5c4a38,
 const legs=(x,z,w,d,h,c=0x5b4734)=>sides.flatMap(a=>sides.map(b=>timber(c,.08,h,.08,x+a*w/2,h/2+.12,z+b*d/2)));
 const tableAt=(x,z,w,d,h=.8,c=0x87755c)=>[timber(c,w,.07,d,x,h+.12,z),...legs(x,z,w-.16,d-.16,h)];
 const signBoard=(c,edge,y=3.55,w=3.4)=>[steel(edge,w+.16,1.0,.1,0,y,3.02),plainBox(c,w,.84,.13,0,y,3.03),...sides.map(s=>steel(0x3f4546,.1,y+.1,.1,s*(w/2+.05),y/2,3.0))];
-siteLights.farmhouse=[-1.2,3.0,-2.3]; siteLights.barn=[0,3.6,-2.2]; siteLights.diner=[1.4,2.9,-1.6]; siteLights.police=[-1.2,2.9,-2.2]; siteLights.townhouse=[1.2,2.8,-2.2]; siteLights.radioshop=[-.8,2.9,-2.2]; siteLights.clinic=[1.6,2.9,-2.2];
+siteLights.farmhouse=[-1.2,3.0,-2.3]; siteLights.barn=[0,3.6,-2.2];
 
 const RED=0x8c3b2a, RED2=0x7a3226;
 Object.assign(MODELS,{
@@ -38,37 +38,39 @@ Object.assign(MODELS,{
     timber(0x5b4734,7.4,.12,1.9,0,3.0,-2.0),...[-3.2,-1.1,1.1,3.2].map(x=>timber(0x4f3f30,.2,3,.2,x,1.5,-1.1)),...repeat(5,i=>canvas([0xb59a54,0xa88c48][i%2],1.3,.62,.9,i*1.45-2.9,3.4,-2.1,0,wobble(i,9))),
     ...sides.flatMap(s=>repeat(3,i=>timber(0x7d6b57,.07,.16,2.6,s*1.15,.45+i*.42,-1.6))),...repeat(10,i=>["ball",[0xb59a54,0xa88c48][i%2],[.9,.16,.8],[wobble(i,3),.16,wobble(i+4,1.9)],[0,i*40,0],"cloth"]),
     timber(0x6d5a45,.07,3.1,.12,2.2,1.55,-.95,14),timber(0x6d5a45,.07,3.1,.12,2.75,1.55,-.95,14),...repeat(7,i=>timber(0x6d5a45,.55,.06,.07,2.47,.4+i*.4,-.72-i*.1))],
-  diner:[...shell({wall:tin,c:0x9db0a6,high:3.5,floor:0x8d8a80,trim:0x8a3a2c,inner:0xc9bfa6,roof:0x8a3a2c}),
+  diner:[...rooms("diner",{top:"flat",door:0x7a3a2c,boarded:1,wall:tin,c:0x9db0a6,high:3.3,floor:0x8d8a80,trim:0x8a3a2c,inner:0xc9bfa6,roof:0x8a3a2c}),
     ...repeat(28,i=>plainBox(i%2?0x2d3130:0xc6c1b2,.92,.03,.92,(i%8)*.94-3.3+(Math.floor(i/8)%2?0:0),.15,Math.floor(i/8)*.94-1.6+((i+Math.floor(i/8))%2?0:0))),
     ...repeat(3,i=>plainBox([0xc6c1b2,0x8a3a2c,0x2d3130][i],7.5,.14,.05,0,1.2+i*.16,-2.8)),
     steel(0xb4bab6,5.2,.08,.75,-.8,1.18,-1.35),plainBox(0x8a3a2c,5.1,1.0,.6,-.8,.65,-1.35),...repeat(5,i=>pipe(0xaab0ac,.09,.72,i*1.05-2.9,.5,-.45)),...repeat(5,i=>["tube",0x8a3a2c,[.42,.12,.42],[i*1.05-2.9,.9,-.45],[0,0,0],"cloth"]),
     ...sides.map(s=>canvas(0x8a3a2c,.35,1.1,1.5,3.1+s*.35-.35,.65,1.2+s*0)),...tableAt(2.95,1.2,.55,1.3),
     ...signBoard(0xc6a04a,0x8a3a2c,3.7,3.0),["tube",0xe6dcc4,[.55,.5,.12],[-.55,3.72,3.12],[90,0,0],"plain"],plainBox(0xe6dcc4,.5,.42,.06,-.55,3.72,3.12),["tube",0x7a4438,[.62,.05,.1],[-.55,3.5,3.12],[0,0,0],"plain"],...repeat(3,i=>plainBox(0xe6dcc4,.05,.2,.05,-.7+i*.15,4.03,3.12,0,0,wobble(i,20))),...repeat(5,i=>plainBox(0x8a3a2c,.13,.13,.06,.3+i*.24,3.55+.08*i,3.12,0,0,45))],
-  police:[...shell({wall:bricks,c:0x5b6470,high:3.7,second:1.6,floor:0x7a7c7c,trim:0x8a8d8a,inner:0x8c948f,roof:0x4c5355}),
+  police:[...rooms("police",{top:"flat",door:0x3f5060,boarded:2,wall:bricks,c:0x5b6470,high:3.2,second:2.6,floor:0x7a7c7c,trim:0x8a8d8a,inner:0x8c948f,roof:0x4c5355}),
     // Cells on the left, a desk, lockers, the sign with a star.
     ...repeat(9,i=>steel(0x59605f,.05,2.3,.05,-3.6+i*.28,1.25,-.9)),...repeat(6,i=>steel(0x59605f,.05,2.3,.05,-1.3,1.25,-2.6+i*.3)),steel(0x59605f,2.4,.08,.08,-2.45,2.42,-.9),steel(0x59605f,.08,.08,1.8,-1.3,2.42,-1.75),timber(0x6d5a48,1.7,.1,.6,-2.9,.5,-2.5),
     ...tableAt(.8,-.6,1.8,.8,.8,0x6d5a48),steel(0x23282a,.5,.36,.4,1.1,1.12,-.6),plainBox(0x3f5b56,.4,.26,.02,1.1,1.13,-.39),canvas(0xc9c2ae,.3,.05,.4,.4,.96,-.55,0,14),
     ...repeat(3,i=>steel([0x4d5d68,0x566772][i%2],.6,1.9,.5,3.3,1.07,-2.3+i*.64,0,0,0)),...repeat(3,i=>steel(0x2b3336,.03,.3,.36,2.98,1.6,-2.3+i*.64)),
     ...signBoard(0x2f4660,0xb9beb8,3.75,2.8),...repeat(5,i=>["cone",0xd9c27a,[.26,.42,.08],[Math.sin(i*1.2566)*.2,3.77+Math.cos(i*1.2566)*.2,3.12],[0,0,-i*72],"metal"]),["tube",0xd9c27a,[.3,.08,.3],[0,3.77,3.12],[90,0,0],"metal"],
     ...sides.map(s=>steel(s<0?0x2f58a0:0xa0302a,.36,.16,.2,s*.9,4.36,3.02))],
-  townhouse:[...shell({wall:bricks,c:0x8a5a44,high:3.2,second:2.6,planks:true,floor:0x7a6650,trim:0x9a937f,inner:0xa39a7c,roof:0x5b4a42}),
+  townhouse:[...rooms("townhouse",{top:"gable",door:0x4e5f52,boarded:1,wall:bricks,c:0x8a5a44,high:3.1,second:2.7,planks:true,floor:0x7a6650,trim:0x9a937f,inner:0xa39a7c,roof:0x5b4a42}),
     // A sofa, a rug, a lamp, stairs that lead nowhere now and a chimney.
     canvas(0x5a6b74,1.9,.42,.8,-2.4,.42,-1.9),canvas(0x5a6b74,1.9,.6,.22,-2.4,.8,-2.25),...sides.map(s=>canvas(0x4e5e66,.24,.6,.8,-2.4+s*.95,.55,-1.9)),canvas(0x7a4438,2.4,.03,1.6,-1.9,.16,-.4),
     ...repeat(8,i=>timber(0x6d5a48,1.0,.1,.32,3.2,.25+i*.34,.7-i*.36)),timber(0x5b4734,.08,.12,3.6,2.72,1.7,-.6,43),...repeat(4,i=>timber(0x5b4734,.06,.8,.06,2.72,.9+i*.6,.4-i*.62)),
     bricks(0x7d5140,.9,7.2,.7,-1,3.6,-3.4),cement(0x6f6d66,1.06,.14,.86,-1,7.2,-3.4),pipe(0x3a3f40,.05,1.5,.9,.85,-2.4),["cone",0xc9b27a,[.5,.36,.5],[.9,1.75,-2.4],[0,0,0],"cloth"],canvas(0xb7ad8c,1.0,1.3,.04,2.2,4.6,-2.8,0,0,2)],
-  radioshop:[...shell({wall:bricks,c:0x6f6a55,high:3.5,floor:0x77756a,trim:0x4e5a4c,inner:0x7c8a7a,roof:0x4e5f52}),
+  radioshop:[...rooms("radioshop",{top:"flat",front:0x3f5a52,door:0x5a4632,boarded:0,wall:bricks,c:0x6f6a55,high:3.3,floor:0x77756a,trim:0x4e5a4c,inner:0x7c8a7a,roof:0x4e5f52}),
     ...repeat(3,j=>timber(0x6d5a48,7,.08,.62,0,.65+j*.85,-2.45)),...repeat(14,i=>{ const j=i%3, x=-3.1+(i*.47)%6.4, w=.42+.16*(i%3); return [steel([0x59605f,0x6b4a34,0x3a3f40,0x7f7a5a][i%4],w,.42,.4,x,.93+j*.85,-2.45,0,wobble(i,9)),plainBox([0x2f3a36,0xc9a24a,0x1d2422][i%3],w*.5,.2,.03,x-.05,.97+j*.85,-2.24)]; }).flat(),
     ...tableAt(2.3,.5,1.5,.8,.85,0x5b4734),steel(0x59605f,.7,.4,.42,2.2,1.18,.45,0,10),plainBox(0x3f6b4a,.4,.26,.02,2.14,1.2,.68,0,10),...repeat(6,i=>pipe([0xa8402a,0xc9a24a,0x2f5a7a][i%3],.03,.7,1.75+i*.1,.95,.75,60+i*7,i*40)),
     // The mast on the roof, with a dish: you see it from far away.
     ...sides.flatMap(a=>sides.map(b=>steel(0x6a706e,.07,6.4,.07,2.6+a*.32,6.6,-2.6+b*.32,-b*2.4,0,a*2.4))),...repeat(7,i=>[steel(0x6a706e,.72-.05*i,.05,.05,2.6,4+i*.85,-2.28),steel(0x6a706e,.05,.05,.72-.05*i,2.92,4+i*.85,-2.6),steel(0x6a706e,.9-.06*i,.04,.04,2.6,4.4+i*.85,-2.28,0,0,38)]).flat(),
     part(lathe([[0,.05],[.06,.5],[.2,.95],[.24,.97],[.22,.94],[.09,.5],[.04,.05]],{n:18,sharp:30,paint:rusty(0xb4b8b0,.35)}),0xffffff,"metal",[2.6,6.2,-2.2],[62,0,0]),pipe(0x3a3f40,.04,.8,2.6,6.5,-1.75,62),steel(0xd9782c,.16,.2,.16,2.6,9.9,-2.6),
     ...signBoard(0x3f5a52,0xc9b27a,3.6,2.8),...repeat(3,i=>["tube",0xe6dcc4,[.36+i*.34,.05,.05],[.0,3.45+i*.17,3.12],[0,0,0],"plain"]),["ball",0xd9782c,[.16,.16,.1],[0,3.32,3.12],[0,0,0],"plain"]],
-  clinic:[...shell({wall:cement,c:0xc6c8bd,high:3.5,second:1.0,floor:0x9aa39a,trim:0x6f8a7c,inner:0xa9bab0,roof:0x7f8a84}),
+  clinic:[...rooms("clinic",{top:"flat",door:0x6f8a7c,boarded:1,wall:cement,c:0xc6c8bd,high:3.3,floor:0x9aa39a,trim:0x6f8a7c,inner:0xa9bab0,roof:0x7f8a84}),
     ...[-2.7,-.7].flatMap(x=>[steel(0xb9beb8,1.0,.08,2.1,x,.62,-1.5),canvas(0xd2cfc0,.94,.16,2.0,x,.74,-1.5),canvas(0xe2dfd2,.7,.14,.4,x,.88,-2.25),...sides.flatMap(a=>sides.map(b=>pipe(0x9aa09c,.05,.6,x+a*.44,.35,-1.5+b*.95))),canvas(0x7fa396,.96,.1,1.0,x,.84,-1.0)]),
     pipe(0x9aa09c,.04,2.6,-1.7,2.2,-1.6,90),canvas(0xa9c0b2,.04,1.6,1.8,-1.7,1.4,-1.7,0,4),steel(0xdadcd4,1.3,1.9,.5,2.5,1.07,-2.4),...repeat(3,i=>plainBox(0x9fb8b4,1.1,.04,.03,2.5,.6+i*.5,-2.13)),plainBox(0xa0302a,.3,.1,.03,2.5,1.75,-2.12),plainBox(0xa0302a,.1,.3,.03,2.5,1.75,-2.12),
     steel(0xb9beb8,.5,.05,.4,1.1,.95,-.6),pipe(0x9aa09c,.04,1.8,3.2,1.0,.2),plainBox(0xb7c8b4,.18,.3,.08,3.2,1.8,.28),
     ...signBoard(0xd9dbd0,0x6f8a7c,3.6,2.4),plainBox(0x3f7a5a,.62,.2,.06,0,3.6,3.12),plainBox(0x3f7a5a,.2,.62,.06,0,3.6,3.12)],
 });
+
+for (const kind in CLOSED) buildWalls(kind);
 
 // ---------- Cars ----------
 
@@ -187,7 +189,7 @@ function drawPlaces(hero,far,dt,time) {
   }
   for (const key in FINDS) {
     const f=FINDS[key];
-    if (found(key) || Math.hypot(f.x-hero.x,f.z-hero.z)>30) continue;
+    if (found(key) || Math.hypot(f.x-hero.x,f.z-hero.z)>30 || !sameRoom(f,hero)) continue;
     const y=elevation(f.x,f.z)+.14;
     instance(f.model,f.x,y,f.z,.35,1.15);
     if (key==="hens") for (let i=0;i<3;i++) instance("hen",f.x+i*.36-.36,y+.06,f.z+.1*(i-1),.8+i*1.9+.4*Math.sin(time*1.3+i),1.05,.1*Math.max(0,Math.sin(time*2.7+i*2)));
@@ -202,7 +204,7 @@ MODELS.glint=[["cone",0xffc069,[.2,.24,.2],[0,.12,0],[0,0,0],"plain"],["cone",0x
 function drawCoop(piece,base,dt,time) {
   instance("coop",piece.x,base,piece.z,piece.rotation);
   for (let i=0;i<Math.min(3,piece.eggs||0);i++) instance("nestEgg",piece.x+(i-1)*.22*Math.cos(piece.rotation)+.62*Math.sin(piece.rotation),base+.78,piece.z-(i-1)*.22*Math.sin(piece.rotation)+.62*Math.cos(piece.rotation),i);
-  for (let i=0;i<3;i++) {
+  if (found("hens")) for (let i=0;i<3;i++) {
     const seed=piece.cx*3+piece.cz*7+i*11, leg=Math.floor(time/4+i*.33), t=(time/4+i*.33)%1;
     const spot=k=>{ const a=hash(k,seed)*6.283, r=1.35+hash(seed,k+5)*1.5; return [piece.x+Math.sin(a)*r,piece.z+Math.cos(a)*r]; };
     const [ax,az]=spot(leg), [bx,bz]=spot(leg+1), go=smoother(clamp01((t-.45)/.5)), walking=t>.45&&t<.95;

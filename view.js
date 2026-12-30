@@ -142,7 +142,7 @@ function drawGame(dt, time, input) {
   home.homeDoor.rotation.y+=(Number(game.doorOpen)*1.57-home.homeDoor.rotation.y)*Math.min(1,dt*11);
   recoil=Math.max(0,recoil-dt);
   clearCrowds();
-  scatter(hero);
+  scatter(hero,dt);
   addMatrix("contactBox",homeShadow());
   animateHero(dt,time,input);
   if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));

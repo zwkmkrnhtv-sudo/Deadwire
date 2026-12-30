@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","pieces","techs","places","world","inventory","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","pieces","techs","places","world","doors","inventory","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -291,6 +291,8 @@ test("A distant landmark has loot and a limited local encounter",()=>{
   Object.assign(game.hero,{x,z});
   run(.25);
   expect(game.zombies.length===risk && game.zombies.every(z=>z.roam),"local infected");
+  expect(walkBlocked(site.x,site.z+3,.5),"walks through a closed door");
+  game.openDoors.add("North Lab");
   expect(nearby("cache") && !walkBlocked(site.x,site.z+3,.5) && walkBlocked(site.x+3.6,site.z,.5),"site geometry");
 });
 test("A hit pushes a zombie back without pushing it through a wall",()=>{
@@ -654,6 +656,7 @@ test("A place wakes when you come and sleeps when you leave",()=>{
   expect(game.zombies.filter(z=>z.place==="farm").length>=many-1,"never comes back");
 });
 test("The way into every building and to every find is open",()=>{
+  for (const site of SITES) game.openDoors.add(site[0]);
   for (const key in FINDS) {
     const f=FINDS[key]; let ok=false;
     // Spread out from the find over free ground until open land is reached.
@@ -682,6 +685,26 @@ test("An older save joins the story at the radio, not at the first axe",()=>{
   game=makeWhole(old); growLand(); run(1);
   expect(game.radio && !game.radio.fixed && /radio|battery|wire/i.test(goalNow().text),"asks for: "+goalNow().text);
 });
+test("A closed building: one door, and nothing goes through its walls",()=>{
+  const site=SITES.find(s=>s[0]==="Clinic"), [,,x,z]=site;
+  Object.assign(game.hero,{x,z:z+4.2});
+  run(1,{...still,moveZ:-1}); expect(game.hero.z>z+3,"through a closed door");
+  const door=localAction(); expect(door?.kind==="siteDoor" && interact(door) && doorOpenAt(site),"open it");
+  run(.6,{...still,moveZ:-1}); expect(siteInside(game.hero.x,game.hero.z)===site,"walk in");
+  expect(interact(doorAction()||{kind:"siteDoor",site}) ,"shut it behind you");
+  Object.assign(game.hero,{x,z:z-1}); oneZombie("walker",x+1.5,z+6);
+  const z1=game.zombies[0]; Object.assign(z1,{mad:99,roam:false}); let inside=0;
+  run(3,still,()=>{ z1.mad=9; if (siteInside(z1.x,z1.z)) inside++; }); expect(!inside && game.hero.hp===100,"walked through the wall");
+  run(12,still,()=>{ z1.mad=9; }); expect(doorOpenAt(site),"never beats the door down");
+  game=unpackGame(packGame(game)); expect(doorOpenAt(site),"door forgotten in the save");
+});
+test("The coop stands at the cabin from the start, never on something you built",()=>{
+  newGame(5); const coop=[...game.pieces.values()].find(p=>p.kind==="coop");
+  expect(coop && Math.hypot(coop.x,coop.z)<14,"no coop");
+  game.day=1; dawn(); expect(!coop.eggs,"eggs without hens"); game.found.add("hens"); dawn(); expect(coop.eggs===3,"no eggs");
+  game.pieces.clear(); for (const [cx,cz] of COOP_SPOTS.slice(0,2)) game.pieces.set(cx+","+cz,{kind:"wall",cx,cz,x:cx*2,z:cz*2,hp:9,maxHp:9});
+  homeCoop(); expect(game.pieces.size===3 && pieceAt(...COOP_SPOTS[0]).kind==="wall","took a place");
+});
 test("The house can be made stronger, twice",()=>{
   receive({block:60,ore:60});
   game.houseHp=300;
@@ -705,7 +728,7 @@ if (!inBrowser) test("A save from 0.5 opens with everything in it",()=>{
   expect(carried("wood")===1234 && carried("scrap")===77 && game.slots[0].key==="axe" && game.slots[5].key==="food","pack");
   expect(game.gear.back.key==="pack" && game.slots.length===36 && game.gear.torso.key==="vest" && carried("jacket")===1,"clothes");
   expect(countIn(game.chest.slots,"ore")===40 && countIn(pieceAt(4,4).slots,"stone")===300,"storage");
-  expect(game.pieces.size===6 && game.layers.size===2 && game.learned.has("Survival") && pieceAt(5,4).growth===.4,"base");
+  expect(game.pieces.size===7 && game.layers.size===2 && game.learned.has("Survival") && pieceAt(5,4).growth===.4,"base");
   run(5);
   expect(game.phase!=="lost","does not run");
 });

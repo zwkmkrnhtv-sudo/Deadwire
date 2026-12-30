@@ -1,7 +1,7 @@
 // Turns the running game into one line of text and back, for saves and for save files you can share.
 // Old saves are brought up to date here, one version at a time, so they keep working.
 
-const STATE_VERSION = 4;
+const STATE_VERSION = 5;
 
 const typeOf = value => Object.prototype.toString.call(value).slice(8, -1);
 const packValue = (key, value) => typeOf(value) === "Map" ? { $map: [...value] } : typeOf(value) === "Set" ? { $set: [...value] } : value;
@@ -62,6 +62,8 @@ const UPGRADES = {
     const turrets = new Set(old.learned || []).has("Turrets") || [...new Map(old.pieces).values()].some(p => p.kind === "turret");
     return { ...old, version: 4, goal: 0, goalSkip: true, found: new Set(turrets ? ["board"] : []) };
   },
+  // 0.9 let you build the coop. Now one stands at the cabin from the start.
+  4(old) { return { ...old, version: 5, coopDue: true }; },
 };
 
 // Whatever a save doesn't have yet gets the value of a new game. Things this version doesn't know are left out.
@@ -97,6 +99,13 @@ function makeWhole(state) {
   whole.drops = whole.drops.map(d => ({ ...d, slots: known(d.slots || []).filter(Boolean) })).filter(d => d.slots.length);
   whole.zombies = (whole.zombies || []).filter(z => SETTINGS.zombies[z.kind]);
   for (const z of whole.zombies) { z.maxHp ||= SETTINGS.zombies[z.kind].hp; z.look ||= Math.floor(Math.abs(z.x * 977 + z.z * 131)); }
+  if (whole.coopDue) {
+    delete whole.coopDue;
+    const other = game;
+    game = whole;
+    homeCoop();
+    game = other;
+  }
   return whole;
 }
 

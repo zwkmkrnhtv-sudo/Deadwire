@@ -52,6 +52,19 @@ function placePiece(kind, cx, cz, side) {
   happened("build", piece.x, piece.z);
   return true;
 }
+// The coop stands beside the cabin from the start, on the first of these squares that is free.
+const COOP_SPOTS = [[-4, 1], [5, 1], [-4, -2], [5, -4], [-5, 4], [-6, 0], [7, 2], [-7, -3], [0, -6], [3, -6]];
+function homeCoop() {
+  if ([...game.pieces.values()].some(p => p.kind === "coop")) return;
+  for (const [cx, cz] of COOP_SPOTS) {
+    if (topPiece(cx, cz) || SIDE_CELLS.some(([a, b]) => pieceAt(cx + a, cz + b)?.kind === "coop") || Math.hypot(game.hero.x - cx * 2, game.hero.z - cz * 2) < 1.8) continue;
+    game.nodes.delete(cx + "," + cz);
+    game.pieces.set(cx + "," + cz, { kind: "coop", cx, cz, x: cx * 2, z: cz * 2, angle: 0, wait: 0, rotation: 0, hp: healthOf("coop"), maxHp: healthOf("coop") });
+    game.builds++;
+    return;
+  }
+}
+const SIDE_CELLS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function forget(piece) {
   const layer = SETTINGS.pieces[piece.kind].layer, at = piece.cx + "," + piece.cz;
   if (piece.side) game.edges.delete(at + "," + piece.side);
@@ -135,7 +148,7 @@ function nearby(kind) {
       const item = pieceAt(i, j) || game.nodes.get(i + "," + j);
       if (!item || item.returnDay || (kind && item.kind !== kind && SETTINGS.pieces[item.kind]?.actsAs !== kind) || !usable(item.kind) || (SETTINGS.pieces[item.kind]?.trap && !trapNeeds(item))) continue;
       const distance = Math.hypot(item.x - x, item.z - z);
-      if (distance <= best) { target = item; best = distance; }
+      if (distance <= best && sameRoom(item, game.hero)) { target = item; best = distance; }
     }
   if (!kind) for (const wall of game.edges.values()) {
     const distance = Math.hypot(wall.x - x, wall.z - z);
@@ -175,7 +188,8 @@ function interact(item = nearby()) {
     if (!item.eggs || !receive({ egg: item.eggs })) return false;
     happened("food", item.x, item.z, { egg: item.eggs });
     item.eggs = 0;
-  } else if (item.kind === "find") return takeFind(item.key);
+  } else if (item.kind === "siteDoor") return useSiteDoor(item.site);
+  else if (item.kind === "find") return takeFind(item.key);
   else if (SETTINGS.pieces[item.kind]?.trap) return tendTrap(item);
   else if (SETTINGS.pieces[item.kind]?.opens) {
     if (item.open && (item.side ? Math.abs(hero.x - item.x) < 1 && Math.abs(hero.z - item.z) < 1 : occupied(item.cx, item.cz))) return false;
