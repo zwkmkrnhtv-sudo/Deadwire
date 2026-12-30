@@ -71,7 +71,7 @@ const HOURS={
   day:    {sun:0xf3eadb, power:3.7, sky:0xaebccb, ground:0x6d6558, fill:1.7, air:0x8f999e, mist:.14, wind:1.1},
   dawn:   {sun:0xf5c59c, power:3.5, sky:0xa9a8b2, ground:0x5e5142, fill:1.3,  air:0xa99c8c, mist:.45, wind:.7},
   sunset: {sun:0xf6ab72, power:4.6, sky:0xa49da6, ground:0x62554a, fill:1.45, air:0xa3876d, mist:.2,  wind:1.1},
-  night:  {sun:0x8fabe0, power:1.7, sky:0x6480b2, ground:0x363e44, fill:2.35, air:0x223150, mist:.4,  wind:.8},
+  night:  {sun:0x8fabe0, power:2.5, sky:0x6f88b0, ground:0x434a4e, fill:3.2, air:0x26334c, mist:.4,  wind:.8},
 };
 for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);
 const air={sun:new THREE.Color(),sky:new THREE.Color(),ground:new THREE.Color(),air:new THREE.Color(),power:0,fill:0,mist:0,wind:0};
@@ -94,7 +94,7 @@ function drawLight(dt, time) {
   const dawn=day?step01(.16,0,fraction):0, dusk=day?step01(.76,.95,fraction):0, dark=day?step01(.96,1.02,fraction):0;
   // How dark it is, for the lamps: they come on at dusk and go out after sunrise.
   const goal=day?Math.max(dusk*.5+dark,dawn*.35):1;
-  night+=(goal-night)*(1-Math.exp(-dt*3));
+  night+=(goal-night)*(1-Math.exp(-dt*3)); shared.dark.value=night;
   const alert=!day && hordeDay();
   blendHours(day?{dawn,sunset:dusk*(1-dark),night:dark,day:1-dawn-dusk*(1-dark)-dark}:
     {sunset:step01(.07,0,fraction)*.5,dawn:step01(.93,1,fraction)*.8,night:1-step01(.07,0,fraction)*.5-step01(.93,1,fraction)*.8});

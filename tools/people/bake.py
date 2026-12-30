@@ -87,6 +87,11 @@ def level(im,to=.5,mask=None,keep=0.):      # brings a picture to an even bright
 def two_bones(w):
     w=np.asarray(w)
     s=w; o=np.argsort(-s,1)[:,:2]; a=np.take_along_axis(s,o,1); share=a[:,1]/a.sum(1); return o[:,0],np.where(share<.02,o[:,0],o[:,1]),np.where(share<.02,0,share)
+def shape_(V,I):
+    b0,b1,sh=two_bones(V["w"]); out=bytearray()
+    out+=np.round(V["p"]*8000).astype("<i2").tobytes(); out+=np.round(V["n"]*127).astype("i1").tobytes(); out+=b"\0"*(len(out)%2)
+    out+=np.round(V["uv"]*65535).astype("<u2").tobytes(); out+=np.stack([b0,b1,np.round(sh*255),V["t"],V["d"]],1).astype("u1").tobytes(); out+=np.clip(np.round(V["c"]*50),0,255).astype("u1").tobytes(); out+=b"\0"*(len(out)%2); out+=I.astype("<u2").tobytes()
+    return dict(corners=len(V["p"]),sides=len(I),shape=base64.b64encode(bytes(out)).decode())
 def write(name,V,I,sheet,bumps,q=82,qb=70):
     b0,b1,sh=two_bones(V['w']); n=len(V['p']); import io
     out=bytearray()

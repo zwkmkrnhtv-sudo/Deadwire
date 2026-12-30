@@ -7,7 +7,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 4 Terrain: grass, dirt, gravel, leaves, stumps, hills, grid only while building. Missing: asphalt
 - [~] 5 Models: ten kinds of trees, rocks, six kinds of old buildings. Missing: more building kinds
 - [~] 6 Player: rounded body with a face, practical outfit, clothes that show, tool or weapon in hand. Missing: colors to choose in the menu
-- [~] 7 Zombies: new bodies, many mixes of clothes, hair and skin, three kinds. Missing: special kinds, modified looks
+- [~] 7 Zombies: seven realistic bodies with torn, dirty clothes, three kinds. Missing: special kinds, modified looks
 - [~] 8 Animation: joints, walking and running that match the ground, chopping, mining, picking, building, fighting with each weapon, falling. Missing: carrying, opening doors
 - [x] 9 Light: moving sun, sunset, night, lamps, mist, clouds, rain, fog, storm
 - [x] 10 Materials: wood, metal, stone, concrete, cloth with bumps; tone mapping; soft corners on High

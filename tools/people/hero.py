@@ -2,7 +2,7 @@ from bake import *; import json,sys,os
 R='macrodetails/'
 w={R+'caucasian-male-young':.74,R+'caucasian-male-old':.26,R+'universal-male-young-maxmuscle-averageweight':.42,R+'universal-male-young-averagemuscle-minweight':.1,
   'chin/chin-width-incr':.2,'chin/chin-bones-incr':.2,'head/head-rectangular':.1,'eyebrows/eyebrows-trans-down':.15,'mouth/mouth-lowerlip-volume-decr':.2,'mouth/mouth-upperlip-volume-decr':.15,'cheek/l-cheek-volume-decr':.25,'cheek/r-cheek-volume-decr':.25,'neck/neck-scale-horiz-incr':.2}
-p,M=person(w,tall=1.80,fingers=(48,70,38),thumb=(34,8,22))
+p,M=person(w,tall=1.80,fingers=(40,58,30),thumb=(26,6,18))
 P=dict(hair=1,cap=3,helmet=4,jacket=5,vest=6,pack=7,big=8,lamp=9,guards=10,trail=11,scarf=12,shirt=13,shoes=14)
 D=dict(skin=1,coat=2,legs=3,boots=4,hair=5,trim=6)
 def wear(name,**k):
@@ -44,4 +44,6 @@ def hex_(h): return lin(np.array([(h>>16&255)/255,(h>>8&255)/255,(h&255)/255]))
 # hands: a lighter mesh is enough
 m,a,q,r,rw=fit('body_male1591',p); ww=np.clip((W[r]*rw[:,:,None]).sum(1),0,None); ww/=ww.sum(1,keepdims=True); F,U=polys(a['faceSizes'],a['faceVerts'],a['faceUVs']); t=a['uvs'].reshape(-1,2).astype(float); hb=[i for i,b in enumerate(BONES) if b[:5]=='wrist' or b[:6] in('finger','metaca')]
 hand=ww[:,hb].sum(1); keep=[i for i,f in enumerate(F) if hand[f].max()>.05]; Q=bend(q,ww,M)
-pieces.append(Piece(Q,three(ww),[F[i] for i in keep],[U[i] for i in keep],t,S,None,.34,dye=D['skin'],tint=(1/.42,)*3,rough=.55))
+from sew import cloth as cl_
+gl=cl_(512,.2,.45,folds=.9)      # worn leather gloves
+pieces.append(Piece(Q,three(ww),[F[i] for i in keep],[U[i] for i in keep],t,gl[0],gl[1][...,:3],.8,dye=0,tint=hex_(0x4b3d2f)/.62,rough=.8))

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10: A darker, dirtier, more real look (Dec 30)
+**New**
+- The survivor has a real body and face, with a field jacket, gloves and a canvas bag, all stained and worn. Hats, scarf, packs, plate vest, knee guards and boots are remade to fit.
+- Seven new infected with real bodies: five kinds of walkers, a thin runner and a heavy brute. Filthy, torn clothes, sickly skin, pale eyes that catch the light. No gore.
+- New wood, metal, rust, stone, concrete, brick, cloth, grass, earth, gravel and leaves, sharp on a computer and half the size on a phone.
+- Mud and puddles that grow when it rains. Grime runs down the walls of the cabin and the town.
+- Settings, Graphics: Brightness, for a dim screen.
+
+**Changed**
+- A colder, heavier sky, deeper shadows, thin dry grass, more dead leaves and dead trees, trees with broken outlines, rougher boulders.
+- CREDITS.md lists every outside source and its license.
+
 ## 0.9.1: Real buildings with doors (Dec 30)
 **Changed**
 - Every building in Millbrook, and the old cabins, shops, garages, warehouses and the lab, is closed now: four walls with windows, a whole roof and one door. Open it with E, by clicking it, or with the orange button.

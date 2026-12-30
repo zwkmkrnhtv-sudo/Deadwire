@@ -183,10 +183,11 @@ function boneMaterial(level,bones,pictures) {
       .replace("#include <begin_vertex>",BONE_MOVE+"\nvFate=cellAt("+(ROW-1)+").yz;")
       .replace("#include <color_vertex>","#include <color_vertex>\nif(dye>.5) vColor.rgb*=cellAt("+(BONE_COUNT*3-1)+"+int(dye+.5)).rgb;");
     // A flash when hit, and falling apart into dust at the end.
-    shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vFate;")
+    shader.uniforms.dark=shared.dark;
+    shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vFate; uniform float dark;")
       .replace("#include <color_fragment>",`#include <color_fragment>
         if(vFate.y>.001 && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<vFate.y) discard;`)
-      .replace("#include <opaque_fragment>","outgoingLight+=vec3(1.,.72,.42)*vFate.x;\n      outgoingLight+=(mist.rgb*.55+.05)*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6)*.5;       // a pale edge, so nobody gets lost against the ground\n#include <opaque_fragment>");
+      .replace("#include <opaque_fragment>","outgoingLight+=vec3(1.,.72,.42)*vFate.x;\n      outgoingLight*=1.+dark*.75;       // at night people stand out a little from the ground\n      outgoingLight+=(mist.rgb*.5+.1+dark*vec3(.3,.34,.38))*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6)*.27;       // a pale edge, so nobody gets lost against the ground\n#include <opaque_fragment>");
   };
   material.customProgramCacheKey=()=>"bones"+level+!!pictures;
   return material;
@@ -242,9 +243,19 @@ function placeBones(bends,sizes,move,joints=JOINTS) {
   }
 }
 const boneFrames=JOINTS.map(()=>new THREE.Matrix4());
+// The survivor owns a lot of clothes. Only what is worn gets drawn; two people dressed differently need it all.
+function wearOnly(crowd,parts,row) {
+  if (crowd.worn===parts || crowd.worn===-1) return;
+  const g=crowd.mesh.geometry, bone=g.attributes.bone;
+  crowd.closet||=g.index.array;
+  crowd.worn=row?-1:parts;
+  const list=row?crowd.closet:crowd.closet.filter((_,i)=>{ const p=bone.getW(crowd.closet[i-i%3]); return p<.5 || Math.floor(parts/2**p)%2; });
+  g.setIndex(new THREE.BufferAttribute(list,1));
+}
 function drawFigure(kind,matrix,{dyes,parts,flash=0,fade=0}) {
   const crowd=crowdOf(kind), row=crowd.mesh.count;
   if (row>=crowd.room) return;
+  if (kind==="survivor") wearOnly(crowd,parts,row);
   crowd.mesh.count++;
   crowd.mesh.instanceMatrix.array.set(matrix.elements,row*16);
   const out=crowd.data;

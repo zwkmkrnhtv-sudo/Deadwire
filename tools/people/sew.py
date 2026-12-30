@@ -40,7 +40,8 @@ class Sew:
         return s.grid(pts,bone)
     def strap(s,path,wide,bone,thick=.006,side=None):       # a flat band along a path; side: which way its width runs
         path=np.asarray(path,float); t=np.gradient(path,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); side=np.asarray(side,float); side=np.broadcast_to(side,path.shape); side=side-t*(side*t).sum(1,keepdims=True); side/=np.linalg.norm(side,axis=1,keepdims=True); up=np.cross(t,side)
-        return s.grid(np.stack([path+side*wide/2,path+side*wide/2*.9+up*thick,path-side*wide/2*.9+up*thick,path-side*wide/2],1),bone,flip=True)
+        away=np.stack([path[:,0],np.clip(path[:,1]-1.38,0,1)*6*(path[:,1]<1.52),path[:,2]],1); s_=1 if (up*away).sum()>0 else -1; up=up*s_
+        return s.grid(np.stack([path+side*wide/2,path+side*wide/2*.9+up*thick,path-side*wide/2*.9+up*thick,path-side*wide/2],1),bone,flip=s_>0)
     def piece(s,pic,**k):
         P=np.array(s.P); w=np.zeros((len(P),13))
         for i,b in enumerate(s.b):

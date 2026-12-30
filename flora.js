@@ -321,7 +321,7 @@ const TREES=["fir","fir2","fir3","firOld","oak","oak2","gold","birch","deadTree"
 
 // ---------- Rocks: a ball with slices taken off, so it has flat broken faces ----------
 
-function boulder(seed,squash,cuts,detail=5) {
+function boulder(seed,squash,cuts,detail=4) {
   const r=landscapeSeed(seed),shape=new THREE.IcosahedronGeometry(.5,detail),p=shape.attributes.position,at=V(0,0,0);
   const planes=Array.from({length:cuts},()=>[V(r()-.5,(r()-.35)*.9,r()-.5).normalize(),.27+.17*r()]);
   for(let i=0;i<p.count;i++) {

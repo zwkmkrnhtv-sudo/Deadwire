@@ -33,7 +33,7 @@ Wake at home → check supplies and the horde countdown → explore, gather, sea
 - No gore. Combat gear is made up for this world: pulses, signals, sparks.
 
 ## The look
-Grounded, weathered, semi-realistic low-poly. Forest greens, browns, concrete, charcoal. Orange only for technology and warnings. Everything is made in code.
+Grounded, dark, dirty and realistic: mud, wet ground, rust, rot, dead leaves, a cold heavy sky. Clothes are stained and torn. Orange only for technology and warnings. No gore. The infected, loot, doors and traps must stay easy to spot from the playing height, by day and by night, also on a dim phone. Outside work is CC0 only and listed in CREDITS.md.
 
 ## The story so far (still open)
 A private research group tried to restore damaged nerves with a signal. It failed, and spread. The infected still answer to signals: that is why hordes gather, and why you can learn to steer them. You were a field technician. Someone is still transmitting.

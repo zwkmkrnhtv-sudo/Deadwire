@@ -121,3 +121,15 @@ for side in(1,-1):
     b2.grid([around(side*.101,-.012,y,side,-np.pi,np.pi,o,17) for y,o in((.27,.006),(.262,.012),(.18,.012),(.105,.010))],shin)
 pieces.append(s.piece(plain(.5,96),tint=tone(0x4a4f49,.5),part=P['guards'],rough=.5)); pieces.append(t.piece(cloth(64),tint=tone(0x2b2723),part=P['guards'],sharp=.4))
 pieces.append(b2.piece(cloth(128,.5,.5,[(0,.2,1,.2),(.5,0,.5,1)],folds=.5),tint=tone(0x5a4330),part=P['trail'],rough=.65))
+
+# satchel: a worn canvas bag on the left hip, its strap across the chest and the back
+x0,x1=-.115,.185; f=[[x0+(x1-x0)*t,1.40-(1.40-.98)*t,bodyOut(x0+(x1-x0)*t,1.40-(1.40-.98)*t,1,.008)] for t in np.linspace(0,1,9)][::-1]
+bk=[[x0+(x1-x0)*t,1.40-(1.40-.98)*t,bodyOut(x0+(x1-x0)*t,1.40-(1.40-.98)*t,-1,.008)] for t in np.linspace(0,1,9)]
+near=allc[(np.abs(allc[:,0]-x0)<.03)&(allc[:,1]>1.3)]; top=[]
+for z in np.linspace(f[-1][2],bk[0][2],7)[1:-1]: q=near[np.abs(near[:,2]-z)<.035]; top.append([x0,(q[:,1].max() if len(q) else 1.45)+.007,z])
+path=np.array(f+top+bk); path[1:-1]=(path[:-2]+path[1:-1]*2+path[2:])/4
+hip=[.205,.93,-.02]; path=np.concatenate([[[hip[0]-.005,hip[1]+.05,hip[2]+.09]],path,[[hip[0]-.005,hip[1]+.05,hip[2]-.09]]])
+def low(q): return (1,0,float(np.clip((1.12-q[1])/.12,0,1))) if q[1]<1.12 else 1
+pieces.append(Sew().strap(path,.036,low,.006,(.55,.85,.0)).piece(cloth(128,1.5,.4),tint=tone(0x5a4c36),part=15,sharp=.7))
+s=Sew().lump(hip,(.045,.095,.125),0,.4,n=9,m=16,sag=.04).lump([hip[0]+.012,hip[1]+.03,hip[2]],(.042,.07,.13),0,.42,n=7,m=16,sag=.03)
+pieces.append(s.piece(cloth(256,1.4,.5,[(0,.3,1,.3)],folds=.8),tint=tone(0x5f5238),part=15,sharp=1.))

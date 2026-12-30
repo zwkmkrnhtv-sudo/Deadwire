@@ -54,7 +54,9 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `settlements.js` | Models of the farm, the town, the radio, hens and coop |
 | `pit.js` | The leaf trap: a real hole in the ground, and who is in it |
 | `gear.js` | Food, small finds, the campfire and the crows |
-| `surfaces.js` | Wood, rust, stone, brick: small pictures painted in code, and the materials that use them |
+| `pictures.js` | Packed pictures of ground, wood, rust, stone, brick. Made by `tools/people/pictures.py`; never edit by hand |
+| `people.js` | Packed shapes and pictures of the survivor and the infected. Made by `tools/people`; never edit by hand |
+| `surfaces.js` | Unpacks the pictures, and the materials that use them (wear, grime, mud) |
 | `flora.js` | Trees, bushes, grass and rocks, with the leaf pictures |
 | `landscape.js` | The ground, paths and small plants, and drawing many of one thing at once |
 | `atmosphere.js` | Sun, moon, mist and film look, and the graphics settings |
@@ -115,7 +117,7 @@ When you change files, raise `?v=` in `index.html` and `test.html`, or browsers 
   limit on anything that can pile up.
 - **Phones have little memory.** Prefer models made of shapes to big picture files.
 - **Few words on screen.** A picture, or three words at most, on a button. Keep the playing screen clean: details go in menus.
-- **Original art and names.** Everything is made in code. No characters, names, logos, music or pictures from
+- **Original art and names.** Everything is made in code or comes from a source in `CREDITS.md` that allows it (CC0 only). No characters, names, logos, music or pictures from
   other games, films or shows.
 - **Not gory.** Zombies fall and fade. No blood.
 
