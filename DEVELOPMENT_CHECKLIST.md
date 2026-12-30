@@ -72,7 +72,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 
 ## Story (61 to 63)
 - [~] 61 Site Twelve records and the repeating call
-- [~] 62 37 goals with an arrow and a distance. Missing: several open at once
+- [~] 62 Fifty-one goals with an arrow and a distance. Missing: several open at once
 - [~] 63 Stages: only the early game exists
 
 ## Technical (64 to 70)
