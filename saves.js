@@ -1,138 +1,179 @@
-const options={quality:"Medium",shadows:"Medium",distance:44,master:.75,effects:.8,music:0,sensitivity:7,touch:"Auto"};
+// Keeps games and settings in the browser (IndexedDB). state.js turns a game into text and back.
+//
+// Every game has its own place, 1 to 6. A place holds up to three records:
+//   "1/auto"  the newest autosave      "1/prev"  an older autosave, in case the newest is bad
+//   "1/manual" the one you saved yourself
+// The records "auto" and "manual" from version 0.4 and 0.5 are copied into place 1 and then left alone.
 
-// IndexedDB structured cloning preserves Maps, Sets and node references.
-// Separate manual checkpoints from the rolling autosave.
-let db=null, saveClock=0, started=false, loading=true, savedSlots={};
-const VERSION=1;
+const options={
+  quality:"Medium", auto:true, shadows:"Medium", distance:44, sharpness:1, plants:1, frames:0,
+  master:.75, effects:.8, ambience:.7, music:.5,
+  sensitivity:7, zoom:1, tilt:51, touch:"Auto", keys:{}, shake:true,
+};
+const PLACES=6, PREV_AFTER=240000;       // the older autosave is at least four minutes older
+let db=null, saveClock=0, started=false, loading=true;
+let place=1, records={};
+
 function statusSave(text) {
   el("saveStatus").textContent=text;
   if (playing && !panel) say(text);
 }
-function showSaves() {
-  for(const key of ["manual","auto"]) {
-    const record=savedSlots[key],button=el(key);
-    button.hidden=!record;
-    button.disabled=record?.version!==VERSION;
-    if (record) button.textContent=(key==="auto"?(started?"Load auto":"Continue"):"Load manual")+" · "+(button.disabled?"Other version":"Day "+record.state.day);
-  }
-  el("save").hidden=!started || game.phase==="lost";
-  el("save").disabled=!db;
-}
-function initSaves() {
-  const ready=()=>{
-    loading=false;
-    showSaves();
-    el("playButton").disabled=false;
-    el("playButton").textContent=savedSlots.auto?"New game":"Play";
-  };
+const newest=()=>Object.entries(records).filter(([,r])=>r.state).sort((a,b)=>b[1].date-a[1].date)[0];
+const inPlace=n=>["manual","auto","prev"].map(kind=>[kind,records[n+"/"+kind]]).filter(([,r])=>r);
+const freePlace=()=>{ for (let n=1;n<=PLACES;n++) if (!inPlace(n).length) return n; return 0; };
+
+function initSaves(done) {
   const failed=()=>{
-    db=null;
-    statusSave("Storage unavailable · play without saving");
-    ready();
+    db=null; loading=false;
+    done("This browser can't keep saves right now. You can still play, and save to a file.");
   };
   try {
     const request=indexedDB.open("deadwire-survival",1);
     request.onupgradeneeded=()=>request.result.createObjectStore("slots");
-    request.onerror=failed;
-    request.onblocked=failed;
+    request.onerror=request.onblocked=failed;
     request.onsuccess=()=>{
       db=request.result;
-      const tx=db.transaction("slots");
-      for(const key of ["auto","manual"]) {
-        const read=tx.objectStore("slots").get(key);
-        read.onsuccess=()=>{if(read.result) savedSlots[key]=read.result;};
-      }
+      const tx=db.transaction("slots"), table=tx.objectStore("slots"), found={};
+      const list=table.openCursor();
+      list.onsuccess=()=>{ const at=list.result; if (at) { found[at.key]=at.value; at.continue(); } };
       tx.oncomplete=()=>{
-        const latest=Object.values(savedSlots).filter(r=>r.version===VERSION).sort((a,b)=>b.date-a.date)[0];
-        if(latest) restoreOptions(latest);
-        ready();
+        let note="";
+        for (const [key,value] of Object.entries(found)) if (/^\d\/(auto|prev|manual)$/.test(key)) records[key]=value;
+        if (found.options) Object.assign(options,found.options);
+        if (!found.moved) note=moveOld(found);
+        applyOptions();
+        loading=false;
+        navigator.storage?.persist?.().catch?.(()=>{});         // ask the browser not to clear them
+        done(note);
       };
       tx.onabort=failed;
     };
   } catch { failed(); }
 }
-function writeSave(key="auto") {
-  if (!db || !started || game.phase==="lost") return;
-  if (savedSlots[key] && savedSlots[key].version!==VERSION) return statusSave("Different save version · kept intact");
+function moveOld(found) {
+  const put={moved:true};
+  let note="";
+  for (const kind of ["auto","manual"]) {
+    const old=found[kind];
+    if (!old?.state) continue;
+    try {
+      const state=makeWhole(structuredClone(old.state));
+      put["1/"+kind]=records["1/"+kind]=recordOf(state,old.date);
+      note="Your game from the last version is here.";
+    } catch (error) { console.error(error); note="An old save could not be read. It was left as it is."; }
+    if (old.options) {
+      const {quality,shadows,distance,master,effects,sensitivity,touch}=old.options;
+      Object.assign(options,{quality,shadows,distance,master,effects,sensitivity,touch,auto:old.options.auto!==false},Number.isFinite(old.zoom)?{zoom:old.zoom}:{});
+    }
+  }
+  store(put);
+  return note;
+}
+function store(entries,then,fail) {
+  if (!db) return fail?.();
   try {
-    const tx=db.transaction("slots","readwrite");
-    const table=tx.objectStore("slots");
-    table.put({version:VERSION,date:Date.now(),state:game,options,zoom,soundOn},key);
-    const copy=table.get(key);
-    tx.oncomplete=()=>{
-      savedSlots[key]=copy.result;
-      showSaves();
-      if(key==="manual") statusSave("Manual save complete");
-    };
-    tx.onabort=()=>statusSave("Save failed · check storage");
-    saveClock=0;
-  } catch { statusSave("Save failed · check storage"); }
+    const tx=db.transaction("slots","readwrite"), table=tx.objectStore("slots");
+    for (const [key,value] of Object.entries(entries)) value===null?table.delete(key):table.put(value,key);
+    tx.oncomplete=()=>then?.();
+    tx.onabort=tx.onerror=()=>fail?.(tx.error);
+  } catch (error) { console.error(error); fail?.(error); }
 }
-function restoreOptions(record) {
-  // A save from before the graphics settings changed hasn't chosen one: pick what suits this device.
-  Object.assign(options,{auto:true},record.options);
-  soundOn=record.soundOn;
-  zoom=record.zoom;
-  applyOptions();
+function recordOf(state=game,date=Date.now(),picture="") {
+  return { version:STATE_VERSION, date, picture, name:state.name||"", day:state.day, difficulty:state.difficulty,
+    played:Math.round(state.played||0), state:packGame(state) };
 }
-function loadSlot(key) {
-  const record=savedSlots[key];
-  if(!record || record.version!==VERSION) return;
-  game=structuredClone(record.state);
-  game.events=[];
-  restoreOptions(record);
-  letGo();
-  resetCamera();
-  equip(game.selected);
+function writeSave(kind="auto") {
+  if (!db || !started || game.phase==="lost") return;
   saveClock=0;
-  playPressed(true);
-  say("Day "+game.day+" restored");
+  const key=place+"/"+kind, last=records[key], record=recordOf(game,Date.now(),kind==="manual"?snapshot():last?.picture||snapshot());
+  const put={[key]:record}, older=records[place+"/prev"];
+  if (kind==="auto" && last && (!older || last.date-older.date>PREV_AFTER)) put[place+"/prev"]=last;
+  Object.assign(records,put);
+  store(put,()=>{ if (kind==="manual") statusSave("Saved"); },()=>statusSave("Save failed. The browser may be out of space."));
 }
+const saveOptions=()=>store({options:{...options}});
+
+// A small picture of the moment, for the list of saves.
+function snapshot() {
+  if (flat) return "";
+  try {
+    renderScene();
+    const small=document.createElement("canvas"), from=renderer.domElement;
+    small.width=192; small.height=108;
+    const wide=Math.min(from.width,from.height*16/9), tall=wide*9/16;
+    small.getContext("2d").drawImage(from,(from.width-wide)/2,(from.height-tall)/2,wide,tall,0,0,192,108);
+    return small.toDataURL("image/jpeg",.6);
+  } catch { return ""; }
+}
+
+function loadRecord(key) {
+  const record=records[key];
+  if (!record) return false;
+  let state;
+  try { state=unpackGame(record.state); }
+  catch (error) {
+    console.error(error);
+    const older=key.replace(/auto$/,"prev");
+    if (older!==key && records[older]) { statusSave("The newest autosave was damaged. This is the one before it."); return loadRecord(older); }
+    statusSave(error.message);
+    return false;
+  }
+  place=+key[0];
+  game=state;
+  growLand();
+  enterGame();
+  say("Day "+game.day);
+  return true;
+}
+function beginNew(settings) {
+  const free=freePlace();
+  if (!free) { statusSave("All six places are full. Delete one first."); return false; }
+  place=free;
+  newGame(Date.now(),settings);
+  enterGame();
+  say("Chop, mine, build. The first horde comes on day "+hordeEvery()+".");
+  writeSave();
+  return true;
+}
+function deletePlace(n) {
+  const gone={};
+  for (const [kind] of inPlace(n)) { gone[n+"/"+kind]=null; delete records[n+"/"+kind]; }
+  store(gone);
+}
+
+// ---------- Save files ----------
+
+async function shareSave(key) {
+  const record=records[key];
+  const name="deadwire-"+(record.name||"game").toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-day-"+record.day+".json";
+  const {picture,...plain}=record;
+  const file=new File([wrapSave(plain)],name,{type:"application/json"});
+  if (document.body.classList.contains("touch") && navigator.canShare?.({files:[file]})) {
+    try { await navigator.share({files:[file]}); return; } catch (error) { if (error.name==="AbortError") return; }
+  }
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(file);
+  link.download=name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+async function readSaveFile(file) {
+  const free=freePlace();
+  if (!free) return statusSave("All six places are full. Delete one first.");
+  try {
+    const record=unwrapSave(await file.text());
+    const state=unpackGame(record.state), clean=recordOf(state,Date.now());
+    records[free+"/manual"]=clean;
+    store({[free+"/manual"]:clean});
+    statusSave("Added to your saves");
+  } catch (error) { statusSave(error.message); }
+  showScreen("load");
+}
+
 function applyOptions() {
   setTouch(matchMedia("(pointer:coarse)").matches);
-  applyLook();
-}
-function settingsControls() {
-  const fields={
-    quality:["Graphics","Auto","Low","Medium","High"], shadows:["Shadows","Off","Medium","High"],
-    distance:["View distance",26,62,2], master:["Master volume",0,1,.05],
-    effects:["Sound effects",0,1,.05], music:["Music · no soundtrack",0,1,.05],
-    sensitivity:["Camera follow",3,14,1], touch:["Controls","Auto","Touch","Keyboard"],
-    zoom:["Camera zoom",.6,1.7,.05],
-  };
-  el("preferences").innerHTML=Object.entries(fields).map(([key,[label,...values]])=>{
-    const v=key==="zoom"?zoom:key==="quality" && options.auto?"Auto":options[key];
-    const control=typeof values[0]==="number"?
-      `<input type="range" min="${values[0]}" max="${values[1]}" step="${values[2]}" value="${v}" id="opt-${key}">`:
-      `<select id="opt-${key}">${values.map(value=>`<option ${v===value?"selected":""}>${value}</option>`).join("")}</select>`;
-    return `<label>${label}${control}</label>`;
-  }).join("");
-  el("preferences").onchange=e=>{
-    const key=e.target.id.slice(4);
-    if(key==="zoom") zoom=Number(e.target.value);
-    else if(key==="quality") {
-      options.auto=e.target.value==="Auto";
-      if(!options.auto) options.quality=e.target.value;
-    }
-    else {
-      if(key==="shadows") options.auto=false;            // their own choice from now on
-      options[key]=e.target.type==="range"?Number(e.target.value):e.target.value;
-    }
-    applyOptions();
-    if(started) writeSave();
-  };
-}
-function setupCheckpoints() {
-  el("manual").onclick=()=>loadSlot("manual");
-  el("auto").onclick=()=>loadSlot("auto");
-  el("save").onclick=()=>writeSave("manual");
-  el("settings").onclick=()=>{
-    const visible=el("preferences").hidden;
-    if(visible) settingsControls();
-    el("preferences").hidden=!visible;
-    el("help").hidden=visible;
-    el("settings").textContent=visible?"Done":"Settings";
-  };
-  addEventListener("pagehide",()=>writeSave());
-  initSaves();
+  applyVolume();
+  if (!flat) applyLook();
 }

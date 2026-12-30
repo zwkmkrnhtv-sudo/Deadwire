@@ -1,3 +1,13 @@
+// The land: hills, roads, regions, what grows where, and the walls you bump into.
+
+const SITES = [                          // name, kind, x, z, risk
+  ["Pine Rest","cabin",-32,-26,1],["West Garage","garage",-54,8,2],
+  ["Relay Camp","camp",28,30,1],["Crossroads","store",46,6,2],
+  ["Freight Depot","warehouse",-86,68,3],["North Lab","lab",54,-88,4],
+  ["Ridge Station","camp",-102,-98,3],["East Mill","warehouse",112,76,4],
+  ["Creek House","cabin",12,112,2],["Hill Market","store",-4,-124,3],
+];
+
 // Shared geography. Keep the land flat under the home and each landmark.
 function elevation(x,z) {
   const edge = Math.max(0, Math.min(1,(Math.hypot(x,z)-10)/23));
@@ -22,17 +32,37 @@ function district(x,z) {
   return z < -40 ? "North Ridge" : x < -22 ? "Pinewood" : x>38 ? "Quarry" : "Low Fields";
 }
 
-function populateWorld() {
-  const add = (kind,cx,cz)=>game.nodes.set(cx+","+cz,{kind,cx,cz,x:cx*2,z:cz*2});
-  add("tree",-3,2); add("rock",3,2); add("crate",2,-3);
-  add("herbs",-4,-1); add("ore",5,-2);
-  const limit = SETTINGS.gridHalf-2;
-  for (let i=-limit;i<=limit;i+=2) for (let j=-limit;j<=limit;j+=2) {
+// ---------- What grows and lies around ----------
+
+// The land is made in blocks as you walk, always the same for the same world number.
+// Only what you took is remembered, in game.taken, so saves stay small.
+const BLOCK=16;                          // squares along one side of a block
+const land={game:null, blocks:new Map(), at:""};
+function luck(i,j,k=0) {
+  let h=Math.imul(i+k*7919,374761393)+Math.imul(j-k*104729,668265263)+Math.imul(game.world|0,1442695041);
+  h=Math.imul(h^(h>>>13),1274126177);
+  h^=h>>>16;
+  return (h>>>0)/4294967296;
+}
+const HOME_NODES=[["tree",-3,2],["rock",3,2],["crate",2,-3],["herbs",-4,-1],["ore",5,-2]];
+function growBlock(a,b) {
+  const list=[], limit=SETTINGS.gridHalf-2;
+  const add=(kind,cx,cz)=>{
+    const key=cx+","+cz;
+    if (game.nodes.has(key) || topPiece(cx,cz)) return;
+    const node={kind,cx,cz,x:cx*2,z:cz*2}, back=game.taken.get(key);
+    if (back) node.returnDay=back;
+    game.nodes.set(key,node);
+    list.push(node);
+  };
+  const mine=(cx,cz)=>Math.floor(cx/BLOCK)===a && Math.floor(cz/BLOCK)===b;
+  for (const [kind,cx,cz] of HOME_NODES) if (mine(cx,cz)) add(kind,cx,cz);
+  for (let i=a*BLOCK;i<(a+1)*BLOCK;i+=2) for (let j=b*BLOCK;j<(b+1)*BLOCK;j+=2) {
     const x=i*2,z=j*2;
-    if (Math.max(Math.abs(i),Math.abs(j))<6 || road(x,z)<2 ||
-        SITES.some(([,,a,b])=>Math.max(Math.abs(x-a),Math.abs(z-b))<7)) continue;
+    if (Math.max(Math.abs(i),Math.abs(j))>limit || Math.max(Math.abs(i),Math.abs(j))<6 || road(x,z)<2 ||
+        SITES.some(([,,sx,sz])=>Math.max(Math.abs(x-sx),Math.abs(z-sz))<7)) continue;
     const forest = x < -22 || Math.sin(i*.27)*Math.cos(j*.22)>.28;
-    const roll = random();
+    const roll = luck(i,j);
     if (roll<.02) add("salvage",i,j);
     else if (roll<.05) add("debris",i,j);
     else if (roll<.10) add("herbs",i,j);
@@ -40,13 +70,45 @@ function populateWorld() {
     else if (roll<(x>38?.35:.22)) add("rock",i,j);
     else if (roll<(forest?.72:.29)) add("tree",i,j);
   }
-  for (const [name,kind,x,z,risk] of SITES) {
-    game.ruins.push({name,kind,x,z,risk});
-    add("cache",x/2+1,z/2-1);
-    add("crate",x/2-1,z/2);
-    if (risk>=3) add("cache",x/2+1,z/2+1);
+  for (const [,,x,z,risk] of SITES) {
+    const cx=Math.round(x/2),cz=Math.round(z/2);
+    if (mine(cx+1,cz-1)) add("cache",cx+1,cz-1);
+    if (mine(cx-1,cz)) add("crate",cx-1,cz);
+    if (risk>=3 && mine(cx+1,cz+1)) add("cache",cx+1,cz+1);
+  }
+  return list;
+}
+// Makes the blocks around you, and forgets the ones far behind.
+function growLand(x=game.hero.x,z=game.hero.z,wide=3) {
+  const a=Math.floor(x/2/BLOCK),b=Math.floor(z/2/BLOCK),at=a+","+b;
+  if (land.game!==game) { Object.assign(land,{game,blocks:new Map(),at:""}); game.nodes=new Map(); }
+  if (land.at===at) return;
+  land.at=at;
+  for (let i=a-wide;i<=a+wide;i++) for (let j=b-wide;j<=b+wide;j++)
+    if (!land.blocks.has(i+","+j)) land.blocks.set(i+","+j,growBlock(i,j));
+  for (const [key,list] of land.blocks) {
+    const [i,j]=key.split(",").map(Number);
+    if (Math.max(Math.abs(i-a),Math.abs(j-b))<=wide+1) continue;
+    for (const node of list) if (game.nodes.get(node.cx+","+node.cz)===node) game.nodes.delete(node.cx+","+node.cz);
+    land.blocks.delete(key);
   }
 }
+function takeNode(node,day=game.day+SETTINGS.regrowDays) {
+  node.returnDay=day;
+  game.taken.set(node.cx+","+node.cz,day);
+}
+function regrow() {                      // each dawn; never through a floor or a wall
+  for (const [key,day] of game.taken) {
+    if (day>game.day) continue;
+    const [cx,cz]=key.split(",").map(Number);
+    if (topPiece(cx,cz)) continue;
+    game.taken.delete(key);
+    const node=game.nodes.get(key);
+    if (node) delete node.returnDay;
+  }
+}
+
+// ---------- Walls ----------
 
 // A wall rectangle is shared by the hero and the infected. Entrances face south.
 function siteWall(x,z,radius=0) {
@@ -73,10 +135,13 @@ function walkBlocked(x,z,size) {
   }
   return false;
 }
+
+// ---------- What is in reach ----------
+
 function homeAction() {
   const {x,z}=game.hero;
   if (Math.abs(x)<1.55 && Math.abs(z-3)<1.85) return {kind:"entry",open:game.doorOpen};
-  if (homeInterior(x,z) && z< -1.6) return x>0?{kind:"locker",contents:game.chest}:{kind:"bed"};
+  if (homeInterior(x,z) && z< -1.6) return x>0?{kind:"locker",slots:game.chest.slots}:{kind:"bed"};
 }
 function localAction() {
   const {x,z}=game.hero;
@@ -88,23 +153,23 @@ function localAction() {
   return item || home;
 }
 
+// ---------- The infected that live out there ----------
+
 function explore(dt) {
   const h=game.hero;
   if (game.phase!=="day" || Math.hypot(h.x,h.z)<21) return;
   game.scoutDelay=(game.scoutDelay||0)-dt;
   if (game.scoutDelay>0) return;
   game.scoutDelay=.25;
-  for (const site of game.ruins) {
-    if (site.visited===game.day || Math.hypot(site.x-h.x,site.z-h.z)>17) continue;
-    site.visited=game.day;
-    for (let i=0;i<site.risk;i++) {
-      const x=site.x-6+i*4,z=site.z+6;
+  SITES.forEach(([name,kind,sx,sz,risk])=>{
+    if (game.visited[name]===game.day || Math.hypot(sx-h.x,sz-h.z)>17) return;
+    game.visited[name]=game.day;
+    for (let i=0;i<risk;i++) {
+      const x=sx-6+i*4,z=sz+6;
       if (solidAt(x,z,.5) || Math.hypot(x-h.x,z-h.z)<5) continue;
-      const kind=i>=2?"runner":"walker";
-      game.zombies.push({kind,x,z,variant:i%2,hp:SETTINGS.zombies[kind].hp,angle:0,wait:0,rising:.6,roam:true,
-        originX:x,originZ:z,idle:random()*3});
+      addZombie(i>=2?"runner":"walker",x,z,{roam:true,originX:x,originZ:z,idle:random()*3,rising:.6});
     }
-  }
+  });
   game.zombies=game.zombies.filter(z=>!z.roam || Math.hypot(z.x-h.x,z.z-h.z)<48);
 }
 
@@ -119,63 +184,4 @@ function wander(z,dt) {
   const x=z.x+Math.sin(z.angle)*dt,zNext=z.z+Math.cos(z.angle)*dt;
   if (!solidAt(x,zNext,.5) && !siteWall(x,zNext)) { z.x=x; z.z=zNext; }
   else z.idle=0;
-}
-
-function takeDrop(drop) {
-  if (!receive(drop.goods)) return false;
-  game.drops.splice(game.drops.indexOf(drop),1);
-  return true;
-}
-function dropStack(key) {
-  if (!game.stock[key] || game.worn[key] || !ITEMS[key]) return false;
-  const goods={[key]:game.stock[key]};
-  if (!pay(goods)) return false;
-  game.drops.push({kind:"pickup",x:game.hero.x,z:game.hero.z,goods});
-  return true;
-}
-function wear(key) {
-  if (!SURVIVAL.wardrobe[key] || !game.stock[key]) return false;
-  if (key==="pack") {
-    const cap=GEAR.belt.length+GEAR.capacity;
-    if (game.worn.pack && game.slots.slice(cap).some(Boolean)) return false;
-    game.slots.length=cap;
-    if (!game.worn.pack) game.slots.push(...Array(SURVIVAL.packSlots).fill(null));
-  }
-  game.worn[key]=!game.worn[key];
-  return true;
-}
-function storeStack(key,container,take=false) {
-  if (!container || !ITEMS[key]) return false;
-  const stock=container.contents ||= {};
-  if (take) {
-    if (!stock[key] || !receive({[key]:stock[key]})) return false;
-    delete stock[key];
-  } else {
-    if (game.worn[key] || !game.stock[key]) return false;
-    const n=game.stock[key];
-    if (!pay({[key]:n})) return false;
-    stock[key]=(stock[key]||0)+n;
-  }
-  return true;
-}
-const requiresBench=key=>["kit","vest","pack","hoe"].includes(key);
-function beginRecipe(key) {
-  const cost=GEAR.recipes[key];
-  if (!cost || game.job || (requiresBench(key) && !nearby("bench")) || !pay(cost)) return false;
-  game.job={key,left:CRAFT_TIME[key]||2};
-  return true;
-}
-function survival(dt,controls) {
-  const hero=game.hero;
-  hero.hunger=Math.max(0,hero.hunger-dt*SURVIVAL.hungerPerSecond*(game.worn.jacket?.8:1));
-  hero.running=!!(controls.sprint && (controls.moveX || controls.moveZ) && hero.stamina>0 && !hero.exhausted && !game.swing && hero.resting<=0);
-  const rate=hero.running?-SURVIVAL.staminaPerSecond:game.swing?0:SURVIVAL.recovery;
-  hero.stamina=Math.min(100,Math.max(0,hero.stamina+dt*rate));
-  if (hero.stamina===0) hero.exhausted=true;
-  if (hero.stamina>20) hero.exhausted=false;
-  if (game.job && (game.job.left-=dt)<=0 && receive({[game.job.key]:1})) {
-    happened("crafted",hero.x,hero.z);
-    game.job=null;
-  }
-  explore(dt);
 }
