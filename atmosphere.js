@@ -6,9 +6,9 @@
 // sharp: most pixels for each point of the screen. cover: how far plants are drawn. farTrees: from here on, simpler trees.
 const LOOKS={
   Low:   {sharp:1,   cover:15, grass:.3, plants:.6, grassRoom:1500,  farTrees:16, shadowEvery:3, fullBody:0, depth:false},
-  Medium:{sharp:1.5, cover:22, grass:.62,plants:1,  grassRoom:5200,  farTrees:30, shadowEvery:2, fullBody:9, depth:false},
-  High:  {sharp:2,   cover:30, grass:1,  plants:1,  grassRoom:14000, farTrees:46, shadowEvery:1, fullBody:20, depth:true},
-  Ultra: {sharp:2.5, cover:42, grass:1.3,plants:1.3,grassRoom:30000, farTrees:80, shadowEvery:1, fullBody:40, depth:true},
+  Medium:{sharp:1.5, cover:22, grass:.62,plants:1,  grassRoom:6000,  farTrees:30, shadowEvery:2, fullBody:9, depth:false},
+  High:  {sharp:2,   cover:30, grass:1,  plants:1,  grassRoom:18000, farTrees:46, shadowEvery:1, fullBody:20, depth:true},
+  Ultra: {sharp:2.5, cover:42, grass:1.3,plants:1.3,grassRoom:42000, farTrees:80, shadowEvery:1, fullBody:40, depth:true},
 };
 const look={level:"Medium",...LOOKS.Medium};
 let saving=0;                            // steps taken to save work on a slow device
@@ -35,6 +35,7 @@ function applyLook() {
     sun.shadow.map=null;
   }
   scene.traverse(one=>{ if(one.paintName) one.material=materialOf(one.paintName); });
+  readPictures();
   dressCrowds();
   resizeView();
 }
@@ -59,15 +60,15 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
     vec3 x=max(color*toneMappingExposure*.98,0.);
     vec3 film=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);
     float light=dot(film,vec3(.2126,.7152,.0722));
-    film=mix(vec3(light),film,.93);
-    film*=mix(vec3(.93,.99,1.08),vec3(1.045,1.,.93),smoothstep(.04,.55,light));
+    film=mix(vec3(light),film,.9);
+    film*=mix(vec3(.96,.995,1.05),vec3(1.02,1.,.965),smoothstep(.04,.55,light));
     return clamp(film,0.,1.);
   }`);
 
 // ---------- Sun, moon, mist ----------
 
 const HOURS={
-  day:    {sun:0xffedcf, power:4.7, sky:0xb4c3cc, ground:0x6f6350, fill:1.35, air:0x9fa798, mist:.05, wind:1},
+  day:    {sun:0xfff1dc, power:4.5, sky:0xbccbd8, ground:0x7a705f, fill:1.75, air:0xa6aeaa, mist:.05, wind:1},
   dawn:   {sun:0xffc793, power:4.0, sky:0xb9b2b6, ground:0x64533f, fill:1.2,  air:0xc9b194, mist:.45, wind:.7},
   sunset: {sun:0xffb070, power:5.4, sky:0xb3a7ab, ground:0x6b5a45, fill:1.4, air:0xc39a70, mist:.2,  wind:1.1},
   night:  {sun:0x8fabe0, power:1.7, sky:0x6480b2, ground:0x363e44, fill:2.35, air:0x223150, mist:.4,  wind:.8},

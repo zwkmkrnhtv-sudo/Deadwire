@@ -6,7 +6,7 @@ const strawberry=(x,y,z,size=1,turn=0)=>[["ball",0xb3261e,[.2*size,.19*size,.2*s
 const mushroomAt=(x,z,tall,c=0x9a6238)=>[["tube",0xd9cdb2,[tall*.32,tall,tall*.32],[x,tall/2,z],[0,0,wobble(x*9,6)],"plain"],["ball",c,[tall*1.25,tall*.72,tall*1.25],[x,tall*1.02,z],[wobble(z*7,10),0,wobble(x*5,8)],"plain"],["tube",0xc9b893,[tall*1.05,tall*.08,tall*1.05],[x,tall*.86,z],[0,0,0],"plain"]];
 Object.assign(MODELS,{
   // The berries sit on the outside of the bush, so you see them from above.
-  redBerries:repeat(19,i=>{ const a=i*2.4, up=.28+.66*((i*7)%19)/19, r=.74*Math.sqrt(Math.max(.1,1-(up-.35)**2*1.5)); return strawberry(Math.sin(a)*r,up,Math.cos(a)*r,.92+wobble(i,.14),i*40); }).flat(),
+  redBerries:repeat(26,i=>{ const a=i*2.4, up=.28+.66*((i*7)%26)/26, r=.74*Math.sqrt(Math.max(.1,1-(up-.35)**2*1.5)); return strawberry(Math.sin(a)*r,up,Math.cos(a)*r,.52+wobble(i,.1),i*40); }).flat(),
   mushrooms:[...mushroomAt(0,0,.34),...mushroomAt(.3,.12,.24,0xa87042),...mushroomAt(-.24,.2,.27,0x8f5a34),...mushroomAt(.08,-.3,.2,0xa87042),...mushroomAt(-.2,-.2,.16),...mushroomAt(.34,-.2,.15,0x8f5a34)],
   stones:[["rockS",0x8a887f,[.62,.4,.5],[0,.14,0],[0,20,0],"stone"],["rockS",0x7b7a72,[.4,.3,.36],[.42,.1,.2],[0,80,0],"stone"],["rockS",0x949187,[.34,.26,.32],[-.36,.09,.28],[0,140,0],"stone"],["rockS",0x7f7d74,[.28,.2,.26],[.1,.07,-.4],[0,200,0],"stone"],["rockS",0x8a887f,[.2,.15,.2],[-.32,.05,-.24],[0,250,0],"stone"]],
   berry:[...strawberry(-.55,.62,.2,4.2),...strawberry(.6,.55,.35,3.8,50),...strawberry(.05,.75,-.45,4.4,90)],

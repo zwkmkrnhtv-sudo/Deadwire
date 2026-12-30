@@ -29,55 +29,6 @@ function groundAt(x,z) {
   return soil;
 }
 
-// Four pictures of real ground: grass, dirt, gravel and fallen leaves. How high each spot lies is in the fourth number.
-function groundPictures() {
-  const n=512,r=landscapeSeed(4242);
-  const paint=(base,draw)=>{
-    const canvas=document.createElement("canvas");
-    canvas.width=canvas.height=n;
-    const c=canvas.getContext("2d",{willReadFrequently:true});
-    c.fillStyle=`rgb(${base})`; c.fillRect(0,0,n,n); c.lineCap="round";
-    // Anything near an edge is painted again on the other side, so the picture repeats without a seam.
-    const around=(x,y,reach,one)=>{ for(const dx of [0,x<reach?n:x>n-reach?-n:0]) for(const dy of [0,y<reach?n:y>n-reach?-n:0]) { one(x+dx,y+dy); if(!dy) if(!(y<reach||y>n-reach)) break; } };
-    draw(c,around);
-    return c.getImageData(0,0,n,n).data;
-  };
-  const rgb=(a,b,t,v=1)=>`rgb(${a.map((k,i)=>Math.round(Math.max(0,Math.min(255,(k+(b[i]-k)*t)*v)))).join()})`;
-  const pebble=(c,x,y,s,color,turn)=>{
-    c.fillStyle="rgba(22,17,11,.55)"; c.beginPath(); c.ellipse(x+s*.22,y+s*.3,s*1.05,s*.8,turn,0,7); c.fill();
-    c.fillStyle=color; c.beginPath(); c.ellipse(x,y,s,s*.74,turn,0,7); c.fill();
-    c.fillStyle="rgba(255,246,222,.2)"; c.beginPath(); c.ellipse(x-s*.2,y-s*.22,s*.55,s*.36,turn,0,7); c.fill();
-  };
-  const layers=[
-    paint([50,50,29],(c,around)=>{
-      for(let i=0;i<9500;i++) {
-        const x=r()*n,y=r()*n,a=r()*6.283,l=6+r()*13,t=r(),dry=r()<.17,age=i/9500;
-        c.strokeStyle=dry?rgb([110,96,58],[160,140,92],t,.6+age*.45):rgb([56,68,36],[102,112,62],t,.62+age*.5);
-        c.lineWidth=1.1+r()*1.5;
-        around(x,y,22,(u,v)=>{ c.beginPath(); c.moveTo(u,v); c.quadraticCurveTo(u+Math.cos(a)*l*.6,v+Math.sin(a)*l*.6,u+Math.cos(a+.4)*l,v+Math.sin(a+.4)*l); c.stroke(); });
-      }
-    }),
-    paint([92,77,60],(c,around)=>{
-      for(let i=0;i<2600;i++) { const x=r()*n,y=r()*n,s=3+r()*15,t=r(); c.fillStyle=t<.5?"rgba(56,42,28,.1)":"rgba(158,130,98,.09)"; around(x,y,20,(u,v)=>{ c.beginPath(); c.ellipse(u,v,s,s*.6,t*9,0,7); c.fill(); }); }
-      for(let i=0;i<520;i++) { const x=r()*n,y=r()*n,s=1+r()*r()*5,color=rgb([112,98,80],[146,134,114],r()),t=r()*3; around(x,y,9,(u,v)=>pebble(c,u,v,s,color,t)); }
-      for(let i=0;i<260;i++) { const x=r()*n,y=r()*n,a=r()*6.28,l=5+r()*12; c.strokeStyle=rgb([98,88,52],[140,126,84],r()); c.lineWidth=1.3; around(x,y,18,(u,v)=>{ c.beginPath(); c.moveTo(u,v); c.lineTo(u+Math.cos(a)*l,v+Math.sin(a)*l); c.stroke(); }); }
-    }),
-    paint([66,60,50],(c,around)=>{
-      for(let i=0;i<3300;i++) { const x=r()*n,y=r()*n,s=2.5+r()*r()*9*(1-i/5200),warm=r(),color=rgb([102,98,90],[142,130,112],warm,.72+r()*.42),t=r()*3; around(x,y,13,(u,v)=>pebble(c,u,v,s,color,t)); }
-    }),
-    paint([52,41,29],(c,around)=>{
-      for(let i=0;i<240;i++) { const x=r()*n,y=r()*n,a=r()*6.28,l=10+r()*26; c.strokeStyle=rgb([60,46,33],[104,84,62],r()); c.lineWidth=1.4+r()*2; around(x,y,37,(u,v)=>{ c.beginPath(); c.moveTo(u,v); c.lineTo(u+Math.cos(a)*l,v+Math.sin(a)*l); c.stroke(); }); }
-      for(let i=0;i<2500;i++) {
-        const x=r()*n,y=r()*n,s=4+r()*4.5,t=r()*6.28,color=r()<.72?rgb([74,57,40],[116,92,62],r(),.62+i/6200):rgb([84,80,48],[122,108,64],r(),.62+i/6200);
-        around(x,y,11,(u,v)=>{ c.fillStyle="rgba(18,13,8,.4)"; c.beginPath(); c.ellipse(u+1,v+1.4,s,s*.52,t,0,7); c.fill(); c.fillStyle=color; c.beginPath(); c.ellipse(u,v,s,s*.5,t,0,7); c.fill(); });
-      }
-    }),
-  ];
-  for(const data of layers) for(let i=0;i<data.length;i+=4) data[i+3]=Math.min(255,(data[i]*.4+data[i+1]*.5+data[i+2]*.1)*1.55);
-  const stack=pictureStack(layers,n);
-  stack.colorSpace=THREE.SRGBColorSpace;
-  return stack;
-}
 function groundMask() {
   const n=1024,data=new Uint8Array(n*n*4);
   for(let i=0;i<n;i++) for(let j=0;j<n;j++) {
@@ -98,8 +49,9 @@ function groundMaterial(level) {
     .replace("#include <color_fragment>",`
       vec2 g=vWorld.xz;
       vec4 mask=texture2D(groundMask,g/${WORLD_SIZE.toFixed(1)}+.5);
-      vec4 grass=texture(groundMap,vec3(g/5.3,0.)), grassFar=texture(groundMap,vec3(g.yx/14.7+.37,0.));
-      grass.rgb=mix(grass.rgb,grass.rgb*grassFar.rgb*7.5,.55);
+      vec4 grass=texture(groundMap,vec3(g/5.3,0.)), grassFar=texture(groundMap,vec3(g.yx/31.+.37,0.),3.2);
+      grass.rgb=mix(grass.rgb,texture(groundMap,vec3(g/5.3,0.),3.).rgb,.42);
+      grass.rgb*=vec3(.96,1.02,.88)*mix(vec3(1.),grassFar.rgb/vec3(.0825,.0803,.0284),.7);
       vec4 dirt=texture(groundMap,vec3(g/4.6,1.)), gravel=texture(groundMap,vec3(g/3.4,2.)), litter=texture(groundMap,vec3(g/3.9,3.));
       dirt.rgb*=.8+.5*texture(groundMap,vec3(g.yx/17.3,1.)).a;
       // Lush in one place, dry in the next.
@@ -124,7 +76,7 @@ function groundMaterial(level) {
         if(max(cell.x,cell.y)<1.) diffuseColor.rgb+=vec3(.12,.085,.04)*building;
       }`);
     if(level!=="Low") shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_maps>",`
-      vec2 rise=vec2(dFdx(groundHeight),dFdy(groundHeight))*${HIGH.has(level)?".075":".055"};
+      vec2 rise=vec2(dFdx(groundHeight),dFdy(groundHeight))*${HIGH.has(level)?".034":".03"};
       vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
       vec3 rx=cross(sy,normal),ry=cross(normal,sx);
       float det=dot(sx,rx);
@@ -134,8 +86,7 @@ function groundMaterial(level) {
 
 const groundTiles=[];
 function createTerrain() {
-  shared.surfaceMap.value=pictureStack(SURFACES.map((name,i)=>surfacePixels(name,256,landscapeSeed(100+i*17))),256);
-  shared.groundMap.value=groundPictures();
+  readPictures();
   shared.groundMask.value=groundMask();
   // Tiles share one material. Hills out of sight are left out.
   const tiles=14, span=WORLD_SIZE/tiles, half=WORLD_SIZE/2;
@@ -165,7 +116,7 @@ function slope(x,z) {
 // ---------- Drawing many of one thing at once ----------
 
 const batches=new Map(), transform=new THREE.Object3D();
-const NO_SHADOW=new Set(["contact","contactBox","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassLow","ivy","windowGlow","lampGlow","ripe","pitMouth","pitWalls","pitCover","pitRim"]);
+const NO_SHADOW=new Set(["contact","contactBox","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassMid","grassLow","ivy","windowGlow","lampGlow","ripe","pitMouth","pitWalls","pitCover","pitRim"]);
 function batchFor(kind,room=128) {
   let batch=batches.get(kind);
   if(!batch) {
@@ -225,7 +176,7 @@ function flushInstances() {
 
 // how many for each square metre, and what decides where they grow
 const COVER={
-  grass:{many:4.6,grow:(s,n)=>(1.08-s.dirt*1.3-s.gravel*.6)*(1-s.litter*.62)*(.22+1.1*step01(.26,.62,n)),size:[.72,.75]},
+  grass:{many:7.5,grow:(s,n)=>(1.08-s.dirt*1.3-s.gravel*.6)*(1-s.litter*.62)*(.22+1.1*step01(.26,.62,n)),size:[.72,.75]},
   reeds:{many:.34,grow:(s,n,m)=>(1-s.dirt*1.5)*step01(.6,.74,m),size:[.55,.6]},
   weed:{many:.1,grow:(s,n,m)=>(1-s.dirt)*step01(.42,.6,n),size:[.5,.5]},
   fern:{many:.2,grow:s=>s.litter*(1-s.dirt),size:[.7,.6]},
@@ -239,7 +190,7 @@ const COVER={
   tyre:{many:.012,grow:(s,n,m,near)=>near*(1-s.gravel*.3),size:[.8,.2]},
 };
 const coverKinds=new Set(Object.keys(COVER)), CELL=16, coverCells=new Map();
-const ripeTint=new THREE.Color(), dryTint=new THREE.Color(0x9c8d5c), greenTint=new THREE.Color(0x64743f), darkTint=new THREE.Color(0x4a5c33);
+const ripeTint=new THREE.Color(), dryTint=new THREE.Color(0x94895f), greenTint=new THREE.Color(0x6a7449), darkTint=new THREE.Color(0x505e38);
 function coverCell(a,b) {
   const key=a+","+b;
   if(coverCells.has(key)) return coverCells.get(key);
@@ -288,7 +239,7 @@ function updateCover(hero) {
   for(const p of game.pieces.values()) covered.add(p.cx*4096+p.cz);
   for(const p of game.layers.values()) if(p.kind!=="roof") covered.add(p.cx*4096+p.cz);
   for(const kind of coverKinds) {
-    const share=kind==="grass"?look.grass:look.plants, shape=kind==="grass" && look.level==="Low"?"grassLow":kind;
+    const share=kind==="grass"?look.grass:look.plants, shape=kind!=="grass"?kind:look.level==="Low"?"grassLow":look.level==="Medium"?"grassMid":kind;
     const batch=batchFor(kind,kind==="grass"?look.grassRoom:700);
     if(batch.shape!==shape) { batch.shape=shape; batch.geometry=geometryOf(shape); }
     if(!batch.instanceColor) batch.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(batch.instanceMatrix.count*3),3);
