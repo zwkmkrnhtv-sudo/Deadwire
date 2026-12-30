@@ -46,11 +46,6 @@ const MODELS = {
     ["cone",0x7d8b46,[.38,.8,.38],[x,.43,z],[0,0,-24]],
   ])),
   // Tools as they are held: slimmer than their pictures. The handle runs up from 0.
-  hold_axe:[["box",0x7d6146,[.065,1.62,.09],[0,.81,0]],["box",0x9a5a2c,[.075,.4,.1],[0,.25,0]],["box",0x4c5355,[.1,.24,.34],[0,1.5,.1]],["box",0xaab0ac,[.05,.34,.16],[0,1.49,.32]],["box",0x4c5355,[.09,.16,.12],[0,1.5,-.13]]],
-  hold_pick:[["box",0x80624a,[.065,1.66,.09],[0,.83,0]],["box",0x9a5a2c,[.075,.36,.1],[0,.25,0]],["box",0x5c6466,[.11,.16,.3],[0,1.56,0]],["box",0x9aa09c,[.07,.1,.42],[0,1.5,.32],[14,0,0]],["box",0x9aa09c,[.07,.1,.42],[0,1.5,-.32],[-14,0,0]]],
-  hold_pry:[["tube",0x8a4029,[.075,1.5,.075],[0,.8,0]],["box",0x949b98,[.08,.09,.24],[0,1.54,.08]],["box",0x949b98,[.09,.05,.14],[0,1.5,.22],[30,0,0]],["box",0x686f76,[.09,.22,.06],[0,.06,.02],[-16,0,0]]],
-  hold_repair:[["box",0x745b45,[.07,.95,.085],[0,.47,0]],["box",0x8d9390,[.14,.18,.5],[0,.95,.03]],["box",0x5c6466,[.16,.2,.12],[0,.95,.3]]],
-  hold_hoe:[["box",0x80624a,[.06,1.8,.07],[0,.9,0]],["box",0x5c6466,[.34,.05,.22],[0,1.76,.12],[24,0,0]]],
   repair: [
     ["box",0x745b45,[.22,1.8,.22],[0,.94,0]],
     ["box",0x8d9390,[1.45,.45,.48],[0,1.75,0]],
@@ -96,20 +91,20 @@ function buildModel(parts) {
   const list=parts.map(([shape,hex,size,at,turn=[0,0,0],surface])=>{
     const source=SHAPES[shape].index?SHAPES[shape].toNonIndexed():SHAPES[shape];
     total+=source.attributes.position.count;
-    return {shape,hex,size,at,turn,source,kind:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
+    return {shape,hex,size,at,turn,source,made:SHAPES[shape].made,kind:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
   });
   const positions=new Float32Array(total*3),normals=new Float32Array(total*3),colors=new Float32Array(total*3);
   const surf=new Float32Array(total*3),edge=new Float32Array(total*4).fill(9);
   const color=new THREE.Color(),moss=new THREE.Color(0x4f5a33),p=new THREE.Vector3(),n=new THREE.Vector3(),place=new THREE.Matrix4(),turned=new THREE.Quaternion();
   let o=0;
-  list.forEach(({shape,hex,size,at,turn,source,kind},index)=>{
-    const where=source.attributes.position,facing=source.attributes.normal,flat=shape!=="tube",rock=shape.startsWith("rock");
+  list.forEach(({shape,hex,size,at,turn,source,kind,made},index)=>{
+    const where=source.attributes.position,facing=source.attributes.normal,flat=shape!=="tube" && !made,rock=shape.startsWith("rock");
     turned.setFromEuler(new THREE.Euler(...turn.map(d=>d*Math.PI/180)));
     place.compose(new THREE.Vector3(...at),turned,new THREE.Vector3(...size));
     // No two planks are quite the same shade.
     const luck=((index*7919+hex)%97)/97, tile=TILE_METRES[kind]||1, shiftU=luck*7.3, shiftV=((index*31)%17)/17;
     color.set(hex).multiplyScalar(["wood","stone","sheet"].includes(SURFACES[kind])?.84+.32*luck:1);
-    const longest=size[1]>=size[0]&&size[1]>=size[2]?1:size[0]>=size[2]?0:2;
+    const longest=made?made.grain:size[1]>=size[0]&&size[1]>=size[2]?1:size[0]>=size[2]?0:2;
     for(let i=0;i<where.count;i++,o++) {
       p.fromBufferAttribute(where,i); n.fromBufferAttribute(facing,i);
       if(flat && shape!=="box") {        // balls and cones: one facing for each face
@@ -118,7 +113,7 @@ function buildModel(parts) {
       }
       const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);
       const face=ax>ay&&ax>az?0:ay>az?1:2;
-      const spot=[p.x*size[0],p.y*size[1],p.z*size[2]];
+      const fine=made?made.fine:1, spot=[p.x*size[0]*fine,p.y*size[1]*fine,p.z*size[2]*fine];
       let u=face===longest?(face+1)%3:longest, v=3-face-u;           // the grain runs along the plank
       if(kind===6 || kind===7) { v=face!==1?1:size[0]>size[2]?0:2; u=3-face-v; }   // ridges and bricks stay upright
       if(shape==="tube" && ay<.5) {
@@ -132,6 +127,8 @@ function buildModel(parts) {
         edge[o*4]=(p.getComponent(u)+.5)*size[u]; edge[o*4+1]=(p.getComponent(v)+.5)*size[v];
         edge[o*4+2]=(.5-p.getComponent(u))*size[u]; edge[o*4+3]=(.5-p.getComponent(v))*size[v];
       }
+      const own=made?.paint?.(p,n);          // a weapon knows where it is worn
+      if(own) color.setRGB(own[0],own[1],own[2]);
       p.applyMatrix4(place);
       n.set(n.x/size[0],n.y/size[1],n.z/size[2]).normalize().applyQuaternion(turned);
       positions.set([p.x,p.y,p.z],o*3); normals.set([n.x,n.y,n.z],o*3);

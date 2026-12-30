@@ -27,7 +27,7 @@ function moveCamera(dt) {
   lens.shake=Math.max(0,lens.shake-dt);
   lens.tilt=options.tilt*Math.PI/180;
   lens.toEyeX=Math.sin(lens.yaw); lens.toEyeZ=Math.cos(lens.yaw);
-  const far=24.4*options.zoom*(camera.aspect<1?1.35:1);        // stand back on a tall phone screen
+  const far=24.4*options.zoom*(camera.aspect<1?1.12:1);        // stand back on a tall phone screen
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
   const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=elevation(lens.x,lens.z);
   const jx=jolt*lens.toEyeZ, jz=-jolt*lens.toEyeX;

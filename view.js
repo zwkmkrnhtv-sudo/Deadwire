@@ -8,10 +8,10 @@ let night = 0;                           // 0 is day, 1 is night, and it fades b
 let flat = false;                        // true when only the menus are being checked, without 3D
 
 const geometries = {};                   // name -> shape, built once and used by everything
-const soft = { contact:1, contactBox:1, halo:1, flash:1 };
+const soft = { contact:1, contactBox:1, halo:1, flash:1, flame:1, warmth:1 };
 
 function geometryOf(name) {
-  if (soft[name]) return (geometries[name] ||= name==="halo" || name==="flash" ? new THREE.PlaneGeometry(2,2) : new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2));
+  if (soft[name]) return (geometries[name] ||= ["halo","flash","flame"].includes(name) ? new THREE.PlaneGeometry(2,2) : new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2));
   return (geometries[name] ||= FLORA[name] ? FLORA[name]() : buildModel(MODELS[name]));
 }
 
@@ -179,14 +179,8 @@ function drawGame(dt, time, input) {
     if (!indoors) addMatrix("contactBox",flatMatrix(piece.x,piece.z,0,...(thin?armsOf(piece)===5?[1.45,.7]:armsOf(piece)===10?[.7,1.45]:[1.2,1.2]:[1.5,1.5]),.045));
     if (piece.kind==="campfire" || piece.kind==="fireplace") {
       const hearth=piece.kind==="fireplace";
-      if (hearth) instance("flame",piece.x-Math.sin(piece.rotation)*.45,base+.2,piece.z-Math.cos(piece.rotation)*.45,time*1.7,.62,0,0,1+.2*Math.sin(time*12));
-      else instance("flame",piece.x,base,piece.z,time*1.7,.9+.1*Math.sin(time*11+piece.x),.06*Math.sin(time*7),.06*Math.cos(time*9),.9+.22*Math.sin(time*13+piece.z));
-      if (night>.1) glowAt(piece.x,base+.6,piece.z,1.7+.15*Math.sin(time*9));
-      if (!hearth && Math.random()<dt*3) dustAt(piece.x,1.1,piece.z,0x8a8782,1,.3,.9,.16);
-      if (lights<lampPool.length && night>.05 && Math.hypot(piece.x-hero.x,piece.z-hero.z)<18) {
-        const lamp=lampPool[lights++];
-        lamp.position.set(piece.x,base+1.3,piece.z); lamp.color.setHex(0xff9a4a); lamp.intensity=night*(24+4*Math.sin(time*9)+3*Math.sin(time*23));
-      }
+      const back=hearth?-.4:0, turn=piece.rotation;
+      drawFire(piece.x+Math.sin(turn)*back,base+(hearth?.24:.12),piece.z+Math.cos(turn)*back,hearth?HEARTH_FIRE:CAMP_FIRE,1,dt,time,hearth?0:1);
     }
     if (piece.kind==="lamp") {
       if (night>.1) { instance("lampGlow",piece.x,base,piece.z,piece.rotation); glowAt(piece.x,base+3,piece.z,1.5); }
@@ -284,7 +278,7 @@ function takePicture(names) {
   shared.mist.value.w = 0;
   // Stand far enough back that tall things fit in the picture too.
   const ball = size3.getBoundingSphere(new THREE.Sphere());
-  eye.position.set(3.4, 2.5, 4.2).normalize().multiplyScalar((names[0].startsWith("hold_") ? ball.radius * 3.1 : Math.max(1.05, ball.radius) * 3.75)).add(ball.center);
+  eye.position.set(3.4, 2.5, 4.2).normalize().multiplyScalar((names[0].startsWith("hold_") ? ball.radius * (names[0]==="hold_can" ? 3.8 : 2.75) : Math.max(1.05, ball.radius) * 3.75)).add(ball.center);
   eye.lookAt(ball.center);
   renderer.setPixelRatio(1);
   renderer.setSize(size, size, false);

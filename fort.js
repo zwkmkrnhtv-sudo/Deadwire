@@ -32,9 +32,28 @@ MODELS.brickWindow=[...brickEnds(),bricks(0x87553f,1.8,.72,.2,0,.56,0),bricks(0x
 
 // ---------- Traps ----------
 
-const ring=(x,r,n,c,wide,lean)=>repeat(n,i=>{ const a=i/n*6.283, l=6.283*r/n; return ["box",c,[wide,l*1.08,wide],[x+lean*Math.sin(a),r+.04+Math.cos(a)*r,Math.sin(a)*r],[a*57.3+90,0,0],"metal"]; });
-MODELS.wire=[...sides.flatMap(s=>sides.map(t=>pipe(0x6b543d,.09,1.35,s*.9,.5,0,t*42,0,0,"wood"))),pipe(0x5b4734,.08,1.9,0,.52,0,0,0,90,"wood"),
-  ...repeat(9,i=>ring(-.84+i*.21,.46,9,0x8b9290,.022,.12)).flat(),...repeat(26,i=>{ const a=i*2.1; return steel(0xc3c9c6,.012,.012,.14,-.9+i*.07,.5+Math.cos(a)*.46,Math.sin(a)*.46,i*40,i*60,0); }),canvas(0x7a2e22,.02,.2,.12,.35,.72,.4,0,20)];
+// Sharpened logs, dug in at a slant. They point away from what you defend.
+const stake=(x,z,long,slant,side,i)=>{
+  const wide=.078+wobble(i,.012), tip=long-.34;
+  return part(lathe([[-.36,wide],[0,wide*1.04],[tip*.5,wide*.97],[tip-.03,wide*.92],[tip,wide*.86],[tip+.14,wide*.52],[long-.02,wide*.1],[long,.004]],{n:9,sharp:28,bump:(a,y)=>y<tip-.01?1+.07*Math.sin(a*2+i+y*3)+.04*Math.sin(a*5-y*9):1,
+    paint:p=>p.y>long-.09?shade(0x5a4632,.9):p.y>tip-.005?shade(0xc9a877,.85+.3*noisy(p.x*5,p.y,p.z*5,21)):blend(shade(0x6b5139,.75+.5*noisy(p.x*4,p.y*.5,p.z*4,11)),shade(0x352a20),step01(.12,-.02,p.y)*.8)}),0xffffff,"wood",[x,0,z],[slant,wobble(i,14),side]);
+};
+MODELS.spikes=[
+  ...repeat(5,i=>stake(-.78+i*.39+wobble(i,.05),.12+wobble(i+2,.07),1.22+wobble(i+4,.12),47+wobble(i+1,5),wobble(i+6,7),i)),
+  ...repeat(4,i=>stake(-.58+i*.39+wobble(i+7,.05),-.42+wobble(i+5,.07),1.36+wobble(i+3,.12),36+wobble(i+8,5),wobble(i+9,7),i+5)),
+  // The earth that was dug out holds them down.
+  ...repeat(9,i=>["ball",[0x5f4b34,0x6a543a,0x574430][i%3],[.46,.26,.44],[i<5?-.78+i*.39:-.58+(i-5)*.39,.0,i<5?.1:-.44],[0,i*50,0],"plain"]),
+  ...repeat(7,i=>["rockS",[0x77746a,0x66645c][i%2],[.16,.11,.14],[wobble(i,.85),.03,wobble(i+3,.4)-.15],[0,i*60,0],"stone"])];
+
+// Loose coils of thin dark wire with small barbs, on crossed stakes.
+const coil=(turns,r0,y0,phase)=>{
+  const spot=t=>{ const a=t*turns*6.2832+phase, r=r0*(1+.1*Math.sin(t*23+phase)+.07*Math.sin(t*51)); return [-.9+1.8*t+.05*Math.sin(a*1.5+phase),y0+Math.cos(a)*r+.03*Math.sin(t*17),Math.sin(a)*r*1.05,a]; };
+  const line=Math.round(turns*13), dull=rusty(0x2c3335,.3);
+  return [part(skin(repeat(line+1,i=>{ const [x,y,z,a]=spot(i/line); return circle(4,.0115).map(([p,q])=>[x+q,y+Math.cos(a)*p,z+Math.sin(a)*p]); }),{sharp:80,paint:dull}),0xffffff,"metal"),
+    ...repeat(Math.round(turns*6),i=>{ const [x,y,z,a]=spot((i+.5+wobble(i,.25))/(turns*6)); return sides.map(s=>part("cone",0x6f7776,"metal",[x,y,z],[a*57.3+s*48+wobble(i,30),i*70,s*62],[.014,.085,.014])); }).flat()];
+};
+MODELS.wire=[...sides.flatMap(s=>sides.map(t=>pipe(0x6b543d,.075,1.2,s*.92,.44,0,t*40,0,0,"wood"))),pipe(0x5b4734,.06,1.92,0,.46,0,0,0,90,"wood"),...sides.map(s=>part(winding(-.035,.035,.055,.012),0x9c8c68,"cloth",[s*.92,.46,0],[0,0,90])),
+  ...coil(6.5,.4,.46,.4),...coil(4.6,.27,.38,2.2),canvas(0x7a3a2a,.012,.13,.07,.34,.8,.12,8,20,6)];
 const jaw=(open,s)=>repeat(9,i=>{ const a=(i/8-.5)*2.9, x=Math.sin(a)*.62, out=Math.cos(a)*.62; const up=open?.1:out*.92, z=open?s*out:s*.07; return [steel(0x5f6866,.24,.055,.07,x,.08+up,z,0,open?a*57.3*s:0,open?0:-a*57.3),["cone",0xa9b0ad,[.08,.2,.08],[x,.18+up+(open?0:.02),z-(open?0:s*.05)],[open?-s*16:-s*70,0,0],"metal"]]; }).flat();
 const trapPlate=[steel(0x4c5355,1.24,.05,.18,0,.06,0),["tube",0x6b4a34,[.42,.05,.42],[0,.13,0],[0,0,0],"metal"],...sides.map(s=>steel(iron,.16,.13,.34,s*.66,.09,0)),...repeat(6,i=>["tube",0x59605f,[.1,.035,.1],[.75+i*.05,.04,.2+i*.12],[i%2?90:0,i*30,0],"metal"])];
 MODELS.jaws=[...trapPlate,...jaw(true,1),...jaw(true,-1)];
@@ -110,10 +129,8 @@ function drawFort(piece,base,health,dt,time) {
     instance(piece.fuel>.03?"fire":"fireSpent",x,base,z,piece.rotation);
     if (piece.burning>0) {
       const strong=Math.min(1,piece.burning);
-      for (let i=0;i<7;i++) instance("flame",x+Math.sin(i*2.4)*.55*(i?1:0),base+.1,z+Math.cos(i*2.4)*.5*(i?1:0),time*2+i,(.75+.25*Math.sin(time*9+i*2))*strong,.1*Math.sin(time*8+i),.1*Math.cos(time*7+i),1.1+.35*Math.sin(time*12+i));
+      drawFire(x,base+.12,z,TRENCH_FIRE,strong,dt,time,1.8);
       glowAt(x,base+.8,z,2.2+.3*Math.sin(time*11));
-      if (Math.random()<dt*9) dustAt(x,1.4,z,0x4a4643,1,1,1.2,.25);
-      if (Math.random()<dt*14) puff(x+Math.random()-.5,.8,z+Math.random()-.5,0xffa94a,1,2,.05);
     }
     return true;
   }

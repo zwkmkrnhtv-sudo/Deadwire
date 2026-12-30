@@ -46,7 +46,9 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `models.js` | Tools and items as lists of simple shapes, and the builder that joins the shapes |
 | `structures.js`, `architecture.js` | The pieces you build, crates and scrap; the house and the old places |
 | `fort.js` | Palisades, house walls, traps and furniture: models and how they are drawn |
-| `gear.js` | Weapons and tools in the hand, food and small finds |
+| `weapons.js` | How round and curved shapes are made (skin, lathe, sweep), and every weapon and hand tool |
+| `fire.js` | Flames, their glow, sparks and smoke |
+| `gear.js` | Food, small finds, the campfire and the crows |
 | `surfaces.js` | Wood, rust, stone, brick: small pictures painted in code, and the materials that use them |
 | `flora.js` | Trees, bushes, grass and rocks, with the leaf pictures |
 | `landscape.js` | The ground, paths and small plants, and drawing many of one thing at once |

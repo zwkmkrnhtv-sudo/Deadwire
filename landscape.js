@@ -161,17 +161,17 @@ function slope(x,z) {
 // ---------- Drawing many of one thing at once ----------
 
 const batches=new Map(), transform=new THREE.Object3D();
-const NO_SHADOW=new Set(["contact","contactBox","halo","flash","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassLow","ivy","windowGlow","lampGlow","ripe"]);
+const NO_SHADOW=new Set(["contact","contactBox","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassLow","ivy","windowGlow","lampGlow","ripe"]);
 function batchFor(kind,room=128) {
   let batch=batches.get(kind);
   if(!batch) {
     batch=new THREE.InstancedMesh(geometryOf(kind),materialOf(paintFor(kind)),room);
     batch.paintName=paintFor(kind);
     batch.castShadow=!NO_SHADOW.has(kind);
-    batch.receiveShadow=!["halo","flash","bullet","contact","contactBox","lampGlow"].includes(kind);
+    batch.receiveShadow=!["halo","flash","flame","warmth","bullet","contact","contactBox","lampGlow"].includes(kind);
     batch.frustumCulled=false;
     batch.count=0;
-    batch.renderOrder=kind.startsWith("contact")?1:kind==="halo"||kind==="flash"?3:0;
+    batch.renderOrder=kind.startsWith("contact")?1:kind==="warmth"?2:kind==="halo"||kind==="flash"||kind==="flame"?3:0;
     batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     batches.set(kind,batch);
     scene.add(batch);
@@ -377,8 +377,8 @@ function scatterRuins(hero,far) {
   }
   for(const d of game.drops) {
     const only=d.slots.length===1 && MODELS["hold_"+d.slots[0].key], hunted=d.slots.some(s=>s.key==="meat"), [tx,tz]=SETTINGS.table;
-    if(d.x===tx && d.z===tz) instance("hold_"+d.slots[0].key,d.x+.1,1.1,d.z-.55,.12,.62,1.57,0);
-    else if(only) instance("hold_"+d.slots[0].key,d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.32:.08),d.z-.3,.6,.6,1.5,0);
+    if(d.x===tx && d.z===tz) instance("hold_"+d.slots[0].key,d.x+.1,1.1,d.z-.55,.12,1,1.57,0);
+    else if(only) instance("hold_"+d.slots[0].key,d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.32:.08),d.z-.3,.6,1,1.5,0);
     else {
       instance(hunted?"bundle":"crate",d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.31:.04),d.z,.4,hunted?1.2:.42);
       addMatrix("contact",flatMatrix(d.x,d.z,0,.7,.7));

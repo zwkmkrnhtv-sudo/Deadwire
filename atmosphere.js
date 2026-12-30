@@ -135,6 +135,7 @@ function drawLight(dt, time) {
   houseGlow.color.set(alert?0xff6a35:0xffb066);
   houseGlow.intensity=night*(alert?74:62)*flame*(game.houseHp>0?1:0);
   materialOf("halo").opacity=night*.6*flame;
+  materialOf("warmth").opacity=.13+night*.3;
   materialOf("glow").color.setScalar(.75+.5*night);
   updateDust(time);
   drawRain();

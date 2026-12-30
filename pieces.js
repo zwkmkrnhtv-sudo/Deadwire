@@ -21,7 +21,7 @@ SETTINGS.pieces = {
   paving:{ name:"Stone floor", cat:"Structures", about:"Flat stones.", cost:{block:2}, hp:180, layer:"base" },
   roof:{ name:"Roof", cat:"Structures", about:"Hides itself when you walk under it.", cost:{wood:6}, hp:120, layer:"roof" },
   // trap: something happens when they step on it. traps.js says what.
-  spikes:{ name:"Spikes", cat:"Traps", about:"Slows and hurts what walks over it. Wears out.", cost:{wood:8,stone:3}, hp:60, trap:true, damage:30, slow:.45, wear:8 },
+  spikes:{ name:"Stakes", cat:"Traps", about:"Sharpened logs. They slow and hurt what walks into them, and wear out.", cost:{wood:8,stone:3}, hp:60, trap:true, damage:30, slow:.45, wear:8 },
   wire:{ name:"Barbed wire", cat:"Traps", about:"They crawl through it. Lasts much longer than spikes.", cost:{scrap:6,wood:3}, hp:150, trap:true, damage:7, slow:.22, wear:6 },
   jaws:{ name:"Jaw trap", cat:"Traps", about:"Snaps shut and holds one for 6 seconds. Set it again by hand.", cost:{ore:6,scrap:5}, hp:90, trap:true, damage:45, holds:6, tech:"Traps" },
   log:{ name:"Swinging log", cat:"Traps", about:"Knocks everything close by off its feet, again and again.", cost:{wood:24,fiber:6,scrap:2}, hp:200, solid:true, trap:true, damage:34, reach:3.1, reload:5, wear:5, tech:"Traps" },
