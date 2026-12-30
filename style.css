@@ -48,11 +48,10 @@ body.away #hud, body.menu #hud { visibility:hidden; }
 #task { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--base) + var(--slot) + 14px); padding:5px 10px; border-radius:6px; font-size:12px; background:#14191bd9; white-space:nowrap; }
 #task:empty { display:none; }
 
-#dock { position:absolute; bottom:var(--base); left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:12px; }
-#tools { display:grid; grid-template-columns:repeat(6,var(--slot)); gap:4px; }
+#dock { position:absolute; bottom:var(--base); left:var(--left); right:var(--rightEdge); display:flex; align-items:center; justify-content:center; gap:12px; }
+#tools, nav { display:flex; gap:4px; } #tools .slot, nav button { flex:none; }
 #tools .slot { width:var(--slot); height:var(--slot); }
-nav { display:grid; grid-template-columns:repeat(4,58px); gap:4px; }
-nav button { height:var(--slot); padding:2px; font-size:11px; background:var(--dark); border:1px solid var(--line); border-radius:7px; }
+nav button { width:58px; height:var(--slot); padding:2px; font-size:11px; background:var(--dark); border:1px solid var(--line); border-radius:7px; }
 nav svg, #tabs svg { display:block; margin:0 auto 2px; width:22px; height:22px; stroke:var(--accent); fill:none; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
 #thumb { position:absolute; right:var(--rightEdge); bottom:calc(var(--base) + var(--slot) + 22px); display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
 #action { min-width:64px; min-height:48px; padding:10px 16px; border-radius:8px; background:var(--accent); color:#1b1712; font-weight:800; }
@@ -145,12 +144,12 @@ summary { min-height:40px; padding:9px 0; cursor:pointer; color:#ffbd7a; }
 .options>button { min-height:40px; padding:8px 14px; border-radius:6px; background:#333e40; }
 
 /* ---------- Small screens ---------- */
-@media (max-width:900px),(max-height:500px) { :root { --slot:46px; } nav { grid-template-columns:repeat(4,50px); } nav button { font-size:10px; } nav svg { width:19px; height:19px; } }
+@media (max-width:900px),(max-height:500px) { :root { --slot:46px; } nav button { width:50px; font-size:10px; } nav svg { width:19px; height:19px; } }
 @media (max-width:620px) {
   :root { --slot:min(48px,calc((100vw - 40px)/6)); }
-  #dock { flex-direction:column-reverse; gap:5px; width:calc(100vw - 20px); } nav { width:100%; grid-template-columns:repeat(4,1fr); } nav button { height:44px; }
+  #dock { flex-direction:column-reverse; gap:5px; } nav { align-self:stretch; } nav button { flex:1; width:auto; height:44px; }
   #stick, #thumb { bottom:calc(var(--base) + var(--slot) + 66px); }
-  #task { bottom:calc(var(--base) + var(--slot) + 62px); } #placing { bottom:calc(var(--base) + var(--slot) + 58px); }
+  #task { bottom:calc(var(--base) + var(--slot) + 62px); } #placing { bottom:calc(var(--base) + var(--slot) + 190px); }
   #top { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:5px; } .bar { height:14px; } .bar span { font-size:10px; line-height:14px; padding-left:5px; } .bar.hero { height:17px; } .bar.hero span { line-height:17px; }
   #clock { padding:4px 8px; font-size:10px; } #phase { font-size:14px; } #right { flex-direction:column; align-items:flex-end; } #hordeBox b { font-size:15px; }
   #card { padding:16px; } .split, .split.even { grid-template-columns:minmax(0,1fr); gap:8px; } .cells.gear { grid-template-columns:repeat(6,minmax(0,1fr)); } .slot em { font-size:8px; }
@@ -158,7 +157,7 @@ summary { min-height:40px; padding:9px 0; cursor:pointer; color:#ffbd7a; }
 }
 @media (max-height:500px) and (min-width:621px) {
   #stick, #thumb { bottom:calc(var(--base) + var(--slot) + 8px); } #stick { width:100px; height:100px; } #stick i { left:27px; top:27px; }
-  #message { top:calc(var(--topEdge) + 74px); } #card { padding:12px 18px; } #card h1 { font-size:32px; } #card h1 img { width:40px; height:40px; margin-bottom:6px; } #card .tag { margin:4px 0 8px; }
+  #message { top:calc(var(--topEdge) + 62px); left:26%; right:26%; } #card { padding:12px 18px; } #card h1 { font-size:32px; } #card h1 img { width:40px; height:40px; margin-bottom:6px; } #card .tag { margin:4px 0 8px; }
   [data-name=title] #card { width:min(520px,100%); } [data-name=title] .choices { flex-direction:row; } [data-name=title] .choices .main { flex:1 0 100%; }
   #tabs button { padding:4px 4px 3px; } #tabs svg { width:18px; height:18px; } #content { padding:8px 10px; } .cells.gear { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
