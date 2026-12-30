@@ -339,11 +339,11 @@ function scatterBlock(list,hero,far,back) {
   }
 }
 function scatterRuins(hero,far) {
-  const below=levelOf(game.hero.x)<0;
+  const below=levelOf(game.hero.x)<0, back=16*Math.max(1,options.zoom);      // what is far behind the camera needs no drawing
   prepareHouses(hero);
   for(const site of SITES) if(Math.hypot(site[2]-hero.x,site[3]-hero.z)<far+(site.pad||5)) {
     const {1:kind,2:sx,3:sz,house}=site, y=landHeight(sx,sz);
-    if(below && siteInside(game.hero.x,game.hero.z)!==house) continue;
+    if(below && siteInside(game.hero.x,game.hero.z)!==house || towardEye(sx-hero.x,sz-hero.z)>back+(site.pad||5)) continue;
     if(house) drawHouse(house,game.hero,drawStep); else instance(kind,sx,y,sz,0);
     if(kind==="camp" || below) continue;
     transform.position.set(sx,y+.05,sz); transform.rotation.set(0,0,0); transform.scale.set(house?house.wide*1.32:5.6,1,house?house.deep*1.36:4.6); transform.updateMatrix();

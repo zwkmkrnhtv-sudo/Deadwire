@@ -132,7 +132,7 @@ function roofOver(layout,look,floor,high,out,shade) {
     if (roll<.1) out.push(steel(0x7d837d,1.2,.75,.95,x,high+.5,z),["tube",0x33393a,[.74,.06,.74],[x,high+.89,z],[0,0,0],"metal"],steel(0x59605f,.3,.24,1.1,x+.7,high+.24,z+.1));
     else if (roll<.2) out.push(pipe(0x6a706e,.2,.95,x+.3,high+.55,z-.3),["cone",0x59605f,[.42,.2,.42],[x+.3,high+1.08,z-.3],[0,0,0],"metal"]);
     else if (roll<.28) out.push(canvas(0x5f6a5e,1.6,.05,1.3,x,high+.13,z,0,roll*200),...sides.map(s=>timber(0x6d5a48,.1,.08,1.3,x+s*.6,high+.18,z,0,roll*200)));
-    for (let k=0;k<7;k++) if (houseRoll(i,j,k+31)>.55) out.push(["ball",[0x4f5236,0x5a4f3c,0x6b5a3c][k%3],[.16+.1*(k%3),.04,.12+.05*(k%2)],[x+(houseRoll(i,j,k+50)-.5)*1.8,high+.125,z+(houseRoll(j,i,k+60)-.5)*1.8],[0,i*40+k*70,0],"cloth"]);
+    for (let k=0;k<7;k++) if (houseRoll(i,j,k+31)>.55) out.push(canvas([0x4f5236,0x5a4f3c,0x6b5a3c][k%3],.13+.08*(k%3),.02,.09+.05*(k%2),x+(houseRoll(i,j,k+50)-.5)*1.8,high+.125,z+(houseRoll(j,i,k+60)-.5)*1.8,wobble(k,9),i*40+k*70,wobble(k+3,9)));
   }
   for (const t of tops) {
     const alongX=t.along==="x", cx=t.i*2+t.w-1, cz=t.j*2+t.d-1, long=(alongX?t.w:t.d)*2, half=(alongX?t.d:t.w), reach=half+.4, rise=t.rise, slope=Math.hypot(rise,reach), lean=Math.atan2(rise,reach)*57.3, tall=high;
@@ -181,8 +181,8 @@ function dress(layout,look,high,shellOf) {
     const x=4, z=14, w=2.5, tall=9.6, t=look.trim;
     for (let y=high-.1,n=0;y<tall;y+=.28,n++) { if (y>7.4&&y<8.9) continue; for (const s of sides) out.push(timber(look.c+[0,0x080706,-0x0b0a09,0x10100e][(n*3+(n>>2))%4],w,.285,.2,x,y+.14,z+s*w/2),timber(look.c+[0x080706,0,0x10100e,-0x0b0a09][n%4],.2,.285,w,x+s*w/2,y+.14,z)); }
     for (const s of sides) for (const q of sides) out.push(timber(t,.3,tall-high+.3,.3,x+s*w/2,(tall+high)/2,z+q*w/2));
-    out.push(timber(t,w+.3,.14,w+.3,x,7.4,z),timber(t,w+.3,.14,w+.3,x,8.95,z),["ball",0x7a6236,[.9,.9,.9],[x,8.2,z],[0,0,0],"metal"],["tube",0x7a6236,[1.1,.16,1.1],[x,7.86,z],[0,0,0],"metal"],timber(t,w+.7,.16,w+.7,x,tall+.08,z));
-    for (let i=0;i<9;i++) { const r=(w+.7)*(1-i/9.4); out.push(timber(look.roof+[0,0x060606][i%2],r,.36,r,x,tall+.3+i*.34,z,0,0,0)); }
+    out.push(timber(t,w+.3,.14,w+.3,x,7.4,z),timber(t,w+.3,.14,w+.3,x,8.95,z),["cone",0x7a6236,[1.3,1.0,1.3],[x,8.3,z],[0,0,0],"metal"],["tube",0x7a6236,[1.3,.14,1.3],[x,7.8,z],[0,0,0],"metal"],timber(t,w+.7,.16,w+.7,x,tall+.08,z));
+    out.push(["cone",look.roof,[4.3,3.4,4.3],[x,tall+1.8,z],[0,0,0],"wood"]);
     out.push(timber(0x4f3d2d,.12,1.5,.12,x,tall+4.0,z),timber(0x4f3d2d,.8,.12,.12,x,tall+4.2,z));
   }
 }

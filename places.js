@@ -61,7 +61,7 @@ const SIGNALS = [
   { id:"farm", from:"Hollow Farm", when:()=>true, place:"farm",
     text:["This is Hollow Farm, west of the pines, on the long road.","The fences are down and we had to run. The hens are still in the barn.","If anyone hears this: take them. Please don't let them have the hens."] },
   { id:"town", from:"Millbrook", when:()=>found("hens") || game.day > hordeEvery() + 1, place:"town",
-    text:["Millbrook calling, east of the quarry. The power is gone and the streets are full.","The radio shop has an amplifier. With that you could hear the army channel.","The police left a drone behind, too. Somebody clever could use its eyes."] },
+    text:["Millbrook calling, east of the quarry. The power is gone and the streets are full.","The radio shop keeps an amplifier upstairs. With that you could hear the army channel.","The police locked a drone in their cellar, too. Somebody clever could use its eyes."] },
   { id:"twelve", from:"Site Twelve", when:()=>game.radio.amp,
     text:["...all stations. Site Twelve is lost. The test subject is awake.","It was supposed to listen to us. It doesn't listen to anybody.","Do not open the lower door. I say again, do not..."] },
 ];

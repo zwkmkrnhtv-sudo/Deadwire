@@ -38,7 +38,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `rules.js` | The day, the hordes, the hero, the zombies |
 | `walls.js` | Palisades that join up, house walls on edges, upgrades of the house |
 | `places.js` | The farm, the town, the radio and its signals, things there is only one of, the way home |
-| `doors.js` | Closed buildings: who is inside, their doors, how the infected get in |
+| `blueprints.js` | Floor plans of all buildings as text: rooms, doors, stairs, things to search, furniture |
+| `floors.js` | How buildings work: walls, doors, stairs, floors, and how the infected find their way |
 | `traps.js` | What each trap does |
 | `combat.js` | Blows, arrows, thrown things, what a hit does |
 | `animals.js` | Deer, rabbits, boar: where they live, how they flee and fight |
@@ -50,7 +51,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `fort.js` | Palisades, house walls, traps and furniture: models and how they are drawn |
 | `weapons.js` | How round and curved shapes are made (skin, lathe, sweep), and every weapon and hand tool |
 | `fire.js` | Flames, their glow, sparks and smoke |
-| `houses.js` | Walls, windows and roofs of closed buildings, and what is hidden while you are in |
+| `buildings.js` | How buildings look: walls, windows, roofs, signs, and what is hidden while you are in |
+| `furniture.js` | Models of everything that stands in the rooms |
 | `settlements.js` | Models of the farm, the town, the radio, hens and coop |
 | `pit.js` | The leaf trap: a real hole in the ground, and who is in it |
 | `gear.js` | Food, small finds, the campfire and the crows |
@@ -99,6 +101,12 @@ How saves work:
   text, lists, Maps and Sets. No functions, no meshes, and no two places that point at the same thing.
 - A new field needs nothing more: an old save gets the value from `newGame`. If you change the shape of
   something that exists, raise `STATE_VERSION` and add a step to `UPGRADES`. Never drop an older step.
+
+To add a building: draw it in `blueprints.js`, give it a look in `HOUSE_LOOKS` in `buildings.js`, and put it on the map in `places.js` or
+`SITES`. The tests walk through it and tell you which room or thing can't be reached.
+
+An upper floor is kept 1024 metres (`PAGE`) further east for each storey, so nothing up there can touch anything below by accident. Use
+`flatX(x)` for where something is seen, `levelOf(x)` for its floor, `elevation(x,z)` for its height and `landHeight` for the bare ground.
 
 To add a piece to build: one line in `pieces.js`, one model with the same name in `structures.js`. The menu and the
 picture come by themselves. Add what it does in `build.js`, and a test. An item is one line in `items.js` and a model.
