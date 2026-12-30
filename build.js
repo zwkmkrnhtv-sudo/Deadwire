@@ -63,7 +63,7 @@ const healthOf = kind => SETTINGS.pieces[kind].hp + (kind === "stone" && game.le
 const refundOf = kind => Object.fromEntries(Object.entries(priceOf(kind)).map(([k, n]) => [k, Math.floor(n / 2)]));
 function removePiece(cx, cz, side) {     // gives half of the materials back
   const piece = topPiece(cx, cz, side);
-  if (!piece || piece.slots?.some(Boolean) || !receive(refundOf(piece.kind))) return false;
+  if (!piece || piece.slots?.some(Boolean) || piece.caught?.length || !receive(refundOf(piece.kind))) return false;
   forget(piece);
   happened("remove", piece.x, piece.z);
   return true;
@@ -124,7 +124,7 @@ function solidAt(x, z, size) {
 
 // ---------- Using what is close ----------
 
-const usable = kind => kind in SETTINGS.yields || kind === "plot" || SETTINGS.pieces[kind]?.opens || SETTINGS.pieces[kind]?.actsAs || kind === "bed" || kind === "jaws" || kind === "fire" || SETTINGS.pieces[kind]?.station || SETTINGS.pieces[kind]?.slots;
+const usable = kind => kind in SETTINGS.yields || kind === "plot" || SETTINGS.pieces[kind]?.opens || SETTINGS.pieces[kind]?.actsAs || kind === "bed" || kind === "jaws" || kind === "fire" || kind === "pit" || SETTINGS.pieces[kind]?.station || SETTINGS.pieces[kind]?.slots;
 function nearby(kind) {
   let best = SETTINGS.reach, target = null;
   const { x, z } = game.hero;

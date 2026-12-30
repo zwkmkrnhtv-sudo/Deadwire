@@ -96,6 +96,7 @@ const SOFT_NODES=new Set(["herbs","berries","mushrooms"]);
 function showEvent({ type, x, z, more }) {
   if (flat) return;
   if (type==="pop") { dropBody(more); dustAt(x,.4,z,0x9a937a,5,1.1,1.1,.3); }
+  if (type==="fall") { dustAt(x,.2,z,0x9a8a6c,9,1.6,1.4,.4); for (const c of LEAF_COLORS) puff(x,.3,z,c,6,5,.1); }
   if (type==="hunted") { layDown(more); dustAt(x,.2,z,0xa8977a,5,1.2,1,.3); }
   if (type==="hit") puff(x,1.2,z,0xd9c48a,3,5,.07);
   if (type==="build") { dustAt(x,.1,z,0xa8977a,7,2.2,1.3,.38); puff(x,.4,z,0xb39a72,7,4,.09); poseOf(game.hero).tap=1; }
@@ -176,7 +177,7 @@ function drawGame(dt, time, input) {
     const thin=JOINS.has(piece.kind);
     if (health<.75 && !thin && SETTINGS.pieces[piece.kind].solid) instance("damage",piece.x,base,piece.z,piece.rotation);
     if (piece.kind==="plot" && piece.growth>=1) instance("ripe",piece.x,base,piece.z,0);
-    if (!indoors) addMatrix("contactBox",flatMatrix(piece.x,piece.z,0,...(thin?armsOf(piece)===5?[1.45,.7]:armsOf(piece)===10?[.7,1.45]:[1.2,1.2]:[1.5,1.5]),.045));
+    if (!indoors && piece.kind!=="pit") addMatrix("contactBox",flatMatrix(piece.x,piece.z,0,...(thin?armsOf(piece)===5?[1.45,.7]:armsOf(piece)===10?[.7,1.45]:[1.2,1.2]:[1.5,1.5]),.045));
     if (piece.kind==="campfire" || piece.kind==="fireplace") {
       const hearth=piece.kind==="fireplace";
       const back=hearth?-.4:0, turn=piece.rotation;
@@ -207,6 +208,8 @@ function drawGame(dt, time, input) {
     if (!drawFort(wall,base,health,dt,time)) instance(wall.kind,wall.x,base,wall.z,wall.rotation,1,0,0,.6+.4*health);
     if (night>.12 && wall.kind.endsWith("indow") && [...game.layers.keys()].length) glowAt(wall.x,base+1.5,wall.z,.7);
   }
+  if (groundTiles.length && (groundTiles[0].renderOrder<0)!==(openPits>0)) for (const g of groundTiles) g.renderOrder=openPits?-2:0;
+  openPits=0;
   for (const [,kind,sx,sz] of SITES) {            // one old lamp still burns in each abandoned place
     const site={x:sx,z:sz};
     if (night<.1 || Math.hypot(sx-hero.x,sz-hero.z)>34) continue;

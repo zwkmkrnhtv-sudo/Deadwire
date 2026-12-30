@@ -259,7 +259,7 @@ function lookOf(actor) {
 function animateInfected(actor,dt,time) {
   const pose=poseOf(actor), l=lookOf(actor), size=l.scale/FIGURE_SCALE, n=l.n;
   follow(pose,actor,dt,7);
-  const run=Math.min(1,pose.speed/3.6), sway=Math.sin(pose.phase), rise=Math.max(0,actor.rising||0);
+  const run=Math.min(1,pose.speed/3.6), sway=Math.sin(pose.phase), rise=Math.max(0,actor.rising||0), sunk=actor.sunk||0;
   const lift=stride(pose,{limp:l.limp,crouch:l.arms==="back"?.16:.1,wide:l.arms==="heavy"?.1:.03,size});
   // A blow: arms up and down again in the first part of the second between two hits.
   const blow=actor.wait>.55?(1-actor.wait)/.45:0, lunge=Math.sin(Math.min(1,blow)*Math.PI), flinch=(actor.flinch||0)*4;
@@ -269,14 +269,14 @@ function animateInfected(actor,dt,time) {
   bend(B.head,-stoop*.5+.1*Math.sin(time*.9+n)-flinch*.4,.22*Math.sin(time*.6+n*2),l.tilt*2+.08*Math.sin(time*1.7+n));
   for (const s of sides) {
     const a=B[s>0?"armL":"armR"], f=B[s>0?"foreL":"foreR"], w=Math.sin(time*2.1+n+s);
-    if (rise>.05) { bend(a,-2.7+.3*w,0,s*.25); bend(f,-.5); continue; }
+    if (rise>.05 || (sunk && (n+s)%3)) { bend(a,-2.7+.3*w,0,s*.25); bend(f,-.5); continue; }
     if (l.arms==="back") { bend(a,.55+.35*s*sway*run-lunge*2.6,0,s*.35); bend(f,-.5-lunge*.4); }
     else if (l.arms==="heavy") { bend(a,-.35-.35*s*sway-lunge*1.9,0,s*.32); bend(f,-.45-lunge*.3); }
     else if (l.arms==="reach" || (l.arms==="one" && s>0)) { bend(a,-1.18+.12*w-lunge*.75,-s*.12,s*.06); bend(f,-.35-.12*w); }
     else { bend(a,-.12-.4*s*sway*run-lunge*1.9,0,s*.12); bend(f,-.3-.1*w); }
   }
   placeBones(bends,l.sizes,hipMove.set(0,lift,0));
-  drawFigure(infectedModel(actor),rootAt(actor,pose.yaw,l.scale,-2*rise*size),{dyes:l.dyes,parts:l.parts,flash:(actor.flinch||0)*2.4});
+  drawFigure(infectedModel(actor),rootAt(actor,pose.yaw,l.scale,-2*rise*size-sunk),{dyes:l.dyes,parts:l.parts,flash:(actor.flinch||0)*2.4});
 }
 
 // ---------- Falling down ----------

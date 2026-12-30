@@ -161,7 +161,7 @@ function slope(x,z) {
 // ---------- Drawing many of one thing at once ----------
 
 const batches=new Map(), transform=new THREE.Object3D();
-const NO_SHADOW=new Set(["contact","contactBox","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassLow","ivy","windowGlow","lampGlow","ripe"]);
+const NO_SHADOW=new Set(["contact","contactBox","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassLow","ivy","windowGlow","lampGlow","ripe","pitMouth","pitCover","pitRim"]);
 function batchFor(kind,room=128) {
   let batch=batches.get(kind);
   if(!batch) {
@@ -171,7 +171,7 @@ function batchFor(kind,room=128) {
     batch.receiveShadow=!["halo","flash","flame","warmth","bullet","contact","contactBox","lampGlow"].includes(kind);
     batch.frustumCulled=false;
     batch.count=0;
-    batch.renderOrder=kind.startsWith("contact")?1:kind==="warmth"?2:kind==="halo"||kind==="flash"||kind==="flame"?3:0;
+    batch.renderOrder=kind==="pitMouth"?-1:kind.startsWith("contact")?1:kind==="warmth"?2:kind==="halo"||kind==="flash"||kind==="flame"?3:0;
     batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     batches.set(kind,batch);
     scene.add(batch);

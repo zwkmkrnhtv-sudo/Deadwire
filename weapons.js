@@ -6,21 +6,21 @@
 
 let madeShapes=0;
 // rings: the same number of points in each. options: sharp (degrees where an edge starts), paint(p,n) gives a
-// color, fine makes the grain smaller, grain is the axis it runs along.
-function skin(rings,{sharp=38,paint,fine=3,grain=1}={}) {
+// color, fine makes the grain smaller, grain is the axis it runs along, inside is for a hole: open on top, seen from within.
+function skin(rings,{sharp=38,paint,fine=3,grain=1,inside=false}={}) {
   const n=rings[0].length, points=rings.flat(), faces=[];
   rings.slice(1).forEach((_,r)=>{ for (let i=0;i<n;i++) {
     const a=r*n+i, b=r*n+(i+1)%n, c=a+n, d=b+n;
     faces.push([a,b,c],[b,d,c]);
   } });
-  for (const [r,turn] of [[0,1],[rings.length-1,0]]) {          // close both ends
+  for (const [r,turn] of inside?[[rings.length-1,0]]:[[0,1],[rings.length-1,0]]) {          // close both ends
     const mid=points.length, ring=rings[r];
     points.push([0,1,2].map(k=>ring.reduce((s,p)=>s+p[k],0)/n));
     for (let i=0;i<n;i++) { const a=r*n+i, b=r*n+(i+1)%n; faces.push(turn?[b,a,mid]:[a,b,mid]); }
   }
   const minus=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const volume=faces.reduce((s,[a,b,c])=>s+dot(points[a],cross(points[b],points[c])),0);
-  if (volume<0) faces.forEach(f=>f.reverse());
+  if (volume<0!==inside) faces.forEach(f=>f.reverse());
   const real=faces.map(f=>[f,cross(minus(points[f[1]],points[f[0]]),minus(points[f[2]],points[f[0]]))]).filter(([,m])=>Math.hypot(...m)>1e-12);
   // Corners closer together than a hair count as one, so round things look round.
   const key=i=>points[i].map(v=>Math.round(v*2e4)).join(), around=new Map();

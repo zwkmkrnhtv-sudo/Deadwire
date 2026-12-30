@@ -113,6 +113,7 @@ function useNearby(target) {
     const got=item.slots.map(s=>s.n+" "+itemName(s.key).toLowerCase()).join(", ");
     return say(interact(item)?"+"+got:"Pack full");
   }
+  if (item.kind==="pit" && trapNeeds(item)) return say(threatNear(item,6)?"Not with them this close":interact(item)?"Pit cleared. New leaves on top":"Not now");
   if (trapNeeds(item)) return say(interact(item)?(item.kind==="fire"?"New wood laid":"Trap set"):"Need "+materials(SETTINGS.pieces.fire.refuel));
   const tool=SETTINGS.tools[item.kind];
   if (tool && held()?.key!==tool) {      // the right tool is on the belt: take it, and go on
@@ -176,7 +177,7 @@ function useTool() {                     // while it is held, so you can draw a 
     return upgradePiece(cx,cz,side)?say("Upgraded"):no("Need "+materials(cost));
   }
   if (tool==="remove") {
-    if (!removePiece(cx,cz,side)) no(topPiece(cx,cz,side)?.slots?.some(Boolean)?"Empty it first":"Nothing here");
+    if (!removePiece(cx,cz,side)) no(topPiece(cx,cz,side)?.slots?.some(Boolean) || topPiece(cx,cz,side)?.caught?.length?"Empty it first":"Nothing here");
   } else {
     const why=whyNot(tool,cx,cz,side);
     if (why) return no(why==="Need more"?"Need "+materials(priceOf(tool)):why);
@@ -241,6 +242,7 @@ function tellPlayer(event) {
   if (type==="goal") goalFlash=2.5;
   if (type==="crafted") say("Made: "+itemName(more).toLowerCase());
   if (type==="learned") say("Learned: "+TECHS[more].name);
+  if (type==="fall" && pitFull(more)) say("Leaf trap full. Clear it.");
   if (type==="food") say("+2 food");
   if (type==="full") say("Pack full");
   if (type==="worn") say("Something wore out. Check your gear.");
