@@ -2,6 +2,18 @@
 
 The short version of the owner's master plan (Dec 30). Where the two differ, the owner's words win.
 
+## The core vision (the owner's words, retold, Dec 30)
+- A survival game seen from above, with real exploring, a home you defend, and infected you learn to control.
+- Almost mission based, but you explore on your own. A lead gives you a rough area, never a marker on the door. Later several leads are open at once, in any order.
+- Many military bunkers are hidden across the map. In each one, scientists tried to make an infected friendly, with the same technology you will use. It failed, and what is left is very strong: the boss.
+- Beat a boss and you take its power home. There you research it and fit it to your own infected.
+- Friendly infected are found in the military bunkers and labs. That research then unlocks a **capture trap**: a cage that catches ordinary ones alive. Those from bunkers and labs stay special and stronger.
+- Other games may inspire how it feels. Their art, names and characters never go in.
+
+**The radio** ties it together. A broken radio stands in the cabin. Fix it early, with parts from close by, and it picks up signals: a farm, a town, then a lab and the first bunker. Every place has its own look, danger and loot, and one key part that unlocks something real. The horde still comes every third day, so you have to be home in time. Coming late hurts, but it doesn't end the game.
+
+**Bunkers** are built from the same rooms and doors, but each has its own boss, attacks you can read, and power. Ideas: a charger (ramming), a jumper (speed), an armored one (toughness). One great bunker comes before many. Scary, never gory.
+
 ## The idea
 An isometric survival sandbox. A lone survivor turns a small house into a fortified, powered, automated settlement, and learns to modify and command the infected.
 Every third night a horde comes. There is no last day.

@@ -33,7 +33,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 22 House you can enter, bed, storage, bench space. Two upgrades that show. Missing: rooms you can change
 - [~] 23 Menu by category with costs, needs and facts. Furniture is in. Missing: decoration
 - [~] 24 Preview, valid or not, rotate, snap, cancel, remove, refund, repair, upgrade. House walls with windows and doors. Missing: stairs, fences
-- [~] 25 Palisades, stone palisades, gate, five traps, turret, floodlight. Missing: watchtower, siren
+- [~] 25 Palisades, stone palisades, gate, six traps, turret, floodlight. Missing: watchtower, siren
 - [~] 26 Durability, damage you can see, repair, upgrade; losing the house isn't the end
 - [~] 27 Seeds, plots, growth, harvest. Missing: different crops, greenhouse, water
 
@@ -88,7 +88,10 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] No blaster; you make your own weapons
 - [x] Turrets behind research
 - [x] Palisade walls, and separate normal walls for a house
-- [x] Traps: spikes, barbed wire, jaw trap, swinging log, fire trench
+- [x] Traps: stakes, barbed wire, jaw trap, swinging log, fire trench, leaf trap
+- [ ] The radio, its leads, a farm and a town
+- [ ] Military bunkers with bosses whose power you take home
+- [ ] A cage trap that catches the infected alive, unlocked by bunker research
 - [ ] Zombie control: the helmet and the changing station
 
 ## Known issues

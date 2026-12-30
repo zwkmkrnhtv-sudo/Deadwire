@@ -189,8 +189,8 @@ function updateHero(dt, controls) {
   // Try left-right and near-far on their own, so the hero slides along walls.
   const step = spec.speed * dt * (hero.running ? SURVIVAL.sprint : 1) * gearFactor("speed");
   const x = clamp(hero.x + moveX * step), z = clamp(hero.z + moveZ * step);
-  if (!walkBlocked(x, hero.z, 0.5)) hero.x = x;
-  if (!walkBlocked(hero.x, z, 0.5)) hero.z = z;
+  if (!walkBlocked(x, hero.z, 0.5) && !atPit(x, hero.z, hero.x, hero.z)) hero.x = x;
+  if (!walkBlocked(hero.x, z, 0.5) && !atPit(hero.x, z, hero.x, hero.z)) hero.z = z;
 
   hero.angle = Math.atan2(controls.aimX - hero.x, controls.aimZ - hero.z);
   updateAttack(dt, controls);
@@ -207,6 +207,8 @@ function updateZombies(dt) {
     if (zombie.stun > 0) { zombie.stun -= dt; continue; }
     if (zombie.roam && (hero.resting > 0 || Math.hypot(hero.x - zombie.x, hero.z - zombie.z) > SURVIVAL.wanderRange)) {
       wander(zombie, dt);
+      const pit = pieceAt(toCell(zombie.x), toCell(zombie.z));
+      if (pit?.kind === "pit") fallIn(zombie, pit);
       continue;
     }
 

@@ -61,6 +61,7 @@ const SOUNDS={
   swing:()=>hiss(620,.17,.1,1.6,"bandpass",.05,1500),
   throw:()=>hiss(700,.2,.07,1.4,"bandpass",0,1500),
   clatter:()=>[0,.13,.22,.37,.55].forEach((d,i)=>{ tone(980-i*70,600,.07,.06,"square",d); hiss(3200,.05,.1,4,"bandpass",d); }),
+  fall:()=>{ hiss(1800,.25,.2,.8,"bandpass",0,600); hiss(300,.2,.3,1,"lowpass",.3); tone(90,45,.2,.3,"triangle",.3); },
   snap:()=>{ tone(1900,500,.07,.12,"square"); hiss(2600,.06,.25,2); tone(240,120,.12,.12,"triangle",.03); },
   logswing:()=>{ hiss(300,.4,.14,1.2,"bandpass",0,900); tone(130,60,.2,.2,"triangle",.24); hiss(500,.15,.2,1,"bandpass",.25); },
   ignite:()=>hiss(500,.7,.22,.5,"bandpass",0,1800),

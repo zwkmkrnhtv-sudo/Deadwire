@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.2: The leaf trap (Dec 30)
+**New**
+- Leaf trap: a pit hidden under fallen leaves. It opens when they step on it and holds five. A brute takes the room of three. The post beside it shows how many are in, and a red rag goes up when it's full. Clear it when none of them are close, and you get 2 scrap for each. It needs Trap making.
+
+**Fixed**
+- Jaw traps no longer close on brutes, as their description says.
+
 ## 0.8.1: New weapons and better traps (Dec 30)
 **Changed**
 - All 8 weapons, the axe and the pickaxe have new models. The spiked bat has short crooked nails near the thick end. The crossbow has curved steel limbs, a string that runs to the lock, a trigger and a bolt, and you see it unloaded while you reload.

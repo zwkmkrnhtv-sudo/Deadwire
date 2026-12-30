@@ -288,7 +288,7 @@ const MATERIALS={
 };
 const made={};
 function materialOf(name) {
-  const own=["contact","contactBox","halo","flash","glow","flame","warmth"].includes(name)?name:name+look.level;
+  const own=["contact","contactBox","halo","flash","glow","flame","warmth","pitMouth"].includes(name)?name:name+look.level;
   return made[own] ||= MATERIALS[name](look.level);
 }
 const TALL=new Set(["pole","sign","lamp","roof","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","braces","bulwark","plankWall","windowWall","brickWall","brickWindow","houseDoorFrame","houseDoorLeaf","fireplace","shelf",...SITES.map(s=>s[1])]);

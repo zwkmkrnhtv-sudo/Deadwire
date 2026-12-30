@@ -48,6 +48,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `fort.js` | Palisades, house walls, traps and furniture: models and how they are drawn |
 | `weapons.js` | How round and curved shapes are made (skin, lathe, sweep), and every weapon and hand tool |
 | `fire.js` | Flames, their glow, sparks and smoke |
+| `pit.js` | The leaf trap: a real hole in the ground, and who is in it |
 | `gear.js` | Food, small finds, the campfire and the crows |
 | `surfaces.js` | Wood, rust, stone, brick: small pictures painted in code, and the materials that use them |
 | `flora.js` | Trees, bushes, grass and rocks, with the leaf pictures |
