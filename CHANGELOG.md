@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8: Palisades, your own house and traps (Dec 30)
+**New**
+- Wooden and stone walls are palisades now: pointed logs that join up by themselves and turn corners. Walls you built before change with them.
+- Gates with two leaves that swing open.
+- House walls that stand on the edges of squares, so you can build a real house: plank wall, wall with a window, door, and brick versions. Floors, roofs and furniture fit inside.
+- Five traps under their own tab: spikes, barbed wire, jaw trap, swinging log and fire trench. The last three need Trap making.
+- Your own house can be made stronger twice: Build, Upgrade, then tap the house.
+- Shelf, fireplace you can cook on, table, chair, bed and rug.
+
+**Changed**
+- Palisades are thin, so you can stand and build close to them.
+- Stone palisades also need a little wood.
+
 ## 0.7: People, animals and your own weapons (Dec 30)
 From the owner's first playtest.
 

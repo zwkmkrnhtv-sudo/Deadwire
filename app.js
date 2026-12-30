@@ -104,7 +104,7 @@ function useNearby(target) {
   if (item.slots && item.kind!=="pickup") return openMenu("Storage",item);
   if (item.kind==="bed") { hero.stamina=100; return say("Rested"); }
   if (item.kind==="bench") return openMenu("Crafting");
-  if (item.kind==="campfire") { craftGroup="Food"; return openMenu("Crafting"); }
+  if (item.kind==="campfire" || item.kind==="fireplace") { craftGroup="Food"; return openMenu("Crafting"); }
   if (item.kind==="plot") {
     if (!item.planted) return say(interact(item)?"Seeds planted":"You need seeds. Herbs have them.");
     if (item.growth<1) return say("Growing "+Math.floor(item.growth*100)+"%");
@@ -113,6 +113,7 @@ function useNearby(target) {
     const got=item.slots.map(s=>s.n+" "+itemName(s.key).toLowerCase()).join(", ");
     return say(interact(item)?"+"+got:"Pack full");
   }
+  if (trapNeeds(item)) return say(interact(item)?(item.kind==="fire"?"New wood laid":"Trap set"):"Need "+materials(SETTINGS.pieces.fire.refuel));
   const tool=SETTINGS.tools[item.kind];
   if (tool && held()?.key!==tool) {      // the right tool is on the belt: take it, and go on
     let at=game.slots.findIndex(s=>s?.key===tool);
@@ -145,29 +146,41 @@ function toolStarted() {                 // called by input.js
     return useNearby(item);
   }
 }
+// The square or the edge you point at. Repair, upgrade and remove find a house wall when you point right at it.
+function aimTarget() {
+  const x=input.aimX, z=input.aimZ, spec=SETTINGS.pieces[input.tool], edge=edgeNear(x,z);
+  if (spec?.edge) return edge;
+  const wall=!spec && edgeAt(edge.cx,edge.cz,edge.side);
+  return wall && Math.abs(edge.side==="x"?x-wall.x:z-wall.z)<.45?edge:{cx:toCell(x),cz:toCell(z)};
+}
 function useTool() {                     // while it is held, so you can draw a row of walls
   if (!input.using || game.hero.resting>0 || !building()) return;
-  const cx=toCell(input.aimX), cz=toCell(input.aimZ), cell=cx+","+cz;
+  const {cx,cz,side}=aimTarget(), cell=cx+","+cz+(side||"");
   if (cell===lastCell) return;
   const first=lastCell==="";
   lastCell=cell;
   const tool=input.tool, no=text=>{ if (first) { say(text); playSound("no"); } };
   if (tool==="repair") {
-    const cost=repairCost(cx,cz), kit=have("patch");
+    const cost=repairCost(cx,cz,side), kit=have("patch");
     if (!cost) return no("Nothing damaged here");
-    return repair(cx,cz)?say("Used "+(kit?"a repair kit":materials(cost))):no("Need "+materials(cost));
+    return repair(cx,cz,side)?say("Used "+(kit?"a repair kit":materials(cost))):no("Need "+materials(cost));
   }
   if (tool==="upgrade") {
-    const cost=upgradeCost(cx,cz);
+    if (!side && atHome(cx,cz) && !topPiece(cx,cz)) {
+      const price=houseCost();
+      if (!price) return no("Your house can't get stronger");
+      return upgradeHouse()?say(HOUSE_LEVELS[game.houseLevel].name):no("Need "+materials(price));
+    }
+    const cost=upgradeCost(cx,cz,side);
     if (!cost) return no("Can't be improved");
-    return upgradePiece(cx,cz)?say("Upgraded"):no("Need "+materials(cost));
+    return upgradePiece(cx,cz,side)?say("Upgraded"):no("Need "+materials(cost));
   }
   if (tool==="remove") {
-    if (!removePiece(cx,cz)) no(topPiece(cx,cz)?.slots?.some(Boolean)?"Empty it first":"Nothing here");
+    if (!removePiece(cx,cz,side)) no(topPiece(cx,cz,side)?.slots?.some(Boolean)?"Empty it first":"Nothing here");
   } else {
-    const why=whyNot(tool,cx,cz);
+    const why=whyNot(tool,cx,cz,side);
     if (why) return no(why==="Need more"?"Need "+materials(priceOf(tool)):why);
-    placePiece(tool,cx,cz);
+    placePiece(tool,cx,cz,side);
   }
   lastBelt="";
 }
@@ -243,7 +256,7 @@ const COMPASS=["↑","↗","→","↘","↓","↙","←","↖"];
 const pad=n=>String(n).padStart(2,"0");
 function drawBars(dt) {
   const hero=game.hero, day=game.phase==="day";
-  setBar("houseBar",game.houseHp/SETTINGS.houseHp);
+  setBar("houseBar",game.houseHp/houseMost());
   setBar("heroBar",hero.hp/SETTINGS.hero.hp);
   setBar("hungerBar",hero.hunger/100);
   setBar("staminaBar",hero.stamina/100);
@@ -266,8 +279,8 @@ function drawBars(dt) {
   setBar("swingBar",game.swing?1-game.swing/swingTime():0);
   el("swing").hidden=!game.swing;
   const eats=!item && inHand && (inHand.eat||inHand.heal);
-  const action=eats?(inHand.eat?"Eat":"Use"):["gate","door","entry"].includes(item?.kind)?(item.open?"Close":"Open"):
-    item?.slots && item.kind!=="pickup"?"Open":({tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",bench:"Craft"})[item?.kind]||(item?"Salvage":"");
+  const action=eats?(inHand.eat?"Eat":"Use"):["gate","door","houseDoor","entry"].includes(item?.kind)?(item.open?"Close":"Open"):
+    item?.slots && item.kind!=="pickup"?"Open":({tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",bench:"Craft"})[item?.kind]||(item?trapNeeds(item)||"Salvage":"");
   el("action").hidden=!action;
   setText("actionKey",keyName(keyFor("use")));
   setText("actionName",action);
