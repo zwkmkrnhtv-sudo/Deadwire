@@ -104,6 +104,9 @@ function showEvent({ type, x, z, more }) {
   if (type==="pillar") { dustAt(x,1,z,0xa8a59b,16,3,2.4,.7); puff(x,1.8,z,0x85867f,26,8,.2); }
   if (type==="slam") { for (let i=0;i<10;i++) dustAt(x+Math.sin(i*.63)*2.6,.1,z+Math.cos(i*.63)*2.6,0xa8a59b,1,1.6,1.2,.45); if (options.shake) lens.shake=.4; }
   if (type==="roar" && options.shake) lens.shake=.5;
+  if (type==="howl") { waves.push({x,z,reach:more,t:0},{x,z,reach:more*.8,t:-.12}); if (options.shake) lens.shake=Math.max(lens.shake,more>10?.5:.15); }
+  if (type==="speaker") { for (let i=0;i<4;i++) sparkAt(x+wobble(i,.6),.8+.4*i,z+wobble(i+3,.6),1.2); puff(x,1.2,z,0xffc069,14,7,.07); }
+  if (type==="choked") puff(x,2.2,z,0x8ff0ff,18,7,.09);
   if (type==="friend") for (let i=0;i<3;i++) puff(x,1.6,z,[0x59d0e8,0xbfeef6,0x2f9ab4][i],8,4,.07);
   if (type==="worndown") dustAt(x,.3,z,0x9a937a,5,1.1,1.1,.3);
   if (type==="ramming") dustAt(x,.2,z,0x9a8a6c,5,1.4,1.1,.35);
@@ -149,8 +152,9 @@ function drawGame(dt, time, input) {
   animateHero(dt,time,input);
   if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
   for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z)) {
-    if (z.boss) { animateRam(z,dt,time); addMatrix("contact",flatMatrix(z.x,z.z,0,1.7,1.7,.05)); continue; }
+    if (z.boss) { BOSS_LOOKS[z.kind](z,dt,time); addMatrix("contact",flatMatrix(z.x,z.z,0,1.7,1.7,.05)); continue; }
     animateInfected(z,dt,time);
+    if (z.kind==="guard") drawGuardGear(rootM);
     if(z.warden && z.rising<=0) {
       const y=floorAt(z.x,z.z);
       strapOn("linkRig",rootM,B.chest);
@@ -165,7 +169,8 @@ function drawGame(dt, time, input) {
     addMatrix("contact",flatMatrix(a.x,a.z,0,wide,wide,.05));
   }
   drawCrew(hero,options.distance,dt,time);
-  if (ramFalls) { ramFalls.t+=dt; animateRam(ramFalls.z,dt,time,ramFalls.t); if (ramFalls.t>3.8) ramFalls=null; }
+  drawWaves(dt);
+  if (ramFalls) { ramFalls.t+=dt; BOSS_LOOKS[ramFalls.z.kind](ramFalls.z,dt,time,ramFalls.t); if (ramFalls.t>3.8) ramFalls=null; }
   animateResting(dt,time);
   updateCrows(dt,time);
   animateFallen(dt);

@@ -5,9 +5,9 @@ const built=(...kinds)=>[...game.pieces.values()].some(p=>kinds.includes(p.kind)
 const HOME={x:0,z:3,name:"Home"};
 const findSpot=key=>({x:FINDS[key].x,z:FINDS[key].z,name:FINDS[key].where});
 const placeSpot=key=>({x:PLACES[key].x,z:PLACES[key].z,name:PLACES[key].name,place:key});
-const below=()=>bunkerState("nine");
+const below=(key="nine")=>bunkerState(key);
 // Down there it points at the spot; from outside at the place.
-const underSpot=letter=>{ const b=BUNKERS.nine; if (bunkerNow()!==b) return placeSpot(b.place); const [x,z]=b.spots[letter][0]; return {x,z,name:{k:"Generator",n:"The lab",b:"The lower hall",g:"The glass cell"}[letter]}; };
+const underSpot=(letter,key="nine")=>{ const b=BUNKERS[key]; if (bunkerNow()!==b) return placeSpot(b.place); const [x,z]=b.spots[letter][0]; return {x,z,name:{k:"Generator",n:"The lab",b:"The lower hall",g:"The glass cell",c:"The key card"}[letter]}; };
 const GOALS=[
   ["Take the axe from the table",()=>holds("axe") || game.day>1],
   ["Open the door and go outside",()=>!homeInterior(game.hero.x,game.hero.z)],
@@ -52,6 +52,14 @@ const GOALS=[
   ["Rebuild your cabin",()=>game.houseLevel>1,()=>HOME],
   ["Make steel in a smelter",()=>have("steel")>0 || game.houseLevel>2,()=>HOME],
   ["Make your cabin bigger",()=>game.houseLevel>2,()=>HOME],
+  ["A new signal. Listen to the radio",()=>heard("four"),()=>HOME],
+  ["Find Site Four, far in the southeast",()=>!!game.visited["Site Four below"],()=>placeSpot("four")],
+  ["Find the key card",()=>!!below("four").card,()=>underSpot("c","four")],
+  ["Open the generator room and turn the power on",()=>below("four").power,()=>underSpot("k","four")],
+  ["Listen to the tape on the desk, then open the lower door",()=>below("four").lower,()=>underSpot("n","four")],
+  ["Beat the Howler. Cut the loudspeakers, hide behind pillars",()=>below("four").boss==="dead",()=>underSpot("b","four")],
+  ["Take its voice",()=>found("voicebox"),()=>underSpot("b","four")],
+  ["Give a companion the Howler's voice",()=>game.crew.some(c=>c.modules.includes("howl")),()=>HOME],
 ];
 function goalNow() {
   if (game.phase==="night" && hordeDay()) return {text:"Defend the cabin",at:HOME,hot:true};

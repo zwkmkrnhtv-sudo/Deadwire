@@ -5,23 +5,32 @@ SETTINGS.zombies.ram={ hp:1800, speed:2.7, damage:34, breaks:0, size:2.05, boss:
 const RAM={ aim:1.15, charge:15.5, wide:1.35, longest:27, stunPillar:3.4, stunWall:1.7, rest:1.0, slamUp:.85, slamReach:3.7, slamDamage:26, between:3.2, weak:2 };
 
 const bossNow=()=>game.zombies.find(z=>z.boss);
-const bossTakes=z=>z.does==="stunned"?RAM.weak:z.does==="sleep"||z.does==="roar"?.25:1;
+const bossTakes=z=>BOSSES[z.kind].takes(z);
+const BOSSES={ram:{ does:updateRam, takes:z=>z.does==="stunned"?RAM.weak:z.does==="sleep"||z.does==="roar"?.25:1, hint:z=>z.does==="stunned"?"Hit it now":"" }};      // howler.js adds its own
 function bossDo(z,does,seconds) { z.does=does; z.t=seconds; z.whole=seconds; }
 
+// What every boss does: sleep until you come in, wake, then its own fight.
 function updateBoss(z,dt) {
-  const b=bunkerAt(z.x), hero=game.hero, spec=SETTINGS.zombies[z.kind];
+  const b=bunkerAt(z.x), hero=game.hero;
   if (!b || z.hp<=0) return;
-  const s=bunkerState(b.key), [hi,hj]=cellIn(b,hero.x,hero.z), lowest=b.spots.L[0][3], inRoom=hj<lowest && hi>=0 && hero.resting<=0;
-  const angry=z.hp<z.maxHp*.5, dx=hero.x-z.x, dz=hero.z-z.z, far=Math.hypot(dx,dz)||1;
+  const s=bunkerState(b.key), [hi,hj]=cellIn(b,hero.x,hero.z), inRoom=hj<b.arena && hi>=0 && hero.resting<=0;
+  const dx=hero.x-z.x, dz=hero.z-z.z, far=Math.hypot(dx,dz)||1;
   z.flinch=Math.max(0,(z.flinch||0)-dt); z.stun=0;
   z.t-=dt;
   z.next=(z.next??2)-dt;
   const turn=quick=>{ const off=Math.atan2(Math.sin(Math.atan2(dx,dz)-z.angle),Math.cos(Math.atan2(dx,dz)-z.angle)); z.angle+=Math.max(-quick*dt,Math.min(quick*dt,off)); };
   if (z.does==="sleep") {                // the door falls shut behind you
-    if (inRoom && hj<lowest-1) { s.boss="awake"; bossDo(z,"roar",2.1); happened("roar",z.x,z.z,"wake"); }
+    if (inRoom && hj<b.arena-1) { s.boss="awake"; bossDo(z,"roar",2.1); happened("roar",z.x,z.z,"wake"); }
     return;
   }
-  if (z.does==="roar") { turn(3); if (z.t<=0) { z.next=.6; bossDo(z,"walk",0); } return; }
+  if (z.does==="roar") { turn(3); if (z.t<=0) { z.next=BOSSES[z.kind].first||.6; bossDo(z,"walk",0); } return; }
+  BOSSES[z.kind].does(z,dt,{b,s,hero,dx,dz,far,turn,inRoom,angry:z.hp<z.maxHp*.5});
+}
+function bossCalls(z,b,each) {           // more of them climb out of the air shafts
+  for (const [x,zz] of b.spots.v||[]) for (let i=0;i<each;i++) addZombie(i?"runner":"walker",x+i*.8,zz+.8,{roam:true,place:"under",originX:x,originZ:zz,idle:0,rising:.9,heard:60});
+}
+function updateRam(z,dt,{b,hero,dx,dz,far,turn,inRoom,angry}) {
+  const spec=SETTINGS.zombies.ram;
   if (z.does==="rest" || z.does==="stunned") { if (z.t<=0) bossDo(z,"walk",0); return; }
   if (z.does==="slam") {                 // arms up, then down: the ring on the floor shows how far it reaches
     if (z.t>0) { if (z.t>.35) turn(2.4); return; }
@@ -59,7 +68,7 @@ function updateBoss(z,dt) {
   if (angry && !z.called) {              // half beaten: it calls for help, once
     z.called=true;
     happened("roar",z.x,z.z,"call");
-    for (const [x,zz] of b.spots.v||[]) for (let i=0;i<2;i++) addZombie(i?"runner":"walker",x+i*.8,zz+.8,{roam:true,place:"under",originX:x,originZ:zz,idle:0,rising:.9,heard:60});
+    bossCalls(z,b,2);
     return bossDo(z,"roar",1.5);
   }
   if (far<3 && z.next<1.8) { z.next=RAM.between*.7; return bossDo(z,"slam",RAM.slamUp*(angry?.88:1)); }

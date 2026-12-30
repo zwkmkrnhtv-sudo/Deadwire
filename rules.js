@@ -394,6 +394,14 @@ function issueOrder(c,order,resource,store) {
   c.scan=0;
   return true;
 }
+// One word for the whole team. Workers keep working, unless you call everybody to you.
+function orderAll(order) {
+  let n=0;
+  for(const c of game.crew) if((c.order!=="Gather" || order==="Follow") && issueOrder(c,order)) n++;
+  if(n) happened("orders",game.hero.x,game.hero.z,order);
+  return n;
+}
+const nextOrder=()=>game.crew.some(c=>c.order==="Follow")?"Hold":"Follow";
 function crewClear(x,z) {
   return !walkBlocked(x,z,.32) && pieceAt(toCell(x),toCell(z))?.kind!=="pit";
 }
@@ -485,6 +493,7 @@ function updateCrew(dt) {
     c.task=c.condition>0?c.order:"Needs service · movement only";
     if(c.condition>0 && c.wait<=0 && ["Guard","Follow"].includes(c.order)) {
       const radius=c.order==="Guard"?(c.modules.includes("sensor")?9:6):3;
+      echoReady(c,dt);
       if(ramReady(c,goal,dt)) continue;
       const foe=game.zombies.find(z=>z.hp>0 && z.rising<=0 && z.does!=="sleep" && gap(z,goal)<radius && gap(z,c)<radius && sameRoom(c,z));
       if(foe) {

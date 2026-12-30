@@ -34,7 +34,7 @@ function radioHTML() {
   const signal=SIGNALS.find(s=>s.id===shownSignal) || SIGNALS.find(s=>s.id===game.radio.heard.at(-1)), old=game.radio.heard.map(id=>SIGNALS.find(s=>s.id===id)).filter(s=>s && s!==signal).reverse();
   const lines=leads().filter(l=>l.id!=="battery" && l.id!=="wire");
   return `<div class="radio">${signal?`<div class="signal"><small>Signal from</small><b>${signal.from}</b>${signal.text.map(t=>`<p>${t}</p>`).join("")}</div>`:`<p class="static">Only static right now.</p>`}
-    ${["log12","memo12","neural"].filter(found).map(key=>`<div class="signal"><b>${FINDS[key].name}</b><p>${FINDS[key].about}</p></div>`).join("")}
+    ${["log12","memo12","neural","tape"].filter(found).map(key=>`<div class="signal"><b>${FINDS[key].name}</b><p>${FINDS[key].about}</p></div>`).join("")}
     ${game.decoded?'<div class="row"><button data-go="Technology">Zombie research</button></div>':""}
     ${signal?.id==="twelve" && !heard("echo12")?`<p class="static">The signal is too weak to find. You need to hear it again.</p>`:""}
     ${found("amp") && !amp?`<div class="row big"><button data-radio="mend">Fit the amplifier</button></div>`:""}
@@ -42,7 +42,7 @@ function radioHTML() {
     ${old.length?`<h3>Heard before</h3><div class="row">${old.map(s=>`<button data-radio="${s.id}">${s.from}</button>`).join("")}</div>`:""}</div>`;
 }
 function leadHTML(l) {
-  const far=farTo(l.x,l.z), inside=far<l.size, what={nine:"Something is under the ground there",echo12:"Find Site Twelve and search below ground",decode:"Return the blueprint to your cabin radio",farm:"Bring the hens home",town:[!found("amp")&&"an amplifier",!found("board")&&"a targeting board"].filter(Boolean).join(" and "),supply:"It won't be there for long",battery:"A battery for the radio",wire:"Copper wire for the radio"}[l.id];
+  const far=farTo(l.x,l.z), inside=far<l.size, what={four:"Look under the big mast",nine:"Something is under the ground there",echo12:"Find Site Twelve and search below ground",decode:"Return the blueprint to your cabin radio",farm:"Bring the hens home",town:[!found("amp")&&"an amplifier",!found("board")&&"a targeting board"].filter(Boolean).join(" and "),supply:"It won't be there for long",battery:"A battery for the radio",wire:"Copper wire for the radio"}[l.id];
   return `<div class="entry lead ${l.main?"main":""}"><em>${inside?"•":arrowTo(l.x,l.z)}</em><span><b>${l.name}</b><small>${what[0].toUpperCase()+what.slice(1)}</small><small>${inside?"Somewhere right here":`About ${roughly(far)} m · ${walkText(far)} on foot`}</small></span></div>`;
 }
 // What the radio's own buttons do.

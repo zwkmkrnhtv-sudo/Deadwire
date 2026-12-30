@@ -18,9 +18,10 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.12 | More base buildings, each with a use, and a cabin you can upgrade in steps up to an upstairs | done |
 | 0.12.1 | Project REANIMATION: Site Twelve, the Warden, the laboratory, companions with modules, workers | done |
 | 0.13 | Site Nine: a big bunker with the Ram, its power as a module, Seven, the cage trap | done |
-| 0.14 | More bunkers and labs, each with its own boss and power; roles and commands | next |
-| 0.14 | Hordes that find a way in, more kinds of infected | planned |
-| 0.15 | Power, machines, belts and workers | planned |
+| 0.14 | Site Four: the Howler and its voice, armored guards, orders for the whole team | done |
+| 0.15 | Hordes that find a way in, more kinds of infected | next |
+| 0.16 | Power, machines, belts and workers | planned |
+| 0.17 | More bunkers and labs, more roles for companions | planned |
 | Later | Vehicles, vehicle upgrades, second settlements, fast travel, robots, desktop package | planned |
 
 The order changed after the owner's first playtest on Dec 30: their list comes before the rest of the plan.

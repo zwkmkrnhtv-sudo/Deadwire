@@ -20,6 +20,11 @@ const PLACES = {
     nodes:[["cache",28,-168],["cache",60,-188],["footlocker",32,-184],["footlocker",36,-184],["wreck",58,-170],["crate",30,-172],["salvage",62,-182],["debris",26,-188]],
     blocks:[[44,-190,3.1,2.3],[27,-190,1.5,1.5],[61.5,-165,1.5,1.5],[53,-181,1.35,3.1]],
     props:[["hatch",44,-188.6,0],["watchTower",27,-190,0],["watchTower",61.5,-165,0],["armyTruck",53,-181,.12],["armyTent",34,-185.4,.06],["helipad",36,-171,0],["sandbags",41,-163,0],["sandbags",49,-163,0],["radarDish",60,-191,-.6],...[0,1,2,3,4,5].map(i=>["wireFence",23+i*4,-195.6,0]),...[6,7,8,9,10].map(i=>["wireFence",23+i*4,-195.6,0]),...[0,1,2,3,4].map(i=>["wireFence",21+i*4-.2,-160.4,0]),...[8,9,10].map(i=>["wireFence",21+i*4+.4,-160.4,0]),...[0,1,2,3,4,5,6,7,8].map(i=>["wireFence",20.8,-162.4-i*4,1.571]),...[0,1,2,3,4,5,6,7,8].map(i=>["wireFence",67,-162.4-i*4,1.571])] },
+  four:{ name:"Site Four", x:150, z:172, a:24, b:20, risk:5, infected:{walker:8,runner:4,guard:4,big:1},
+    nodes:[["cache",130,184],["footlocker",134,160],["footlocker",138,160],["wreck",166,184],["crate",164,158],["salvage",170,176],["debris",128,170],["cache",172,158]],
+    blocks:[[150,161.4,3.1,2.3],[165,168,2.1,2.1],[132,166,3.2,2.1],[158,183,1.35,3.1],[129,189,1.5,1.5]],
+    props:[["hatch",150,161.4,0],["radioMast",165,168,0],["radioHut",132,166,0],["armyTruck",158,183,-.1],["watchTower",129,189,.1],["radarDish",140,157,.5],["radarDish",145,155.6,.2],["radarDish",157,156,-.4],["armyTent",168.5,157,-.1],["sandbags",147,189,0],["sandbags",155,189,0],
+      ...[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>["wireFence",128+i*4,152.6,0]),...[0,1,2,3].map(i=>["wireFence",128+i*4,191.4,0]),...[8,9,10,11].map(i=>["wireFence",128+i*4,191.4,0]),...[0,1,2,3,4,5,6,7,8].map(i=>["wireFence",126,155-0+i*4.1,1.571]),...[0,1,2,3,4,5,6,7,8].map(i=>["wireFence",174,155+i*4.1,1.571])] },
 };
 // Buildings: name, kind, x, z of the middle, risk, the place they belong to. Kinds are in blueprints.js.
 const PLACE_SITES = [
@@ -45,6 +50,8 @@ const FINDS = {
   board:{ name:"Targeting board", about:"From a police drone. Turrets need one like it.", x:185.4, z:-76.6, where:"Millbrook" },
   notes:{ name:"Doctor's notes", about:"How they caught them alive: the cage trap.", x:9999, z:0, where:"Site Nine", quiet:true },
   ramcoil:{ name:"The Ram's coil", about:"It made the Ram that strong. Research it at home for your own zombie.", where:"Site Nine", when:()=>bunkerState("nine").boss==="dead" },
+  tape:{ name:"Operator's tape", about:"'It got into the microphone. Now it talks through everything. It can't shout through concrete. Cut the loudspeakers first.'", x:9999, z:0, where:"Site Four", quiet:true },
+  voicebox:{ name:"The Howler's voice", about:"A throat microphone, still warm. Research it at home for your own zombie.", where:"Site Four", when:()=>bunkerState("four").boss==="dead" },
   helmet:{ name:"Control helmet", about:"The only one that still works. It was made for Seven.", where:"Site Nine", when:()=>bunkerState("nine").boss==="dead" },
 };
 const found = key => game.found.has(key);
@@ -85,6 +92,10 @@ const SIGNALS = [
     text:["...anyone. This is Site Nine, far north, past the old lab. We heard Twelve go quiet.","One of ours listens. We call it Seven. The other one we only made strong. Too strong.","It is loose in the lower hall. If you come for Seven, bring something heavy and stay near the pillars."] },
   { id:"after", from:"Unknown", when:()=>found("ramcoil"),
     text:["Somebody beat the Ram? Then listen well. There are more sites than Nine and Twelve.","Each one has a thing in it that went wrong, and each one went wrong in its own way.","I will find them for you. Give me time."] },
+  { id:"four", from:"Site Four", when:()=>heard("after"), place:"four",
+    text:["(A long tone. Then a voice that is too loud for any radio.)","Unknown: that is Site Four, far in the southeast, under the big mast. Its operator never stopped sending.","The soldiers down there still wear their armor, so hit hard. And when it breathes in, get behind concrete."] },
+  { id:"after4", from:"Unknown", when:()=>found("voicebox"),
+    text:["It is quiet now. I had forgotten what quiet sounds like.","Two of them are gone. I am still listening for the others."] },
 ];
 const waitingSignal = () => game.radio.fixed ? SIGNALS.find(s => !game.radio.heard.includes(s.id) && s.when()) : null;
 const heard = id => game.radio.heard.includes(id);
@@ -142,6 +153,7 @@ function leads() {
     {id:"decode",name:"Cabin radio",x:0,z:0,size:8,main:true}:
     {id:"echo12",name:"Repeating carrier",x:-111,z:105,size:21,main:true});
   if (heard("nine") && bunkerState("nine").cell!=="open") list.push({ id: "nine", name: PLACES.nine.name, x: PLACES.nine.x + 7, z: PLACES.nine.z + 6, size: 44, main: true });
+  if (heard("four") && !found("voicebox")) list.push({ id: "four", name: PLACES.four.name, x: PLACES.four.x - 7, z: PLACES.four.z - 5, size: 46, main: true });
   if (game.supply && game.drops.some(d => d.supply)) list.push({ id: "supply", name: "Supply crate", x: game.supply.x + 9, z: game.supply.z - 7, size: 22 });
   return list;
 }

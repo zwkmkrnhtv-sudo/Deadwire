@@ -6,9 +6,10 @@ function drawCrewChip() {
   if (list.length) setText("crewText",list.map(c=>`${c.name} · ${c.condition>0?c.task:"Needs service"}`).join("\n"));
   const boss=bossNow(), on=!!boss && boss.does!=="sleep";
   el("boss").hidden=!on;
-  if (on) { setText("bossName",SETTINGS.zombies[boss.kind].name+(boss.does==="stunned"?" · Hit it now":"")); setBar("bossBar",boss.hp/boss.maxHp); }
+  if (on) { setText("bossName",SETTINGS.zombies[boss.kind].name+(BOSSES[boss.kind].hint(boss)?" · "+BOSSES[boss.kind].hint(boss):"")); setBar("bossBar",boss.hp/boss.maxHp); }
 }
 const BUNKER_WORDS={
+  card:"A key card. One of the doors here needs it", nocard:"Locked. It needs a key card", carddoor:"The card works. The door is open", tape:"The tape: it can't shout through concrete. Cut its loudspeakers",
   notes:"The doctor's notes. The cage trap is under Tech now", lower:"The lower door is open. Get ready", nohelmet:"It watches you. It needs a control helmet", locked:"The door is shut. Beat it first",
   power:"The power is on. They heard that", nobait:"Needs food as bait", baited:"Baited. Now wait", nopod:"It rattles the bars. It needs a free containment module", moved:"It's in your lab now",
 };

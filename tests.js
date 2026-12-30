@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","pieces","techs","places","blueprints","world","floors","bunker","boss","friends","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","pieces","techs","places","blueprints","world","floors","bunker","boss","howler","friends","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -915,6 +915,66 @@ test("An older save goes on at the first goal that isn't done",()=>{
 test("Site Nine calls when the first companion stands, and shows on the map",()=>{
   game.radio.fixed=game.radio.amp=true; game.radio.heard=["farm","town","twelve","echo12"]; game.decoded=true;
   expect(!waitingSignal(),"too early"); freeSeven(0,9); expect(waitingSignal()?.id==="nine","no call"); game.radio.heard.push("nine"); expect(leads().some(l=>l.id==="nine"),"no lead");
+});
+// Site Four: another plan, a key card, and a boss that is fed by loudspeakers.
+function goFour() {
+  Object.assign(game.hero,{x:150,z:165.4}); growLand();
+  expect(useBunker(localAction())==="down" && bunkerNow()===BUNKERS.four,"the hatch");
+  return BUNKERS.four;
+}
+function studio() {                      // in the hall, awake, nobody else there
+  const b=goFour(), s=bunkerState("four"); s.open=s.power=s.lower=true;
+  game.zombies=game.zombies.filter(z=>z.boss); Object.assign(game.hero,{x:b.x,z:b.spots.L[0][1]-6,hp:100}); run(2.3,still);
+  expect(s.boss==="awake","asleep");
+  return {b,s,boss:bossNow()};
+}
+test("Site Four: the card, the generator, the tape, the lower door",()=>{
+  const b=goFour(), s=bunkerState("four"), way=(letter,off=0)=>{ ways.clear(); return stepsTo(b,game.hero,{x:b.spots[letter][0][0],z:b.spots[letter][0][1]+off}); };
+  expect(b.infected.every(([,i,j])=>letterAt(b,i,j)===".") && b.nodes.every(([,i,j])=>letterAt(b,i,j)==="."),"something stands in a wall");
+  game.zombies=game.zombies.filter(z=>z.boss);
+  expect(way("c",-2)>0 && way("k",2)<0 && way("n",2)<0,"which doors are open");
+  const [cx,cz]=b.spots.C[0]; Object.assign(game.hero,{x:cx+1.6,z:cz}); expect(useBunker(localAction())==="nocard","without a card");
+  standBy(b,"c",-1.6); expect(useBunker(localAction())==="card","card");
+  Object.assign(game.hero,{x:cx+1.6,z:cz}); expect(useBunker(localAction())==="carddoor" && way("k",2)>0,"card door");
+  standBy(b,"k",2.4); expect(useBunker(localAction())==="power" && way("n",2)>0,"power");
+  standBy(b,"n",2); expect(useBunker(localAction())==="tape" && found("tape") && !found("notes") && useBunker(localAction())==="lower" && way("b",3)>0,"desk");
+  growLand(); expect([...game.nodes.values()].filter(n=>isUnder(n.x)).length===b.nodes.length,"things to search");
+});
+test("The Howler: a pillar saves you, cut cables make it weak",()=>{
+  const {b,s,boss}=studio(), [px,pz]=b.spots.p[4], dx=px-boss.x, dz=pz-boss.z, far=Math.hypot(dx,dz);
+  const at=k=>Object.assign(game.hero,{x:boss.x+dx/far*k,z:boss.z+dz/far*k,hp:100});
+  at(far-3); bossDo(boss,"shout",.1); boss.mark=boss.hp; run(.2,still); expect(game.hero.hp<90,"the shout misses");
+  at(far+1.8); bossDo(boss,"shout",.1); boss.mark=boss.hp; run(.2,still); expect(game.hero.hp===100,"through concrete");
+  let hp=boss.hp; hurtZombie(boss,100); expect(hp-boss.hp<15,"it feels everything");
+  const home=[boss.x,boss.z]; run(3,still); expect(boss.x===home[0] && boss.z===home[1],"it left its cables");
+  game.rules.enemies=.01;
+  for (const [x,z] of b.spots.S) { Object.assign(game.hero,{x:x+(x<b.x?1.8:-1.8),z,hp:100}); expect(!walkBlocked(game.hero.x,z,.4) && localAction()?.kind==="speaker","can't reach a cable"); useBunker(localAction()); }
+  expect(speakersLeft(b)===0 && boss.does==="stunned","freed"); hp=boss.hp; hurtZombie(boss,100); expect(hp-boss.hp===200,"not weak");
+  bossDo(boss,"shout",1); boss.mark=boss.hp; hurtZombie(boss,130); run(.1,still); expect(boss.does==="stunned","its shout can't be broken");
+  bossDo(boss,"walk",0); boss.next=9; boss.leapNext=0; Object.assign(game.hero,{x:b.x-9,z:b.spots.b[0][1],hp:100}); Object.assign(boss,{x:b.x,z:b.spots.b[0][1]});
+  let flew=false; run(1.6,still,()=>{ flew||=boss.does==="fly"; expect(!bunkerWall(b,boss.x,boss.z,.6),"in a wall"); }); expect(flew && Math.abs(boss.x-game.hero.x)<4,"no leap");
+  hurtZombie(boss,99999); game.zombies=game.zombies.filter(z=>z.hp>0); expect(s.boss==="dead","beaten");
+  Object.assign(game.hero,{x:FINDS.voicebox.x,z:FINDS.voicebox.z}); expect(interact(localAction()) && found("voicebox"),"its voice");
+});
+test("Leave the Howler, and its cables are whole again",()=>{
+  const {b,s}=studio(), [x,z]=b.spots.S[0]; Object.assign(game.hero,{x:x+1.8,z}); useBunker(localAction()); expect(s.cut.length===1,"cut");
+  hurtHero(9999); expect(s.boss==="asleep" && !s.cut.length,"still cut");
+});
+test("Guards: light blows lose half, heavy ones go through",()=>{
+  const z=oneZombie("guard",0,20); hurtZombie(z,20); expect(z.hp===75,"light "+z.hp); hurtZombie(z,60); expect(z.hp===15,"heavy "+z.hp);
+});
+test("The Howler's voice: a group stands still",()=>{
+  game.zombies=[]; Object.assign(game.hero,{x:0,z:18}); game.nodes.clear(); game.phase="day";
+  const c=freeSeven(0,20); c.modules.push("howl"); const row=[0,1,2].map(i=>Object.assign(oneZombie("walker",-2+i*2,27),{roam:true,idle:9,originX:0,originZ:27}));
+  run(.1,still); expect(row.every(z=>z.stun>2) && c.breath>12,"they walk on"); const at=row[0].z; run(1.5,still); expect(row[0].z===at,"moved");
+});
+test("One word for the whole team",()=>{
+  const a=freeSeven(0,12), c=freeSeven(2,12); expect(nextOrder()==="Hold" && orderAll("Hold")===2 && a.order==="Hold" && c.order==="Hold","hold"); expect(nextOrder()==="Follow" && orderAll("Follow")===2 && a.order==="Follow","follow");
+  c.modules.push("worker"); c.order="Gather"; orderAll("Hold"); expect(c.order==="Gather" && a.order==="Hold","the worker stopped");
+});
+test("Site Four calls after the Ram is beaten",()=>{
+  game.radio.fixed=game.radio.amp=true; game.radio.heard=["farm","town","twelve","echo12","nine"]; expect(!waitingSignal(),"too early");
+  game.found.add("ramcoil"); expect(listen().id==="after" && listen().id==="four" && leads().some(l=>l.id==="four"),"no call");
 });
 test("House walls and traps come back from a save",()=>{
   placePiece("houseDoor",8,8,"x"); edgeAt(8,8,"x").open=true; placePiece("wire",8,4);
