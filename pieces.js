@@ -15,10 +15,11 @@ SETTINGS.pieces = {
   paving:{ name:"Stone floor", cat:"Structures", about:"Flat stones.", cost:{block:2}, hp:180, layer:"base" },
   roof:{ name:"Roof", cat:"Structures", about:"Hides itself when you walk under it.", cost:{wood:6}, hp:120, layer:"roof" },
   spikes:{ name:"Spikes", cat:"Defense", about:"Slows and hurts what walks over it. Wears out.", cost:{wood:8,stone:3}, hp:60, damage:30, slow:.45, wear:8 },
-  turret:{ name:"Turret", cat:"Defense", about:"Fires by itself at anything close.", cost:{stone:10,scrap:20}, hp:90, solid:true, range:10, damage:14, reload:.6 },
+  turret:{ name:"Turret", cat:"Defense", about:"Fires by itself at anything close.", cost:{scrap:20,ore:8,circuit:1}, tech:"Turrets", hp:90, solid:true, range:10, damage:14, reload:.6 },
   lamp:{ name:"Floodlight", cat:"Defense", about:"Lights up the yard at night.", cost:{wood:4,scrap:3}, hp:75, solid:true, indoors:true },
   locker:{ name:"Storage crate", cat:"Storage", about:"Crafting and building nearby use what's inside.", cost:{box:1}, hp:150, solid:true, slots:18, indoors:true },
   plot:{ name:"Crop plot", cat:"Farming", about:"Plant seeds, wait two days, eat.", cost:{wood:8,stone:2}, hp:70 },
+  campfire:{ name:"Campfire", cat:"Furniture", about:"Grill meat and cook stew. A little light at night.", cost:{wood:6,stone:4}, hp:60, station:true },
   bench:{ name:"Workbench", cat:"Manufacturing", about:"Needed for better gear.", cost:{wood:15,scrap:5}, hp:140, solid:true, indoors:true, station:true },
 };
 const pieceName = kind => SETTINGS.pieces[kind]?.name || kind;

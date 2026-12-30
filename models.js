@@ -45,28 +45,23 @@ const MODELS = {
     ["cone",0x66783c,[.42,1,.42],[x,.5,z],[0,0,18]],
     ["cone",0x7d8b46,[.38,.8,.38],[x,.43,z],[0,0,-24]],
   ])),
-  weapon: [
-    ["box",0x434847,[.22,.28,.85],[0,0,.22]],
-    ["box",0xc0672c,[.24,.1,.4],[0,.1,.21]],
-    ["tube",0x242729,[.14,.36,.14],[0,0,.76],[90,0,0]],
-  ],
+  // Tools as they are held: slimmer than their pictures. The handle runs up from 0.
+  hold_axe:[["box",0x7d6146,[.065,1.62,.09],[0,.81,0]],["box",0x9a5a2c,[.075,.4,.1],[0,.25,0]],["box",0x4c5355,[.1,.24,.34],[0,1.5,.1]],["box",0xaab0ac,[.05,.34,.16],[0,1.49,.32]],["box",0x4c5355,[.09,.16,.12],[0,1.5,-.13]]],
+  hold_pick:[["box",0x80624a,[.065,1.66,.09],[0,.83,0]],["box",0x9a5a2c,[.075,.36,.1],[0,.25,0]],["box",0x5c6466,[.11,.16,.3],[0,1.56,0]],["box",0x9aa09c,[.07,.1,.42],[0,1.5,.32],[14,0,0]],["box",0x9aa09c,[.07,.1,.42],[0,1.5,-.32],[-14,0,0]]],
+  hold_pry:[["tube",0x8a4029,[.075,1.5,.075],[0,.8,0]],["box",0x949b98,[.08,.09,.24],[0,1.54,.08]],["box",0x949b98,[.09,.05,.14],[0,1.5,.22],[30,0,0]],["box",0x686f76,[.09,.22,.06],[0,.06,.02],[-16,0,0]]],
+  hold_repair:[["box",0x745b45,[.07,.95,.085],[0,.47,0]],["box",0x8d9390,[.14,.18,.5],[0,.95,.03]],["box",0x5c6466,[.16,.2,.12],[0,.95,.3]]],
+  hold_hoe:[["box",0x80624a,[.06,1.8,.07],[0,.9,0]],["box",0x5c6466,[.34,.05,.22],[0,1.76,.12],[24,0,0]]],
   repair: [
     ["box",0x745b45,[.22,1.8,.22],[0,.94,0]],
     ["box",0x8d9390,[1.45,.45,.48],[0,1.75,0]],
   ],
 
-  bullet: [["ball", 0xffe36b, [0.3, 0.3, 0.6], [0, 1.15, 0]]],
+  bullet: [["ball", 0xffd27a, [0.1, 0.1, 1.5], [0, 1.3, 0]],["ball", 0xfff4d0, [0.16, 0.16, 0.5], [0, 1.3, .4]]],
 
   // Only for the buttons
   remove: [
     ["box", 0xd8452f, [0.4, 2.2, 0.4], [0, 1, 0], [0, 0, 45]],
     ["box", 0xd8452f, [0.4, 2.2, 0.4], [0, 1, 0], [0, 0, -45]],
-  ],
-  blaster: [
-    ["box", 0x565d50, [0.6, 0.7, 1.8], [0, 1.1, 0]],
-    ["box", 0x2e3335, [0.35, 0.35, 0.8], [0, 1.2, 1.2]],
-    ["box", 0x2e3335, [0.4, 0.8, 0.45], [0, 0.5, -0.5], [15, 0, 0]],
-    ["box", 0xc96a2c, [0.3, 0.25, 0.9], [0, 1.55, -0.1]],
   ],
 };
 
@@ -101,7 +96,7 @@ function buildModel(parts) {
   const list=parts.map(([shape,hex,size,at,turn=[0,0,0],surface])=>{
     const source=SHAPES[shape].index?SHAPES[shape].toNonIndexed():SHAPES[shape];
     total+=source.attributes.position.count;
-    return {shape,hex,size,at,turn,source,kind:SURFACES.indexOf(surface||guessSurface(hex))};
+    return {shape,hex,size,at,turn,source,kind:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
   });
   const positions=new Float32Array(total*3),normals=new Float32Array(total*3),colors=new Float32Array(total*3);
   const surf=new Float32Array(total*3),edge=new Float32Array(total*4).fill(9);
@@ -112,7 +107,7 @@ function buildModel(parts) {
     turned.setFromEuler(new THREE.Euler(...turn.map(d=>d*Math.PI/180)));
     place.compose(new THREE.Vector3(...at),turned,new THREE.Vector3(...size));
     // No two planks are quite the same shade.
-    const luck=((index*7919+hex)%97)/97, tile=TILE_METRES[kind], shiftU=luck*7.3, shiftV=((index*31)%17)/17;
+    const luck=((index*7919+hex)%97)/97, tile=TILE_METRES[kind]||1, shiftU=luck*7.3, shiftV=((index*31)%17)/17;
     color.set(hex).multiplyScalar(["wood","stone","sheet"].includes(SURFACES[kind])?.84+.32*luck:1);
     const longest=size[1]>=size[0]&&size[1]>=size[2]?1:size[0]>=size[2]?0:2;
     for(let i=0;i<where.count;i++,o++) {

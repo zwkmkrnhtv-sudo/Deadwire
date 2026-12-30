@@ -6,10 +6,10 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] 3 Direction: grounded, muted, orange accents
 - [~] 4 Terrain: grass, dirt, gravel, leaves, stumps, hills, grid only while building. Missing: asphalt
 - [~] 5 Models: ten kinds of trees, rocks, six kinds of old buildings. Missing: more building kinds
-- [~] 6 Player: practical outfit, tool in hand. Missing: better body, clothes that show, colors to choose
-- [~] 7 Zombies: four outfits. Missing: better bodies, special kinds, modified looks
-- [~] 8 Animation: walk, swing, flinch. Missing: joints, carrying, building, repairing, doors
-- [~] 9 Light: moving sun, sunset, night, lamps, mist. Missing: weather
+- [~] 6 Player: rounded body with a face, practical outfit, clothes that show, tool or weapon in hand. Missing: colors to choose in the menu
+- [~] 7 Zombies: new bodies, many mixes of clothes, hair and skin, three kinds. Missing: special kinds, modified looks
+- [~] 8 Animation: joints, walking and running that match the ground, chopping, mining, picking, building, fighting with each weapon, falling. Missing: carrying, opening doors
+- [x] 9 Light: moving sun, sunset, night, lamps, mist, clouds, rain, fog, storm
 - [x] 10 Materials: wood, metal, stone, concrete, cloth with bumps; tone mapping; soft corners on High
 
 ## Camera and controls (11 to 13)
@@ -20,11 +20,11 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 ## Backpack and equipment (14 to 16)
 - [x] 14 24 slots, stacks, kinds, rarity, move, drop, split, sort, transfer; the rules are apart from the menu
 - [x] 15 Six hotbar slots with picture, count and condition
-- [~] 16 Six clothing places and condition. Missing: things for head, legs, feet and accessory; quality levels
+- [~] 16 Six clothing places with something for each, and condition. Missing: quality levels
 
 ## Survival and gathering (17 to 21)
-- [~] 17 Real items, no currency. Missing: refined metal, electronics, mechanical parts, water, research material
-- [~] 18 Chopping, mining, picking, salvage, progress bar, sound, chips. Missing: several blows, falling trees
+- [~] 17 Real items, no currency. Circuit boards and hide are in. Missing: refined metal, mechanical parts, water, research material
+- [x] 18 Chopping in two blows, falling trees, mining, picking berries and mushrooms, salvage, hunting
 - [~] 19 Health, hunger, stamina, difficulty. Missing: sleep
 - [~] 20 Recipes, time, groups, a line of six, stations. Missing: more recipes and stations
 - [~] 21 Crates of 18 slots, house storage, shared nearby. Missing: larger kinds
@@ -41,14 +41,14 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 28 304 by 304 metres, made in blocks as you walk. Missing: towns, industry, more regions
 - [~] 29 Ten old places of six kinds
 - [~] 30 Interiors with furniture. Missing: more rooms and containers
-- [ ] 31 Loot tables
+- [~] 31 Loot tables: crates, junk and caches sometimes hold extra. Missing: tables for each kind of place
 - [~] 32 Wandering infected near old places. Missing: survivors, events, signals
 - [ ] 33 World map
 
 ## Infected and hordes (34 to 38)
 - [~] 34 Roam, notice, group, attack walls. Missing: hearing, finding a way in
 - [~] 35 Walker, runner, brute
-- [~] 36 Knockback, flinch, sound. Missing: more gear
+- [x] 36 Eight weapons with their own reach, speed and push; stun, knockback, luring, sound
 - [x] 37 Every third day, countdown, warning, growing without end, recovery
 - [ ] 38 Special encounters and bosses
 
@@ -56,7 +56,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [ ] Capture, laboratory, modules, roles, commands, experience, risk
 
 ## Research, machines, power, automation (46 to 53)
-- [~] 46 Technology menu with needs and costs. Only three technologies work
+- [~] 46 Technology menu with needs and costs. Six technologies work
 - [ ] 47 to 53 Research materials, machines, electricity, belts, robots, production overview
 
 ## Vehicles and settlements (54 to 57)
@@ -69,7 +69,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 
 ## Story (61 to 63)
 - [ ] 61 Documents and places that tell it
-- [ ] 62 Optional objectives
+- [~] 62 Fifteen first goals, one line at a time. Missing: longer objectives and rewards
 - [~] 63 Stages: only the early game exists
 
 ## Technical (64 to 70)
@@ -80,6 +80,16 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] 68 Nine rules and three presets
 - [x] 69 Rules, lists, view and menus in separate files
 - [ ] 70 Desktop package (much later)
+
+## Playtest of Dec 30
+- [x] Food: strawberries, mushrooms, deer, rabbits, boar, campfire
+- [x] Better player and zombie models
+- [x] Start with one tool, found in the house
+- [x] No blaster; you make your own weapons
+- [x] Turrets behind research
+- [ ] Palisade walls, and separate normal walls for a house
+- [ ] Traps
+- [ ] Zombie control: the helmet and the changing station
 
 ## Known issues
 - Not measured on a real phone. On a computer without a graphics chip, Medium draws about three times slower than version 0.4 did.

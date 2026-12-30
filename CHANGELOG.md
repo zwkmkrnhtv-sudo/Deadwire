@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.7: People, animals and your own weapons (Dec 30)
+From the owner's first playtest.
+
+**New**
+- Rebuilt player and infected: rounded bodies with faces, clothes and joints that bend. Every infected looks a little different; runners wear hoods and lean forward, brutes are wide and slow.
+- Animals: deer, rabbits and boar, plus crows. Deer and rabbits run when you come close, and further when you sprint. A boar leaves you alone until you hurt it. A hunt leaves a bundle of meat and hide.
+- Food: strawberry bushes around the house that grow back in a day, mushrooms, meat to grill and stew to cook on a campfire.
+- Eight weapons you make yourself: wooden club, stone spear, spiked bat, scrap machete, sledgehammer, hunting bow, crossbow and a clatter can that lures the infected away.
+- An Attack button on a phone and the space bar on a computer hit the closest one. Press a tree or rock to work on it.
+- You start inside the house. One axe lies on the table, and the trunk holds a little food.
+- A line under the clock says what you could do next.
+- Weather: clouds, rain, fog and storms. Trees fall over when you chop them.
+- Clothes you can see on yourself: helmet, headlamp, padded trousers, boots, two backpacks.
+
+**Changed**
+- The blaster is gone. In an older save it becomes a hunting bow with 40 arrows.
+- Turrets have to be researched: weapon making, then old electronics, then turrets. Circuit boards come from supply caches in the ruins.
+- Crates and junk open with bare hands, and loose stones can be picked up, so one axe is enough to get started.
+- The first hordes are smaller, and walls and the house hold longer, because you fight up close now.
+- You heal quickly only after five seconds without being hit. You get hungry a little faster.
+- Hide is needed for boots, packs and padding.
+
 ## 0.6 — Foundations (Dec 30)
 **New**
 - Main menu with Continue, New game, Load, Settings and Credits.

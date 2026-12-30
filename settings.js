@@ -1,24 +1,33 @@
 // Every number that changes how the game plays lives here, or in the lists next to it:
-// items.js (things and recipes), pieces.js (what you can build), techs.js (research), infected.js (enemies).
+// items.js (things, weapons and recipes), pieces.js (what you can build), techs.js (research), animals.js.
 // Want a tougher zombie or a longer day? Change it here and reload the page.
 
 const SETTINGS = {
   cell: 2,            // how wide one building square is
   gridHalf: 76,       // the world reaches this many squares from the house each way
-  start: { wood: 40, stone: 20, scrap: 10 },
-  kit: { blaster:1, axe:1, pick:1, pry:1, food:2, seed:2, jacket:1 },   // what a new survivor carries besides that
+  trunk: { food:2, wood:12, patch:1, seed:2 },     // what lies in the trunk at home on the first day
+  table: [-2.15, .55],                             // the axe waits here
   houseHp: 500,
+  houseTough: .38,                       // thick walls: a blow does this much of its damage
   houseRepair: { wood: 8, stone: 4 },
   repairFraction: 0.25,
   reach: 3.6,
-  harvestTime: 0.65,
+  harvestTime: 0.9,                      // one tree or rock, in two blows
+  strikes: [.33, .83],
   regrowDays: 2,
+  regrow: { berries:1, mushrooms:1, stones:3 },      // days, where it's different
   yields: {           // what one tree, rock or pile gives
     tree: { wood: 25 }, rock: { stone: 20 }, crate: { scrap: 15 },
     debris: { scrap: 10 }, salvage: { scrap: 20 },
-    herbs: { seed:3, fiber:6 }, ore: { ore:8, stone:10 }, cache: { seed:4, food:2, scrap:22, ore:6, fiber:5 },
+    herbs: { seed:3, fiber:6 }, ore: { ore:8, stone:10 }, cache: { food:2, scrap:18, circuit:1, fiber:4 },
+    berries: { berry:6, seed:1 }, mushrooms: { mushroom:3 }, stones: { stone:6 },
   },
-  tools: { tree:"axe", rock:"pick", ore:"pick", crate:"pry", debris:"pry", salvage:"pry", cache:"pry", herbs:"" },
+  finds: {            // what else can be in there, and how often
+    crate: { food:.35, arrow:.2, fiber:.3 }, debris: { food:.12, fiber:.3 },
+    cache: { circuit:.5, kit:.3, patch:.4, arrow:.4, lampcap:.08, ration:.25 },
+    salvage: { circuit:.12, ore:.4 },
+  },
+  tools: { tree:"axe", rock:"pick", ore:"pick", salvage:"pry", cache:"pry", crate:"", debris:"", herbs:"", berries:"", mushrooms:"", stones:"" },
   daySeconds: 180, nightSeconds: 60, hordeInterval: 3, warningSeconds: 45,
   spawnRadius: 28,
   spawnGap: 0.85,
@@ -29,26 +38,26 @@ const SETTINGS = {
   belt: 6, pockets: 24,                  // equipment slots at the bottom of the screen, and backpack slots
   shareRange: 14,                        // storage this close is used for crafting and building too
 
-  // damage is for one hit, and a zombie hits once a second.
+  // damage is for one hit on you, breaks is for one hit on a wall. A zombie hits once a second.
   zombies: {
-    walker: { hp: 60,  speed: 2.2, damage: 12, size: 1 },
-    runner: { hp: 35,  speed: 4.2, damage: 9,  size: 0.85 },
-    big:    { hp: 320, speed: 1.4, damage: 45, size: 1.7 },
+    walker: { hp: 60,  speed: 2.2, damage: 12, breaks: 7, size: 1 },
+    runner: { hp: 35,  speed: 4.2, damage: 9,  breaks: 5, size: 0.85 },
+    big:    { hp: 320, speed: 1.4, damage: 40, breaks: 38, size: 1.7 },
   },
 
   patrol: { walker: 3 },                 // a quiet night
   hordes: [                              // every third night; after the last line they keep growing
-    { walker: 12, runner: 4 },
-    { walker: 18, runner: 8, big: 1 },
-    { walker: 22, runner: 16, big: 4 },
-    { walker: 30, runner: 26, big: 8 },
+    { walker: 9, runner: 2 },
+    { walker: 13, runner: 4, big: 1 },
+    { walker: 19, runner: 9, big: 2 },
+    { walker: 27, runner: 17, big: 5 },
   ],
   hordeGrowth: 0.18,                     // each horde after the last line is this much bigger
   hordeMost: 160,
 };
 
 const SURVIVAL = {
-  hungerPerSecond: .036, staminaPerSecond: 15, recovery: 13, sprint: 1.55,
+  hungerPerSecond: .05, staminaPerSecond: 15, recovery: 13, sprint: 1.55,
   swingCost: 7, cropDays: 2, saveSeconds: 30, wanderRange: 9,
   knockback: .39,
 };

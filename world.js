@@ -44,7 +44,8 @@ function luck(i,j,k=0) {
   h^=h>>>16;
   return (h>>>0)/4294967296;
 }
-const HOME_NODES=[["tree",-3,2],["rock",3,2],["crate",2,-3],["herbs",-4,-1],["ore",5,-2]];
+const HOME_NODES=[["tree",-3,2],["rock",3,2],["crate",2,-3],["herbs",-4,-1],["ore",5,-2],
+  ["berries",-4,3],["berries",6,4],["berries",-6,2],["berries",6,1],["berries",3,-5],["mushrooms",-5,-4],["stones",2,5],["stones",-2,5],["stones",6,-1],["stones",-6,-2],["tree",-6,5],["tree",6,6],["debris",7,-3]];
 function growBlock(a,b) {
   const list=[], limit=SETTINGS.gridHalf-2;
   const add=(kind,cx,cz)=>{
@@ -69,6 +70,12 @@ function growBlock(a,b) {
     else if (roll<.14) add("ore",i,j);
     else if (roll<(x>38?.35:.22)) add("rock",i,j);
     else if (roll<(forest?.72:.29)) add("tree",i,j);
+    else {                               // small things in the open places between
+      const more=luck(i,j,3);
+      if (more<.075) add("berries",i,j);
+      else if (more<(forest?.19:.105)) add("mushrooms",i,j);
+      else if (more<(forest?.22:.155)) add("stones",i,j);
+    }
   }
   for (const [,,x,z,risk] of SITES) {
     const cx=Math.round(x/2),cz=Math.round(z/2);
@@ -93,7 +100,7 @@ function growLand(x=game.hero.x,z=game.hero.z,wide=3) {
     land.blocks.delete(key);
   }
 }
-function takeNode(node,day=game.day+SETTINGS.regrowDays) {
+function takeNode(node,day=game.day+(SETTINGS.regrow[node.kind]||SETTINGS.regrowDays)) {
   node.returnDay=day;
   game.taken.set(node.cx+","+node.cz,day);
 }
@@ -106,6 +113,20 @@ function regrow() {                      // each dawn; never through a floor or 
     const node=game.nodes.get(key);
     if (node) delete node.returnDay;
   }
+}
+
+// ---------- Weather ----------
+
+// Four spells of weather a day, always the same for the same world number. The first day is clear.
+const WEATHER=[["clear",.5],["cloudy",.72],["rain",.86],["fog",.95],["storm",1]];
+function weatherKind(day,part) {
+  if (day<2) return "clear";
+  const roll=luck(day*4+part,77,5);
+  return WEATHER.find(([,to])=>roll<to)[0];
+}
+function weatherNow() {
+  const at=(game.phase==="day"?game.elapsed/SETTINGS.daySeconds*3:3+game.elapsed/SETTINGS.nightSeconds), kind=weatherKind(game.day,Math.min(3,Math.floor(at)));
+  return { kind, rain:kind==="storm"?1:kind==="rain"?.6:0, cloud:{clear:0,cloudy:.75,rain:.85,fog:.5,storm:1}[kind], fog:kind==="fog"?1:0, storm:kind==="storm"?1:0 };
 }
 
 // ---------- Walls ----------

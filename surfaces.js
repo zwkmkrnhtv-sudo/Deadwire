@@ -100,8 +100,9 @@ function surfacePixels(name,n,random) {
     bump=1.8;
   } else for(let y=0;y<n;y++) for(let x=0;x<n;x++) {
     const i=y*n+x, weave=name==="cloth"?Math.sin(x*6.283/n*42)*Math.sin(y*6.283/n*42):0;
-    height[i]=weave*.35+broad[i]*.6;
-    shade[i]=.5+weave*.05+broad[i]*.2+fine[i]*.07;
+    const fold=name==="cloth"?1-Math.abs(Math.sin(broad[i]*3.4+y*6.283/n)):0;       // soft creases
+    height[i]=weave*.1+broad[i]*.6+fold*fold*.5;
+    shade[i]=.5+weave*.02+broad[i]*.2+fine[i]*.07+(fold*fold-.35)*.09;
     worn[i]=clamp01(patches[i]*1.5);
   }
   const data=new Uint8Array(n*n*4);
@@ -137,7 +138,7 @@ const HIGH=new Set(["High","Ultra"]);
 // Numbers every material shares, so one change reaches all of them.
 const shared={
   surfaceMap:{value:null}, clock:{value:0}, hero:{value:new THREE.Vector3()}, coverRadius:{value:22}, coverCentre:{value:new THREE.Vector2()},
-  groundMask:{value:null}, groundMap:{value:null},
+  groundMask:{value:null}, groundMap:{value:null}, wet:{value:0},
   building:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
 };
 
@@ -192,7 +193,7 @@ function surfaceMaterial(level,tall) {
     .replace("#include <color_fragment>",`#include <color_fragment>
       ${tall?SEE_THROUGH:""}
       layer=floor(vSurf.z+.5);
-      grain=texture(surfaceMap,vec3(vSurf.xy,layer));
+      grain=layer>7.5?vec4(.5,.5,.5,0.):texture(surfaceMap,vec3(vSurf.xy,layer));      // 8 is something that glows
       vec3 base=diffuseColor.rgb*(.36+1.28*grain.r);
       float grey=dot(base,vec3(.3,.55,.15)), rubbed=grain.a;
       // What age does to each surface: grey wood, rust, moss on stone, stains on concrete.
@@ -200,14 +201,15 @@ function surfaceMaterial(level,tall) {
         layer==2.||layer==6.?mix(base,vec3(.19,.07,.028)*(.45+grain.r*1.3),.85):
         layer==3.?mix(base,vec3(.075,.095,.035)*(.5+grain.r),.7):
         layer==4.?base*vec3(.62,.6,.52):layer==7.?vec3(grey)*vec3(.8,.72,.62):base*.82;
-      base=mix(base,aged,rubbed*(layer==1.?.62:layer==3.?.55:.8));
+      if(layer<7.5) base=mix(base,aged,rubbed*(layer==1.?.62:layer==3.?.55:.8));
       // Seams between planks and blocks are dark. The rims of metal are rubbed bright.
       float rim=min(min(vEdge.x,vEdge.y),min(vEdge.z,vEdge.w));
       float seam=smoothstep(0.,.05,rim+(grain.r-.5)*.05);
       base*=layer==2.?mix(1.35,1.,seam):mix(.5,1.,seam);
       // Mud splashed up from the ground.
       base=mix(base,base*vec3(.6,.5,.38),(1.-smoothstep(.02,.75,vUp+(grain.r-.5)*.7))*.62);
-      diffuseColor.rgb=base;`);
+      diffuseColor.rgb=base;`)
+    .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>7.5) totalEmissiveRadiance+=vColor.rgb*1.1;");
     if(!simple) shader.fragmentShader=shader.fragmentShader
     .replace("#include <roughnessmap_fragment>",`
       float roughnessFactor=layer==2.?mix(.42,.95,grain.a):layer==6.?mix(.5,.95,grain.a):layer==1.?.86:.94;`)
@@ -281,16 +283,17 @@ const MATERIALS={
   contact:()=>new THREE.MeshBasicMaterial({color:0x0b0a07,map:roundPicture(false),opacity:.72,...onTheGround}),
   contactBox:()=>new THREE.MeshBasicMaterial({color:0x0b0a07,map:roundPicture(true),opacity:.5,...onTheGround}),
   halo:()=>new THREE.MeshBasicMaterial({color:0xffa551,map:roundPicture(false),opacity:0,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
+  flash:()=>new THREE.MeshBasicMaterial({color:0xffc27a,map:roundPicture(false),transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
   glow:()=>new THREE.MeshBasicMaterial({vertexColors:true,fog:false}),
 };
 const made={};
 function materialOf(name) {
-  const own=["contact","contactBox","halo","glow"].includes(name)?name:name+look.level;
+  const own=["contact","contactBox","halo","flash","glow"].includes(name)?name:name+look.level;
   return made[own] ||= MATERIALS[name](look.level);
 }
 const TALL=new Set(["pole","sign","lamp","roof","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor",...SITES.map(s=>s[1])]);
 function paintFor(kind) {
   if(MATERIALS[kind]) return kind;
-  if(["bulb","homeGlow","lampGlow","bullet"].includes(kind)) return "glow";
+  if(["bulb","homeGlow","lampGlow","bullet","flame"].includes(kind)) return "glow";
   return BLADES.has(kind)?"blades":FLORA[kind]?"leaves":TALL.has(kind)?"tall":"paint";
 }

@@ -34,7 +34,7 @@ const itemIcon=key=>icon(key==="stone"?"rock":key);
 function slotHTML(stack,box,i,extra="") {
   const item=ITEMS[stack?.key], picked=chosen && chosen.box===box && chosen.i===String(i);
   return `<button class="slot r${item?.rare||0} ${picked?"chosen":""} ${extra}" data-box="${box}" data-i="${i}" aria-label="${item?item.name:"Empty"}" title="${item?item.name:""}">
-    ${stack?itemIcon(stack.key):""}${stack && stackMax(stack.key)>1?`<b>${stack.n}</b>`:""}
+    ${stack?itemIcon(stack.key):""}${stack && stackMax(stack.key)>1?`<b>${stack.n}</b>`:item?.gun?.ammo?`<b>${carried(item.gun.ammo)}</b>`:""}
     ${item?.life?`<u class="${lifeShare(stack)<.25?"low":""}"><s style="width:${percent(lifeShare(stack))}"></s></u>`:""}
     ${box==="pack" && i<SETTINGS.belt?`<small>${i+1}</small>`:""}${box==="gear" && !stack?`<em>${WEAR[i]}</em>`:""}</button>`;
 }
@@ -43,7 +43,7 @@ const stackAt=at=>at && (at.box==="gear"?game.gear[at.i]:slotsOf(at.box)?.[at.i]
 const grid=(slots,box,from=0,to=slots.length)=>`<div class="cells">${slots.slice(from,to).map((s,k)=>slotHTML(s,box,k+from,box==="pack" && k+from===game.selected?"equipped":"")).join("")}</div>`;
 
 function syncBelt() {
-  const signature=game.slots.slice(0,SETTINGS.belt).map(s=>s?s.key+s.n+":"+Math.ceil(lifeShare(s)*20):"").join()+game.selected+input.tool;
+  const signature=game.slots.slice(0,SETTINGS.belt).map(s=>s?s.key+s.n+":"+Math.ceil(lifeShare(s)*20):"").join()+game.selected+input.tool+(ITEMS[input.tool]?.gun?carried("arrow"):"");
   if (signature===lastBelt) return;
   lastBelt=signature;
   el("tools").innerHTML=game.slots.slice(0,SETTINGS.belt).map((s,i)=>slotHTML(s,"pack",i,i===game.selected?"equipped":"")).join("");
@@ -131,7 +131,9 @@ function detailHTML(at) {
   const stack=stackAt(at), item=ITEMS[stack?.key];
   if (!item) return `<div class="detail"><p>${note||"Tap a thing to see what it is. Tap another slot to move it there."}</p></div>`;
   const facts=[], act=(what,label)=>`<button data-act="${what}">${label}</button>`, buttons=[];
-  if (item.gun) facts.push(`Damage ${item.gun.damage}${item.gun.bolts?" × "+item.gun.bolts:""}`,`${(1/item.gun.reload).toFixed(1)} shots a second`,`Range ${item.gun.range}`);
+  if (item.gun) facts.push("Damage "+item.gun.damage,item.gun.reload+" s to load","Range "+item.gun.range+" m",carried(item.gun.ammo)+" arrows");
+  if (item.melee) facts.push("Damage "+item.melee.damage,(1/item.melee.time).toFixed(1)+" blows a second","Reach "+item.melee.reach+" m",item.melee.hits>1?"Hits "+item.melee.hits+" at once":"Hits one");
+  if (item.throw) facts.push("Throws "+item.throw.range+" m");
   if (item.armor) facts.push("Stops "+percent(item.armor)+" of damage");
   if (item.hunger) facts.push(percent(1-item.hunger)+" less hunger");
   if (item.speed) facts.push((item.speed>1?"+":"")+percent(item.speed-1)+" speed");
@@ -176,7 +178,7 @@ function craftingHTML() {
     let most=0;
     if (!no) for (most=1;most<10 && affordable(scaled(r.needs,most+1));) most++;
     return `<div class="entry ${no?"off":""}">${itemIcon(key)}<span><b class="r${item.rare}">${item.name}${r.makes>1?" ×"+r.makes:""}</b><small>${needsHTML(r.needs)}</small>
-      <small>${item.about} ${r.time}s${r.at?" · "+pieceName(r.at):""}</small></span>
+      <small>${item.about}${item.melee||item.gun?" Damage "+(item.melee||item.gun).damage+".":""} ${r.time}s${r.at?" · "+pieceName(r.at):""}</small></span>
       <span class="buy">${no?`<i>${no}</i>`:`<button data-craft="${key}" data-n="1">Make</button>${most>1?`<button data-craft="${key}" data-n="${most}">×${most}</button>`:""}`}</span></div>`;
   }).join("");
   const queue=game.jobs.map((job,i)=>`<button class="job" data-cancel="${i}" title="Tap to cancel">${itemIcon(job.key)}<b>${job.n}</b>${i?"":`<s data-job style="width:${percent(jobShare(job))}"></s>`}</button>`).join("");
