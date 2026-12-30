@@ -1249,6 +1249,48 @@ test("A full map can reuse a removed pin number",()=>{
   expect(markSpot(-44,13) && game.tracking===2,"reuse");
 });
 
+test("Farm workers wait for seeds, resume after loading and deliver meals",()=>{
+  testLab();
+  const c=freeSeven(0,5); c.modules.push("worker");
+  const box=pieceAt(0,4);
+  expect(placePiece("plot",3,5),"plot");
+  expect(!issueOrder(c,"Gather","farm","0,4"),"early unlock");
+  game.learned.add("Agriculture");
+  expect(issueOrder(c,"Gather","farm","0,4"),"order");
+  updateCrew(.1);
+  expect(c.task==="Waiting for seeds","empty");
+  putIn(box.slots,newStack("seed",1));
+  for(let i=0;i<200 && !c.cargo.seed;i++) updateCrew(.05);
+  expect(c.cargo.seed===1 && !countBox(box.slots,"seed"),"pickup");
+  game=unpackGame(packGame());
+  const plot=pieceAt(3,5);
+  for(let i=0;i<200;i++) updateCrew(.05);
+  expect(plot.planted,"plant");
+  plot.growth=1;
+  for(let i=0;i<200;i++) updateCrew(.05);
+  expect(!plot.planted && countBox(pieceAt(0,4).slots,"food")===2,"delivery");
+});
+
+test("Farm workers respect greenhouse costs and keep the harvest when storage fills",()=>{
+  testLab(); richHouse();
+  const c=freeSeven(0,5), box=pieceAt(0,4);
+  c.modules.push("worker");
+  game.nodes.clear();
+  expect(placePiece("greenhouse",4,5),whyNot("greenhouse",4,5));
+  const field=pieceAt(4,5);
+  putIn(box.slots,newStack("seed",2));
+  expect(issueOrder(c,"Gather","farm","0,4"),"order");
+  const work=()=>{ for(let i=0;i<300;i++) updateCrew(.05); };
+  work();
+  expect(!field.planted && countBox(box.slots,"seed")===2,"short");
+  putIn(box.slots,newStack("seed",1)); work();
+  expect(field.planted && !loadOf(c),"planting");
+  box.slots.fill(newStack("wood",1)); field.growth=1; work();
+  expect(c.cargo.food===9 && c.task==="Storage full","lost crop");
+  box.slots[0]=null; work();
+  expect(!loadOf(c) && countBox(box.slots,"food")===9,"retry");
+});
+
 const result = crosses ? crosses + " not working" : "All good";
 if (inBrowser) document.getElementById("result").textContent = result;
 else { console.log(result); process.exitCode = crosses ? 1 : 0; }

@@ -95,3 +95,55 @@ function useCage(piece) {
   happened("build",piece.x,piece.z);
   return "baited";
 }
+
+// A farmer reserves only seeds in its own pack. Recheck the field on every
+// approach because another worker or the player may have finished it first.
+function tendFields(c,box,dt) {
+  const j=c.job, held=c.cargo.seed||0;
+  let p=game.pieces.get(j.field);
+  if(!p || !cropOf(p.kind) || p.planted!==j.reaping || (p.planted && p.growth<1)) {
+    j.progress=0; j.field=null; c.path=[];
+    const supply=held+countBox(box.slots,"seed");
+    let best=Infinity, needsSeeds=false;
+    for(const [key,f] of game.pieces) {
+      const crop=cropOf(f.kind);
+      if(!crop || gap(f,j.area)>CREW.workRadius || (f.planted && f.growth<1)) continue;
+      if(!f.planted && crop.seeds>supply) { needsSeeds=true; continue; }
+      const score=gap(c,f)+(!!f.planted===!!held?1000:0);
+      if(score<best) { best=score; j.field=key; j.reaping=f.planted; p=f; }
+    }
+    if(!j.field) {
+      if(held) return false;
+      c.task=needsSeeds?"Waiting for seeds":"Waiting for crops"; c.delay=2;
+      return true;
+    }
+  }
+  const crop=cropOf(p.kind);
+  if(!p.planted && held<crop.seeds) {
+    c.task="Fetching seeds";
+    if(!crewWalk(c,box,dt,1.95)) return true;
+    if(countBox(box.slots,"seed")<crop.seeds-held) { j.field=null; return true; }
+    takeFrom(box.slots,"seed",crop.seeds-held);
+    c.cargo.seed=crop.seeds;
+    return true;
+  }
+  c.task=p.planted?"Harvesting":"Planting";
+  if(farFrom(p,c.x,c.z)>1 || !sameRoom(c,p)) {
+    crewWalk(c,p,dt,1);
+    return true;
+  }
+  c.path=[];
+  c.angle=Math.atan2(p.x-c.x,p.z-c.z);
+  j.progress+=dt;
+  if(j.progress<CREW.workTime) return true;
+  if(p.planted) {
+    c.cargo.food=crop.food;
+    c.condition=Math.max(0,c.condition-1);
+  } else {
+    c.cargo.seed-=crop.seeds;
+    if(!c.cargo.seed) delete c.cargo.seed;
+  }
+  p.growth=0; p.planted=!p.planted;
+  j.field=null; j.progress=0;
+  return true;
+}

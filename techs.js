@@ -21,7 +21,7 @@ const TECHS = {
   Weapons:{ name:"Weapon making", branch:"Manufacturing", about:"Make a crossbow and a sledgehammer at a workbench, and build an armory.", cost:{wood:20,scrap:15}, needs:["Survival"] },
   Electronics:{ name:"Old electronics", branch:"Electricity", about:"Understand the circuit boards you find in the ruins.", cost:{circuit:2,scrap:25}, needs:["Weapons"] },
   Turrets:{ name:"Automatic turrets", branch:"Automation", about:"Build turrets that fire by themselves.", find:"board", cost:{circuit:4,scrap:50,ore:20}, needs:["Electronics","Construction"] },
-  Agriculture:{ name:"Irrigation", branch:"Agriculture", about:"Crops grow twice as fast. Build rain tanks.", cost:{wood:10,scrap:5}, needs:["Survival"] },
+  Agriculture:{ name:"Irrigation", branch:"Agriculture", about:"Crops grow twice as fast. Build rain tanks and assign workers to crops.", cost:{wood:10,scrap:5}, needs:["Survival"] },
   Greenhouses:{ name:"Greenhouses", branch:"Agriculture", about:"Grow a lot of food in a little space.", cost:{plank:10,scrap:20,seed:6}, needs:["Agriculture","Machines"] },
 };
 const BONUS = { harvest:.7, masonry:100, crops:2, hoe:1.25, rain:1.3, water:1.5, study:.75 };

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.2 — Farm crews
+
+- Research Irrigation and fit a worker interface. Stand by your plots, choose a component store and order the companion to Tend crops. It brings seeds from the store and carries meals back. A full store pauses deliveries without losing the harvest.
+- Workers use the same yields and seed costs as hand farming. Saved orders include the field and the seeds in transit.
+
 ## 0.16.1 — Field map
 
 - Press M or tap Map. Tap the map to add a numbered pin, rename it and track it. Up to eight pins are saved with each world. You can also mark your position or track home.

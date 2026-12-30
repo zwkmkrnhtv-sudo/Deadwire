@@ -367,9 +367,9 @@ function labHTML() {
        <div class="row lab">${["Follow","Hold","Cancel",...(knows("Command")?["Home","Guard"]:[])].map(command).join("")}</div>
        <div class="row lab">${["wood","stone","scrap"].map(k=>button("load:"+k,"Give 5 "+k,i,near&&carried(k)>=5&&loadOf(c)+5<=limitOf(c))).join("")}
        ${button("unload","Take cargo",i,near&&!!loadOf(c))}</div>
-       ${c.modules.includes("worker")?`<p>Gather within ${CREW.workRadius} m of your position. Deliver to a component store.</p>
+       ${c.modules.includes("worker")?`<p>Gather within ${CREW.workRadius} m of your position. Deliver to a component store. For crops, research Irrigation and stock the store with seeds.</p>
          ${stores.length?`<div class="row lab"><select aria-label="Delivery store" id="box${i}">${stores.map(([key,p])=>`<option value="${key}" ${key===c.job?.store?"selected":""}>Store ${p.x}, ${p.z}</option>`).join("")}</select>
-         ${button("tree","Gather wood",i)}${button("rock","Gather stone",i)}</div>`:"Build component storage first."}`:""}`:""}
+         ${button("tree","Gather wood",i)}${button("rock","Gather stone",i)}${button("farm","Tend crops",i,knows("Agriculture"))}</div>`:"Build component storage first."}`:""}`:""}
       <h3>Modification · ${ready?"Connected":"Visit station"}</h3>
       ${ready && c.modules.length>1?`<small>Removal frees a slot. Materials are spent.</small><div class="row lab">${c.modules.filter(m=>m!=="link").map(m=>button("detach:"+m,"Remove "+RIGS[m].name,i)).join("")}</div>`:""}
       <div class="list">${Object.entries(RIGS).filter(([k,m])=>!c.modules.includes(k) && (active || k==="link") && (!TECHS[m.need].find || found(TECHS[m.need].find))).map(([k,m])=>
@@ -399,7 +399,7 @@ function labPressed(action,i) {
     if(receive(c.cargo)) c.cargo={}; else note="Backpack full";
     return;
   }
-  if(op==="tree" || op==="rock") {
+  if(op==="tree" || op==="rock" || op==="farm") {
     if(!issueOrder(c,"Gather",op,el("box"+i).value)) note="Choose an outdoor gathering area";
   } else issueOrder(c,op);
 }

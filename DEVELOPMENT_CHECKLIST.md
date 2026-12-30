@@ -101,7 +101,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] The first military bunker with a boss whose power you take home (Site Nine and the Ram), after the Warden at Site Twelve
 - [~] More bunkers and labs, each with its own boss and power: Site Nine and Site Four. More to come
 - [x] A cage trap that catches the infected alive, unlocked by bunker research
-- [~] Zombie control: link, modification station, eight modules, the worker role, one order for everybody. Missing: more roles
+- [~] Zombie control: link, modification station, eight modules, wood, stone and farm workers, one order for everybody. Missing: more roles
 
 ## Known issues
 - Not measured on a real phone. On a computer without a graphics chip, Medium draws about three times slower than version 0.4 did.
