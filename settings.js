@@ -32,7 +32,7 @@ const SETTINGS = {
   },
   tools: { tree:"axe", rock:"pick", ore:"pick", salvage:"pry", cache:"pry", crate:"", debris:"", herbs:"", berries:"", mushrooms:"", stones:"", hay:"", cupboard:"", wreck:"pry", medbox:"", footlocker:"", wardrobe:"", desk:"", safe:"pry" },
   daySeconds: 180, nightSeconds: 60, hordeInterval: 3, warningSeconds: 45,
-  spawnRadius: 28,
+  spawnRadius: 28, spawnMost: 56,        // how far out the horde appears: further when your base is big
   spawnGap: 0.85,
 
   hero: { hp: 100, speed: 8, heal: 4, restTime: 4 },

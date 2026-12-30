@@ -1,6 +1,7 @@
 // Everything you can build. Add one line here and a model with the same name in structures.js,
 // and it gets its own button and picture.
 // solid: nobody walks through it. layer: floors and roofs share a square with other things.
+// size: how many squares wide and deep. makes: what a machine turns into what, one after the other, in seconds.
 // slots: how much it stores. tech: what you have to learn first. next: what it can be upgraded to.
 
 const CATEGORIES = ["Structures","Defense","Traps","Storage","Furniture","Farming","Manufacturing","Power","Research","Transportation","Decoration"];
@@ -36,9 +37,19 @@ SETTINGS.pieces = {
   chair:{ name:"Chair", cat:"Furniture", about:"Take a seat.", cost:{wood:4}, hp:40, indoors:true },
   bed:{ name:"Bed", cat:"Furniture", about:"Rest here and your stamina comes back at once.", cost:{wood:10,fiber:8}, hp:80, indoors:true },
   rug:{ name:"Rug", cat:"Furniture", about:"Makes it a home.", cost:{fiber:6}, hp:30, layer:"rug" },
-  plot:{ name:"Crop plot", cat:"Farming", about:"Plant seeds, wait two days, eat.", cost:{wood:8,stone:2}, hp:70 },
+  shed:{ name:"Storage shed", cat:"Storage", size:[3,2], about:"Room for everything you bring home.", cost:{plank:24,block:8,scrap:8}, hp:320, solid:true, slots:48, tech:"Carpentry" },
+  armory:{ name:"Armory", cat:"Storage", size:[2,2], about:"Weapons, tools and armor you hang in here mend by themselves.", cost:{plank:16,steel:4}, hp:280, solid:true, slots:12, cares:1.5, tech:"Weapons" },
+  tower:{ name:"Watchtower", cat:"Defense", size:[2,2], about:"Climb up. They can't reach you there, and your arrows fly much further.", cost:{wood:40,plank:14,scrap:8}, hp:420, solid:true, climbs:true, reach:1.5, fall:15, tech:"Carpentry" },
+  infirmary:{ name:"Medic tent", cat:"Furniture", size:[2,2], about:"Stand close to it and you heal four times as fast.", cost:{fiber:18,wood:12,kit:1}, hp:140, solid:true },
+  plot:{ name:"Crop plot", cat:"Farming", about:"Plant seeds, wait two days, eat.", cost:{wood:8,stone:2}, hp:70, crop:{seeds:1,food:2} },
+  greenhouse:{ name:"Greenhouse", cat:"Farming", size:[3,2], about:"Three seeds give nine meals, twice as fast as outside.", cost:{plank:14,steel:6,scrap:12}, hp:160, solid:true, crop:{seeds:3,food:9,rate:2,inside:true}, tech:"Greenhouses" },
+  tank:{ name:"Rain tank", cat:"Farming", size:[2,2], about:"Waters every plot and greenhouse within 12 metres. They grow half as fast again.", cost:{plank:10,scrap:16}, hp:200, solid:true, reach:12, tech:"Agriculture" },
+  smokehouse:{ name:"Smokehouse", cat:"Farming", size:[2,2], about:"Put in raw meat and wood. It smokes the meat while you're away.", cost:{wood:20,stone:14}, hp:220, solid:true, slots:6, makes:[{needs:{meat:2,wood:1},gives:{jerky:2},time:9}] },
   coop:{ name:"Chicken coop", cat:"Farming", about:"Your hens lay three eggs a day.", cost:{wood:18,fiber:6,scrap:2}, hp:120, solid:true, find:"hens", lays:3, most:9 },
   campfire:{ name:"Campfire", cat:"Furniture", about:"Grill meat and cook stew. A little light at night.", cost:{wood:6,stone:4}, hp:60, station:true },
   bench:{ name:"Workbench", cat:"Manufacturing", about:"Needed for better gear.", cost:{wood:15,scrap:5}, hp:140, solid:true, indoors:true, station:true },
+  sawmill:{ name:"Sawmill", cat:"Manufacturing", size:[3,2], about:"Put in wood and stone. It cuts planks and blocks by itself, and wastes less than you do.", cost:{wood:45,scrap:18,stone:10}, hp:260, solid:true, slots:8, makes:[{needs:{wood:2},gives:{plank:1},time:1.6},{needs:{stone:2},gives:{block:1},time:1.8}], tech:"Machines" },
+  smelter:{ name:"Smelter", cat:"Manufacturing", size:[2,2], about:"Put in metal ore and wood. Out comes steel.", cost:{stone:40,block:10,scrap:12}, hp:340, solid:true, slots:6, makes:[{needs:{ore:3,wood:2},gives:{steel:1},time:6}], tech:"Machines" },
+  station:{ name:"Research tent", cat:"Research", size:[2,2], about:"Everything you learn costs a quarter less.", cost:{plank:12,fiber:10,circuit:1}, hp:170, solid:true },
 };
 const pieceName = kind => SETTINGS.pieces[kind]?.name || kind;

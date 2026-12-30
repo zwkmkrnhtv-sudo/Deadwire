@@ -109,8 +109,11 @@ function useNearby(target) {
   if (item.kind==="coop" && !item.eggs) return say(found("hens")?"The hens lay their eggs at night":"Empty. There might be hens on a farm");
   if (item.kind==="bench") return openMenu("Crafting");
   if (item.kind==="campfire" || item.kind==="fireplace") { craftGroup="Food"; return openMenu("Crafting"); }
-  if (item.kind==="plot") {
-    if (!item.planted) return say(interact(item)?"Seeds planted":"You need seeds. Herbs have them.");
+  if (item.kind==="tower") { const up=hero.tower; return say(interact(item)?up?"Down again":"Up on the watchtower. Use your bow":"Step clear"); }
+  if (item.kind==="tank") return say("Waters every plot within "+SETTINGS.pieces.tank.reach+" m");
+  if (SETTINGS.pieces[item.kind]?.crop) {
+    const seeds=cropOf(item.kind).seeds;
+    if (!item.planted) return say(interact(item)?"Seeds planted":seeds>1?"You need "+seeds+" seeds":"You need seeds. Herbs have them.");
     if (item.growth<1) return say("Growing "+Math.floor(item.growth*100)+"%");
   }
   if (item.kind==="pickup") {
@@ -181,9 +184,9 @@ function useTool() {                     // while it is held, so you can draw a 
   }
   if (tool==="upgrade") {
     if (!side && atHome(cx,cz) && !topPiece(cx,cz)) {
-      const price=houseCost();
-      if (!price) return no("Your house can't get stronger");
-      return upgradeHouse()?say(HOUSE_LEVELS[game.houseLevel].name):no("Need "+materials(price));
+      const why=whyNotHouse();
+      if (why) return no(why==="Need more"?"Need "+materials(houseCost()):why);
+      return upgradeHouse() && say(HOUSE_LEVELS[game.houseLevel].name+". "+HOUSE_LEVELS[game.houseLevel].gives);
     }
     const cost=upgradeCost(cx,cz,side);
     if (!cost) return no("Can't be improved");
@@ -290,12 +293,12 @@ function drawBars(dt) {
   const far=Math.hypot(flatX(hero.x),hero.z);
   setText("way",far>14?`Home ${arrowTo(0,0)} ${Math.round(far)} m · ${walkText(far)}`:"");
   const item=localAction(), inHand=ITEMS[input.tool];
-  setText("task",game.swing?"":game.jobs[0]?itemName(game.jobs[0].key)+" · "+Math.ceil(game.jobs[0].left)+" s":item?.kind==="plot" && item.planted?"Crop "+Math.floor(item.growth*100)+"%":"");
+  setText("task",game.swing?"":game.jobs[0]?itemName(game.jobs[0].key)+" · "+Math.ceil(game.jobs[0].left)+" s":item?.planted?"Crop "+Math.floor(item.growth*100)+"%":"");
   setBar("swingBar",game.swing?1-game.swing/swingTime():0);
   el("swing").hidden=!game.swing;
   const eats=!item && inHand && (inHand.eat||inHand.heal);
   const action=eats?(inHand.eat?"Eat":"Use"):["gate","door","houseDoor","entry","siteDoor"].includes(item?.kind)?(item.open?"Close":"Open"):
-    item?.slots && item.kind!=="pickup"?"Open":({tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",bench:"Craft",find:"Take",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
+    item?.slots && item.kind!=="pickup"?"Open":({tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",greenhouse:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",tower:hero.tower?"Climb down":"Climb up",bench:"Craft",find:"Take",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
       radio:!game.radio.fixed?(RADIO_PARTS.every(found)?"Fix":"Look"):waitingSignal()?"Listen":"Radio"})[item?.kind]||(item?trapNeeds(item)||"Salvage":"");
   el("action").hidden=!action;
   setText("actionKey",keyName(keyFor("use")));

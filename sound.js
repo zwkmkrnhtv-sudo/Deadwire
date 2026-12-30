@@ -80,6 +80,7 @@ const SOUNDS={
   turret:()=>{ tone(420,140,.08,.03); hiss(1800,.05,.03,.7); },
   hit:()=>{ tone(210,130,.06,.05,"triangle"); hiss(700,.05,.05,1); },
   pop:()=>{ tone(180,48,.24,.12,"sawtooth"); hiss(420,.22,.13,.8); },
+  cabin:()=>{ for (let i=0;i<5;i++) { tone(190-i*9,120,.08,.15,"triangle",i*.17); hiss(900+i*120,.05,.12,2,"bandpass",i*.17); } tone(330,440,.25,.1,"triangle",.95); },
   build:()=>{ tone(180,120,.08,.16,"triangle"); hiss(900,.05,.12,2); tone(330,300,.07,.08,"triangle",.09); hiss(1100,.05,.09,2,"bandpass",.09); },
   remove:()=>{ tone(260,120,.14,.1,"triangle"); hiss(700,.16,.09,1); },
   no:()=>tone(130,110,.14,.06),

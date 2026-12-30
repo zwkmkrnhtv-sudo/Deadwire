@@ -95,6 +95,8 @@ function makeWhole(state) {
     if (spec.slots) piece.slots = known(piece.slots || emptySlots(spec.slots));
     piece.maxHp ||= spec.hp;
   }
+  whole.houseLevel = Math.max(0, Math.min(HOUSE_LEVELS.length - 1, whole.houseLevel || 0));
+  while (whole.chest.slots.length < HOUSE_LEVELS[whole.houseLevel].slots) whole.chest.slots.push(null);
   whole.animals = (whole.animals || []).filter(a => SETTINGS.animals[a.kind]);
   whole.drops = whole.drops.map(d => ({ ...d, slots: known(d.slots || []).filter(Boolean) })).filter(d => d.slots.length);
   whole.zombies = (whole.zombies || []).filter(z => SETTINGS.zombies[z.kind]);

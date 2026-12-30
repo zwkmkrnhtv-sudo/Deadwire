@@ -53,26 +53,9 @@ function whyNotEdge(kind,cx,cz,side) {
   const [x,z]=edgeMiddle(cx,cz,side), close=who=>Math.abs(who.x-x)<(side==="x"?.65:1.4) && Math.abs(who.z-z)<(side==="z"?.65:1.4);
   if (homeEdge(cx,cz,side)) return "House in the way";
   if (edgeAt(cx,cz,side)) return "Already built";
+  const big=pieceAt(cx,cz);
+  if (big && SETTINGS.pieces[big.kind].size && pieceAt(cx+(side==="x"?1:0),cz+(side==="z"?1:0))===big) return "Something is in the way";
   if (houseAround(x,z,1) || siteWall(x,z,.5)) return "Ruin in the way";
   if (close(game.hero) || game.zombies.some(close)) return "Someone is there";
   return affordable(priceOf(kind))?"":"Need more";
-}
-
-// ---------- Your house gets stronger ----------
-
-const HOUSE_LEVELS=[
-  { name:"Old house", hp:500 },
-  { name:"Braced house", hp:850, cost:{wood:80,scrap:20} },
-  { name:"Fortified house", hp:1300, cost:{block:24,ore:20,scrap:30} },
-];
-const houseMost=()=>HOUSE_LEVELS[game.houseLevel||0].hp;
-const houseCost=()=>{ const next=HOUSE_LEVELS[(game.houseLevel||0)+1]; return next?scaled(next.cost,game.rules.buildCost):null; };
-function upgradeHouse() {
-  const cost=houseCost();
-  if (!cost || !pay(cost)) return false;
-  const before=houseMost();
-  game.houseLevel=(game.houseLevel||0)+1;
-  game.houseHp+=houseMost()-before;
-  happened("build",0,3);
-  return true;
 }

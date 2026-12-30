@@ -64,6 +64,7 @@ function buildHouse(kind) {
         if (win) {
           const y=(win.low+win.top)/2, h=win.top-win.low, t=look.trim, bars=win.w>1.2?3:2;
           for (const s of sides) put(timber,t,s*(win.w/2+.05),y,.12,h+.14,.34); put(timber,t,0,win.top+.06,win.w+.3,.13,.36); put(cement,STONE,0,win.low-.05,win.w+.26,.1,.44);
+          if (look.home) placer(into(name("lit")),x,z,a,b)(plainBox,0xe0954a,0,y,win.w,h,.02,.03);
           put(plainBox,[0x222c2d,0x26312f,0x2d302c][Math.floor(roll*9)%3],0,y,win.w,h,.05); put(plainBox,0x3d4d4c,-win.w*.2,y+.1,win.w*.24,h*.66,.06,.004);
           if (roll>.7&&!shop) put(canvas,[0x7a705c,0x5f6a60,0x6f5648][Math.floor(roll*31)%3],win.w*.26,y,win.w*.42,h*.96,.02,-.05);
           for (let k=1;k<bars;k++) put(timber,t,win.w*(k/bars-.5),y,.05,h,.11); put(timber,t,0,win.top-(shop?.5:h*.45),win.w,.05,.11);
@@ -143,7 +144,7 @@ function roofOver(layout,look,floor,high,out,shade) {
       put(plainBox,0x26211c,long+.1,.05,slope-.1,0,tall+rise/2-.05,s*reach/2,s*lean);
       if (t.tin) { const n=Math.ceil((long+.7)/1.08); for (let i=0;i<n;i++) { const k=(i*5+(s>0?1:2))%7===0?2:i%2; put(tin,[c,c+0x0a0908,0x74503c][k],1.12,.05,slope,(i-(n-1)/2)*1.05,tall+rise/2+.05+(i%2)*.02,s*reach/2,s*lean,wobble(i,.7)); } }
       else { const rows=Math.round(slope/.42), n=Math.ceil((long+.8)/1.7);
-        for (let i=0;i<rows;i++) for (let k=0;k<n;k++) { if ((i*7+k*3+(s>0?1:0))%37===0) continue; const f=(i+.5)/rows; put(timber,shade(c,i*3+k*5+(i>>1)),1.74*(long+.8)/(n*1.7),.06,slope/rows+.13,(k-(n-1)/2)*(long+.8)/n+(i%2)*.1,drop(f)+.07+.012*(k%2),s*reach*f,s*lean+3,wobble(i+k,.8)); } }
+        for (let i=0;i<rows;i++) for (let k=0;k<n;k++) { if (!look.home && (i*7+k*3+(s>0?1:0))%37===0) continue; const f=(i+.5)/rows; put(timber,shade(c,i*3+k*5+(i>>1)),1.74*(long+.8)/(n*1.7),.06,slope/rows+.13,(k-(n-1)/2)*(long+.8)/n+(i%2)*.1,drop(f)+.07+.012*(k%2),s*reach*f,s*lean+3,wobble(i+k,.8)); } }
       put(timber,look.trim,long+.86,.16,.12,0,tall-.05,s*(reach+.01));
       put(steel,0x59605f,long+.8,.1,.14,0,tall-.0,s*(reach+.1));
     }
@@ -156,6 +157,7 @@ function roofOver(layout,look,floor,high,out,shade) {
 }
 // Signs, awnings, balconies, the tower, chimneys: what makes one building different from the next.
 function dress(layout,look,high,shellOf) {
+  if (look.home) return dressHome(layout,look,high,shellOf);
   const main=layout.doors.find(d=>d.type!=="door"), [a,b]=SIDE_WAY[main.side], out=shellOf(0), north=layout.plan.north, flipJ=j=>north?layout.d-1-j:j;
   const put=(make,c,u,y,w,h,d,o=0,tilt=0)=>out.push(b?make(c,w,h,d,main.x+u*b,y,main.z+o*b,tilt*b,0,0):make(c,d,h,w,main.x+o*a,y,main.z-u*a,0,0,-tilt*a));
   if (look.sign) {
@@ -199,7 +201,7 @@ Object.assign(MODELS,{
   leafGate:[...repeat(9,i=>steel([0x6b6f68,0x62665f][i%2],1.9,.25,.06,.93,.14+i*.255,0)),steel(0x7a3428,1.9,.2,.07,.93,1.16,0),...sides.map(s=>steel(0x3a3f40,.08,2.32,.12,.93+s*.92,1.17,0))],
   leafInner:[...slats(0x7a6a52,3),timber(0x64563f,1.8,.12,.1,.93,.3,0),timber(0x64563f,1.8,.12,.1,.93,1.2,0),timber(0x64563f,1.8,.12,.1,.93,2.2,0),steel(0xb9a06a,.07,.07,.18,1.68,1.05,0)],
 });
-const HOUSE_LEAF={ wood:"leafWood", steel:"leafSteel", glass:"leafGlass" }, LEAF_YAW={ S:0, N:Math.PI, E:Math.PI/2, W:-Math.PI/2 };
+const HOUSE_LEAF={ home:"leafHome", wood:"leafWood", steel:"leafSteel", glass:"leafGlass" }, LEAF_YAW={ S:0, N:Math.PI, E:Math.PI/2, W:-Math.PI/2 };
 const doorTurn=new Map();
 function drawDoor(house,door,y,dt) {
   const key=doorKey(house,door.n), open=doorOpenAt(house,door.n)?1:0, turn=doorTurn.get(key)??open, now=turn+(open-turn)*Math.min(1,dt*9);
@@ -232,13 +234,14 @@ function inView(x,z) {
 }
 const houseOpen=house=>house.plan.doors.some(d=>d.outer && doorOpenAt(house,d.n));
 function drawHouse(house,hero,dt) {
-  const {plan,kind,ox,oz}=house, at=flatX(hero.x), base=landHeight(house.x,house.z)+SILL, mine=siteInside(hero.x,hero.z)===house, level=levelOf(hero.x);
+  const {plan,kind,ox,oz}=house, at=flatX(hero.x), base=house.home?HOME_FLOOR:landHeight(house.x,house.z)+SILL, mine=siteInside(hero.x,hero.z)===house, level=levelOf(hero.x);
   houseModels(kind);
   const show=(l,part)=>{ const name=`${kind}:${l}:${part}`; if (MODELS[name]) instance(name,ox,base+l*STOREY,oz,0); };
   const doorsOf=l=>{ for (const d of plan.doors) if (d.level===l) drawDoor(house,d,base+l*STOREY,dt); };
   const lines=(l,test)=>{ for (let j=0;j<plan.d;j++) if (test(0,j*2+1)) show(l,"X"+j); for (let i=0;i<plan.w;i++) if (test(i*2+1,0,1)) show(l,"Z"+i); };
   if (!mine) {
     for (const f of plan.floors) if (f.level>=0) show(f.level,"shell");
+    if (house.home && night>.12) for (const f of plan.floors) show(f.level,"lit");
     doorsOf(0);
     if (houseOpen(house) && Math.hypot(house.x-at,house.z-hero.z)<22) { show(0,"floor"); show(0,"low"); lines(0,()=>true); }
     return;

@@ -4,7 +4,7 @@
 // building, PAGE metres further east for each storey. Nothing up there can touch anything below by accident.
 // flatX brings a spot back to where you see it, and elevation knows how high it is.
 
-const PAGE=1024, STOREY=3.2, SILL=.15;
+const PAGE=1024, STOREY=3.2, SILL=.15, HOME_FLOOR=.27;
 const levelOf=x=>Math.round(x/PAGE), flatX=x=>x-PAGE*Math.round(x/PAGE);
 const SIDE_WAY={ N:[0,-1], S:[0,1], E:[1,0], W:[-1,0] };
 const DOOR_HALF=.93, WALL_HALF=.13;
@@ -73,9 +73,7 @@ const floorOf=(house,level)=>house.plan.floors[level-house.plan.low];
 // The building around a spot, on any floor, or null.
 function siteInside(x,z) {
   const level=levelOf(x), fx=flatX(x);
-  for (const site of sitesNear(fx,z)) {
-    const house=site.house;
-    if (!house) continue;
+  for (const house of housesNear(fx,z)) {
     const [i,j]=houseCell(house,x,z);
     if (floorOf(house,level)?.room(i,j)) return house;
   }
@@ -83,22 +81,23 @@ function siteInside(x,z) {
 }
 // The building whose walls you stand at: inside it, or up to three metres away.
 function houseAround(x,z,more=3) {
-  for (const site of sitesNear(flatX(x),z)) {
-    const h=site.house;
-    if (h && Math.abs(flatX(x)-h.x)<h.wide+more && Math.abs(z-h.z)<h.deep+more) return h;
+  for (const h of housesNear(flatX(x),z)) {
+    if (Math.abs(flatX(x)-h.x)<h.wide+more && Math.abs(z-h.z)<h.deep+more) return h;
   }
   return null;
 }
 // How far along the stairs: 0 at the foot, 1 at the top. null when you're not on them.
 function alongStairs(house,step,x,z) {
   const lx=flatX(x)-house.ox-step.i*2, lz=z-house.oz-step.j*2, along=lx*step.a+lz*step.b, off=lx*step.b+lz*step.a;
-  return Math.abs(off)<=1 && along>=-1 && along<=3?(along+1)/4:null;
+  if (Math.abs(off)>1 || along<-1 || along>3) return null;
+  const flat=step.landing||0;            // a landing at the foot is level
+  return Math.max(0,((along+1)/4-flat)/(1-flat));
 }
 function stepUp(x,z) {
   const house=siteInside(x,z), level=levelOf(x);
   if (!house) return level*STOREY;
   const floor=floorOf(house,level);
-  let up=SILL+level*STOREY;
+  let up=(house.home?(level?HOME_FLOOR:0):SILL)+level*STOREY;       // at home the ground floor is added where things are drawn
   if (floor.plan.stairs) { const t=alongStairs(house,house.plan.stairs.find(s=>s.level===level),x,z); if (t!==null) return up+t*STOREY; }
   if (floor.hole) { const t=alongStairs(house,floor.hole,x,z); if (t!==null) return up-(1-t)*STOREY; }
   return up;
@@ -120,7 +119,7 @@ const gap=(a,b)=>Math.hypot(flatX(a.x)-flatX(b.x),a.z-b.z)+5*Math.abs(levelOf(a.
 // ---------- Walls and doors ----------
 
 const doorKey=(house,n)=>house.name+":"+n;
-const doorOpenAt=(house,n)=>game.openDoors.has(doorKey(house,n));
+const doorOpenAt=(house,n)=>house.home && !n?game.doorOpen:game.openDoors.has(doorKey(house,n));
 // Does something this big touch a wall or a piece of furniture here?
 function houseWall(house,x,z,r,stuff=true) {
   const level=levelOf(x), floor=floorOf(house,level), lx=flatX(x)-house.ox, lz=z-house.oz;
@@ -151,7 +150,7 @@ function sameRoom(a,b) {
 function doorsNear(x,z,reach) {
   const house=houseAround(x,z), level=levelOf(x), list=[];
   if (house) for (const door of house.plan.doors) {
-    if (door.level!==level) continue;
+    if (door.level!==level || house.home && !door.n) continue;             // your own front door is the "entry" in world.js
     const far=Math.hypot(flatX(x)-house.ox-door.x,z-house.oz-door.z);
     if (far<reach) list.push({kind:"siteDoor",house,door,x:house.ox+door.x+level*PAGE,z:house.oz+door.z,far,open:doorOpenAt(house,door.n)});
   }
@@ -233,7 +232,7 @@ const inRing=(house,x,z)=>{ const [i,j]=houseCell(house,x,z); return i>=-1 && j>
 // The next spot to walk to on the way to a goal: around the building, through a door, over the stairs.
 function wayTo(who,goal) {
   let house=null;
-  for (const site of sitesNear(flatX(who.x),who.z)) if (site.house && inRing(site.house,who.x,who.z)) { house=site.house; break; }
+  for (const h of housesNear(flatX(who.x),who.z)) if (!h.home && inRing(h,who.x,who.z)) { house=h; break; }
   if (!house) return levelOf(goal.x)?{x:flatX(goal.x),z:goal.z}:goal;
   const {w,d}=house.plan, inside=siteInside(who.x,who.z);
   let to;

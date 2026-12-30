@@ -147,7 +147,7 @@ function heroParts() {
   return bit(...on);
 }
 function rootAt(actor,yaw,scale,lift=0,tilt=0,roll=0) {
-  transform.position.set(flatX(actor.x),floorAt(actor.x,actor.z)+lift,actor.z);
+  transform.position.set(flatX(actor.x),floorAt(actor.x,actor.z)+(actor===game.hero && towerOf(actor)?TOWER_UP:0)+lift,actor.z);
   transform.rotation.set(tilt,yaw,roll,"YXZ");
   transform.scale.setScalar(scale);
   transform.updateMatrix();

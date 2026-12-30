@@ -162,9 +162,17 @@ function inventoryHTML() {
     <div class="main"><h3>In your hands</h3>${grid(game.slots,"pack",0,SETTINGS.belt)}
     <h3>Backpack · ${used} of ${game.slots.length-SETTINGS.belt}<span class="row"><button data-act="sort">Sort</button></span></h3>${grid(game.slots,"pack",SETTINGS.belt)}</div></div>`;
 }
+// A machine says what it makes and how far it is.
+function machineHTML(box) {
+  const makes=SETTINGS.pieces[box.kind]?.makes, list=goods=>Object.entries(goods).map(([key,n])=>n+" "+itemName(key).toLowerCase()).join(" and ");
+  if (!makes) return "";
+  const job=box.job && makes[box.job-1];
+  return `<div class="detail"><p>${makes.map(m=>"Turns "+list(m.needs)+" into "+list(m.gives)+".").join(" ")} It works while you're away.</p>
+    <p class="facts">${job?"Working: "+percent(1-Math.max(0,box.left)/job.time):nextJob(box)?"Starting":"Waiting for more"}</p><div class="row"><button data-act="feed">Fill it from your pack</button></div></div>`;
+}
 function storageHTML() {
   return `<div class="split even"><div class="main"><h3>${openBox.kind?pieceName(openBox.kind):"House storage"} · ${openBox.slots.filter(Boolean).length} of ${openBox.slots.length}
-      <span class="row"><button data-act="sortBox">Sort</button><button data-act="takeAll">Take all</button></span></h3>${grid(openBox.slots,"box")}</div>
+      <span class="row"><button data-act="sortBox">Sort</button><button data-act="takeAll">Take all</button></span></h3>${grid(openBox.slots,"box")}${machineHTML(openBox)}</div>
     <div class="main"><h3>Your pack<span class="row"><button data-act="match">Store what's already here</button></span></h3>${grid(game.slots,"pack")}${detailHTML(chosen)}</div></div>`;
 }
 
@@ -196,7 +204,17 @@ function pieceFacts(kind) {
   if (s.holds) facts.push("Holds "+s.holds+" s");
   if (s.next) facts.push("Upgrades to "+pieceName(s.next).toLowerCase());
   if (s.slots) facts.push(s.slots+" slots");
+  if (s.size) facts.push(s.size.join(" by ")+" squares");
   return facts.join(" · ");
+}
+// Your cabin and its next step, on top of the list.
+function cabinHTML() {
+  const now=HOUSE_LEVELS[game.houseLevel||0], next=nextHouse();
+  if (!next) return `<div class="entry done"><span><b>${now.name}</b><small>${now.about}</small></span><i>Finished</i></div>`;
+  const step=game.houseLevel+1, no=whyNotHouse();
+  if (step>1 && !flat) houseModels("cabin"+step);
+  return `<button class="entry ${no?"off":""}" data-act="cabin">${pieceIcon("home"+step)}<span><b>Your cabin: ${next.name.toLowerCase()}</b><small>${needsHTML(houseCost())}</small>
+    <small>${next.about}</small><small>${next.gives} · Health ${next.hp}</small></span><i>${no==="Need more"?"":no||"Build it"}</i></button>${note?`<p class="note">${note}</p>`:""}`;
 }
 function buildingHTML() {
   const all=Object.entries(SETTINGS.pieces).filter(([,s])=>s.cat), tabs=CATEGORIES.filter(c=>all.some(([,s])=>s.cat===c));
@@ -207,7 +225,7 @@ function buildingHTML() {
       <small>${s.about}</small><small>${pieceFacts(kind)}</small></span>${locked?`<i>${lacks?"Find "+FINDS[s.find].name.toLowerCase():"Learn "+TECHS[s.tech].name}</i>`:""}</button>`;
   }).join("");
   return `<div class="tabs"><button data-place="repair">Repair</button><button data-place="upgrade">Upgrade</button><button data-place="remove">Remove</button></div>
-    <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${cards}</div>`;
+    <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${category==="Structures"?cabinHTML():""}${cards}</div>`;
 }
 function techHTML() {
   return BRANCHES.map(branch=>{
@@ -234,6 +252,8 @@ const ACT={
   sort:()=>{ sortSlots(game.slots,SETTINGS.belt); chosen=null; },
   sortBox:()=>{ sortSlots(openBox.slots); chosen=null; },
   takeAll:()=>{ openBox.slots.forEach((_,i)=>sendStack(i,openBox.slots,game.slots)); chosen=null; },
+  feed:()=>{ const wants=SETTINGS.pieces[openBox.kind].makes.flatMap(m=>Object.keys(m.needs)); let any=false; game.slots.forEach((s,i)=>{ if (s && wants.includes(s.key)) any=sendStack(i,game.slots,openBox.slots)||any; }); if (!any) note="You have nothing it can use."; chosen=null; },
+  cabin:()=>{ const no=whyNotHouse(); if (no) note=no; else if (upgradeHouse()) { closeMenu(); say(HOUSE_LEVELS[game.houseLevel].name+". "+HOUSE_LEVELS[game.houseLevel].gives); } },
   match:()=>{ stashMatching(openBox.slots); chosen=null; },
 };
 // Moves between any two places, clothes included. True when something happened.
@@ -297,7 +317,7 @@ function setupMenus() {
     note="";
     playSound("click");
     if (go) return openMenu(go);
-    if (act) ACT[act](chosen);
+    if (act) { ACT[act](chosen); if (!panel) return; }
     if (tab) { category=tab; el("content").scrollTop=0; }
     if (group) { craftGroup=group; el("content").scrollTop=0; }
     if (place) return startPlacing(place);

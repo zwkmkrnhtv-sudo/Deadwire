@@ -1,7 +1,6 @@
 // Building, repairing, gathering, farming and crafting.
 
 const toCell = (v) => Math.round(v / SETTINGS.cell);
-const pieceAt = (cx, cz) => game.pieces.get(cx + "," + cz);
 const topPiece = (cx, cz, side) => side ? edgeAt(cx, cz, side) : pieceAt(cx, cz) || game.layers.get("roof:" + cx + "," + cz) || game.layers.get("rug:" + cx + "," + cz) || game.layers.get("base:" + cx + "," + cz);
 const atHome = (x, z) => Math.abs(x) <= 1 && z >= -3 && z <= 1;
 const knows = tech => !tech || game.learned.has(tech);
@@ -15,20 +14,29 @@ function occupied(cx, cz) {
   return close(game.hero) || game.zombies.some(close);
 }
 // Why this can't stand here, in two or three words. Empty when it can.
-function whyNot(kind, cx, cz, side) {
+function whyNot(kind, cx, cz, side, turn = game.rotation) {
   const spec = SETTINGS.pieces[kind];
   if (!spec) return "Unknown";
   if (!knows(spec.tech)) return "Not learned yet";
   if (spec.find && !found(spec.find)) return "You need " + FINDS[spec.find].name.toLowerCase();
-  if (Math.max(Math.abs(cx), Math.abs(cz)) > SETTINGS.gridHalf) return "Too far out";
-  if (spec.edge) return whyNotEdge(kind, cx, cz, side || "z");
+  if (spec.edge) return Math.max(Math.abs(cx), Math.abs(cz)) > SETTINGS.gridHalf ? "Too far out" : whyNotEdge(kind, cx, cz, side || "z");
+  const cells = spec.size ? cellsOf(kind, cx, cz, turn) : [[cx, cz]];
+  for (const [a, b] of cells) { const no = whyNotHere(spec, a, b); if (no) return no; }
+  if (spec.size) for (const [a, b] of cells) for (const [i, j, edge] of [[1, 0, "x"], [0, 1, "z"]])
+    if (edgeAt(a, b, edge) && cells.some(([x, z]) => x === a + i && z === b + j)) return "Wall in the way";
+  return affordable(priceOf(kind)) ? "" : "Need more";
+}
+function whyNotHere(spec, cx, cz) {      // the same for one square
+  const upstairs = levelOf(cx * 2) !== 0;
+  if (upstairs && !(spec.indoors && loftSpot(cx, cz))) return "Not up here";
+  if (!upstairs && Math.max(Math.abs(cx), Math.abs(cz)) > SETTINGS.gridHalf) return "Too far out";
   if (atHome(cx, cz) && !(spec.indoors && cz === -1 && Math.abs(cx) === 1)) return "House in the way";
   if (spec.layer ? game.layers.has(spec.layer + ":" + cx + "," + cz) : pieceAt(cx, cz)) return "Already built";
+  if (spec.solid && occupied(cx, cz)) return "Someone is there";
+  if (upstairs) return "";
   const node = game.nodes.get(cx + "," + cz);
   if (node && !node.returnDay) return "Clear it first";
-  if (houseAround(cx * 2, cz * 2, 1) || siteWall(cx * 2, cz * 2, .75) || sitesNear(cx * 2, cz * 2).some(([, , x, z]) => x === cx * 2 && z === cz * 2)) return "Ruin in the way";
-  if (spec.solid && occupied(cx, cz)) return "Someone is there";
-  if (!affordable(priceOf(kind))) return "Need more";
+  if (houseAround(cx * 2, cz * 2, 1) || siteWall(cx * 2, cz * 2, .75) && !atHome(cx, cz) || sitesNear(cx * 2, cz * 2).some(([, , x, z]) => x === cx * 2 && z === cz * 2)) return "Ruin in the way";
   return "";
 }
 const canPlace = (kind, cx, cz, side) => !whyNot(kind, cx, cz, side);
@@ -37,12 +45,12 @@ function placePiece(kind, cx, cz, side) {
   const spec = SETTINGS.pieces[kind];
   if (spec?.edge) side ||= "z"; else side = undefined;
   if (!canPlace(kind, cx, cz, side)) return false;
-  const [x, z] = side ? edgeMiddle(cx, cz, side) : [cx * SETTINGS.cell, cz * SETTINGS.cell];
+  const [x, z] = side ? edgeMiddle(cx, cz, side) : middleOf(kind, cx, cz, game.rotation);
   const piece = { kind, cx, cz, x, z, angle: 0, wait: 0, rotation: side ? (side === "x" ? Math.PI / 2 : 0) : game.rotation };
   if (side) piece.side = side;
   piece.hp = piece.maxHp = healthOf(kind);
   if (spec.slots) piece.slots = emptySlots(spec.slots);
-  if (kind === "plot") piece.growth = 0;
+  if (spec.crop) piece.growth = 0;
   if (kind === "fire") piece.fuel = 1;
   pay(priceOf(kind));
   if (side) game.edges.set(cx + "," + cz + "," + side, piece);
@@ -77,7 +85,7 @@ const healthOf = kind => SETTINGS.pieces[kind].hp + (kind === "stone" && game.le
 const refundOf = kind => Object.fromEntries(Object.entries(priceOf(kind)).map(([k, n]) => [k, Math.floor(n / 2)]));
 function removePiece(cx, cz, side) {     // gives half of the materials back
   const piece = topPiece(cx, cz, side);
-  if (!piece || piece.slots?.some(Boolean) || piece.caught?.length || !receive(refundOf(piece.kind))) return false;
+  if (!piece || piece.slots?.some(Boolean) || piece.caught?.length || piece.kind === "tower" && towerOf(game.hero) === piece || !receive(refundOf(piece.kind))) return false;
   forget(piece);
   happened("remove", piece.x, piece.z);
   return true;
@@ -121,6 +129,7 @@ function hurtPiece(piece, amount) {
   piece.hp -= amount;
   if (piece.hp > 0) return;
   forget(piece);
+  if (piece.kind === "tower") towerFell(piece);
   dropAt(piece.x, piece.z, piece.slots || []);
   happened("break", piece.x, piece.z);
 }
@@ -138,16 +147,17 @@ function solidAt(x, z, size) {
 
 // ---------- Using what is close ----------
 
-const usable = kind => kind in SETTINGS.yields || kind === "plot" || SETTINGS.pieces[kind]?.opens || SETTINGS.pieces[kind]?.actsAs || kind === "bed" || kind === "jaws" || kind === "fire" || kind === "pit" || kind === "coop" || SETTINGS.pieces[kind]?.station || SETTINGS.pieces[kind]?.slots;
+const usable = kind => kind in SETTINGS.yields || SETTINGS.pieces[kind]?.crop || SETTINGS.pieces[kind]?.climbs || SETTINGS.pieces[kind]?.opens || SETTINGS.pieces[kind]?.actsAs || kind === "bed" || kind === "jaws" || kind === "fire" || kind === "pit" || kind === "coop" || SETTINGS.pieces[kind]?.station || SETTINGS.pieces[kind]?.slots;
 function nearby(kind) {
   let best = SETTINGS.reach, target = null;
-  const { x, z } = game.hero;
+  const { x, z } = game.hero, up = towerOf(game.hero);
+  if (up && !kind) return up;            // up there, only the ladder
   const radius = Math.ceil(best / SETTINGS.cell);
   for (let i = toCell(x) - radius; i <= toCell(x) + radius; i++)
     for (let j = toCell(z) - radius; j <= toCell(z) + radius; j++) {
       const item = pieceAt(i, j) || game.nodes.get(i + "," + j);
       if (!item || item.returnDay || (kind && item.kind !== kind && SETTINGS.pieces[item.kind]?.actsAs !== kind) || !usable(item.kind) || (SETTINGS.pieces[item.kind]?.trap && !trapNeeds(item))) continue;
-      const distance = Math.hypot(item.x - x, item.z - z);
+      const distance = SETTINGS.pieces[item.kind]?.size ? farFrom(item, x, z) + 1.4 : Math.hypot(item.x - x, item.z - z);
       if (distance <= best && sameRoom(item, game.hero)) { target = item; best = distance; }
     }
   if (!kind) for (const wall of game.edges.values()) {
@@ -175,13 +185,15 @@ function interact(item = nearby()) {
     game.doorOpen = !game.doorOpen;
     happened("build", 0, 3);
   } else if (item.kind === "pickup") return takeDrop(item);
-  else if (item.kind === "plot") {
+  else if (SETTINGS.pieces[item.kind]?.climbs) return climbTower(item);
+  else if (SETTINGS.pieces[item.kind]?.crop) {
+    const crop = cropOf(item.kind);
     if (!item.planted) {
-      if (!pay({ seed: 1 })) return false;
+      if (!pay({ seed: crop.seeds })) return false;
       item.planted = true;
       return true;
     }
-    if (item.growth < 1 || !receive({ food: 2 })) return false;
+    if (item.growth < 1 || !receive({ food: crop.food })) return false;
     item.growth = 0; item.planted = false;
     happened("food", item.x, item.z);
   } else if (item.kind === "coop") {
@@ -235,10 +247,9 @@ function harvest(dt) {
 function updateStructures(dt) {
   for (const piece of game.pieces.values()) {
     const spec = SETTINGS.pieces[piece.kind];
-    if (piece.kind === "plot" && piece.planted) {
-      const rate = (game.learned.has("Agriculture") ? BONUS.crops : 1) * (carried("hoe") ? BONUS.hoe : 1) * (weatherNow().rain ? BONUS.rain : 1);
-      piece.growth = Math.min(1, piece.growth + dt * rate / (SURVIVAL.cropDays * (SETTINGS.daySeconds + SETTINGS.nightSeconds)));
-    }
+    if (spec.crop && piece.planted) piece.growth = Math.min(1, piece.growth + dt * growRate(piece) / (SURVIVAL.cropDays * (SETTINGS.daySeconds + SETTINGS.nightSeconds)));
+    if (spec.makes) runMachine(piece, dt);
+    if (spec.cares) careFor(piece, dt);
     if (spec.trap) { updateTrap(piece, dt); continue; }
     if (!spec.reload) continue;          // only pieces that shoot have a reload time
     piece.wait -= dt;
@@ -291,7 +302,7 @@ function updateJobs(dt) {
   if (!--job.n) game.jobs.shift();
 }
 
-const techCost = key => scaled(TECHS[key].cost, game.rules.researchCost);
+const techCost = key => scaled(TECHS[key].cost, game.rules.researchCost * (anyBuilt("station") ? BONUS.study : 1));
 function whyNotLearn(key) {
   const tech = TECHS[key];
   if (game.learned.has(key)) return "Learned";

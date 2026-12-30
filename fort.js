@@ -80,12 +80,6 @@ Object.assign(MODELS,{
   bed:[timber(beam,1.24,.36,1.94,0,.34,0),canvas(0xaaa58e,1.16,.2,1.86,0,.6,0),canvas(0x54614f,1.22,.12,1.26,0,.7,.3),canvas(0x6b7a60,1.24,.05,.2,0,.75,-.28),canvas(0xbdb298,.9,.2,.42,0,.76,-.66),timber(0x6d5c4a,1.3,.9,.1,0,.6,-.98),timber(0x6d5c4a,1.3,.5,.1,0,.4,.98)],
   rug:[canvas(0x6e4534,1.8,.03,1.5,0,.03,0),...sides.map(s=>canvas(0xa88b61,.1,.04,1.5,s*.66,.03,0)),canvas(0x4e5a4c,.7,.042,.5,0,.03,0,0,45),...repeat(9,i=>canvas(0xbdb298,.04,.02,.12,i*.21-.84,.02,.8)),...repeat(9,i=>canvas(0xbdb298,.04,.02,.12,i*.21-.84,.02,-.8))],
 });
-// Your house, braced and later fortified. Shown on the outside.
-MODELS.braces=[...sides.flatMap(s=>[...repeat(3,i=>timber([pale,0x9c8a6e][i%2],.07,.2,3.3,s*3.0,1.75,1.0-i*3.1,i%2?32:-32)),...repeat(4,i=>steel(iron,.09,3.0,.12,s*3.03,1.72,2.1-i*2.9)),timber(beam,.2,2.6,.2,s*3.55,1.1,1.4,0,0,s*22),timber(beam,.2,2.6,.2,s*3.55,1.1,-4.6,0,0,s*22)]),
-  ...sides.map(s=>steel(0x59605f,1.16,.3,.05,s*1.95,1.55,3.13)),...sides.map(s=>steel(0x59605f,1.16,.3,.05,s*1.95,2.15,3.13)),...repeat(3,i=>timber(pale,1.9,.2,.07,i*1.9-1.9,1.75,-6.98,0,0,i%2?28:-28))];
-MODELS.bulwark=[...sides.flatMap(s=>repeat(9,i=>repeat(3,j=>masonry([0x7d7a70,0x6d6b64,0x8a8679,0x77746a][(i+j*2)%4],.46-.05*j,.34,1.12,s*3.22,.18+j*.33,2.3-i*1.12+(j%2?.3:0),0,wobble(i+j,2))))).flat(),
-  ...repeat(6,i=>repeat(3,j=>masonry([0x7d7a70,0x6d6b64,0x8a8679][(i+j)%3],1.12,.34,.46-.05*j,i*1.12-2.8+(j%2?.2:0),.18+j*.33,-7.22,0,wobble(i+j,2)))).flat(),...sides.flatMap(s=>[steel(0x4c5355,.34,3.3,.34,s*3.02,1.7,3.0),steel(0x4c5355,.34,3.3,.34,s*3.02,1.7,-6.95),steel(amber,.36,.14,.36,s*3.02,2.9,3.0)])];
-
 // ---------- Drawing them ----------
 
 let openPits=0;

@@ -73,13 +73,15 @@ function fire(stack,gun) {
   const hero=game.hero;
   hero.wait=gun.reload;
   if (gun.ammo && takeFrom(game.slots,gun.ammo,1)) { hero.wait=.6; happened("empty",hero.x,hero.z,gun.ammo); return; }
-  shoot(hero.x,hero.z,hero.angle,gun.damage*dull(stack),gun.range,gun.pierce,"arrow");
+  shoot(hero.x,hero.z,hero.angle,gun.damage*dull(stack),gun.range*heroReach(),gun.pierce,"arrow");
   wearDown(stack);
   happened("shot",hero.x,hero.z,stack.key);
 }
 function shoot(x,z,angle,damage,range,pierce=0,kind="bullet") {
   const dx=Math.sin(angle), dz=Math.cos(angle);
-  game.bullets.push({kind,x:x+dx,z:z+dz,dx,dz,angle,damage,left:range,pierce});
+  const bullet={kind,x:x+dx,z:z+dz,dx,dz,angle,damage,left:range,pierce};
+  if (kind==="arrow" && towerOf(game.hero)) { bullet.up=TOWER_UP; bullet.whole=range; }        // it comes down from the watchtower
+  game.bullets.push(bullet);
 }
 function throwIt(stack,spec,controls) {
   const hero=game.hero, far=Math.min(spec.range,Math.max(3,Math.hypot(controls.aimX-hero.x,controls.aimZ-hero.z)));

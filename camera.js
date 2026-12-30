@@ -16,14 +16,16 @@ const turnCamera=by=>{ lens.yawGoal+=by; };
 
 function resetCamera() {
   const who=game.hero;
-  lens.x=flatX(who.x); lens.z=who.z; lens.up=stepUp(who.x,who.z);
+  lens.x=flatX(who.x); lens.z=who.z; lens.up=stepUp(who.x,who.z)+(towerOf(who)?TOWER_UP:0);
   lens.shake=0;
 }
 function moveCamera(dt) {
   const who=game.hero, follow=1-Math.exp(-dt*options.sensitivity);
   const at=flatX(who.x);
   if (Math.hypot(at-lens.x,who.z-lens.z)>60) resetCamera();
-  lens.up+=(stepUp(who.x,who.z)-lens.up)*(1-Math.exp(-dt*8));
+  const high=towerOf(who)?TOWER_UP:0;
+  lens.high=(lens.high||0)+((high?1:0)-(lens.high||0))*(1-Math.exp(-dt*3));       // on the watchtower you see further
+  lens.up+=(stepUp(who.x,who.z)+high-lens.up)*(1-Math.exp(-dt*8));
   lens.x+=(at-lens.x)*follow;
   lens.z+=(who.z-lens.z)*follow;
   lens.yaw+=(lens.yawGoal-lens.yaw)*(1-Math.exp(-dt*9));
@@ -33,13 +35,13 @@ function moveCamera(dt) {
   lens.toEyeX=Math.sin(lens.yaw); lens.toEyeZ=Math.cos(lens.yaw);
   const housed=homeInterior(who.x,who.z)||!!siteInside(who.x,who.z);
   indoors+=((housed?1:0)-indoors)*(1-Math.exp(-dt*5));
-  const far=24.4*(1-.2*indoors)*options.zoom*(camera.aspect<1?1.12:1);        // stand back on a tall phone screen
+  const far=24.4*(1-.2*indoors)*(1+.3*lens.high)*options.zoom*(camera.aspect<1?1.12:1);        // stand back on a tall phone screen
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
   const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=landHeight(lens.x,lens.z)+lens.up;
   const jx=jolt*lens.toEyeZ, jz=-jolt*lens.toEyeX;
   camera.position.set(lens.x+jx+lens.toEyeX*(flat-.5),level+up,lens.z+jz+lens.toEyeZ*(flat-.5));
   camera.lookAt(lens.x+jx-lens.toEyeX*.5,level,lens.z+jz-lens.toEyeZ*.5);
-  shared.hero.value.set(at,elevation(who.x,who.z)+1.1,who.z);
+  shared.hero.value.set(at,elevation(who.x,who.z)+1.1+high,who.z);
 }
 // Turns "up on the screen" into a direction on the map.
 function screenToWorld(x,z) {
