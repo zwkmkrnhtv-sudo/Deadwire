@@ -193,7 +193,7 @@ function surfaceMaterial(level,tall) {
     .replace("#include <color_fragment>",`#include <color_fragment>
       ${tall?SEE_THROUGH:""}
       layer=floor(vSurf.z+.5);
-      grain=layer>7.5?vec4(.5,.5,.5,0.):texture(surfaceMap,vec3(vSurf.xy,layer));      // 8 is something that glows
+      grain=layer>7.5?vec4(.5,.5,.5,0.):texture(surfaceMap,vec3(vSurf.xy,layer));      // 8 glows, 9 has its own picture
       vec3 base=diffuseColor.rgb*(.36+1.28*grain.r);
       float grey=dot(base,vec3(.3,.55,.15)), rubbed=grain.a;
       // What age does to each surface: grey wood, rust, moss on stone, stains on concrete.
@@ -209,7 +209,7 @@ function surfaceMaterial(level,tall) {
       // Mud splashed up from the ground.
       base=mix(base,base*vec3(.6,.5,.38),(1.-smoothstep(.02,.75,vUp+(grain.r-.5)*.7))*.62);
       diffuseColor.rgb=base;`)
-    .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>7.5) totalEmissiveRadiance+=vColor.rgb*1.1;");
+    .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>7.5 && layer<8.5) totalEmissiveRadiance+=vColor.rgb*1.1;");
     if(!simple) shader.fragmentShader=shader.fragmentShader
     .replace("#include <roughnessmap_fragment>",`
       float roughnessFactor=layer==2.?mix(.42,.95,grain.a):layer==6.?mix(.5,.95,grain.a):layer==1.?.86:.94;`)

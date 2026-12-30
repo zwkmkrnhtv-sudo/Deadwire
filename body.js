@@ -7,7 +7,7 @@ const BONE_COUNT=13, DYES=6, ROW=BONE_COUNT*3+DYES+1;
 // Where each bone turns, standing straight with the arms hanging. [x, y, z] in metres, and its parent.
 const JOINTS=[
   [0,.95,0,-1],[0,1.08,0,0],[0,1.53,0,1],
-  [.228,1.44,0,1],[.246,1.155,0,3],[-.228,1.44,0,1],[-.246,1.155,0,5],
+  [.186,1.425,-.008,1],[.224,1.142,-.016,3],[-.186,1.425,-.008,1],[-.224,1.142,-.016,5],
   [.095,.9,0,0],[.1,.49,.005,7],[.102,.1,-.01,8],[-.095,.9,0,0],[-.1,.49,.005,10],[-.102,.1,-.01,11],
 ];
 const ARM={upper:.286, fore:.29}, LEG=.8;
@@ -257,7 +257,7 @@ function buildInfected(detail) {
 
 // ---------- Drawing many of them ----------
 
-const FIGURES={ survivor:{build:buildSurvivor,room:12}, infected:{build:()=>buildInfected(1),room:90}, infectedFar:{build:()=>buildInfected(.55),room:200} };
+const FIGURES={ survivor:{build:()=>readFigure("hero"),pictures:"hero",room:12}, infected:{build:()=>buildInfected(1),room:90}, infectedFar:{build:()=>buildInfected(.55),room:200} };
 const crowds={};
 const BONE_CODE=`
   attribute vec4 bone; attribute float dye;
@@ -267,11 +267,53 @@ const BONE_CODE=`
   bool worn() { float on=cellAt(${ROW-1}).x; return bone.w<.5 || mod(floor(on/exp2(bone.w)),2.)>.5; }`;
 const BONE_MOVE=`#include <begin_vertex>
   { vec4 at=vec4(position,1.); transformed=worn()?vec3(dot(boneRow(0),at),dot(boneRow(1),at),dot(boneRow(2),at)):vec3(0.); }`;
-function boneMaterial(level,bones) {
+// Figures made ahead of time (people.js): their shape is packed as small whole numbers, their colors in one picture.
+function readFigure(name) {
+  const {corners,sides,shape}=PEOPLE[name], raw=Uint8Array.from(atob(shape),c=>c.charCodeAt(0)).buffer, g=new THREE.BufferGeometry();
+  let at=0;
+  const take=(Kind,many)=>{ const list=new Kind(raw,at,many); at+=list.byteLength; return list; };
+  const put=(key,size,fill)=>{ const list=new Float32Array(corners*size); for (let i=0;i<corners;i++) fill(list,i*size,i); g.setAttribute(key,new THREE.BufferAttribute(list,size)); };
+  const spots=take(Int16Array,corners*3), facing=take(Int8Array,corners*3);
+  at+=at%2;
+  const map=take(Uint16Array,corners*2), use=take(Uint8Array,corners*5), tint=take(Uint8Array,corners*3);
+  at+=at%2;
+  put("position",3,(l,o,i)=>{ for (let k=0;k<3;k++) l[o+k]=spots[i*3+k]/8000; });
+  put("normal",3,(l,o,i)=>{ for (let k=0;k<3;k++) l[o+k]=facing[i*3+k]/127; });
+  put("color",3,(l,o,i)=>{ for (let k=0;k<3;k++) l[o+k]=tint[i*3+k]/50; });
+  put("surf",3,(l,o,i)=>{ l[o]=map[i*2]/65535; l[o+1]=map[i*2+1]/65535; l[o+2]=9; });
+  put("bone",4,(l,o,i)=>{ l[o]=use[i*5]; l[o+1]=use[i*5+1]; l[o+2]=use[i*5+2]/255; l[o+3]=use[i*5+3]; });
+  put("dye",1,(l,o,i)=>{ l[o]=use[i*5+4]; });
+  put("edge",4,(l,o)=>l.fill(9,o,o+4));
+  g.setIndex(new THREE.BufferAttribute(take(Uint16Array,sides),1));
+  return g;
+}
+// Opens a packed picture. Until it is ready a plain one stands in. Phones get it at half size.
+function openPicture(packed,color) {
+  const t=new THREE.Texture(), image=new Image();
+  t.flipY=false; t.anisotropy=4;
+  if (color) t.colorSpace=THREE.SRGBColorSpace;
+  image.onload=()=>{
+    t.image=image;
+    if (!HIGH.has(look.level)) { const c=document.createElement("canvas"); c.width=image.width/2; c.height=image.height/2; c.getContext("2d").drawImage(image,0,0,c.width,c.height); t.image=c; }
+    t.needsUpdate=true;
+  };
+  image.src="data:image/webp;base64,"+packed;
+  return t;
+}
+const pictureSets={};
+const picturesOf=name=>pictureSets[name]||={photo:{value:openPicture(PEOPLE[name].color,true)},relief:{value:openPicture(PEOPLE[name].bumps,false)}};
+function boneMaterial(level,bones,pictures) {
   const material=surfaceMaterial(level,false), before=material.onBeforeCompile;
   material.onBeforeCompile=shader=>{
     before(shader);
     shader.uniforms.bones=bones;
+    if (pictures) {
+      Object.assign(shader.uniforms,picturesOf(pictures));
+      shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D photo,relief; vec4 fine;")
+        .replace("vec3 base=diffuseColor.rgb","vec4 shown=texture2D(photo,vSurf.xy); fine=texture2D(relief,vSurf.xy);\n      if(shown.a<.4) discard;\n      diffuseColor.rgb*=shown.rgb;\n      vec3 base=diffuseColor.rgb")
+        .replace("float roughnessFactor=","float roughnessFactor=layer>8.5?fine.b:")
+        .replace("vec2 bump=(grain.gb*2.-1.)","if(layer>8.5) grain.gb=vec2(fine.r,1.-fine.g);\n      vec2 bump=(grain.gb*2.-1.)");
+    }
     shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>"+BONE_CODE+"\nvarying vec2 vFate;")
       .replace("#include <beginnormal_vertex>","vec3 objectNormal=normalize(vec3(dot(boneRow(0).xyz,normal),dot(boneRow(1).xyz,normal),dot(boneRow(2).xyz,normal)));")
       .replace("#include <begin_vertex>",BONE_MOVE+"\nvFate=cellAt("+(ROW-1)+").yz;")
@@ -282,12 +324,12 @@ function boneMaterial(level,bones) {
         if(vFate.y>.001 && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<vFate.y) discard;`)
       .replace("#include <opaque_fragment>","outgoingLight+=vec3(1.,.72,.42)*vFate.x;\n#include <opaque_fragment>");
   };
-  material.customProgramCacheKey=()=>"bones"+level;
+  material.customProgramCacheKey=()=>"bones"+level+!!pictures;
   return material;
 }
 function crowdOf(kind) {
   if (crowds[kind]) return crowds[kind];
-  const {build,room}=FIGURES[kind], data=new Float32Array(ROW*room*4), picture=new THREE.DataTexture(data,ROW,room,THREE.RGBAFormat,THREE.FloatType);
+  const {build,room,pictures}=FIGURES[kind], data=new Float32Array(ROW*room*4), picture=new THREE.DataTexture(data,ROW,room,THREE.RGBAFormat,THREE.FloatType);
   picture.minFilter=picture.magFilter=THREE.NearestFilter;
   const bones={value:picture}, mesh=new THREE.InstancedMesh(build(),null,room), looks={};
   const shadow=new THREE.MeshDepthMaterial();
@@ -298,7 +340,7 @@ function crowdOf(kind) {
   mesh.count=0;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(mesh);
-  return crowds[kind]={ mesh, data, picture, room, dress() { mesh.material=looks[look.level]||=boneMaterial(look.level,bones); } };
+  return crowds[kind]={ mesh, data, picture, room, dress() { mesh.material=looks[look.level]||=boneMaterial(look.level,bones,pictures); } };
 }
 const dressCrowds=()=>Object.values(crowds).forEach(c=>c.dress());
 function clearCrowds() { for (const c of Object.values(crowds)) c.mesh.count=0; }
