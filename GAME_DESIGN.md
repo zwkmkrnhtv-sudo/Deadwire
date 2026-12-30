@@ -61,3 +61,7 @@ Generation and demand are local. Equipment within ten metres shares a grid. Sola
 ## App identity
 
 The home screen, browser tab and main menu use matching artwork. The four icon concepts are the horde, survivor, circuit skull and modified infected.
+
+### Farm crews
+
+Tend crops covers fields with centers within 12 m of where the order was issued. Supply seeds at the chosen component store. Plots use one seed and yield two meals. Greenhouses use three and yield nine. Workers wait between crops and need service as they wear down. Seed supply remains the player's responsibility.

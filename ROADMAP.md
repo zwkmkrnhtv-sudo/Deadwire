@@ -22,6 +22,7 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.15 | Hordes that find the gap or the weakest spot, climbers, gas carriers | done |
 | 0.16 | Local power, component presses, straight conveyors, worker storage and production management | done |
 | 0.16.1 | Player map markers, route guidance and exploration tracking | done |
+| 0.16.2 | Companion planting, harvesting and food delivery | done |
 | 0.17 | More bunkers and labs, more roles for companions | next |
 | 0.18 | Farm varieties and worker assignments, specialized storage, larger industrial sites | planned |
 | 0.19 | Power distribution controls, smarter transfers, worker robots and settlement maintenance | planned |
