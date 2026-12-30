@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13: Site Twelve (Dec 30)
+**New**
+- The first military bunker, far in the north. The radio tells you where once it has the amplifier. Above ground: a fenced army camp. Below: a sleeping room, a generator room, a lab, a glass cell and a big hall. The power is out when you arrive, and switching it on makes noise.
+- The first boss: the Ram, an experiment that went wrong. Each move shows itself first: a red strip before it charges, a red ring before it slams. Get it to run into a pillar and it can't move for a moment; then a hit does double. At half its strength it calls for help. If you go down or leave, it heals and sleeps again.
+- Your first friendly infected: Seven, in the glass cell. The control helmet that the Ram guards makes it listen. It follows you, guards the cabin or waits, and it fights. Up to three friends. One that is knocked out is back the next morning. Open Friends with G, or tap the blue sign.
+- Research with what you bring home: Infected control (control helmets, the cage trap) and the Ram's power, which lets a friend run through a whole group.
+- The cage trap: bait it with food, and it catches an ordinary one alive. Fit a control helmet and it is your friend.
+- New goals from the radio call to your second friend, and sounds for all of it.
+
+**Changed**
+- The radio calls about Site Twelve once more in old saves, because now it can say where it is.
+
 ## 0.12: A big base and a better cabin (Dec 30)
 **New**
 - Your cabin gets better in three steps, under Build, Structures. Patched: a new roof, real windows, 6 more slots. Rebuilt: solid walls, a porch, lights, 8 more slots. Big: a second floor with a bedroom, a workroom with five squares for your own things and a balcony, 16 more slots. Each step makes it tougher.

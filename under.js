@@ -54,12 +54,10 @@ Object.assign(MODELS,{
   radarDish:[steel(0x4c5355,1.6,.3,1.6,0,.15,0),pipe(0x59605f,.4,2.6,0,1.5,0),part(lathe([[0,.0],[.8,.14],[1.5,.5],[1.56,.52],[1.5,.44],[.8,.08],[0,-.05]],{n:20,sharp:30,paint:rusty(0xa9afa8,.35)}),0xffffff,"metal",[0,3.0,.2],[58,0,0]),pipe(0x3a3f40,.06,1.5,0,3.5,.9,58)],
   wireFence:[...[-1.95].map(x=>pipe(0x767d78,.09,2.4,x,1.2,0)),pipe(0x767d78,.05,3.9,0,2.3,0,0,0,90),pipe(0x767d78,.04,3.9,0,.15,0,0,0,90),...repeat(12,i=>pipe(0x8a908a,.016,3.0,i*.36-2.0,1.2,0,0,0,44)),...repeat(12,i=>pipe(0x8a908a,.016,3.0,i*.36-2.0,1.2,.01,0,0,-44)),part(cord(repeat(40,k=>[-1.95+k*.1,2.55+.17*Math.sin(k*1.25),.17*Math.cos(k*1.25)]),.012,80),0x59605f,"metal")],
   coil:[["tube",0x3a3f40,[.5,.9,.5],[0,.5,0],[0,0,0],"metal"],...repeat(6,i=>["tube",[0xb8682c,0xd07a38][i%2],[.66,.07,.66],[0,.2+i*.13,0],[0,0,0],"metal"]),...sides.map(s=>steel(0x59605f,.12,1.05,.2,s*.36,.52,0)),["ball",0xff9a3a,[.24,.24,.24],[0,1.05,0]]],
-  helmetProp:[part(lathe([[0,.0],[.17,.02],[.2,.12],[.18,.27],[.1,.36],[0,.38]],{n:14,sharp:40,paint:rusty(0x8f9a98,.08)}),0xffffff,"metal",[0,.1,0]),["box",0x59d0e8,[.3,.06,.05],[0,.24,.19]],...sides.map(s=>steel(0x3a4a4e,.06,.16,.18,s*.2,.24,0)),pipe(0x59605f,.02,.34,.2,.5,-.02),["ball",0x59d0e8,[.06,.06,.06],[.2,.68,-.02]]],
   doctorNotes:[canvas(0xc9b27a,.5,.05,.66,0,.1,0),canvas(0xe6dfca,.44,.03,.58,.03,.14,.02,0,7)],
 });
 for (const kind of ["uLampCold","uLampRed","uScreens","uTankGlow","uGlassLight"]) for (const p of MODELS[kind]) { p[4]||=[0,0,0]; p[5]="glow"; }
 MODELS.coil.at(-1)[4]=[0,0,0]; MODELS.coil.at(-1)[5]="glow";
-for (const i of [1,4]) { MODELS.helmetProp[i].length=4; MODELS.helmetProp[i][4]=[0,0,0]; MODELS.helmetProp[i][5]="glow"; }
 MODELS.uStairs.at(-1)[4]=[0,0,0]; MODELS.uStairs.at(-1)[5]="glow";
 FINDS.ramcoil.model="coil"; FINDS.helmet.model="helmetProp"; FINDS.notes.model="doctorNotes";
 Object.assign(PROP_SHADOW,{hatch:[3.4,2.5],watchTower:[1.7,1.7],armyTruck:[1.3,3.4],armyTent:[2.6,2.5],sandbags:[2.3,.5],radarDish:[1.1,1.1]});

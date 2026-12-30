@@ -16,8 +16,8 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.10 | A darker, dirtier and much more realistic look: people, infected, ground, surfaces, light | done |
 | 0.11 | Real buildings in town: bigger, different shapes, several rooms, upper floors with stairs, cellars | done |
 | 0.12 | More base buildings, each with a use, and a cabin you can upgrade in steps up to an upstairs | done |
-| 0.13 | The first complete bunker: way in, rooms, a boss, its power, research at home, the first friendly infected, the capture trap | next, started on the branch bunker-v010 |
-| 0.14 | More bunkers and labs, each with its own boss and power; roles and commands | planned |
+| 0.13 | The first complete bunker: way in, rooms, a boss, its power, research at home, the first friendly infected, the capture trap | done |
+| 0.14 | More bunkers and labs, each with its own boss and power; roles and commands | next |
 | 0.14 | Hordes that find a way in, more kinds of infected | planned |
 | 0.15 | Power, machines, belts and workers | planned |
 | Later | Vehicles, vehicle upgrades, second settlements, fast travel, robots, desktop package | planned |

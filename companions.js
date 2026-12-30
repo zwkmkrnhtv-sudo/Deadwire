@@ -9,17 +9,17 @@ const ROUND=lathe([[-.5,.4],[-.44,.5],[.44,.5],[.5,.4]],{n:16,sharp:35});
 const plates=(rows,n,options)=>skin(rows.map(([y,w,d,z=0])=>circle(n,w,d).map(([a,c])=>[a,y,c+z])),options);
 const strap=(line,wide,c)=>part(sweep(line,()=>[[-wide/2,-.008],[wide/2,-.008],[wide/2,.008],[-wide/2,.008]],{steps:18,sharp:30}),c,"cloth");
 const rivets=list=>list.map(([x,y,z])=>["ball",0x9aa09a,[.026,.026,.026],[x,y,z],[0,0,0],"metal"]);
-// Horns bent out of steel pipe: up from the temple, back, down and forward again, with a welded ring every hand's width.
-const curl=(s,{at,size,wide,grow=.16,from=1.75,to=6.9,rings=9,paint})=>part(sweep(repeat(15,i=>{ const t=i/14, a=from+(to-from)*t, r=size*(1-.3*t); return [s*(at[0]+grow*t),at[1]+r*Math.sin(a),at[2]+r*Math.cos(a)]; }),
-  t=>circle(10,wide*(1-.82*t**1.6)*(1+.13*Math.max(0,Math.sin(t*rings*6.2832))**6)),{steps:rings*7,sharp:50,fine:1,paint}),0xffffff,"metal");
-const hornSteel=(p,n)=>blend(rusty(0x9a9d94,.42)(p,n),shade(0xd8d6c8),step01(.12,.3,p.z)*.55);
+// Horns bent out of steel pipe, like a ram's: up and out from the temple, around, and forward again.
+const HORN_LINE=[[.07,1.83,.03],[.14,1.92,-.02],[.25,1.965,-.08],[.37,1.92,-.12],[.44,1.8,-.08],[.44,1.67,.03],[.37,1.59,.14],[.3,1.6,.25],[.29,1.68,.32]];
+const hornSteel=(p,n)=>blend(rusty(0x9a9d94,.42)(p,n),shade(0xd8d6c8),step01(.1,.3,p.z)*.6);
+const ramHorn=(s,wide,size=1,rings=10)=>part(sweep(HORN_LINE.map(([x,y,z])=>[s*(.07+(x-.07)*size),1.83+(y-1.83)*size,.03+(z-.03)*size]),t=>circle(10,wide*(1-.86*t**1.5)*(1+.14*Math.max(0,Math.sin(t*rings*6.2832))**6)),{steps:rings*7,sharp:50,fine:1,paint:hornSteel}),0xffffff,"metal");
 const PACK_STRAPS=[...sides.map(s=>strap([[s*.1,1.2,-.13],[s*.11,1.4,-.12],[s*.115,1.485,-.01],[s*.11,1.42,.1],[s*.1,1.28,.165],[s*.13,1.14,.09],[s*.12,1.12,-.08]],.04,0x3d3227)),strap([[-.1,1.33,.155],[0,1.325,.178],[.1,1.33,.155]],.026,0x3d3227)];
 Object.assign(MODELS,{
   // The Ram: a welded helmet it can't take off, plates, coils on its back, and fists cast in concrete.
   ramHead:[part(plates([[1.55,.1,.12,.04],[1.62,.128,.15,.045],[1.7,.142,.168,.05],[1.78,.138,.162,.05],[1.84,.115,.135,.045],[1.885,.07,.085,.04],[1.9,.02,.025,.04]],20,{sharp:46,fine:2,paint:rusty(0x5f6664,.5)}),0xffffff,"metal"),
     ...sides.flatMap(s=>[steel(0x6d7471,.15,.11,.026,s*.066,1.785,.205,-22,s*27),steel(0x59605d,.155,.13,.03,s*.07,1.635,.212,8,s*27),steel(0x454b49,.05,.24,.03,s*.142,1.7,.145,0,s*62)]),steel(0x747b77,.045,.33,.05,0,1.71,.235,-3),steel(0x3a403e,.2,.07,.05,0,1.575,.2,16),
     ...repeat(5,i=>plainBox(0x0d0e0e,.012,.07,.012,i*.026-.052,1.605,.252-.012*Math.abs(i-2),8)),...rivets(sides.flatMap(s=>[[s*.03,1.83,.2],[s*.12,1.82,.165],[s*.13,1.76,.175],[s*.035,1.585,.245],[s*.13,1.59,.18],[s*.132,1.67,.185]])),
-    ...sides.flatMap(s=>[curl(s,{at:[.085,1.69,-.04],size:.185,wide:.07,grow:.16,paint:hornSteel}),part(ROUND,0x454b49,"metal",[s*.135,1.8,.0],[0,0,90],[.15,.05,.15]),...rivets([[s*.165,1.85,.02],[s*.165,1.76,.03],[s*.165,1.8,-.05]])]),
+    ...sides.flatMap(s=>[ramHorn(s,.075),part(ROUND,0x454b49,"metal",[s*.135,1.8,.0],[0,0,90],[.15,.05,.15]),...rivets([[s*.165,1.85,.02],[s*.165,1.76,.03],[s*.165,1.8,-.05]])]),
     ...repeat(4,i=>part(cord([[wobble(i,.07),1.66,-.1],[wobble(i+2,.1),1.52,-.27],[wobble(i+4,.12),1.38,-.34]],.026,10),[0x7a3226,0x1e2324,0x8a7a3a,0x23282a][i],"plain"))],
   ramEyes:[...sides.map(s=>["box",0xff3a1c,[.075,.02,.02],[s*.062,1.712,.224],[0,s*27,-s*14]])],
   ramBack:[steel(0x454b49,.46,.56,.09,0,1.3,-.27,8),...sides.map(s=>part(ROUND,0x2f3536,"metal",[s*.13,1.3,-.38],[8,0,0],[.2,.6,.2])),...sides.flatMap(s=>repeat(6,i=>part(ROUND,[0x9c5a2a,0xb06a34][i%2],"metal",[s*.13,1.09+i*.085,-.352-i*.0118],[8,0,0],[.25,.035,.25]))),
@@ -37,7 +37,7 @@ Object.assign(MODELS,{
   rigLight:[part(sweep([[-.094,1.708,.115],[-.055,1.704,.165],[0,1.702,.184],[.055,1.704,.165],[.094,1.708,.115]],()=>[[-.004,-.014],[.004,-.014],[.004,.014],[-.004,.014]].map(([a,b])=>[a,b]),{steps:12,side:[0,0,1],sharp:30}),0x59d0e8,"glow"),["ball",0x7fe4f6,[.032,.032,.032],[.128,1.98,.02]]],
   rigPack:[...PACK_STRAPS,steel(0x4b5a57,.2,.26,.09,0,1.3,-.175),canvas(0x454634,.23,.12,.11,0,1.19,-.175),steel(0x2b3336,.14,.09,.02,.01,1.36,-.225),part(cord([[.05,1.42,-.17],[.07,1.53,-.2],[.05,1.66,-.1],[.03,1.73,-.075]],.018,12),0x1e2324,"plain"),part(cord([[-.05,1.42,-.17],[-.03,1.54,-.21],[-.02,1.68,-.1]],.014,12),0x7a3226,"plain"),...rivets([[-.08,1.41,-.222],[.08,1.41,-.222],[-.08,1.26,-.222],[.08,1.26,-.222]])],
   rigPackLight:[["box",0x59d0e8,[.1,.03,.01],[.01,1.36,-.238]]],
-  ramKit:[...sides.flatMap(s=>[curl(s,{at:[.055,1.77,.02],size:.1,wide:.034,grow:.1,rings:7,paint:hornSteel}),part(ROUND,0x454b49,"metal",[s*.106,1.78,.02],[0,0,90],[.08,.03,.08])])],
+  ramKit:[...sides.flatMap(s=>[ramHorn(s,.034,.5,7),part(ROUND,0x454b49,"metal",[s*.106,1.78,.02],[0,0,90],[.08,.03,.08])])],
   ramKitBack:[part(ROUND,0x2f3536,"metal",[0,1.31,-.28],[0,0,0],[.12,.3,.12]),...repeat(4,i=>part(ROUND,[0x9c5a2a,0xb06a34][i%2],"metal",[0,1.2+i*.072,-.28],[0,0,0],[.16,.03,.16]))],
   ramKitLight:[["tube",0xff8a2a,[.132,.24,.132],[0,1.31,-.28],[0,0,0]]],
   cage:[steel(0x4c5355,1.9,.12,1.9,0,.08,0),...repeat(5,i=>steel(0x59605f,1.8,.03,.08,0,.15,i*.4-.8)),...sides.flatMap(a=>sides.map(b=>steel(0x565e63,.13,2.4,.13,a*.88,1.25,b*.88))),...sides.flatMap(a=>repeat(6,i=>pipe(0x767d78,.05,2.2,a*.88,1.25,i*.29-.72))),...repeat(6,i=>pipe(0x767d78,.05,2.2,i*.29-.72,1.25,-.88)),
@@ -47,7 +47,7 @@ Object.assign(MODELS,{
 });
 function shoulder(s) {                  // three plates over each other, and spikes of cut rebar
   const plate=(y,w,d,h,c,rust)=>part(skin(dense([[y-h,w,d],[y-h*.4,w*1.04,d*1.04],[y,w*.93,d*.95],[y+h*.35,w*.62,d*.66],[y+h*.5,.02,.02]],2).map(([a,b,e])=>circle(16,b,e).map(([p,q])=>[p+s*.31,a,q-.01])),{sharp:46,fine:1,paint:rusty(c,rust)}),0xffffff,"metal");
-  return [plate(1.33,.155,.165,.12,0x4c5351,.55),plate(1.43,.175,.185,.12,0x596160,.45),plate(1.53,.18,.19,.13,0x68706d,.42),...repeat(3,i=>["cone",0x8f948e,[.045,.24,.045],[s*(.34+.075*i),1.64-i*.075,-.03+.05*i],[wobble(i,14),0,-s*(8+i*26)],"metal"]),
+  return [plate(1.33,.155,.165,.12,0x4c5351,.55),plate(1.43,.175,.185,.12,0x596160,.45),plate(1.53,.18,.19,.13,0x68706d,.42),...repeat(3,i=>["cone",0x8f948e,[.045,.24,.045],[s*(.41+.045*i),1.6-i*.085,-.09+.04*i],[-20+wobble(i,14),0,-s*(38+i*18)],"metal"]),
     ...repeat(5,i=>steel(i%2?0x1c1c1a:0xa8812c,.04,.09,.012,s*.31+(i-2)*.04,1.4,.182-.009*Math.abs(i-2)**1.6,-4,(i-2)*9)),...rivets(repeat(6,i=>[s*.31+Math.sin(i*.9-2.2)*.18,1.335,Math.cos(i*.9-2.2)*.19-.01]))];
 }
 function cuff(s) {                      // the hands are cast in concrete, with rebar in it
@@ -56,6 +56,9 @@ function cuff(s) {                      // the hands are cast in concrete, with 
     ...repeat(5,i=>pipe(0x6b4a34,.018,.2+.05*(i%3),s*.275+wobble(i,.12),.66+.03*i,.07+wobble(i+3,.13),60+wobble(i,40),0,wobble(i+5,50))),part(ROUND,0x454b49,"metal",[s*.27,.95,.02],[0,0,0],[.25,.08,.26]),...rivets([[s*.27,.95,.15],[s*.27-.11,.95,.08],[s*.27+.11,.95,.08]]),...chain(5,[s*.4,.95,-.02],[s*.006,-.08,-.004],40)];
 }
 for (const kind of ["ramEyes","ramCoils","rigLight","rigPackLight","ramKitLight"]) for (const p of MODELS[kind]) { p[4]||=[0,0,0]; p[5]="glow"; }
+// The same helmet lying around, and as a thing in your pack: bigger, so you can see what it is.
+const laidDown=(kinds,big,up)=>kinds.flatMap(kind=>MODELS[kind].map(([shape,c,size,[x,y,z],turn,surface])=>[shape,c,size.map(v=>v*big),[x*big,(y-1.55)*big+up,z*big],turn,surface]));
+MODELS.helmetProp=laidDown(["rig","rigLight"],2.1,.03); MODELS.control=laidDown(["rig","rigLight"],3.2,.05);
 const wornM=new THREE.Matrix4();
 const strapOn=(kind,root,bone)=>addMatrix(kind,wornM.multiplyMatrices(root,boneFrames[bone]));
 

@@ -90,9 +90,11 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] Palisade walls, and separate normal walls for a house
 - [x] Traps: stakes, barbed wire, jaw trap, swinging log, fire trench, leaf trap
 - [x] The radio, its leads, a farm and a town (never tried on a real phone yet)
-- [ ] Military bunkers with bosses whose power you take home
-- [ ] A cage trap that catches the infected alive, unlocked by bunker research
-- [ ] Zombie control: the helmet and the changing station
+- [x] The first military bunker with a boss whose power you take home (Site Twelve and the Ram)
+- [ ] More bunkers and labs, each with its own boss and power
+- [x] A cage trap that catches the infected alive, unlocked by bunker research
+- [x] Zombie control: the helmet, orders (follow, guard, wait) and one power
+- [ ] Zombie roles and modification, and a changing station
 
 ## Known issues
 - Not measured on a real phone. On a computer without a graphics chip, Medium draws about three times slower than version 0.4 did.

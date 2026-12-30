@@ -1,7 +1,7 @@
 // The bosses: experiments that went wrong. Each one shows you what it's about to do before it does it.
 // Site Twelve: the Ram. It charges in a straight line. Get it to run into a pillar and it can't move for a moment.
 
-SETTINGS.zombies.ram={ hp:1250, speed:2.7, damage:34, breaks:0, size:2.05, boss:true, name:"The Ram" };
+SETTINGS.zombies.ram={ hp:1800, speed:2.7, damage:34, breaks:0, size:2.05, boss:true, name:"The Ram" };
 const RAM={ aim:1.15, charge:15.5, wide:1.35, longest:27, stunPillar:3.4, stunWall:1.7, rest:1.0, slamUp:.85, slamReach:3.7, slamDamage:26, between:3.2, weak:2 };
 
 const bossNow=()=>game.zombies.find(z=>z.boss);
@@ -10,7 +10,7 @@ function bossDo(z,does,seconds) { z.does=does; z.t=seconds; z.whole=seconds; }
 
 function updateBoss(z,dt) {
   const b=bunkerAt(z.x), hero=game.hero, spec=SETTINGS.zombies[z.kind];
-  if (!b) return;
+  if (!b || z.hp<=0) return;
   const s=bunkerState(b.key), [hi,hj]=cellIn(b,hero.x,hero.z), lowest=b.spots.L[0][3], inRoom=hj<lowest && hi>=0 && hero.resting<=0;
   const angry=z.hp<z.maxHp*.5, dx=hero.x-z.x, dz=hero.z-z.z, far=Math.hypot(dx,dz)||1;
   z.flinch=Math.max(0,(z.flinch||0)-dt); z.stun=0;

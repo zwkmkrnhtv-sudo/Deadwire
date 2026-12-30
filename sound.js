@@ -115,6 +115,23 @@ const SOUNDS={
   lost:()=>[330,277,233,165].forEach((n,i)=>tone(n,n*.97,.5,.1,"sawtooth",i*.28)),
   thunder:()=>{ hiss(120,2.6,.5,.4,"lowpass",.5,50); hiss(900,.5,.12,.5,"bandpass",.45,200); },
   step:()=>{ const wood=homeInterior(game.hero.x,game.hero.z)||!!siteInside(game.hero.x,game.hero.z); hiss(wood?300:road(flatX(game.hero.x),game.hero.z)<2?900:2100,.06,wood?.07:.03,wood?2:.7); },
+  // Under the ground
+  stairs:()=>{ [0,.2,.42].forEach((d,i)=>{ hiss(260-i*30,.12,.16,1.2,"bandpass",d); tone(120-i*12,70,.1,.08,"triangle",d); }); tone(70,48,.9,.08,"sawtooth",.55); hiss(500,.5,.12,.8,"bandpass",.55,160); },
+  power:()=>{ tone(1200,300,.06,.12,"square"); tone(38,62,2.2,.14,"sawtooth",.1); tone(76,124,2.2,.05,"square",.1); hiss(300,1.8,.12,.8,"bandpass",.1,700); [1.2,1.5,1.7].forEach(d=>hiss(4200,.05,.09,4,"bandpass",d)); },
+  lower:()=>{ tone(880,880,.16,.05,"square"); tone(880,880,.16,.05,"square",.32); tone(60,44,1.6,.16,"sawtooth",.6); hiss(380,1.5,.2,1.4,"bandpass",.6,150); hiss(160,.3,.35,.8,"lowpass",2.1); },
+  roar:()=>{ tone(92,150,.35,.2,"sawtooth"); tone(150,58,1.3,.24,"sawtooth",.3); tone(97,41,1.5,.18,"square",.3); hiss(420,1.6,.3,.9,"bandpass",.15,170); },
+  snort:()=>{ hiss(900,.28,.2,.9,"bandpass",0,300); hiss(700,.3,.18,.9,"bandpass",.34,260); tone(70,95,.5,.1,"sawtooth",.1); },
+  charge:()=>[0,.13,.26,.39,.52,.65].forEach((d,i)=>{ tone(76,38,.11,.2,"triangle",d); hiss(240,.09,.2,.9,"lowpass",d); }),
+  slam:()=>{ tone(95,26,.6,.32,"triangle"); hiss(200,.7,.42,.6,"lowpass"); hiss(1500,.3,.12,.8,"bandpass",.03,400); },
+  crash:()=>{ tone(120,30,.5,.28,"triangle"); hiss(500,.8,.36,.5,"bandpass",0,140); [0,.06,.16].forEach((d,i)=>tone(700-i*150,300,.16,.07,"square",d)); },
+  pillar:()=>{ for (let i=0;i<7;i++) { hiss(420-i*30,.3,.24,.8,"bandpass",i*.11,120); tone(90-i*6,40,.16,.14,"triangle",i*.11); } },
+  bossdown:()=>{ tone(140,34,1.9,.24,"sawtooth"); hiss(300,1.6,.26,.7,"bandpass",0,90); tone(60,24,.8,.3,"triangle",1.0); hiss(160,.6,.4,.7,"lowpass",1.0); [392,494,587,784].forEach((n,i)=>tone(n,n,.5,.05,"triangle",2+i*.16)); },
+  friend:()=>{ tone(300,900,.25,.05,"square"); [523,659,988].forEach((n,i)=>tone(n,n,.26,.05,"sine",.28+i*.12)); },
+  frienddown:()=>{ tone(700,180,.5,.07,"square"); hiss(500,.3,.14,.8); },
+  ramming:()=>{ tone(110,180,.2,.12,"sawtooth"); hiss(500,.5,.18,.9,"bandpass",0,1400); },
+  caged:()=>{ SOUNDS.clank(); tone(140,70,.2,.2,"triangle",.05); hiss(1400,.25,.2,1.4,"bandpass",.04); [.25,.4].forEach(d=>tone(760,600,.08,.05,"square",d)); },
+  order:()=>[740,988].forEach((n,i)=>tone(n,n,.08,.04,"sine",i*.09)),
+  fitted:()=>{ SOUNDS.clank(); tone(200,620,.5,.06,"sawtooth",.1); },
   groan:()=>{ const p=70+Math.random()*50; tone(p*1.3,p,.7,.05,"sawtooth"); hiss(p*5,.6,.06,2,"bandpass",.05,p*3); },
 };
 const OFTEN={step:.12, hit:.04, turret:.07, groan:.35};
@@ -157,15 +174,16 @@ function setUpAmbience() {
 }
 function updateSound(time) {
   if (!audio || !ambience.wind) return;
-  const now=audio.currentTime, inside=homeInterior(game.hero.x,game.hero.z)||siteInside(game.hero.x,game.hero.z)?.45:1;
+  const now=audio.currentTime, inside=homeInterior(game.hero.x,game.hero.z)||siteInside(game.hero.x,game.hero.z)?.45:1, deep=isUnder(game.hero.x);
   const gust=.5+.3*Math.sin(time*.23)+.2*Math.sin(time*.61+2), wet=typeof weather==="undefined"?0:weather.rain;
-  ambience.wind.loud.gain.setTargetAtTime((.05+.07*gust+wet*.05)*inside,now,.6);
-  ambience.wind.filter.frequency.setTargetAtTime(230+260*gust,now,.8);
-  ambience.rain.loud.gain.setTargetAtTime(wet*.16*inside,now,.8);
+  ambience.wind.loud.gain.setTargetAtTime(deep?.07:(.05+.07*gust+wet*.05)*inside,now,.6);
+  ambience.wind.filter.frequency.setTargetAtTime(deep?95:230+260*gust,now,.8);
+  ambience.rain.loud.gain.setTargetAtTime(deep?0:wet*.16*inside,now,.8);
   if (now<ambience.next) return;
   ambience.next=now+.5+Math.random()*2.6;
   out=bus.ambience;
-  if (night<.35 && wet<.3 && Math.random()<.6) {               // a bird, somewhere
+  if (deep) { if (Math.random()<.5) { const p=900+Math.random()*700; tone(p,p*1.7,.05,.02,"sine"); hiss(2600,.03,.02,3,"bandpass",.02); } }      // water, dripping
+  else if (night<.35 && wet<.3 && Math.random()<.6) {               // a bird, somewhere
     const p=2100+Math.random()*1700, n=2+Math.floor(Math.random()*4), loud=.006+.012*Math.random();
     for (let i=0;i<n;i++) tone(p*(1+Math.random()*.2),p*(.8+Math.random()*.3),.07+.05*Math.random(),loud,"sine",i*.13);
   } else if (night>.6 && wet<.3) for (let i=0;i<4;i++) tone(4300,4250,.03,.007,"sine",i*.055);

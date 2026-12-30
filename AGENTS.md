@@ -42,6 +42,11 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `base.js` | The big base buildings: squares they take, machines, the watchtower |
 | `cabin.js` | Your cabin's four steps, and the plans of the last two |
 | `floors.js` | How buildings work: walls, doors, stairs, floors, and how the infected find their way |
+| `bunker.js` | Military bunkers: each one is a drawing in letters on a page of its own far below. Doors, power, ways, who waits there |
+| `boss.js` | The bosses and their moves. The Ram |
+| `friends.js` | Friendly infected: orders, fighting, powers, the cage trap |
+| `under.js`, `companions.js` | What bunkers, bosses, friends and the cage look like |
+| `crew.js` | The Friends menu, the friends sign and the boss bar |
 | `traps.js` | What each trap does |
 | `combat.js` | Blows, arrows, thrown things, what a hit does |
 | `animals.js` | Deer, rabbits, boar: where they live, how they flee and fight |
