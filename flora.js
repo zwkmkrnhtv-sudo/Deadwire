@@ -45,7 +45,7 @@ function leafPictures() {
   const cluster=(twigs,big,spread,stem)=>()=>{
     const list=[];
     for(let i=0;i<twigs;i++) {
-      const a=i/twigs*6.283+r()*.5,from=r()*spread*.55,long=spread*(.4+.45*r()),bend=(r()-.5)*1.1,age=i%5/5;
+      const a=i/twigs*6.283+r()*.5,from=r()*spread*.4,long=spread*(.3+.75*r()),bend=(r()-.5)*1.1,age=i%5/5;
       let x=128+Math.cos(a+r()-.5)*from,y=128+Math.sin(a+r()-.5)*from,turn=a+(r()-.5)*.9;
       for(let k=0;k<long;k+=big*.75) {
         const x2=x+Math.cos(turn)*big*.75,y2=y+Math.sin(turn)*big*.75;
@@ -171,6 +171,13 @@ class Plant {
       const shade=.74+.3*r();
       this.card(spots,normals,color,spots.map(s=>shade*(.62+.42*clamp01((s.y-middle.y)/size*.6+.5))),cell);
     }
+    // Loose sprigs that stick out break up the outline.
+    if(heart) for(let i=0;i<Math.ceil(cards*.7);i++) {
+      const a=r()*6.283,y=r()*1.3-.45,w=Math.sqrt(1-Math.min(.95,y*y)),out=V(Math.cos(a)*w,y*flat,Math.sin(a)*w).normalize(),side=out.clone().cross(V(r()-.5,r()+.2,r()-.5)).normalize();
+      const from=middle.clone().addScaledVector(out,size*.62),to=middle.clone().addScaledVector(out,size*(1.18+.5*r())).add(V(0,-.12*size*r(),0)),half=size*(.24+.14*r()),n=out.clone().add(V(0,.5,0)).normalize(),s=.72+.36*r();
+      const e=(at,k)=>at.clone().addScaledVector(side,k*half);
+      this.card([e(to,-1),e(to,1),e(from,1),e(from,-1)],[n,n,n,n],color,[s,s,s*.72,s*.72],cell,.02,.6);
+    }
   }
   geometry() {
     const g=new THREE.BufferGeometry();
@@ -183,7 +190,7 @@ class Plant {
 }
 const tint=hex=>new THREE.Color(hex);
 
-function growFir(seed,{tall=7.4,wide=2.1,tiers=12,color=0x66794f,bare=0,arms=8}={}) {
+function growFir(seed,{tall=7.4,wide=2.1,tiers=12,color=0x586a48,bare=0,arms=8}={}) {
   const plant=new Plant(seed),r=plant.random,bark=tint(0x7d6a57),leaf=tint(color),brown=tint(0x8a6d4a);
   plant.tube(V(0,-.2,0),V(.05,tall*.55,.03),.25,.14,bark,7);
   plant.tube(V(.05,tall*.55,.03),V(0,tall*.97,0),.14,.03,bark,5);
@@ -210,7 +217,7 @@ function growFir(seed,{tall=7.4,wide=2.1,tiers=12,color=0x66794f,bare=0,arms=8}=
   }
   return plant.geometry();
 }
-function growBroad(seed,{tall=5.6,wide=1.75,color=0x6a7348,second=0x5a6641,cell=LEAF.broad,birch=false,balls=13,cards=11,ball=.98}={}) {
+function growBroad(seed,{tall=5.6,wide=1.75,color=0x60673f,second=0x525b3a,cell=LEAF.broad,birch=false,balls=13,cards=11,ball=.98}={}) {
   const plant=new Plant(seed),r=plant.random,bark=tint(birch?0xc9c4b4:0x7a6857),leaves=[tint(color),tint(second)];
   const thick=birch?.17:.29, fork=V((r()-.5)*.3,tall*.42,(r()-.5)*.3);
   plant.tube(V(0,-.2,0),fork,thick*1.25,thick*.8,bark,7,birch);
@@ -295,12 +302,12 @@ function growIvy() {
 const FLORA={
   fir:()=>growFir(3), fir2:()=>growFir(19,{tall:8.6,wide:1.8,tiers:13,color:0x576b52}),
   fir3:()=>growFir(41,{tall:5.4,wide:1.75,tiers:9,color:0x6b7b4d}), firOld:()=>growFir(77,{tall:7.6,wide:1.7,tiers:10,color:0x74734a,bare:.45,arms:6}),
-  oak:()=>growBroad(5), oak2:()=>growBroad(23,{tall:6.4,wide:2,color:0x65723f,second:0x777a4c,balls:15}),
-  gold:()=>growBroad(61,{tall:5.3,color:0xa98c4c,second:0x94814f,balls:13}),
-  birch:()=>growBroad(9,{tall:6.6,wide:1.15,color:0x84874c,second:0x767d47,cell:LEAF.small,birch:true,balls:13,ball:.8}),
+  oak:()=>growBroad(5), oak2:()=>growBroad(23,{tall:6.4,wide:2,color:0x5b6539,second:0x6c6c44,balls:15}),
+  gold:()=>growBroad(61,{tall:5.3,color:0x8c7443,second:0x75653f,balls:13}),
+  birch:()=>growBroad(9,{tall:6.6,wide:1.15,color:0x777845,second:0x686b40,cell:LEAF.small,birch:true,balls:13,ball:.8}),
   deadTree:()=>growDead(8), deadTree2:()=>growDead(31,6.4),
   firFar:()=>growFir(3,{tiers:6,arms:5,wide:2.3}), oakFar:()=>growBroad(5,{balls:4,cards:6,ball:1.7}),
-  berries:()=>growBush(31,0x5d7f38,0x79954a,LEAF.small,.62,6),
+  berries:()=>growBush(31,0x55733a,0x6d8547,LEAF.small,.62,6),
   bush:()=>growBush(4,0x5f6e3f,0x717b46,LEAF.small), bushDry:()=>growBush(12,0x857748,0x6f6a40,LEAF.sprig,.5,4),
   fern:()=>growRing(2,{cell:LEAF.fern,count:7,long:.95,wide:.27,rise:.42,color:0x7b8a4e,bend:.45}),
   reeds:()=>growRing(6,{cell:LEAF.reeds,count:4,long:1,wide:.5,rise:.88,color:0x8f8d66,bend:.2}),

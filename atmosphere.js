@@ -60,7 +60,7 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
     vec3 x=max(color*toneMappingExposure*.98,0.);
     vec3 film=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);
     float light=dot(film,vec3(.2126,.7152,.0722));
-    film=mix(vec3(light),film,.9);
+    film=mix(vec3(light),film,.82);
     film*=mix(vec3(.96,.995,1.05),vec3(1.02,1.,.965),smoothstep(.04,.55,light));
     return clamp(film,0.,1.);
   }`);
@@ -68,9 +68,9 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
 // ---------- Sun, moon, mist ----------
 
 const HOURS={
-  day:    {sun:0xfff1dc, power:4.5, sky:0xbccbd8, ground:0x7a705f, fill:1.75, air:0xa6aeaa, mist:.05, wind:1},
-  dawn:   {sun:0xffc793, power:4.0, sky:0xb9b2b6, ground:0x64533f, fill:1.2,  air:0xc9b194, mist:.45, wind:.7},
-  sunset: {sun:0xffb070, power:5.4, sky:0xb3a7ab, ground:0x6b5a45, fill:1.4, air:0xc39a70, mist:.2,  wind:1.1},
+  day:    {sun:0xf3eadb, power:3.7, sky:0xaebccb, ground:0x6d6558, fill:1.7, air:0x8f999e, mist:.14, wind:1.1},
+  dawn:   {sun:0xf5c59c, power:3.5, sky:0xa9a8b2, ground:0x5e5142, fill:1.3,  air:0xa99c8c, mist:.45, wind:.7},
+  sunset: {sun:0xf6ab72, power:4.6, sky:0xa49da6, ground:0x62554a, fill:1.45, air:0xa3876d, mist:.2,  wind:1.1},
   night:  {sun:0x8fabe0, power:1.7, sky:0x6480b2, ground:0x363e44, fill:2.35, air:0x223150, mist:.4,  wind:.8},
 };
 for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);

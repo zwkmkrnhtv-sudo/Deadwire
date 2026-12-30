@@ -117,6 +117,12 @@ const SEE_THROUGH=`
     float grain=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
     if(smoothstep(1.,2.5,aside)<grain*.98+.01) discard;
   }`;
+// Years of rain: dark runs down the walls, and patches of dirt and moss. Only on things that never move.
+const GRIME=`
+      vec4 run=texture(surfaceMap,vec3((vWorld.x+vWorld.z*.83)*.37,vWorld.y*.06,4.)), spot=texture(surfaceMap,vec3(vWorld.xz*.12+vWorld.y*.13,3.));
+      float dirty=clamp(smoothstep(.47,.68,run.r)*.75+smoothstep(.12,.75,spot.a)*.7,0.,1.);
+      base*=mix(vec3(1.),vec3(.47,.45,.38),dirty*.85);
+      base=mix(base,vec3(dot(base,vec3(.3,.55,.15))),.22);`;
 // Haze in the distance, and thin mist that lies in the low ground at dawn and at night.
 const HAZE=`#include <opaque_fragment>
   float hazeDepth=smoothstep(hazeSpan.x,hazeSpan.y,length(vViewPosition));
@@ -153,7 +159,7 @@ function surfaceMaterial(level,tall) {
     .replace("#include <color_fragment>",`#include <color_fragment>
       ${tall?SEE_THROUGH:""}
       layer=floor(vSurf.z+.5);
-      grain=layer>7.5?vec4(.5,.5,.5,0.):texture(surfaceMap,vec3(vSurf.xy,layer));      // 8 glows, 9 has its own picture
+      grain=layer>7.5?vec4(.5,.5,.5,0.):texture(surfaceMap,vec3(vSurf.xy,layer));      // 8 glows, 9 has its own picture, 10 has one and glows
       vec3 base=diffuseColor.rgb*(.36+1.28*grain.r);
       float grey=dot(base,vec3(.3,.55,.15)), rubbed=grain.a;
       // What age does to each surface: grey wood, rust, moss on stone, stains on concrete.
@@ -167,14 +173,15 @@ function surfaceMaterial(level,tall) {
       float seam=smoothstep(0.,.05,rim+(grain.r-.5)*.05);
       base*=layer==2.?mix(1.35,1.,seam):mix(.5,1.,seam);
       // Mud splashed up from the ground.
-      base=mix(base,base*vec3(.6,.5,.38),(1.-smoothstep(.02,.75,vUp+(grain.r-.5)*.7))*.62);
+      base=mix(base,base*vec3(.44,.37,.29),(1.-smoothstep(.0,1.05,vUp+(grain.r-.5)*1.1))*.8);
+      ${tall?GRIME:""}
       diffuseColor.rgb=base;`)
     .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>7.5 && layer<8.5) totalEmissiveRadiance+=vColor.rgb*1.1;");
     if(!simple) shader.fragmentShader=shader.fragmentShader
     .replace("#include <roughnessmap_fragment>",`
       float roughnessFactor=layer==2.?mix(.42,.95,grain.a):layer==6.?mix(.5,.95,grain.a):layer==1.?.86:.94;`)
     .replace("#include <normal_fragment_maps>",`
-      vec2 bump=(grain.gb*2.-1.)*${HIGH.has(level)?"1.15":".9"};
+      vec2 bump=(grain.gb*2.-1.)*${HIGH.has(level)?"1.15":".9"}*(layer==3.?1.9:1.);
       vec3 p1=dFdx(vViewPosition),p2=dFdy(vViewPosition);
       vec2 u1=dFdx(vSurf.xy),u2=dFdy(vSurf.xy);
       vec3 q1=cross(normal,p1),q2=cross(p2,normal);

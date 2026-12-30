@@ -6,7 +6,7 @@
 // The records "auto" and "manual" from version 0.4 and 0.5 are copied into place 1 and then left alone.
 
 const options={
-  quality:"Medium", auto:true, shadows:"Medium", distance:44, sharpness:1, plants:1, frames:0,
+  quality:"Medium", auto:true, shadows:"Medium", brightness:1, distance:44, sharpness:1, plants:1, frames:0,
   master:.75, effects:.8, ambience:.7, music:.5,
   sensitivity:7, zoom:1, tilt:51, touch:"Auto", keys:{}, shake:true,
 };
@@ -173,6 +173,7 @@ async function readSaveFile(file) {
 }
 
 function applyOptions() {
+  renderer.toneMappingExposure=options.brightness;
   setTouch(matchMedia("(pointer:coarse)").matches);
   applyVolume();
   if (!flat) applyLook();

@@ -75,7 +75,7 @@ function setUpView(canvas) {
   applyLook();
   // Get the drawing programs ready now, or the game would hitch at the first dusk.
   for (const kind of Object.keys(FIGURES)) crowdOf(kind);
-  crowdOf("survivor"); crowdOf("infected"); crowdOf("infectedFar"); dressCrowds();
+  crowdOf("survivor"); for (const kind of Object.keys(FIGURES)) crowdOf(kind); dressCrowds();
   for (const kind of ["halo","flash","arrow","lampGlow","contact","contactBox","crate","fir","pole"]) batchFor(kind);
   renderer.compile(scene, camera);
   return true;
