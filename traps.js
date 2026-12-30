@@ -30,20 +30,22 @@ const caughtIn=piece=>(piece.caught||[]).reduce((n,z)=>n+roomOf(z.kind),0);
 const pitFull=piece=>caughtIn(piece)>=SETTINGS.pieces.pit.room;
 function fallIn(zombie,piece) {
   if (Math.hypot(zombie.x-piece.x,zombie.z-piece.z)>.85) return 1;
-  if (caughtIn(piece)+roomOf(zombie.kind)>SETTINGS.pieces.pit.room) return .7;      // no room: over the others' heads
+  if (caughtIn(piece)+roomOf(zombie.kind)>SETTINGS.pieces.pit.room) return 1;       // no room: it goes around
   (piece.caught||=[]).push({kind:zombie.kind,look:zombie.look,x:zombie.x,z:zombie.z});
   zombie.hp=0;
   happened("fall",piece.x,piece.z,piece);
   return null;
 }
-// An open pit stops you at its rim, but it never holds you.
-function atPit(x,z,fromX,fromZ) {
-  const piece=pieceAt(toCell(x),toCell(z));
-  if (piece?.kind!=="pit" || !piece.caught?.length) return false;
-  const far=Math.hypot(x-piece.x,z-piece.z);
-  return far<1.05 && far<Math.hypot(fromX-piece.x,fromZ-piece.z);
+// An open pit stops you at its rim, but it never holds you. The infected go around one that is full.
+function atPit(x,z,fromX,fromZ,onlyFull=false) {
+  for (const a of [-.25,.25]) for (const b of [-.25,.25]) {           // the rim reaches a little over the square
+    const piece=pieceAt(toCell(x+a),toCell(z+b));
+    if (piece?.kind!=="pit" || !piece.caught?.length || (onlyFull && !pitFull(piece))) continue;
+    const far=Math.hypot(x-piece.x,z-piece.z);
+    if (far<1.2 && far<Math.hypot(fromX-piece.x,fromZ-piece.z)) return piece;
+  }
+  return null;
 }
-const threatNear=(at,far)=>game.zombies.some(z=>Math.hypot(z.x-at.x,z.z-at.z)<far);
 
 function harm(zombie,amount) {           // false when that was the end of it
   zombie.hp-=amount;
@@ -80,14 +82,14 @@ function updateTrap(piece,dt) {
   }
 }
 // What your hands do with a trap: set it again, or lay new wood. Empty when nothing needs doing.
-const trapNeeds=piece=>piece.kind==="pit"?(piece.caught?.length?`Clear ${caughtIn(piece)} of ${SETTINGS.pieces.pit.room}`:""):piece.kind==="jaws" && piece.shut?"Set":piece.kind==="fire" && piece.fuel<.95 && !piece.burning?"Refuel":"";
+const trapNeeds=piece=>piece.kind==="pit"?(piece.caught?.length?"Pull out":""):piece.kind==="jaws" && piece.shut?"Set":piece.kind==="fire" && piece.fuel<.95 && !piece.burning?"Refuel":"";
 function tendTrap(piece) {
   if (!trapNeeds(piece)) return false;
-  if (piece.kind==="pit") {              // what they carried is yours, and new leaves go on top
-    if (threatNear(piece,6)) return false;
-    const found={scrap:caughtIn(piece)*2};
-    if (!receive(found)) dropAt(piece.x,piece.z+1.4,[{key:"scrap",n:found.scrap}]);
-    piece.caught=[];
+  if (piece.kind==="pit") {              // one body at a time, the top one first. What it carried is yours.
+    const body=piece.caught.pop(), n=roomOf(body.kind)*2;
+    if (!receive({scrap:n})) dropAt(piece.x,piece.z+1.6,[{key:"scrap",n}]);
+    happened("pulled",piece.x,piece.z,{piece,body,at:piece.caught.length});
+    return true;
   } else if (piece.kind==="fire") { if (!pay(SETTINGS.pieces.fire.refuel)) return false; piece.fuel=1; }
   else piece.shut=false;
   happened("build",piece.x,piece.z);

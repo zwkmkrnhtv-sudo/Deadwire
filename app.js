@@ -89,6 +89,7 @@ function say(text) {
   messageTimer=2.2;
 }
 
+let nextPull=0;                          // pulling somebody out takes a moment
 // What the action button and E do with the thing in reach.
 function useNearby(target) {
   wakeSound();
@@ -113,7 +114,12 @@ function useNearby(target) {
     const got=item.slots.map(s=>s.n+" "+itemName(s.key).toLowerCase()).join(", ");
     return say(interact(item)?"+"+got:"Pack full");
   }
-  if (item.kind==="pit" && trapNeeds(item)) return say(threatNear(item,6)?"Not with them this close":interact(item)?"Pit cleared. New leaves on top":"Not now");
+  if (item.kind==="pit" && trapNeeds(item)) {
+    if (clock<nextPull) return;
+    nextPull=clock+.55;
+    if (interact(item) && !item.caught.length) say("Empty. New leaves on top");
+    return;
+  }
   if (trapNeeds(item)) return say(interact(item)?(item.kind==="fire"?"New wood laid":"Trap set"):"Need "+materials(SETTINGS.pieces.fire.refuel));
   const tool=SETTINGS.tools[item.kind];
   if (tool && held()?.key!==tool) {      // the right tool is on the belt: take it, and go on
@@ -242,7 +248,7 @@ function tellPlayer(event) {
   if (type==="goal") goalFlash=2.5;
   if (type==="crafted") say("Made: "+itemName(more).toLowerCase());
   if (type==="learned") say("Learned: "+TECHS[more].name);
-  if (type==="fall" && pitFull(more)) say("Leaf trap full. Clear it.");
+  if (type==="pulled") say("+"+materials({scrap:roomOf(more.body.kind)*2}));
   if (type==="food") say("+2 food");
   if (type==="full") say("Pack full");
   if (type==="worn") say("Something wore out. Check your gear.");
