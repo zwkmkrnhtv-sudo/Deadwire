@@ -152,9 +152,9 @@ function walkBlocked(x,z,size) {
   if (homeWall(x,z,size) || siteWall(x,z,size)) return true;
   for (const a of [x-size,x+size]) for (const b of [z-size,z+size]) {
     const piece=pieceAt(toCell(a),toCell(b));
-    if (piece && !piece.open && SETTINGS.pieces[piece.kind].solid) return true;
+    if (piece && touches(piece,x,z,size)) return true;
   }
-  return false;
+  return !!edgeHit(x,z,size);
 }
 
 // ---------- What is in reach ----------

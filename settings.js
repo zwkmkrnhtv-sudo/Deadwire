@@ -7,7 +7,6 @@ const SETTINGS = {
   gridHalf: 76,       // the world reaches this many squares from the house each way
   trunk: { food:2, wood:12, patch:1, seed:2 },     // what lies in the trunk at home on the first day
   table: [-2.15, .55],                             // the axe waits here
-  houseHp: 500,
   houseTough: .38,                       // thick walls: a blow does this much of its damage
   houseRepair: { wood: 8, stone: 4 },
   repairFraction: 0.25,

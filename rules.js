@@ -17,10 +17,11 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     slots: emptySlots(SETTINGS.belt + SETTINGS.pockets), selected: 0,
     gear: { head: null, torso: null, legs: null, feet: null, back: null, extra: null },
     learned: new Set(), jobs: [],
-    houseHp: SETTINGS.houseHp, doorOpen: false,
+    houseHp: HOUSE_LEVELS[0].hp, houseLevel: 0, doorOpen: false,
     hero: { hunger: 100, stamina: 100, x: -1.2, z: -.6, angle: -.7, hp: SETTINGS.hero.hp, wait: 0, resting: 0, calm: 0, attack: null },
     pieces: new Map(),       // "cx,cz" -> piece
     layers: new Map(),       // floors and roofs: "base:cx,cz" -> piece
+    edges: new Map(),        // house walls on the edges of squares: "cx,cz,x" -> piece
     rotation: 0, builds: 0,
     chest: { slots: emptySlots(18) },
     drops: [], nodes: new Map(), taken: new Map(), visited: {},
@@ -104,7 +105,7 @@ function dawn() {
 function recover() {
   if (game.phase !== "lost") return;
   game.zombies = []; game.toSpawn = []; game.bullets = [];
-  game.houseHp = SETTINGS.houseHp * .2;
+  game.houseHp = houseMost() * .2;
   Object.assign(game.hero, { x: 0, z: 4, hp: 50, resting: 0 });
   game.phase = "night";
   dawn();
@@ -220,13 +221,16 @@ function updateZombies(dt) {
 
     let speed = spec.speed;
     const under = pieceAt(toCell(zombie.x), toCell(zombie.z));
-    if (under && under.kind === "spikes") {
-      const spikes = SETTINGS.pieces.spikes;
-      speed *= spikes.slow;
-      zombie.hp -= spikes.damage * dt;
-      hurtPiece(under, spikes.wear * dt);
-      if (zombie.hp <= 0) { zombie.hp = 0; hurtZombie(zombie, 0); continue; }
+    if (under) {
+      const pace = stepOn(zombie, under, dt);
+      if (pace === null) continue;
+      speed *= pace;
     }
+    if (zombie.burning > 0) {            // out of the fire, but still alight
+      zombie.burning -= dt;
+      if (!harm(zombie, 8 * dt)) continue;
+    }
+    if (zombie.held > 0) { zombie.held -= dt; continue; }
 
     const x = zombie.x + (toX / far) * speed * dt, z = zombie.z + (toZ / far) * speed * dt;
     const blocked = solidAt(x, z, 0.45);

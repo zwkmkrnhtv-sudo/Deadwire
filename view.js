@@ -51,7 +51,7 @@ function setUpView(canvas) {
 
   createTerrain();
   home={};
-  for (const name of ["house","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","bulb","homeGlow"]) scene.add(home[name]=makeMesh(name));
+  for (const name of ["house","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","bulb","homeGlow","braces","bulwark"]) scene.add(home[name]=makeMesh(name));
   home.homeDoor.position.set(-.9,0,2.88);
   home.bulb.position.set(0,2.66,3.1);
   for (let i=0;i<3;i++) {
@@ -134,6 +134,8 @@ function drawGame(dt, time, input) {
   home.houseLeft.visible=!(inside && facing(-1,0));
   home.houseRight.visible=!(inside && facing(1,0));
   home.homeGlow.visible&&=night>.12;
+  home.braces.visible=!inside && game.houseLevel>0;
+  home.bulwark.visible=!inside && game.houseLevel>1;
   home.homeDoor.rotation.y+=(Number(game.doorOpen)*1.57-home.homeDoor.rotation.y)*Math.min(1,dt*11);
   recoil=Math.max(0,recoil-dt);
   clearCrowds();
@@ -171,13 +173,16 @@ function drawGame(dt, time, input) {
     if (Math.abs(piece.x-hero.x)>far || Math.abs(piece.z-hero.z)>far) continue;
     const health = piece.hp / piece.maxHp;
     const ground=elevation(piece.x,piece.z), indoors=homeInterior(piece.x,piece.z), base=ground+(indoors?.27:0);
-    if (health<.75) instance("damage",piece.x,base,piece.z,piece.rotation);
+    const thin=JOINS.has(piece.kind);
+    if (health<.75 && !thin && SETTINGS.pieces[piece.kind].solid) instance("damage",piece.x,base,piece.z,piece.rotation);
     if (piece.kind==="plot" && piece.growth>=1) instance("ripe",piece.x,base,piece.z,0);
-    if (!indoors) addMatrix("contactBox",flatMatrix(piece.x,piece.z,0,1.5,1.5,.045));
-    if (piece.kind==="campfire") {
-      instance("flame",piece.x,base,piece.z,time*1.7,.9+.1*Math.sin(time*11+piece.x),.06*Math.sin(time*7),.06*Math.cos(time*9),.9+.22*Math.sin(time*13+piece.z));
+    if (!indoors) addMatrix("contactBox",flatMatrix(piece.x,piece.z,0,...(thin?armsOf(piece)===5?[1.45,.7]:armsOf(piece)===10?[.7,1.45]:[1.2,1.2]:[1.5,1.5]),.045));
+    if (piece.kind==="campfire" || piece.kind==="fireplace") {
+      const hearth=piece.kind==="fireplace";
+      if (hearth) instance("flame",piece.x-Math.sin(piece.rotation)*.45,base+.2,piece.z-Math.cos(piece.rotation)*.45,time*1.7,.62,0,0,1+.2*Math.sin(time*12));
+      else instance("flame",piece.x,base,piece.z,time*1.7,.9+.1*Math.sin(time*11+piece.x),.06*Math.sin(time*7),.06*Math.cos(time*9),.9+.22*Math.sin(time*13+piece.z));
       if (night>.1) glowAt(piece.x,base+.6,piece.z,1.7+.15*Math.sin(time*9));
-      if (Math.random()<dt*3) dustAt(piece.x,1.1,piece.z,0x8a8782,1,.3,.9,.16);
+      if (!hearth && Math.random()<dt*3) dustAt(piece.x,1.1,piece.z,0x8a8782,1,.3,.9,.16);
       if (lights<lampPool.length && night>.05 && Math.hypot(piece.x-hero.x,piece.z-hero.z)<18) {
         const lamp=lampPool[lights++];
         lamp.position.set(piece.x,base+1.3,piece.z); lamp.color.setHex(0xff9a4a); lamp.intensity=night*(24+4*Math.sin(time*9)+3*Math.sin(time*23));
@@ -192,6 +197,7 @@ function drawGame(dt, time, input) {
         lamp.intensity=night*22;
       }
     }
+    if (drawFort(piece,base,health,dt,time)) continue;
     modelsFor(piece.kind).forEach((name, i) => {
       if (piece.kind === "plot" && i) {
         if (piece.planted) instance(name,piece.x,base+.2,piece.z,0,1,0,0,.24+piece.growth);
@@ -200,6 +206,12 @@ function drawGame(dt, time, input) {
       // Only the top part of a turret turns, and a damaged piece is a shorter piece.
       instance(name,piece.x,base,piece.z,i?piece.angle:piece.rotation,1,0,0,piece.open?.06:.5+.5*health);
     });
+  }
+  for (const wall of game.edges.values()) {
+    if (Math.abs(wall.x-hero.x)>far || Math.abs(wall.z-hero.z)>far) continue;
+    const base=elevation(wall.x,wall.z), health=wall.hp/wall.maxHp;
+    if (!drawFort(wall,base,health,dt,time)) instance(wall.kind,wall.x,base,wall.z,wall.rotation,1,0,0,.6+.4*health);
+    if (night>.12 && wall.kind.endsWith("indow") && [...game.layers.keys()].length) glowAt(wall.x,base+1.5,wall.z,.7);
   }
   for (const [,kind,sx,sz] of SITES) {            // one old lamp still burns in each abandoned place
     const site={x:sx,z:sz};
@@ -236,16 +248,17 @@ function drawGhost(input) {
   ghost.visible = placing && input.pointing;
   ghostRange.visible = ghost.visible && Boolean(spec?.range);
   if (!ghost.visible) return;
-  const cx = toCell(input.aimX), cz = toCell(input.aimZ);
+  const { cx, cz, side } = aimTarget(), [gx, gz] = side ? edgeMiddle(cx, cz, side) : [cx * 2, cz * 2];
   if (ghost.kind !== input.tool) {
     ghost.kind = input.tool;
     ghost.clear();
     for (const name of ["repair","upgrade"].includes(input.tool)?["marker"]:modelsFor(input.tool)) ghost.add(new THREE.Mesh(geometryOf(name), ghost.paint));
   }
-  const good = spec ? canPlace(input.tool, cx, cz) : input.tool==="repair" ? !!repairCost(cx, cz) : input.tool==="upgrade" ? !!upgradeCost(cx, cz) : Boolean(topPiece(cx, cz));
+  const good = spec ? canPlace(input.tool, cx, cz, side) : input.tool==="repair" ? !!repairCost(cx, cz, side) : input.tool==="upgrade" ? !!(upgradeCost(cx, cz, side) || (!side && atHome(cx, cz) && houseCost())) : Boolean(topPiece(cx, cz, side));
   ghost.paint.color.set(good ? 0x8dff9a : 0xff5a4a);
-  ghost.rotation.y=game.rotation;
-  ghost.position.set(cx*2, elevation(cx*2,cz*2)+.03, cz*2);
+  const [near]=SIDES.flatMap(([a,b],i)=>JOINS.has(pieceAt(cx+a,cz+b)?.kind)?[i]:[]);     // a palisade turns by itself to meet the last one
+  ghost.rotation.y=side?(side==="x"?Math.PI/2:0):JOINS.has(input.tool) && near!==undefined?(near%2?Math.PI/2:0):game.rotation;
+  ghost.position.set(gx, elevation(gx,gz)+.03, gz);
   ghostRange.position.set(ghost.position.x, 0.08, ghost.position.z);
   if (spec?.range) ghostRange.scale.setScalar(spec.range);
 }

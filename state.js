@@ -80,7 +80,7 @@ function makeWhole(state) {
   const known = slots => slots.map(s => s && ITEMS[s.key] && s.n > 0 ? s : null);
   whole.slots = known(whole.slots);
   whole.chest = { slots: known(whole.chest?.slots || blank.chest.slots) };
-  for (const map of [whole.pieces, whole.layers]) for (const [key, piece] of map) {
+  for (const map of [whole.pieces, whole.layers, whole.edges]) for (const [key, piece] of map) {
     const spec = SETTINGS.pieces[piece.kind];
     if (!spec) { map.delete(key); continue; }
     if (spec.slots) piece.slots = known(piece.slots || emptySlots(spec.slots));

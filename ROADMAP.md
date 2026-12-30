@@ -8,8 +8,8 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.5 | Graphics overhaul: ground, plants, buildings, light | live |
 | 0.6 | Foundations: saves, main menu, settings, real backpack, crafting line, camera, keys, sound | live |
 | 0.7 | People, animals, food, weapons you make yourself, weather; no blaster, turrets need research | live |
-| 0.8 | Palisade walls, thin house walls with windows and doors, traps, furniture | next |
-| 0.9 | Zombie control: research, capture, the control helmet, a station that changes them, roles and commands | planned |
+| 0.8 | Palisade walls, thin house walls with windows and doors, traps, furniture, a house you can fortify | live |
+| 0.9 | Zombie control: research, capture, the control helmet, a station that changes them, roles and commands | next |
 | 0.10 | Bigger world: towns, factories, loot tables, world map, encounters | planned |
 | 0.11 | Hordes that find a way in, more kinds of infected, a boss | planned |
 | 0.12 | Power, machines, belts and workers | planned |

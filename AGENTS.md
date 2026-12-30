@@ -36,6 +36,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `world.js` | The land: hills, roads, old places, what grows where, walls you bump into |
 | `inventory.js` | Backpack, clothes, storage, wear |
 | `rules.js` | The day, the hordes, the hero, the zombies |
+| `walls.js` | Palisades that join up, house walls on edges, upgrades of the house |
+| `traps.js` | What each trap does |
 | `combat.js` | Blows, arrows, thrown things, what a hit does |
 | `animals.js` | Deer, rabbits, boar: where they live, how they flee and fight |
 | `goals.js` | The next thing to do, one line at a time |
@@ -43,6 +45,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `state.js` | A game as text and back, and bringing old saves up to date |
 | `models.js` | Tools and items as lists of simple shapes, and the builder that joins the shapes |
 | `structures.js`, `architecture.js` | The pieces you build, crates and scrap; the house and the old places |
+| `fort.js` | Palisades, house walls, traps and furniture: models and how they are drawn |
 | `gear.js` | Weapons and tools in the hand, food and small finds |
 | `surfaces.js` | Wood, rust, stone, brick: small pictures painted in code, and the materials that use them |
 | `flora.js` | Trees, bushes, grass and rocks, with the leaf pictures |

@@ -30,10 +30,10 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 21 Crates of 18 slots, house storage, shared nearby. Missing: larger kinds
 
 ## Base building (22 to 27)
-- [~] 22 House you can enter, bed, storage, bench space. Missing: windows and rooms you can change, upgrades
-- [~] 23 Menu by category with costs, needs and facts. Missing: furniture and decoration to fill it
-- [~] 24 Preview, valid or not, rotate, snap, cancel, remove, refund, repair, upgrade. Missing: windows, stairs, fences
-- [~] 25 Walls, stone walls, gate, spikes, turret, floodlight. Missing: barricades, watchtower, siren
+- [~] 22 House you can enter, bed, storage, bench space. Two upgrades that show. Missing: rooms you can change
+- [~] 23 Menu by category with costs, needs and facts. Furniture is in. Missing: decoration
+- [~] 24 Preview, valid or not, rotate, snap, cancel, remove, refund, repair, upgrade. House walls with windows and doors. Missing: stairs, fences
+- [~] 25 Palisades, stone palisades, gate, five traps, turret, floodlight. Missing: watchtower, siren
 - [~] 26 Durability, damage you can see, repair, upgrade; losing the house isn't the end
 - [~] 27 Seeds, plots, growth, harvest. Missing: different crops, greenhouse, water
 
@@ -56,7 +56,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [ ] Capture, laboratory, modules, roles, commands, experience, risk
 
 ## Research, machines, power, automation (46 to 53)
-- [~] 46 Technology menu with needs and costs. Six technologies work
+- [~] 46 Technology menu with needs and costs. Seven technologies work
 - [ ] 47 to 53 Research materials, machines, electricity, belts, robots, production overview
 
 ## Vehicles and settlements (54 to 57)
@@ -87,8 +87,8 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] Start with one tool, found in the house
 - [x] No blaster; you make your own weapons
 - [x] Turrets behind research
-- [ ] Palisade walls, and separate normal walls for a house
-- [ ] Traps
+- [x] Palisade walls, and separate normal walls for a house
+- [x] Traps: spikes, barbed wire, jaw trap, swinging log, fire trench
 - [ ] Zombie control: the helmet and the changing station
 
 ## Known issues

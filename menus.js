@@ -12,7 +12,7 @@ const materials=cost=>Object.entries(cost).map(([key,n])=>n+" "+itemName(key).to
 const needsHTML=cost=>Object.entries(cost).map(([key,n])=>`<span class="${have(key)>=n?"":"short"}">${itemName(key)} ${have(key)}/${n}</span>`).join(" ");
 const percent=v=>Math.round(v*100)+"%";
 
-let panel="", category="Structures", chosen=null, openBox=null, note="", lastBelt="", craftGroup="All", drawnJobs="";
+let panel="", category="Defense", chosen=null, openBox=null, note="", lastBelt="", craftGroup="All", drawnJobs="";
 
 // ---------- Pictures ----------
 
@@ -52,7 +52,7 @@ function syncBelt() {
   if (placing) {
     const spec=SETTINGS.pieces[input.tool];
     el("placeName").textContent=itemName(input.tool);
-    el("placeCost").innerHTML=spec?needsHTML(priceOf(input.tool)):{repair:"Tap something damaged",remove:"Gives half back",upgrade:"Tap a piece to improve it"}[input.tool];
+    el("placeCost").innerHTML=spec?needsHTML(priceOf(input.tool)):{repair:"Tap something damaged",remove:"Gives half back",upgrade:"Tap a wall or your house to improve it"}[input.tool];
     el("rotate").hidden=!spec;
   }
   if (pictureTaken) { pictureTaken=false; redraw=true; }
@@ -191,6 +191,9 @@ function craftingHTML() {
 function pieceFacts(kind) {
   const s=SETTINGS.pieces[kind], facts=["Health "+healthOf(kind)];
   if (s.reload) facts.push("Damage "+s.damage,"Range "+s.range+" m"); else if (s.damage) facts.push("Damage "+s.damage);
+  if (s.trap && s.slow) facts.push("Slows to "+percent(s.slow));
+  if (s.holds) facts.push("Holds "+s.holds+" s");
+  if (s.next) facts.push("Upgrades to "+pieceName(s.next).toLowerCase());
   if (s.slots) facts.push(s.slots+" slots");
   return facts.join(" · ");
 }
