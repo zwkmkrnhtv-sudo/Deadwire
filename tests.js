@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","pieces","techs","places","blueprints","world","floors","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","pieces","techs","places","blueprints","world","floors","bunker","boss","friends","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -630,7 +630,7 @@ test("The cabin radio: find the parts, fix it, follow the signals",()=>{
   expect(mendRadio()==="fixed" && waitingSignal().id==="farm" && listen().id==="farm" && !waitingSignal(),"first signal");
   expect(leads().length===1 && leads()[0].size>20,"a rough area, not a door");
   game.found.add("hens"); expect(listen().id==="town","second signal");
-  game.found.add("amp"); game.found.add("board"); expect(mendRadio()==="stronger" && listen().id==="twelve" && !leads().length,"the last signal");
+  game.found.add("amp"); game.found.add("board"); expect(mendRadio()==="stronger" && listen().id==="twelve" && leads().length===1 && leads()[0].id==="twelve","the last signal");
   const again=unpackGame(packGame(game)); expect(again.radio.amp && again.radio.heard.length===3 && again.found.has("hens"),"forgotten in the save");
 });
 test("Turrets need the board from the town, and hens need finding first",()=>{
@@ -813,6 +813,96 @@ test("On the watchtower they can't reach you, and it can fall",()=>{
   game=unpackGame(packGame(game)); run(.1); expect(towerOf(game.hero),"after loading");
   expect(interact(localAction()) && !game.hero.tower && !walkBlocked(game.hero.x,game.hero.z,.4),"down again");
   const again=pieceAt(8,8); game.zombies=[]; interact(again); hurtPiece(again,9999); expect(!game.hero.tower && game.hero.hp<100,"falls with it"); run(.2,{...still,moveX:1}); expect(game.hero.x>again.x,"can walk again");
+});
+// Down there, with everything a visitor needs.
+function goUnder() {
+  Object.assign(game.hero,{x:44,z:-184.5}); growLand();
+  expect(localAction()?.kind==="hatch" && useBunker(localAction())==="down" && bunkerNow()===BUNKERS.twelve,"the hatch");
+  return BUNKERS.twelve;
+}
+const standBy=(b,letter,off=0)=>{ const [x,z]=b.spots[letter][0]; Object.assign(game.hero,{x,z:z+off}); };
+test("Site Twelve: down, power, notes, the lower door, and up again",()=>{
+  const b=goUnder(), s=bunkerState("twelve");
+  expect(Math.abs(flatX(b.x)-44)<1 && isUnder(game.hero.x) && district(game.hero.x,game.hero.z)==="Site Twelve · Below" && elevation(game.hero.x,game.hero.z)<.001,"where it is");
+  expect(b.plan.every(r=>r.length===b.wide) && game.zombies.filter(z=>z.place==="under").length===b.infected.length+1,"who is there");
+  game.zombies=game.zombies.filter(z=>z.boss);
+  const steps=stepsTo(b,game.hero,{x:b.spots.b[0][0],z:b.spots.b[0][1]});
+  expect(steps<0,"the way is open too early");
+  standBy(b,"k",2.4); expect(useBunker(localAction())==="power" && s.power,"switch"); ways.clear(); expect(stepsTo(b,game.hero,{x:b.spots.n[0][0],z:b.spots.n[0][1]+2})>0,"power");
+  standBy(b,"n",2); expect(useBunker(localAction())==="notes" && found("notes"),"notes");
+  expect(useBunker(localAction())==="lower" && s.lower,"desk"); ways.clear(); expect(stepsTo(b,game.hero,{x:b.spots.b[0][0],z:b.spots.b[0][1]})>0,"lower door");
+  growLand(); expect([...game.nodes.values()].filter(n=>isUnder(n.x)).length===b.nodes.length,"things to search");
+  expect([...game.nodes.values()].every(n=>!isUnder(n.x) || letterAt(b,...cellIn(b,n.x,n.z))==="."),"nodes stand in the walls");
+  standBy(b,"E",-1); expect(localAction().kind==="stairs" && useBunker(localAction())==="up" && !isUnder(game.hero.x) && !game.zombies.some(z=>isUnder(z.x)),"up");
+  expect(!walkBlocked(game.hero.x,game.hero.z,.4) && bunkerState("twelve").left.length===0,"outside");
+});
+test("Nothing goes through a wall down there, and they find you",()=>{
+  const b=goUnder(), s=bunkerState("twelve");
+  s.power=true; Object.assign(game.rules,{enemies:.01});
+  game.zombies=game.zombies.filter(z=>!z.boss);
+  standBy(b,"n",2); for (const z of game.zombies) z.heard=60;
+  run(14,still,()=>{ for (const z of game.zombies) if (isUnder(z.x)) { z.heard=60; expect(!bunkerWall(b,z.x,z.z,.3),"in a wall"); } });
+  expect(game.zombies.filter(z=>Math.hypot(z.x-game.hero.x,z.z-game.hero.z)<3).length>4,"they get lost");
+  shoot(game.hero.x,game.hero.z,Math.PI,50,90,0,"arrow"); const far=b.spots.L[0][1]; run(1,still,()=>expect(game.bullets.every(q=>q.z>far-1.2),"an arrow through the door"));
+});
+test("The Ram wakes, runs into a pillar, and you can beat it",()=>{
+  const b=goUnder(), s=bunkerState("twelve"); s.power=s.lower=true;
+  game.zombies=game.zombies.filter(z=>z.boss);
+  const ram=bossNow(); expect(ram.does==="sleep","awake");
+  const [px,pz]=b.spots.p[2]; Object.assign(game.hero,{x:b.x,z:b.spots.L[0][1]-6,hp:100});
+  run(2.4,still); expect(s.boss==="awake" && closedAt(b,"L"),"the door stays open");
+  Object.assign(ram,{x:px+6,z:pz,does:"aim",t:.2,whole:1,angle:-Math.PI/2}); Object.assign(game.hero,{x:px-1.5,z:pz,hp:100});
+  let hit=false; game.rules.enemies=.01;
+  run(3,still,()=>{ hit||=ram.does==="stunned"; expect(!bunkerWall(b,ram.x,ram.z,.8),"in a wall"); });
+  expect(hit && s.cracks,"it never hit the pillar");
+  bossDo(ram,"stunned",9); const hp=ram.hp; hurtZombie(ram,50); expect(hp-ram.hp===100,"weak when stunned");
+  hurtZombie(ram,9999); game.zombies=game.zombies.filter(z=>z.hp>0);
+  expect(s.boss==="dead" && !closedAt(b,"L"),"beaten");
+  Object.assign(game.hero,{x:FINDS.helmet.x,z:FINDS.helmet.z}); expect(interact(localAction()) && found("helmet"),"helmet");
+  Object.assign(game.hero,{x:FINDS.ramcoil.x-1,z:FINDS.ramcoil.z}); expect(interact(localAction()) && found("ramcoil"),"coil");
+  standBy(b,"g"); game.hero.x+=1.9; expect(useBunker(localAction())==="friend" && game.friends[0].name==="Seven","Seven");
+  Object.assign(game.hero,{x:b.x,z:b.spots.L[0][1]-6}); run(5,still);
+  expect(Math.hypot(game.friends[0].x-game.hero.x,game.friends[0].z-game.hero.z)<4,"it doesn't come along");
+  standBy(b,"E",-1); useBunker(localAction()); expect(!isUnder(game.friends[0].x),"left below");
+});
+test("A boss you leave sleeps again, and being knocked out takes you home",()=>{
+  const b=goUnder(), s=bunkerState("twelve"); s.power=s.lower=true;
+  game.zombies=game.zombies.filter(z=>z.boss); Object.assign(game.hero,{x:b.x,z:b.z-10}); run(1,still);
+  expect(s.boss==="awake","asleep"); hurtHero(9999);
+  expect(s.boss==="asleep" && !isUnder(game.hero.x) && !bossNow() && !closedAt(b,"L"),"home");
+});
+test("A friend fights, waits, guards, is knocked out and comes back",()=>{
+  game.zombies=[]; Object.assign(game.hero,{x:0,z:14});
+  const f=addFriend({name:"Seven",special:true,look:5,x:2,z:14}), foe=oneZombie("walker",5,16); foe.roam=true; foe.idle=9; foe.originX=5; foe.originZ=16;
+  run(8,still); expect(!game.zombies.includes(foe),"it doesn't fight");
+  orderFriend(f,"stay"); const was=f.x; Object.assign(game.hero,{x:0,z:26}); run(2,still); expect(Math.abs(f.x-was)<1,"it doesn't wait");
+  orderFriend(f,"guard"); run(6,still); expect(Math.hypot(f.x+3,f.z-7)<1.2,"it doesn't guard");
+  hurtFriend(f,9999); expect(f.down,"down"); friendsDawn(); expect(!f.down && f.hp>0 && Math.hypot(f.x,f.z)<10,"back");
+  game.learned.add("Ram"); receive({circuit:9}); expect(fitPower(f,"ram") && f.power==="ram" && !fitPower(f,"ram"),"power");
+  Object.assign(f,{x:0,z:20,order:"follow",spot:null,powerWait:0}); Object.assign(game.hero,{x:0,z:18});
+  const row=[0,1,2].map(i=>Object.assign(oneZombie("walker",0,25+i),{look:100+i,roam:true,idle:9,originX:0,originZ:25})); run(1.2,still);
+  expect(row.filter(z=>z.hp<20).length>1,"the ram run");
+});
+test("A friend comes along through doors and up the stairs",()=>{
+  const house=HOUSES.find(h=>h.name==="Radio shop"); game.zombies=[]; const go=()=>{ game.zombies=[]; };
+  Object.assign(game.hero,{x:house.x,z:house.z+house.deep+5}); growLand();
+  const f=addFriend({name:"Gus",look:4,x:house.x+2,z:house.z+house.deep+6});
+  Object.assign(game.hero,FINDS.amp); run(9,still,go);
+  expect(levelOf(f.x)===levelOf(game.hero.x) && Math.hypot(f.x-game.hero.x,f.z-game.hero.z)<5,"it stays outside");
+});
+test("The cage trap: bait, catch, fit a helmet, make a friend",()=>{
+  game.learned.add("Control"); receive({ore:80,scrap:40,wood:40});
+  Object.assign(game.hero,{x:12.5,z:16}); game.nodes.delete("8,8"); expect(placePiece("cage",8,8),"build: "+whyNot("cage",8,8)); const p=pieceAt(8,8);
+  game.cages=[p]; Object.assign(game.hero,{x:16,z:13.6}); expect(useCage(p)==="baited" && p.bait,"bait");
+  Object.assign(game.hero,{x:-10,z:-10}); const z=Object.assign(oneZombie("walker",16,25),{roam:true,idle:9,look:77,originX:16,originZ:25}); game.phase="day";
+  run(9,still); expect(p.caught?.length===1 && !game.zombies.includes(z),"it doesn't walk in");
+  expect(!removePiece(8,8),"removed with one inside"); expect(useCage(p)==="nohelmet","for free"); receive({control:1});
+  expect(useCage(p)==="friend" && game.friends.length===1 && !carried("control"),"friend");
+  const copy=makeWhole(JSON.parse(JSON.stringify(game,packValue),unpackValue)); expect(copy.friends.length===1 && copy.version===STATE_VERSION,"saved");
+});
+test("An older save hears Site Twelve again",()=>{
+  const old=JSON.parse(JSON.stringify(game,packValue),unpackValue); Object.assign(old,{version:5,goal:25,radio:{fixed:true,amp:true,heard:["farm","town","twelve"]}}); for (const k of ["friends","bunkers","cages"]) delete old[k];
+  game=makeWhole(old); expect(game.goal===21 && waitingSignal()?.id==="twelve" && game.friends.length===0,"story");
 });
 test("House walls and traps come back from a save",()=>{
   placePiece("houseDoor",8,8,"x"); edgeAt(8,8,"x").open=true; placePiece("wire",8,4);

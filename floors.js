@@ -94,6 +94,7 @@ function alongStairs(house,step,x,z) {
   return Math.max(0,((along+1)/4-flat)/(1-flat));
 }
 function stepUp(x,z) {
+  if (isUnder(x)) return -landHeight(flatX(x),z);      // a bunker is flat
   const house=siteInside(x,z), level=levelOf(x);
   if (!house) return level*STOREY;
   const floor=floorOf(house,level);
@@ -141,6 +142,7 @@ function meets(house,edge,off,r) {
 // Nothing solid between two spots? For hands, blows and eyes.
 function sameRoom(a,b) {
   if (levelOf(a.x)!==levelOf(b.x)) return false;
+  if (isUnder(a.x)) return clearLine(bunkerAt(a.x),a.x,a.z,b.x,b.z,.1);
   const house=siteInside(a.x,a.z)||siteInside(b.x,b.z);
   if (!house) return true;
   const far=Math.hypot(a.x-b.x,a.z-b.z), n=Math.ceil(far/.25);

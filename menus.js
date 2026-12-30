@@ -105,7 +105,7 @@ function closeMenu() {
   lastBelt="";
   redraw=true;
 }
-const MENUS={Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML};
+const MENUS={Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML,Friends:crewHTML};
 function renderMenu() {
   const names=Object.entries(TABS);
   el("tabs").innerHTML=names.map(([key,[label,path]])=>`<button data-go="${key}" aria-pressed="${panel===key}" title="${label} (${keyName(keyFor(key))})"><svg viewBox="0 0 24 24">${path}</svg><span>${label}</span></button>`).join("");
@@ -312,7 +312,7 @@ function setupMenus() {
   content.onclick=e=>{
     const button=e.target.closest("button");
     if (!button || button.disabled || dragged) return;
-    const {box,i,act,go,tab,group,place,tech,craft,n,cancel,radio}=button.dataset;
+    const {box,i,act,go,tab,group,place,tech,craft,n,cancel,radio,crew}=button.dataset;
     if (box) return tapSlot({box,i},e.shiftKey);
     note="";
     playSound("click");
@@ -321,6 +321,7 @@ function setupMenus() {
     if (tab) { category=tab; el("content").scrollTop=0; }
     if (group) { craftGroup=group; el("content").scrollTop=0; }
     if (place) return startPlacing(place);
+    if (crew) { crewPressed(crew); for (const event of game.events.splice(0)) tellPlayer(event); }
     if (radio) { radioPressed(radio); for (const event of game.events.splice(0)) tellPlayer(event); }
     if (tech) research(tech);
     if (craft) beginRecipe(craft,+n);

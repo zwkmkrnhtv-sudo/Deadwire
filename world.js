@@ -42,6 +42,7 @@ function road(x,z) {
     Math.abs(x+55+6*Math.cos(z*.065)),Math.abs(z+46+5*Math.sin(x*.08)));
 }
 function district(x,z) {
+  if (isUnder(x)) return bunkerAt(x).name+" · Below";
   const level=levelOf(x), inside=siteInside(x,z);
   if (inside) return inside.name+(level<0?" · Cellar":level?" · Floor "+(level+1):"");
   x=flatX(x);
@@ -99,6 +100,7 @@ function growBlock(a,b) {
     }
   }
   for (const place of PLACE_LIST) for (const [kind,x,z] of place.nodes) if (mine(x/2,z/2)) add(kind,x/2,z/2);
+  if (BUNKER_PAGES.some(p=>Math.abs(a-p)<9)) for (const key in BUNKERS) for (const [kind,i,j] of BUNKERS[key].nodes) { const [x,z]=spotOf(BUNKERS[key],i,j); if (mine(x/2,z/2)) add(kind,x/2,z/2); }
   for (const site of SITES) {
     const [,,x,z,risk,place]=site;
     if (place || site.house) continue;      // the big places and the buildings say themselves what is where
@@ -123,7 +125,7 @@ function growLand(x=flatX(game.hero.x),z=game.hero.z,wide=3) {
   if (land.at===at) return;
   land.at=at;
   for (let i=a-wide;i<=a+wide;i++) for (let j=b-wide;j<=b+wide;j++)
-    for (const page of FLOOR_PAGES) if (!land.blocks.has((i+page)+","+j)) land.blocks.set((i+page)+","+j,growBlock(i+page,j));
+    for (const page of [...FLOOR_PAGES,...BUNKER_PAGES]) if (!land.blocks.has((i+page)+","+j)) land.blocks.set((i+page)+","+j,growBlock(i+page,j));
   for (const [key,list] of land.blocks) {
     const [i,j]=key.split(",").map(Number);
     if (Math.max(Math.abs(i-a-32*Math.round((i-a)/32)),Math.abs(j-b))<=wide+1) continue;
@@ -164,6 +166,7 @@ function weatherNow() {
 
 // Shared by the hero and the infected. The farmhouse and the barn are open to the south; the rest is in floors.js.
 function siteWall(x,z,radius=0) {
+  if (isUnder(x)) return !!bunkerWall(bunkerAt(x),x,z,radius);
   const home=game && nearHome(flatX(x),z) && homeHouse();
   if (home && Math.abs(flatX(x))<4+radius && Math.abs(z+2)<6+radius && houseWall(home,x,z,radius*.8)) return true;
   for (const site of sitesNear(flatX(x),z)) {
@@ -207,7 +210,7 @@ function localAction() {
   const {x,z}=game.hero;
   const drop=game.drops.find(d=>Math.hypot(x-d.x,z-d.z)<1.65);
   if (drop) return drop;
-  const only=findNear();
+  const only=findNear() || bunkerAction();
   if (only) return only;
   const item=nearby();
   const door=doorAction();
@@ -222,7 +225,7 @@ function localAction() {
 function explore(dt) {
   const h=game.hero;
   game.placeWait=(game.placeWait||0)-dt;
-  if (game.placeWait<=0) { game.placeWait=.3; visitPlaces(); homeWarning(); }
+  if (game.placeWait<=0) { game.placeWait=.3; visitPlaces(); homeWarning(); game.cages=[...game.pieces.values()].filter(p=>p.kind==="cage"); }
   if (game.phase!=="day" || levelOf(h.x) || Math.hypot(h.x,h.z)<21) return;
   game.scoutDelay=(game.scoutDelay||0)-dt;
   if (game.scoutDelay>0) return;

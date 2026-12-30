@@ -9,6 +9,8 @@ const TECHS = {
   Weapons:{ name:"Weapon making", branch:"Manufacturing", about:"Make a crossbow and a sledgehammer at a workbench, and build an armory.", cost:{wood:20,scrap:15}, needs:["Survival"] },
   Electronics:{ name:"Old electronics", branch:"Electricity", about:"Understand the circuit boards you find in the ruins.", cost:{circuit:2,scrap:25}, needs:["Weapons"] },
   Turrets:{ name:"Automatic turrets", branch:"Automation", about:"Build turrets that fire by themselves.", find:"board", cost:{circuit:4,scrap:50,ore:20}, needs:["Electronics","Construction"] },
+  Control:{ name:"Infected control", branch:"Signal", about:"Make control helmets and cage traps, for up to three friends.", find:"notes", cost:{scrap:30,circuit:3}, needs:["Survival"] },
+  Ram:{ name:"The Ram's power", branch:"Signal", about:"Fit it to a friend: it runs through a whole group.", find:"ramcoil", cost:{scrap:40,ore:15,circuit:2}, needs:["Control"] },
   Agriculture:{ name:"Irrigation", branch:"Agriculture", about:"Crops grow twice as fast. Build rain tanks.", cost:{wood:10,scrap:5}, needs:["Survival"] },
   Greenhouses:{ name:"Greenhouses", branch:"Agriculture", about:"Grow a lot of food in a little space.", cost:{plank:10,scrap:20,seed:6}, needs:["Agriculture","Machines"] },
 };

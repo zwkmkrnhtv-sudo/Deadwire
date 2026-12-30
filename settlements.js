@@ -159,7 +159,7 @@ function drawPlaces(hero,far,dt,time) {
   }
   for (const key in FINDS) {
     const f=FINDS[key];
-    if (found(key) || Math.hypot(flatX(f.x)-hero.x,f.z-hero.z)>30 || !inView(f.x,f.z)) continue;
+    if (found(key) || f.quiet || f.when && !f.when() || Math.hypot(flatX(f.x)-hero.x,f.z-hero.z)>30 || !inView(f.x,f.z)) continue;
     const y=elevation(f.x,f.z);
     instance(f.model,f.x,y,f.z,.35,1.15);
     if (key==="hens") for (let i=0;i<3;i++) instance("hen",f.x+i*.36-.36,y+.06,f.z+.1*(i-1),.8+i*1.9+.4*Math.sin(time*1.3+i),1.05,.1*Math.max(0,Math.sin(time*2.7+i*2)));

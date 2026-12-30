@@ -228,6 +228,7 @@ function prepareHouses(at) {
 // Can you see what is at this spot? Not through walls and floors, unless a door to the street stands open.
 function inView(x,z) {
   const house=siteInside(x,z), hero=game.hero, mine=siteInside(hero.x,hero.z), level=levelOf(hero.x);
+  if (level< -10) return levelOf(x)===level;
   if (!house) return level>=0;
   if (house===mine) { if (levelOf(x)===level) return true; const hole=floorOf(house,level)?.hole; return !!hole && levelOf(x)===level-1 && alongStairs(house,hole,x,z)>.15; }
   return !mine && !levelOf(x) && houseOpen(house) && Math.hypot(house.x-hero.x,house.z-hero.z)<18;

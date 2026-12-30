@@ -3,10 +3,10 @@
 const ARROWS=["↑","↗","→","↘","↓","↙","←","↖"];
 // Which way something lies on the screen, as it is turned now.
 function arrowTo(x,z) {
-  const dx=x-flatX(game.hero.x), dz=z-game.hero.z, across=dx*lens.toEyeZ-dz*lens.toEyeX;
+  const me=surfaceSpot(isUnder(x)?{x:flatX(game.hero.x),z:game.hero.z}:game.hero), dx=flatX(x)-me.x, dz=z-me.z, across=dx*lens.toEyeZ-dz*lens.toEyeX;
   return ARROWS[(Math.round(Math.atan2(across,-towardEye(dx,dz))*4/Math.PI)+8)%8];
 }
-const farTo=(x,z)=>Math.hypot(x-flatX(game.hero.x),z-game.hero.z);
+const farTo=(x,z)=>{ const me=surfaceSpot(isUnder(x)?{x:flatX(game.hero.x),z:game.hero.z}:game.hero); return Math.hypot(flatX(x)-me.x,z-me.z); };
 const roughly=m=>m<40?Math.round(m/5)*5:Math.round(m/10)*10;
 const walkText=m=>{ const s=Math.round(m/SETTINGS.hero.speed); return s<60?s+" s":Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
 
@@ -14,6 +14,7 @@ const walkText=m=>{ const s=Math.round(m/SETTINGS.hero.speed); return s<60?s+" s
 function goalWay(at) {
   if (!at) return "";
   const far=farTo(at.x,at.z);
+  if (bunkerNow() && !isUnder(at.x)) return at===HOME?"Take the stairs up":"";
   if (at.place && outside(PLACES[at.place],flatX(game.hero.x),game.hero.z)<0) return "You're there. Look around";
   if (at===HOME ? homeInterior(game.hero.x,game.hero.z) || far<9 : far<9) return at===HOME?"":"Close by. Look around";
   return `${arrowTo(at.x,at.z)} ${at.name} · ${roughly(far)} m`;
@@ -33,13 +34,12 @@ function radioHTML() {
   const signal=SIGNALS.find(s=>s.id===shownSignal) || SIGNALS.find(s=>s.id===game.radio.heard.at(-1)), old=game.radio.heard.map(id=>SIGNALS.find(s=>s.id===id)).filter(s=>s && s!==signal).reverse();
   const lines=leads().filter(l=>l.id!=="battery" && l.id!=="wire");
   return `<div class="radio">${signal?`<div class="signal"><small>Signal from</small><b>${signal.from}</b>${signal.text.map(t=>`<p>${t}</p>`).join("")}</div>`:`<p class="static">Only static right now.</p>`}
-    ${signal?.id==="twelve"?`<p class="static">The signal is too weak to find. You need to hear it again.</p>`:""}
     ${found("amp") && !amp?`<div class="row big"><button data-radio="mend">Fit the amplifier</button></div>`:""}
     ${lines.length?`<h3>Leads<span class="row"><button data-go="Map">Open the map</button></span></h3><div class="list">${lines.map(leadHTML).join("")}</div>`:""}
     ${old.length?`<h3>Heard before</h3><div class="row">${old.map(s=>`<button data-radio="${s.id}">${s.from}</button>`).join("")}</div>`:""}</div>`;
 }
 function leadHTML(l) {
-  const far=farTo(l.x,l.z), inside=far<l.size, what={farm:"Bring the hens home",town:[!found("amp")&&"an amplifier",!found("board")&&"a targeting board"].filter(Boolean).join(" and "),supply:"It won't be there for long",battery:"A battery for the radio",wire:"Copper wire for the radio"}[l.id];
+  const far=farTo(l.x,l.z), inside=far<l.size, what={farm:"Bring the hens home",twelve:"Something is under the ground there",town:[!found("amp")&&"an amplifier",!found("board")&&"a targeting board"].filter(Boolean).join(" and "),supply:"It won't be there for long",battery:"A battery for the radio",wire:"Copper wire for the radio"}[l.id];
   return `<div class="entry lead ${l.main?"main":""}"><em>${inside?"•":arrowTo(l.x,l.z)}</em><span><b>${l.name}</b><small>${what[0].toUpperCase()+what.slice(1)}</small><small>${inside?"Somewhere right here":`About ${roughly(far)} m · ${walkText(far)} on foot`}</small></span></div>`;
 }
 // What the radio's own buttons do.
@@ -61,6 +61,7 @@ function openRadio() {
 
 const SEEN=20, MAP=SETTINGS.gridHalf*2;                    // the map is made of squares this wide
 function lookAround() {                  // remembers where you have been
+  if (isUnder(game.hero.x)) return;
   const a=Math.floor(flatX(game.hero.x)/SEEN), b=Math.floor(game.hero.z/SEEN);
   if (lookAround.at===a+","+b && lookAround.game===game) return;
   lookAround.at=a+","+b; lookAround.game=game;
