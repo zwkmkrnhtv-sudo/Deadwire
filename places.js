@@ -219,3 +219,35 @@ function decodePlans() {
   game.decoded=true;
   return true;
 }
+
+// Pins are surface coordinates. Never store a view object or a second reference.
+const trackedPin=()=>game.pins.find(p=>p.id===game.tracking);
+function markSpot(x,z) {
+  if(![x,z].every(v=>Number.isFinite(v) && Math.abs(v)<=SETTINGS.gridHalf*2)) return false;
+  const existing=game.pins.find(p=>Math.hypot(p.x-x,p.z-z)<2);
+  if(existing) { game.tracking=existing.id; return true; }
+  if(game.pins.length>=MAP_PINS) return false;
+  let id=1;
+  while(game.pins.some(p=>p.id===id)) id++;
+  game.pins.push({x:Math.round(x),z:Math.round(z),name:"Pin "+id,id});
+  game.tracking=id;
+  return true;
+}
+function changePin(id,action,name="") {
+  const pin=game.pins.find(p=>p.id===id);
+  if(!pin) return;
+  if(action==="track") game.tracking=game.tracking===id?0:id;
+  if(action==="name") pin.name=name.trim().slice(0,20)||pin.name;
+  if(action==="remove") {
+    game.pins=game.pins.filter(p=>p!==pin);
+    if(game.tracking===id) game.tracking=0;
+  }
+}
+function fieldGoal(hints=true) {
+  const goal=goalNow(), pin=trackedPin();
+  if(pin && !goal.hot && !bunkerNow()) {
+    const me=surfaceSpot();
+    return {text:Math.hypot(me.x-pin.x,me.z-pin.z)<PIN_DISTANCE?"Reached "+pin.name:"Heading to "+pin.name,at:pin};
+  }
+  return hints?goal:{text:""};
+}

@@ -15,6 +15,7 @@ function goalWay(at) {
   if (!at) return "";
   const far=farTo(at.x,at.z);
   if (bunkerNow() && !isUnder(at.x)) return at===HOME?"Take the stairs up":"";
+  if(at===trackedPin()) return far<PIN_DISTANCE?"Map · stop tracking or choose another pin":arrowTo(at.x,at.z)+" "+Math.round(far)+" m · "+walkText(far)+" on foot";
   if (at.place && outside(PLACES[at.place],flatX(game.hero.x),game.hero.z)<0) return "You're there. Look around";
   if (at===HOME ? homeInterior(game.hero.x,game.hero.z) || far<9 : far<9) return at===HOME?"":"Close by. Look around";
   return `${arrowTo(at.x,at.z)} ${at.name} · ${roughly(far)} m`;
@@ -74,7 +75,7 @@ function lookAround() {                  // remembers where you have been
 let landDrawn={key:"",svg:""};
 function landSVG() {
   const key=game.world+":"+game.seen.size;
-  if (landDrawn.key===key) return landDrawn.svg;
+  if (landDrawn.seen===game.seen && landDrawn.key===key) return landDrawn.svg;
   const step=10, paths={}, colors={wood:"#33412f",field:"#4a5237",quarry:"#54534a",town:"#5d5b55",dark:"#20282a"};
   for (let z=-MAP;z<MAP;z+=step) {
     let run=null;
@@ -88,12 +89,12 @@ function landSVG() {
   const line=fn=>{ let d="", on=false; for (let t=-MAP;t<=MAP;t+=6) { const [x,z]=fn(t), ok=game.seen.has(Math.floor(x/SEEN)+","+Math.floor(z/SEEN)); d+=ok?`${on?"L":"M"}${x.toFixed(1)} ${z.toFixed(1)}`:""; on=ok; } return d; };
   const roads=[t=>[3*Math.sin(t*.12),t],t=>[t,7+2.5*Math.sin(t*.09)],t=>[-55-6*Math.cos(t*.065),t],t=>[t,-46-5*Math.sin(t*.08)]].map(line).filter(Boolean);
   const svg=Object.entries(paths).map(([kind,d])=>`<path fill="${colors[kind]}" d="${d.join("")}"/>`).join("")+roads.map(d=>`<path d="${d}" fill="none" stroke="#8b7a5c" stroke-width="4" stroke-linejoin="round"/>`).join("");
-  landDrawn={key,svg};
+  landDrawn={key,svg,seen:game.seen};
   return svg;
 }
 function mapHTML() {
   lookAround();
-  const h={...game.hero,x:flatX(game.hero.x)}, seen=(x,z)=>game.seen.has(Math.floor(x/SEEN)+","+Math.floor(z/SEEN)), list=leads(), around=[[0,0,45],[h.x,h.z,45],...list.map(l=>[l.x,l.z,l.size+22]),...game.crew.map(c=>[flatX(c.x),c.z,12]),...[...game.seen].map(k=>k.split(",").map(n=>(+n+.5)*SEEN)).map(([x,z])=>[x,z,10])];
+  const h={...game.hero,...surfaceSpot()}, crew=game.crew.map(c=>({...c,...surfaceSpot(c)})), seen=(x,z)=>game.seen.has(Math.floor(x/SEEN)+","+Math.floor(z/SEEN)), list=leads(), around=[[0,0,45],[h.x,h.z,45],...list.map(l=>[l.x,l.z,l.size+22]),...game.pins.map(p=>[p.x,p.z,10]),...crew.map(c=>[c.x,c.z,12]),...[...game.seen].map(k=>k.split(",").map(n=>(+n+.5)*SEEN)).map(([x,z])=>[x,z,10])];
   // Only as much land as there is something to see on, in a square.
   const west=Math.min(...around.map(a=>a[0]-a[2])), east=Math.max(...around.map(a=>a[0]+a[2])), north=Math.min(...around.map(a=>a[1]-a[2])), south=Math.max(...around.map(a=>a[1]+a[2]));
   const wide=Math.min(MAP*2,Math.max(180,east-west,south-north)), left=Math.max(-MAP,Math.min(MAP-wide,(west+east-wide)/2)), top=Math.max(-MAP,Math.min(MAP-wide,(north+south-wide)/2)), k=wide/400;
@@ -101,13 +102,60 @@ function mapHTML() {
   const label=(x,z,text,color="#e8eae2",up=-9)=>`<text x="${limit(x,text).toFixed(1)}" y="${(z+up*k).toFixed(1)}" fill="${color}" text-anchor="middle">${text}</text>`;
   // Buildings show their true shape once you have been near.
   const shape=h=>`<path d="${h.plan.floors.find(f=>f.level===0).rooms.flatMap((row,j)=>[...row].map((c,i)=>c===" "?"":`M${h.ox+i*2-1.1} ${h.oz+j*2-1.1}h2.2v2.2h-2.2Z`)).join("")}" fill="#c9bfa6"/>`;
-  const spots=HOUSES.filter(h=>seen(h.x,h.z)).map(shape).join("")+SITES.filter(s=>!s[5] && seen(s[2],s[3])).map(({0:name,2:x,3:z,house})=>house?label(x,z,name,"#c9cfc4",-13):`<rect x="${x-3.5*k}" y="${z-3.5*k}" width="${7*k}" height="${7*k}" fill="#c9bfa6" stroke="#15191a" stroke-width="1.5"/>${label(x,z,name,"#c9cfc4")}`).join("");
+  const spots=HOUSES.filter(h=>seen(h.x,h.z)).map(shape).join("")+SITES.filter(s=>!s[5] && seen(s[2],s[3]) && !list.some(lead=>lead.name===s[0])).map(({0:name,2:x,3:z,house})=>house?label(x,z,name,"#c9cfc4",-13):`<rect x="${x-3.5*k}" y="${z-3.5*k}" width="${7*k}" height="${7*k}" fill="#c9bfa6" stroke="#15191a" stroke-width="1.5"/>${label(x,z,name,"#c9cfc4")}`).join("");
   const big=Object.entries(PLACES).filter(([,p])=>game.visited[p.name]).map(([,p])=>`<rect x="${p.x-p.a}" y="${p.z-p.b}" width="${p.a*2}" height="${p.b*2}" fill="none" stroke="#c9bfa6" stroke-width="2"/>${list.some(l=>l.name===p.name)?"":label(p.x,p.z-p.b,p.name)}`).join("");
   const rings=list.map(l=>`<circle cx="${l.x}" cy="${l.z}" r="${l.size}" fill="${l.main?"#ff963e33":"#7fc4d833"}" stroke="${l.main?"#ff963e":"#7fc4d8"}" stroke-width="2.5" stroke-dasharray="7 5"/>${label(l.x,l.z-l.size,l.name,l.main?"#ffc48a":"#a9dcea",-7)}`).join("");
   const seconds=Math.ceil(secondsToHorde()), time=seconds>=100?Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"):seconds+" s";
-  return `<div class="split map"><div class="main"><svg id="map" viewBox="${left} ${top} ${wide} ${wide}" style="font-size:${(15*k).toFixed(1)}px" role="img" aria-label="Map">${landSVG()}${spots}${big}${rings}${game.crew.map(c=>`<circle cx="${flatX(c.x)}" cy="${c.z}" r="${4*k}" fill="#9ad7c8"/>${label(flatX(c.x),c.z,clean(c.name),"#9ad7c8",17)}`).join("")}
+  return `<div class="split map"><div class="main"><svg id="map" viewBox="${left} ${top} ${wide} ${wide}" style="font-size:${(15*k).toFixed(1)}px" role="img" aria-label="Map">${landSVG()}${spots}${big}${rings}${crew.map(c=>`<circle cx="${flatX(c.x)}" cy="${c.z}" r="${4*k}" fill="#9ad7c8"/>${label(flatX(c.x),c.z,clean(c.name),"#9ad7c8",17)}`).join("")}
+      ${pinSymbols(h,k)}
       <path transform="scale(${k})" d="M0 -14 11 -4V9H-11V-4Z" fill="#ff963e" stroke="#15191a" stroke-width="2"/>
       <path d="M0 -11 8 9 0 4 -8 9Z" transform="translate(${h.x.toFixed(1)} ${h.z.toFixed(1)}) rotate(${(180-h.angle*57.3).toFixed(0)}) scale(${k})" fill="#fff" stroke="#15191a" stroke-width="2"/></svg></div>
-    <div class="side">${game.crew.length?'<div class="row"><button data-go="Companions">Companions</button></div>':""}<h3>Where to go</h3><div class="list">${list.map(leadHTML).join("")||`<p class="static">${game.radio.fixed?"No leads right now. The radio will call.":"The radio in your cabin could tell you about places. It's broken."}</p>`}</div>
+    <div class="side">${pinPanel()}${game.crew.length?'<div class="row"><button data-go="Companions">Companions</button></div>':""}<h3>Where to go</h3><div class="list">${list.map(leadHTML).join("")||`<p class="static">${game.radio.fixed?"No leads right now. The radio will call.":"The radio in your cabin could tell you about places. It's broken."}</p>`}</div>
       <h3>Home</h3><div class="entry"><em>${farTo(0,3)<12?"•":arrowTo(0,3)}</em><span><b>${farTo(0,3)<12?"You're home":walkText(farTo(0,3))+" on foot"}</b><small>${game.phase==="night" && hordeDay()?"The horde is there now":"The next horde comes in "+time}</small></span></div></div></div>`;
+}
+
+function pinSymbols(me,k) {
+  const pin=trackedPin();
+  const heading=pin?`<path d="M${me.x} ${me.z}L${pin.x} ${pin.z}" stroke="#ffcb71" stroke-width="${2*k}" stroke-dasharray="${5*k} ${4*k}"/>`:"";
+  return heading+game.pins.map(p=>`<g transform="translate(${p.x} ${p.z}) scale(${k})" data-pin="${p.id}">
+    <path d="M0 0L-10 -12A12 12 0 1 1 10 -12Z" fill="${pin===p?"#ff992d":"#70bec6"}" stroke="#15191a" stroke-width="2"/>
+    <text y="-14" font-size="14" text-anchor="middle" fill="white">${p.id}</text></g>`).join("");
+}
+function pinPanel() {
+  const extent=Math.ceil(MAP/SEEN);
+  const known=[...game.seen].filter(s=>s.split(",").every(n=>+n>=-extent && +n<extent)).length;
+  return `<h3>Mapped ${Math.floor(100*known/(4*extent*extent))}% · Pins ${game.pins.length}/${MAP_PINS}</h3>
+    <p class="facts">Tap the map to pin a destination. The dashed line shows direction.</p>
+    <div class="row lab"><button data-marker="here">Mark here</button><button data-marker="home">Track home</button></div>
+    ${note?`<small>${clean(note)}</small>`:""}
+    ${game.pins.map(p=>`<div class="entry"><span><b>${p.id} · ${clean(p.name)}</b> · ${arrowTo(p.x,p.z)} ${Math.round(farTo(p.x,p.z))} m
+      <div class="row lab">${p===trackedPin()?`<input id="pinName" maxlength="20" aria-label="Waypoint name" value="${clean(p.name)}"><button data-marker="name" data-id="${p.id}">Rename</button>`:""}
+      <button data-marker="track" data-id="${p.id}">${p===trackedPin()?"Stop tracking":"Track"}</button>
+      <button data-marker="remove" data-id="${p.id}">Remove</button></div></span></div>`).join("")}`;
+}
+function handleMapClick(e) {
+  const svg=e.target.closest("#map"), button=e.target.closest("[data-marker]");
+  if(!svg && !button) return false;
+  note="";
+  if(svg) {
+    const pin=e.target.closest("[data-pin]");
+    if(pin) game.tracking=+pin.dataset.pin;
+    else {
+      const pt=svg.createSVGPoint();
+      pt.x=e.clientX; pt.y=e.clientY;
+      const {x,y}=pt.matrixTransform(svg.getScreenCTM().inverse());
+      const box=svg.viewBox.baseVal;
+      if(x<box.x || x>box.x+box.width || y<box.y || y>box.y+box.height) return true;
+      if(!markSpot(x,y)) note="Remove a pin to add another.";
+    }
+  } else {
+    const {marker,id}=button.dataset;
+    if(marker==="here" || marker==="home") {
+      const at=marker==="home"?HOME:surfaceSpot();
+      if(!markSpot(at.x,at.z)) note="Remove a pin to add another.";
+      else if(marker==="home") trackedPin().name="Home";
+    } else changePin(+id,marker,el("pinName")?.value);
+  }
+  renderMenu();
+  return true;
 }

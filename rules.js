@@ -26,6 +26,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     chest: { slots: emptySlots(HOUSE_LEVELS[0].slots) },
     drops: [], nodes: new Map(), taken: new Map(), visited: {},
     decoded:false, wardenDown:false, crew:[],
+    pins:[], tracking:0,
     found: new Set(), radio: { fixed: false, amp: false, heard: [] }, places: {}, supply: null, seen: new Set(), openDoors: new Set(),
     bunkers: {}, cages: [], trapped: 0,
     swing: 0, target: null,

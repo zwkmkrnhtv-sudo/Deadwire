@@ -50,6 +50,10 @@ A private research group tried to restore damaged nerves with a signal. It faile
 3. **Late:** machines, belts, workers and robots, vehicles, a second settlement.
 4. **After that:** bigger hordes, rare places, large automated settlements. No ending.
 
+## Field map
+
+The player can keep eight named pins per save. Direction and walking time are estimates. No route is guaranteed safe. The map stays unexplored until you visit the area. A horde warning temporarily overrides tracking.
+
 ## Settlement industry
 
 Generation and demand are local. Equipment within ten metres shares a grid. Solar feeds machines before charging banks. Stored power is used before wood. A shortage stops the press without wasting its inputs. Basic machines in older saves keep working without electricity. A component store lets companions feed a powered conveyor into a sawmill. Mechanical parts improve production speed. The next steps are more worker roles, larger growing areas and flexible routing.

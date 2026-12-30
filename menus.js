@@ -313,6 +313,7 @@ function setupMenus() {
     if (panel) renderMenu();
   });
   content.onclick=e=>{
+    if(panel==="Map" && handleMapClick(e)) return;
     const button=e.target.closest("button");
     if (!button || button.disabled || dragged) return;
     const {box,i,act,go,tab,group,place,tech,craft,n,cancel,radio}=button.dataset;

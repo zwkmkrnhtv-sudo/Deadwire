@@ -82,6 +82,7 @@ function makeWhole(state) {
   const whole = { ...blank, ...state, version: STATE_VERSION, nodes: new Map(), events: [], bullets: [], swing: 0, target: null };
   whole.hero = { ...blank.hero, ...state.hero };
   whole.gear = { ...blank.gear, torso: null, ...state.gear };
+  whole.pins=Array.isArray(state.pins)?state.pins.filter(p=>p && Number.isInteger(p.id) && p.id>0 && p.id<=MAP_PINS && typeof p.name==="string" && [p.x,p.z].every(v=>Number.isFinite(v) && Math.abs(v)<=SETTINGS.gridHalf*2)).slice(0,MAP_PINS):[];
   whole.found = new Set([...(state.found || [])].filter(key => FINDS[key]));
   whole.radio = { ...blank.radio, ...state.radio };
   whole.rules = { ...DIFFICULTIES.Survivor, ...state.rules };
