@@ -118,7 +118,7 @@ function drawFort(piece,base,health,dt,time) {
     instance("houseDoorLeaf",x-.53*c,base+.03,z+.53*s,yaw-leafAngle(piece,dt)*.95,1,0,0,tall);
     return true;
   }
-  if (kind==="pit") { if (drawPit(piece,base,dt,time)) openPits++; return true; }
+  if (kind==="pit") { if (drawPit(piece,base,dt)) openPits++; return true; }
   if (kind==="jaws") { instance(piece.shut?"jawsShut":"jaws",x,base,z,piece.rotation+.4); return true; }
   if (kind==="log") {
     instance("log",x,base,z,piece.rotation);
