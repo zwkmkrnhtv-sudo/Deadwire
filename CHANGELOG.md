@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1 — New home screen artwork
+
+- Red DW lettering over the horde for the title, Apple touch icon, favicon and installed web app.
+
 ## 0.15: Hordes that find a way in (Dec 30)
 **New**
 - The horde looks for the gap in your walls. Without one it goes for the weakest spot. So an opening you leave on purpose, with traps in it, now works. Brutes don't look for a way, they go straight through, and gas carriers head for the wall.

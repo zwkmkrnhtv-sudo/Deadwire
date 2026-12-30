@@ -49,3 +49,7 @@ A private research group tried to restore damaged nerves with a signal. It faile
 2. **Middle:** farm, crafting stations, power, a laboratory, the first modified infected.
 3. **Late:** machines, belts, workers and robots, vehicles, a second settlement.
 4. **After that:** bigger hordes, rare places, large automated settlements. No ending.
+
+## App identity
+
+The home screen, browser tab and main menu use matching artwork. The four icon concepts are the horde, survivor, circuit skull and modified infected.

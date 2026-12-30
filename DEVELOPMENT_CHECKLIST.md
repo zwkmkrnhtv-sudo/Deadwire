@@ -68,7 +68,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 ## Screens (58 to 60)
 - [x] 58 Clean playing screen with horde countdown
 - [~] 59 Backpack, building, crafting, technology, map, radio, settings. Companion management opens from Tech and Map. Missing manufacturing and settlement screens
-- [x] 60 Main menu, icons, home screen app
+- [x] 60 Custom home screen artwork, main menu, icons, home screen app
 
 ## Story (61 to 63)
 - [~] 61 Site Twelve records and the repeating call

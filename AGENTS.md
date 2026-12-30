@@ -153,6 +153,7 @@ done, half done or missing. `GAME_DESIGN.md` is the plan in short. `CHANGELOG.md
 Update the last three in the same change, and never tick something that isn't finished.
 
 ## Decisions
+- PC is the primary target. Keep iPhone testing usable. The home screen needs a distinctive icon with both initials or a recognizable scene.
 The owner's choices, newest first. Add a line when they decide something, so it isn't asked again.
 
 - 0.13 joined Site Nine with Project REANIMATION: there is one companion system (`game.crew`), one menu for it, and new bosses give modules.
