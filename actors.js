@@ -202,7 +202,7 @@ function animateHero(dt,time,input) {
     const share=blow.t/blow.whole, out=Math.sin(Math.min(1,share*1.5)*Math.PI), left=Math.floor(game.played*1.3)%2;
     for (const side of ["L","R"]) { const s=side==="L"?1:-1, hits=(side==="L")===!!left; reachFor(side,handL.set(s*(hits?.14-.12*out:.16),1.36,hits?.24+.4*out:.26),.8); }
   }
-  if (hold && !down) holdTool(hold,shape,ONE_HAND.has(hold)||(!stroke && !blow && !item?.gun && hold!=="spear"),pose);
+  if (hold && !down) holdTool(hold,shape,ONE_HAND.has(hold)||(!stroke && !blow && !item?.gun),pose);
   let root;
   if (down) {
     for (const s of sides) { bend(B[s>0?"armL":"armR"],-.3,0,s*1.1); bend(B[s>0?"foreL":"foreR"],-.5); }
