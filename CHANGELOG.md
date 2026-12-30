@@ -1,11 +1,17 @@
 # Changelog
 
+## 0.8.3: A deeper leaf trap (Dec 30)
+**Changed**
+- The leaf trap is almost three metres deep and the fall kills them. They lie at the bottom, and the pile grows until it is full.
+- No more post, lights or flag. Look into the pit to see how full it is. The others go around a full one.
+- You pull them out one at a time, with 2 scrap for each. New leaves go on by themselves once it's empty, for free.
+
 ## 0.8.2: The leaf trap (Dec 30)
 **New**
 - Leaf trap: a pit hidden under fallen leaves. It opens when they step on it and holds five. A brute takes the room of three. The post beside it shows how many are in, and a red rag goes up when it's full. Clear it when none of them are close, and you get 2 scrap for each. It needs Trap making.
 
 **Fixed**
-- Jaw traps no longer close on brutes, as their description says.
+- Jaw traps no longer close on brutes, who are too big for them.
 
 ## 0.8.1: New weapons and better traps (Dec 30)
 **Changed**

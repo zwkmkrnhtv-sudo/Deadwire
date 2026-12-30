@@ -259,7 +259,7 @@ function lookOf(actor) {
 function animateInfected(actor,dt,time) {
   const pose=poseOf(actor), l=lookOf(actor), size=l.scale/FIGURE_SCALE, n=l.n;
   follow(pose,actor,dt,7);
-  const run=Math.min(1,pose.speed/3.6), sway=Math.sin(pose.phase), rise=Math.max(0,actor.rising||0), sunk=actor.sunk||0;
+  const run=Math.min(1,pose.speed/3.6), sway=Math.sin(pose.phase), rise=Math.max(0,actor.rising||0);
   const lift=stride(pose,{limp:l.limp,crouch:l.arms==="back"?.16:.1,wide:l.arms==="heavy"?.1:.03,size});
   // A blow: arms up and down again in the first part of the second between two hits.
   const blow=actor.wait>.55?(1-actor.wait)/.45:0, lunge=Math.sin(Math.min(1,blow)*Math.PI), flinch=(actor.flinch||0)*4;
@@ -269,17 +269,30 @@ function animateInfected(actor,dt,time) {
   bend(B.head,-stoop*.5+.1*Math.sin(time*.9+n)-flinch*.4,.22*Math.sin(time*.6+n*2),l.tilt*2+.08*Math.sin(time*1.7+n));
   for (const s of sides) {
     const a=B[s>0?"armL":"armR"], f=B[s>0?"foreL":"foreR"], w=Math.sin(time*2.1+n+s);
-    if (rise>.05 || (sunk && (n+s)%3)) { bend(a,-2.7+.3*w,0,s*.25); bend(f,-.5); continue; }
+    if (rise>.05) { bend(a,-2.7+.3*w,0,s*.25); bend(f,-.5); continue; }
     if (l.arms==="back") { bend(a,.55+.35*s*sway*run-lunge*2.6,0,s*.35); bend(f,-.5-lunge*.4); }
     else if (l.arms==="heavy") { bend(a,-.35-.35*s*sway-lunge*1.9,0,s*.32); bend(f,-.45-lunge*.3); }
     else if (l.arms==="reach" || (l.arms==="one" && s>0)) { bend(a,-1.18+.12*w-lunge*.75,-s*.12,s*.06); bend(f,-.35-.12*w); }
     else { bend(a,-.12-.4*s*sway*run-lunge*1.9,0,s*.12); bend(f,-.3-.1*w); }
   }
   placeBones(bends,l.sizes,hipMove.set(0,lift,0));
-  drawFigure(infectedModel(actor),rootAt(actor,pose.yaw,l.scale,-2*rise*size-sunk),{dyes:l.dyes,parts:l.parts,flash:(actor.flinch||0)*2.4});
+  drawFigure(infectedModel(actor),rootAt(actor,pose.yaw,l.scale,-2*rise*size),{dyes:l.dyes,parts:l.parts,flash:(actor.flinch||0)*2.4});
 }
 
 // ---------- Falling down ----------
+
+// Somebody who lies still. over: 0 stands, 1 lies. curl bends the knees. lift is from the ground.
+function drawLying(actor,at,yaw,lift,over,curl=1,fade=0) {
+  const l=lookOf(actor), n=l.n, back=n%2?1:-1;
+  bend(B.hips); bend(B.chest,-.2*back*over,.25*(n%3-1)); bend(B.head,-.45*back*over,.5*(n%5-2)*.4,.3*(n%3-1));
+  for (const s of sides) { const side=s>0?"L":"R", k=((n+s*2)%5)/5;
+    bend(B["arm"+side],(back>0?-1.9:-.7)*over*(.6+k*.7),0,s*(.35+.6*k)); bend(B["fore"+side],-(.5+.8*k)*over);
+    bend(B["thigh"+side],-(.35+.85*k)*over*curl,0,s*.18); bend(B["shin"+side],(.7+.9*(1-k))*over*curl); bend(B["foot"+side],.4*over); }
+  placeBones(bends,l.sizes,hipMove.set(0,0,0));
+  const half=back*.86*l.scale/FIGURE_SCALE*over;      // the middle of the body stays over the spot
+  rootAt({x:at.x-Math.sin(yaw)*half,z:at.z-Math.cos(yaw)*half},yaw,l.scale,lift+.12*over*l.scale+elevation(at.x,at.z)-elevation(at.x-Math.sin(yaw)*half,at.z-Math.cos(yaw)*half),back*1.53*over,.16*(n%3-1)*over);
+  drawFigure(infectedModel(at),rootM,{dyes:l.dyes,parts:l.parts,flash:0,fade});
+}
 
 const fallen=[];                         // those who just went down: they topple, lie still and turn to dust
 function dropBody(actor) {

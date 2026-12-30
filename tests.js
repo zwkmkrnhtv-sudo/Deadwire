@@ -600,25 +600,24 @@ test("Traps: wire slows, jaws hold one, a log knocks them back and fire burns ou
   const wood=carried("wood");
   expect(interact(nearby()) && pieceAt(8,0).fuel===1 && carried("wood")===wood-5,"refuel");
 });
-test("The leaf trap swallows five, then waits until you clear it",()=>{
+test("The leaf trap kills five, then they go around it until you pull them out",()=>{
   game.nodes=new Map();
   receive({wood:60,fiber:40,scrap:40});
   expect(whyNot("pit",8,0)==="Not learned yet","open too early");
   research("Survival"); research("Traps");
   Object.assign(game.hero,{x:0,z:60});
   expect(placePiece("pit",8,0),"dig");
-  const pit=pieceAt(8,0), events=[];
+  const pit=pieceAt(8,0);
   for (let i=0;i<7;i++) oneZombie("walker",19+i*1.5,0);
-  run(14,still,()=>{ events.push(...game.events.map(e=>e.type||e[0])); });
-  expect(caughtIn(pit)===5 && pitFull(pit) && game.zombies.length===2,"caught "+caughtIn(pit)+" left "+game.zombies.length);
+  run(16,still,()=>{ if (pitFull(pit)) for (const z of game.zombies) expect(Math.hypot(z.x-16,z.z)>.8,"walks on air"); });
+  expect(caughtIn(pit)===5 && game.zombies.length===2 && game.zombies.every(z=>z.x<14.5),"caught "+caughtIn(pit)+" left "+game.zombies.map(z=>z.x.toFixed(1)));
   expect(removePiece(8,0)===false,"filled in with them inside");
   const again=unpackGame(packGame(game)); expect([...again.pieces.values()].find(p=>p.kind==="pit").caught.length===5,"forgotten in the save");
-  Object.assign(game.hero,{x:16,z:2}); Object.assign(game.zombies[0],{x:18,z:2}); game.zombies.length=1;
-  expect(nearby()===pit && trapNeeds(pit)==="Clear 5 of 5" && !interact(nearby()),"cleared next to one");
-  game.zombies=[];
-  run(2,{...still,moveZ:-1}); expect(game.hero.z>.9,"walked into the hole "+game.hero.z);
+  Object.assign(game.hero,{x:16,z:2.4}); game.zombies=[];
+  run(2,{...still,moveZ:-1}); expect(game.hero.z>1.1,"walked into the hole "+game.hero.z);
   const scrap=carried("scrap");
-  expect(interact(nearby()) && !pit.caught.length && carried("scrap")===scrap+10,"clear");
+  for (let left=4;left>=0;left--) expect(nearby()===pit && trapNeeds(pit)==="Pull out" && interact(nearby()) && pit.caught.length===left,"pull "+left);
+  expect(!trapNeeds(pit) && carried("scrap")===scrap+10,"scrap");
   Object.assign(game.hero,{x:0,z:60});
   oneZombie("big",19,0); oneZombie("big",21.5,0); run(9);
   expect(caughtIn(pit)===3 && game.zombies.length===1,"a brute takes three places: "+caughtIn(pit));

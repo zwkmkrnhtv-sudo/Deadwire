@@ -239,7 +239,13 @@ function updateZombies(dt) {
     if (zombie.held > 0) { zombie.held -= dt; continue; }
 
     const x = zombie.x + (toX / far) * speed * dt, z = zombie.z + (toZ / far) * speed * dt;
-    const blocked = solidAt(x, z, 0.45);
+    const blocked = solidAt(x, z, 0.45), full = atPit(x, z, zombie.x, zombie.z, true);
+    if (full) {                          // around the rim, always the same way for the same one
+      const way = zombie.look % 2 ? 1 : -1, dx = full.x - zombie.x, dz = full.z - zombie.z, l = Math.hypot(dx, dz) || 1;
+      const sx = zombie.x - way * dz / l * speed * dt, sz = zombie.z + way * dx / l * speed * dt;
+      if (!solidAt(sx, sz, .45)) { zombie.x = sx; zombie.z = sz; }
+      continue;
+    }
     if (lure && far < 1.6) continue;
     if (heroNear && !lure && far < 1.4) hit(zombie, spec, "hero");
     else if (blocked) {
