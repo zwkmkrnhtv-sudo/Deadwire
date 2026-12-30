@@ -1,5 +1,5 @@
 // Surfaces: small repeating pictures made here in code (wood grain, rust, stone, brick), and the
-// materials that wear them. No picture files, so phones load quickly and all the art stays original.
+// materials that wear them. No picture files, so all the art stays original.
 
 const SURFACES=["plain","wood","metal","stone","concrete","cloth","sheet","brick"];
 const TILE_METRES=[1.5,1.7,1.9,2.1,2.4,.7,1.6,1.15];   // how much of the world one picture covers
@@ -7,24 +7,6 @@ const TILE_METRES=[1.5,1.7,1.9,2.1,2.4,.7,1.6,1.15];   // how much of the world 
 // ---------- Noise ----------
 
 const smoother=t=>t*t*(3-2*t);
-// Repeating noise: px and py are how many bumps fit across and down one tile.
-function tileNoise(n,px,py,random,into=new Float32Array(n*n),weight=1) {
-  const grid=Float32Array.from({length:px*py},random);
-  for(let y=0;y<n;y++) {
-    const gy=y*py/n,y0=Math.floor(gy),fy=smoother(gy-y0),y1=(y0+1)%py;
-    for(let x=0;x<n;x++) {
-      const gx=x*px/n,x0=Math.floor(gx),fx=smoother(gx-x0),x1=(x0+1)%px;
-      const top=grid[y0*px+x0]*(1-fx)+grid[y0*px+x1]*fx, low=grid[y1*px+x0]*(1-fx)+grid[y1*px+x1]*fx;
-      into[y*n+x]+=(top*(1-fy)+low*fy-.5)*weight;
-    }
-  }
-  return into;
-}
-function cloudy(n,px,py,random,octaves=4,rough=.55) {
-  const out=new Float32Array(n*n);
-  for(let i=0,w=1;i<octaves;i++,w*=rough) tileNoise(n,px<<i,py<<i,random,out,w);
-  return out;
-}
 // The same idea for the world, which never repeats.
 function hash(a,b) {
   let h=Math.imul(a,374761393)+Math.imul(b,668265263);
@@ -44,77 +26,55 @@ const step01=(from,to,v)=>smoother(clamp01((v-from)/(to-from)));
 
 // ---------- One picture for each surface ----------
 
+// Opens a packed picture (pictures.js) and hands over its pixels at the size asked for.
+function readPicture(packed,w,h,then) {
+  const image=new Image();
+  image.onload=()=>{
+    const canvas=document.createElement("canvas"), c=canvas.getContext("2d",{willReadFrequently:true});
+    canvas.width=w; canvas.height=h;
+    c.drawImage(image,0,0,w,h);
+    then(c.getImageData(0,0,w,h).data);
+  };
+  image.src="data:image/webp;base64,"+packed;
+}
 // Every pixel holds: shade, two numbers for the small bumps, and how worn it is (rust, moss, old grey wood).
-function surfacePixels(name,n,random) {
-  const height=new Float32Array(n*n), shade=new Float32Array(n*n), worn=new Float32Array(n*n);
-  const fine=cloudy(n,48,48,random,2), broad=cloudy(n,3,3,random,5), patches=cloudy(n,4,4,random,5,.6);
-  let bump=1;
-  if(name==="wood") {
-    const grain=cloudy(n,2,28,random,3,.7), rings=tileNoise(n,3,9,random), cracks=cloudy(n,2,13,random,2), old=cloudy(n,3,9,random,4);
-    for(let i=0;i<n*n;i++) {
-      const line=Math.sin((rings[i]*3.4+Math.floor(i/n)/n*9)*6.283)*.5+.5;
-      const crack=step01(.045,0,Math.abs(cracks[i]));
-      height[i]=grain[i]*.8+line*.18-crack*.9;
-      shade[i]=.5+grain[i]*.3+(line-.5)*.1-crack*.26+broad[i]*.16;
-      worn[i]=clamp01(.35+old[i]*1.5);
+function surfacePixels(raw,n,range) {
+  const data=new Uint8Array(n*n*4), rise=range*n/1024*.9/4;           // the height is the second third of the picture
+  for(let y=0;y<n;y++) {
+    const here=(n+y)*n, up=(n+(y+n-1)%n)*n, down=(n+(y+1)%n)*n;
+    for(let x=0;x<n;x++) {
+      const o=(y*n+x)*4;
+      data[o]=raw[o];
+      data[o+1]=Math.max(0,Math.min(255,127.5-(raw[(here+(x+1)%n)*4]-raw[(here+(x+n-1)%n)*4])*rise));
+      data[o+2]=Math.max(0,Math.min(255,127.5-(raw[(down+x)*4]-raw[(up+x)*4])*rise));
+      data[o+3]=raw[((2*n+y)*n+x)*4];
     }
-    bump=2.1;
-  } else if(name==="metal" || name==="sheet") {
-    const scratch=cloudy(n,2,60,random,2), streak=cloudy(n,22,2,random,3);
-    for(let y=0;y<n;y++) for(let x=0;x<n;x++) {
-      const i=y*n+x, ridge=name==="sheet"?Math.sin(x/n*6.283*8)*.5+.5:0;
-      const rust=clamp01((patches[i]+(name==="sheet"?streak[i]*.7:0)+fine[i]*.18-.02)*3.6);
-      height[i]=ridge*2.4+broad[i]*.35+rust*(.25+fine[i]*.7);
-      shade[i]=.5+(ridge-.5)*.13+broad[i]*.15+scratch[i]*.1+fine[i]*.05;
-      worn[i]=rust;
-    }
-    bump=name==="sheet"?1.5:1.1;
-  } else if(name==="stone") {
-    const seams=cloudy(n,4,4,random,4,.6), chips=cloudy(n,13,13,random,3,.6);
-    for(let i=0;i<n*n;i++) {
-      const crack=step01(.035,0,Math.abs(seams[i]));
-      height[i]=chips[i]*1.6+broad[i]-crack*.8+fine[i]*.35;
-      shade[i]=.5+chips[i]*.3+broad[i]*.22-crack*.2+fine[i]*.16;
-      worn[i]=clamp01(patches[i]*2.4+.1);
-    }
-    bump=2;
-  } else if(name==="concrete") {
-    const seams=cloudy(n,3,3,random,5,.62);
-    for(let i=0;i<n*n;i++) {
-      const crack=step01(.013,0,Math.abs(seams[i])), pit=step01(.3,.44,fine[i]);
-      height[i]=fine[i]*.6+broad[i]*.4-crack-pit*.8;
-      shade[i]=.5+broad[i]*.26+fine[i]*.13-crack*.26-pit*.12;
-      worn[i]=clamp01(patches[i]*2.2+.08);
-    }
-    bump=1.2;
-  } else if(name==="brick") {
-    const tint=Float32Array.from({length:64},random);
-    for(let y=0;y<n;y++) for(let x=0;x<n;x++) {
-      const i=y*n+x, row=Math.floor(y/n*8), along=(x/n*4+(row%2)*.5)%4, b=Math.floor(along);
-      const gap=Math.min(Math.min(along-b,1-along+b)*2, Math.min(y/n*8-row,1-y/n*8+row))+fine[i]*.09;
-      const face=step01(.05,.15,gap);
-      height[i]=face*1.8+fine[i]*.6;
-      shade[i]=(face?.43+tint[row*4+b]*.17:.5)+fine[i]*.18+broad[i]*.14;
-      worn[i]=clamp01(1-face+patches[i]*1.3);
-    }
-    bump=1.8;
-  } else for(let y=0;y<n;y++) for(let x=0;x<n;x++) {
-    const i=y*n+x, weave=name==="cloth"?Math.sin(x*6.283/n*42)*Math.sin(y*6.283/n*42):0;
-    const fold=name==="cloth"?1-Math.abs(Math.sin(broad[i]*3.4+y*6.283/n)):0;       // soft creases
-    height[i]=weave*.1+broad[i]*.6+fold*fold*.5;
-    shade[i]=.5+weave*.02+broad[i]*.2+fine[i]*.07+(fold*fold-.35)*.09;
-    worn[i]=clamp01(patches[i]*1.5);
-  }
-  const data=new Uint8Array(n*n*4);
-  for(let y=0;y<n;y++) for(let x=0;x<n;x++) {
-    const i=y*n+x;
-    const dx=height[y*n+(x+1)%n]-height[y*n+(x+n-1)%n], dy=height[((y+1)%n)*n+x]-height[((y+n-1)%n)*n+x];
-    data[i*4]=255*clamp01(shade[i]);
-    data[i*4+1]=255*clamp01(.5-dx*bump*.5);
-    data[i*4+2]=255*clamp01(.5-dy*bump*.5);
-    data[i*4+3]=255*worn[i];
   }
   return data;
+}
+// Reads all pictures of ground and surfaces: sharp ones for a computer, half the size for a phone.
+let pictureSize=0;
+function readPictures() {
+  const n=HIGH.has(look.level)?1024:512;
+  if(n===pictureSize) return;
+  pictureSize=n;
+  const load=(names,map,color,layer)=>{
+    const layers=[]; let left=names.length;
+    names.forEach((name,i)=>layer(name,data=>{
+      layers[i]=data;
+      if(--left || pictureSize!==n) return;
+      const stack=pictureStack(layers,n);
+      if(color) stack.colorSpace=THREE.SRGBColorSpace;
+      map.value?.dispose();
+      map.value=stack;
+    }));
+  };
+  load(SURFACES,shared.surfaceMap,false,(name,done)=>readPicture(PICTURES[name][0],n,n*3,raw=>done(surfacePixels(raw,n,PICTURES[name][1]))));
+  load(["grass","dirt","gravel","litter"],shared.groundMap,true,(name,done)=>readPicture(PICTURES[name][0],n,n,raw=>readPicture(PICTURES[name][1],n,n,high=>{
+    const data=new Uint8Array(raw);
+    for(let i=0;i<n*n;i++) data[i*4+3]=high[i*4];
+    done(data);
+  })));
 }
 
 // Several pictures in one stack: the graphics chip can switch between them without a new draw.
@@ -126,7 +86,7 @@ function pictureStack(layers,n) {
   stack.magFilter=THREE.LinearFilter;
   stack.minFilter=THREE.LinearMipmapLinearFilter;
   stack.generateMipmaps=true;
-  stack.anisotropy=4;
+  stack.anisotropy=n>512?8:4;
   stack.needsUpdate=true;
   return stack;
 }
@@ -137,9 +97,9 @@ const HIGH=new Set(["High","Ultra"]);
 
 // Numbers every material shares, so one change reaches all of them.
 const shared={
-  surfaceMap:{value:null}, clock:{value:0}, hero:{value:new THREE.Vector3()}, coverRadius:{value:22}, coverCentre:{value:new THREE.Vector2()},
-  groundMask:{value:null}, groundMap:{value:null}, wet:{value:0},
-  building:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
+  surfaceMap:{value:pictureStack(SURFACES.map(()=>new Uint8Array([128,128,128,60])),1)}, clock:{value:0}, hero:{value:new THREE.Vector3()}, coverRadius:{value:22}, coverCentre:{value:new THREE.Vector2()},
+  groundMask:{value:null}, groundMap:{value:pictureStack([0,1,2,3].map(()=>new Uint8Array([84,74,52,128])),1)}, wet:{value:0},
+  building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
 };
 
 const WORLD_VERTEX=`
@@ -157,6 +117,12 @@ const SEE_THROUGH=`
     float grain=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
     if(smoothstep(1.,2.5,aside)<grain*.98+.01) discard;
   }`;
+// Years of rain: dark runs down the walls, and patches of dirt and moss. Only on things that never move.
+const GRIME=`
+      vec4 run=texture(surfaceMap,vec3((vWorld.x+vWorld.z*.83)*.37,vWorld.y*.06,4.)), spot=texture(surfaceMap,vec3(vWorld.xz*.12+vWorld.y*.13,3.));
+      float dirty=clamp(smoothstep(.47,.68,run.r)*.75+smoothstep(.12,.75,spot.a)*.7,0.,1.);
+      base*=mix(vec3(1.),vec3(.47,.45,.38),dirty*.85);
+      base=mix(base,vec3(dot(base,vec3(.3,.55,.15))),.22);`;
 // Haze in the distance, and thin mist that lies in the low ground at dawn and at night.
 const HAZE=`#include <opaque_fragment>
   float hazeDepth=smoothstep(hazeSpan.x,hazeSpan.y,length(vViewPosition));
@@ -193,7 +159,7 @@ function surfaceMaterial(level,tall) {
     .replace("#include <color_fragment>",`#include <color_fragment>
       ${tall?SEE_THROUGH:""}
       layer=floor(vSurf.z+.5);
-      grain=layer>7.5?vec4(.5,.5,.5,0.):texture(surfaceMap,vec3(vSurf.xy,layer));      // 8 is something that glows
+      grain=layer>7.5?vec4(.5,.5,.5,0.):texture(surfaceMap,vec3(vSurf.xy,layer));      // 8 glows, 9 has its own picture, 10 has one and glows
       vec3 base=diffuseColor.rgb*(.36+1.28*grain.r);
       float grey=dot(base,vec3(.3,.55,.15)), rubbed=grain.a;
       // What age does to each surface: grey wood, rust, moss on stone, stains on concrete.
@@ -207,14 +173,15 @@ function surfaceMaterial(level,tall) {
       float seam=smoothstep(0.,.05,rim+(grain.r-.5)*.05);
       base*=layer==2.?mix(1.35,1.,seam):mix(.5,1.,seam);
       // Mud splashed up from the ground.
-      base=mix(base,base*vec3(.6,.5,.38),(1.-smoothstep(.02,.75,vUp+(grain.r-.5)*.7))*.62);
+      base=mix(base,base*vec3(.44,.37,.29),(1.-smoothstep(.0,1.05,vUp+(grain.r-.5)*1.1))*.8);
+      ${tall?GRIME:""}
       diffuseColor.rgb=base;`)
-    .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>7.5) totalEmissiveRadiance+=vColor.rgb*1.1;");
+    .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>7.5 && layer<8.5) totalEmissiveRadiance+=vColor.rgb*1.1;");
     if(!simple) shader.fragmentShader=shader.fragmentShader
     .replace("#include <roughnessmap_fragment>",`
       float roughnessFactor=layer==2.?mix(.42,.95,grain.a):layer==6.?mix(.5,.95,grain.a):layer==1.?.86:.94;`)
     .replace("#include <normal_fragment_maps>",`
-      vec2 bump=(grain.gb*2.-1.)*${HIGH.has(level)?"1.15":".9"};
+      vec2 bump=(grain.gb*2.-1.)*${HIGH.has(level)?"1.15":".9"}*(layer==3.?1.9:1.);
       vec3 p1=dFdx(vViewPosition),p2=dFdy(vViewPosition);
       vec2 u1=dFdx(vSurf.xy),u2=dFdy(vSurf.xy);
       vec3 q1=cross(normal,p1),q2=cross(p2,normal);

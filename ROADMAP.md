@@ -13,10 +13,11 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.8.2 | The leaf trap | live |
 | 0.9 | The cabin radio, leads, a farm and a town worth finding, a map, the walk home before the horde | live |
 | 0.9.1 | Closed buildings with doors, the coop at the cabin | live |
-| 0.10 | A much more realistic look: photo textures, better light, people, plants and houses | next |
-| 0.11 | More base buildings, each with a use, earned through play and research | planned |
-| 0.12 | The first complete bunker: way in, rooms, a boss, its power, research at home, the first friendly infected, the capture trap | started, on the branch bunker-v010 |
-| 0.13 | More bunkers and labs, each with its own boss and power; roles and commands | planned |
+| 0.10 | A darker, dirtier and much more realistic look: people, infected, ground, surfaces, light | done |
+| 0.11 | Real buildings in town: bigger, different shapes, several rooms, upper floors with stairs, basements | next |
+| 0.12 | More base buildings, each with a use, and a cabin you can upgrade in steps up to an upstairs | planned |
+| 0.13 | The first complete bunker: way in, rooms, a boss, its power, research at home, the first friendly infected, the capture trap | started, on the branch bunker-v010 |
+| 0.14 | More bunkers and labs, each with its own boss and power; roles and commands | planned |
 | 0.14 | Hordes that find a way in, more kinds of infected | planned |
 | 0.15 | Power, machines, belts and workers | planned |
 | Later | Vehicles, vehicle upgrades, second settlements, fast travel, robots, desktop package | planned |

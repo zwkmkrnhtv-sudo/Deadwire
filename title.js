@@ -1,6 +1,6 @@
 // The screens around the game: main menu, new game, saves, settings, credits, pause and the end.
 
-const GAME_VERSION="0.9.1";
+const GAME_VERSION="0.10.0";
 let screenName="title", screenBefore="title", newChoice={difficulty:"Survivor",rules:{}}, settingsTab="Graphics", waitingForKey="", sureOf="";
 
 const timeText=s=>s<3600?Math.max(1,Math.round(s/60))+" min":(s/3600).toFixed(1)+" h";
@@ -94,7 +94,7 @@ function settingsHTML() {
     const [value,text]=Array.isArray(v)?v:[v,v]; return `<option value="${value}" ${String(value)===String(now)?"selected":""}>${text}</option>`; }).join("")}</select></label>`;
   const slide=(key,label,from,to,step)=>`<label class="line">${label}<input type="range" data-option="${key}" min="${from}" max="${to}" step="${step}" value="${options[key]}"></label>`;
   if (settingsTab==="Graphics") return pick("quality","Quality",["Auto",...Object.keys(LOOKS)],options.auto?"Auto":options.quality)+pick("shadows","Shadows",["Off","Medium","High"])+
-    slide("sharpness","Sharpness",.5,1.5,.1)+slide("distance","View distance",26,80,2)+slide("plants","Plants",.2,1.6,.1)+pick("frames","Frame limit",[[0,"None"],[30,"30"],[60,"60"]]);
+    slide("brightness","Brightness",.7,1.8,.05)+slide("sharpness","Sharpness",.5,1.5,.1)+slide("distance","View distance",26,80,2)+slide("plants","Plants",.2,1.6,.1)+pick("frames","Frame limit",[[0,"None"],[30,"30"],[60,"60"]]);
   if (settingsTab==="Camera") return slide("zoom","Distance",ZOOM.least,ZOOM.most,.05)+slide("tilt","Angle",TILT.least,TILT.most,1)+slide("sensitivity","Follow speed",3,14,1)+
     pick("shake","Shake when the house is hit",[[true,"On"],[false,"Off"]])+`<p class="fine">Turn the camera with ${keyName(keyFor("lookLeft"))} and ${keyName(keyFor("lookRight"))}, the right mouse button, or two fingers.</p>`;
   if (settingsTab==="Sound") return slide("master","Everything",0,1,.05)+slide("effects","Effects",0,1,.05)+slide("ambience","Wind and nature",0,1,.05)+slide("music","Music",0,1,.05);

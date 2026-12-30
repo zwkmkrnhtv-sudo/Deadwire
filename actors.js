@@ -5,11 +5,11 @@ const FIGURE_SCALE=1.1;
 const hue=(...list)=>list.map(h=>new THREE.Color(h));
 const HERO_LOOKS={
   skin:hue(0xc99a76,0x8a5a3c,0xe0b594,0xa9744f,0x5f3d2a), hair:hue(0x3a2a1e,0x16120f,0x8a5a2c,0xb99a5e,0x6e6a63),
-  coat:hue(0x50573f,0x5a4634,0x3f4a52,0x6b3a2a,0x3c3f3d), trim:hue(0x93532a,0xa58a4c,0x4f8796,0x8a8a80,0x7a2e22), legs:hue(0x6a5f47,0x3d4348,0x5c4d3a,0x2f3231),
+  coat:hue(0x4d4d3a,0x5a4634,0x3f4a52,0x6b3a2a,0x3c3f3d), trim:hue(0x93532a,0xa58a4c,0x4f8796,0x8a8a80,0x7a2e22), legs:hue(0x6a5f47,0x3d4348,0x5c4d3a,0x2f3231),
 };
 const DEAD={
-  skin:hue(0x8d946c,0x7c8a74,0x9a9474,0x72806c,0x8f8c7a), hair:hue(0x2d2620,0x4a3a28,0x6b675e,0x1c1a18,0x7a5a38),
-  coat:hue(0x5a5f5c,0x6e4a3c,0x44525a,0x7a745c,0x4e5a40,0x5c5048,0x8a8272,0x3f4246), legs:hue(0x3c4148,0x4e4336,0x2c2e30,0x5a5444), trim:hue(0x4a3c30,0x55603f,0x33414c,0x7d5a34,0x5c2f28), boots:hue(0x2c2622,0x3d3228,0x1d1d1e),
+  skin:hue(0x858a72,0x788278,0x8f8b77,0x72796a,0x86827a), hair:hue(0x2d2620,0x4a3a28,0x6b675e,0x1c1a18,0x7a5a38),
+  coat:hue(0x5a5f5c,0x6e4a3c,0x474c4b,0x6f6a55,0x4e5a40,0x5c5048,0x7d7666,0x45433e), legs:hue(0x3c4148,0x4e4336,0x2c2e30,0x5a5444), boots:hue(0x2c2622,0x3d3228,0x1d1d1e),
 };
 let recoil=0;
 
@@ -141,6 +141,8 @@ const WORN_PARTS={helmet:[PARTS.helmet],lampcap:[PARTS.lamp],jacket:[PARTS.jacke
 function heroParts() {
   const on=new Set([PARTS.scarf]);
   for (const s of Object.values(game.gear)) for (const p of WORN_PARTS[s?.key]||[]) on.add(p);
+  on.add(on.has(PARTS.jacket)?PARTS.jacket:PARTS.shirt);
+  if (!on.has(PARTS.pack) && !on.has(PARTS.bigPack)) on.add(PARTS.bag);
   if (!on.has(PARTS.helmet)) on.add(game.hero.style?.cap===false?PARTS.hair:PARTS.cap);
   return bit(...on);
 }
@@ -200,7 +202,7 @@ function animateHero(dt,time,input) {
     const share=blow.t/blow.whole, out=Math.sin(Math.min(1,share*1.5)*Math.PI), left=Math.floor(game.played*1.3)%2;
     for (const side of ["L","R"]) { const s=side==="L"?1:-1, hits=(side==="L")===!!left; reachFor(side,handL.set(s*(hits?.14-.12*out:.16),1.36,hits?.24+.4*out:.26),.8); }
   }
-  if (hold && !down) holdTool(hold,shape,ONE_HAND.has(hold)||(!stroke && !blow && !item?.gun && hold!=="spear"),pose);
+  if (hold && !down) holdTool(hold,shape,ONE_HAND.has(hold)||(!stroke && !blow && !item?.gun),pose);
   let root;
   if (down) {
     for (const s of sides) { bend(B[s>0?"armL":"armR"],-.3,0,s*1.1); bend(B[s>0?"foreL":"foreR"],-.5); }
@@ -230,28 +232,20 @@ function drawBowString(bow,draw) {
 
 // ---------- The infected ----------
 
-const infectedModel=at=>Math.hypot(at.x-game.hero.x,at.z-game.hero.z)<look.fullBody?"infected":"infectedFar";
+const infectedModel=(at,l)=>l.model+(Math.hypot(at.x-game.hero.x,at.z-game.hero.z)<look.fullBody?"":"Far");
 const zombieLooks=new WeakMap();
-const KIND_PARTS={ big:[PARTS.bareArm,PARTS.growth], runner:[PARTS.sleeve,PARTS.hood] };
+const DEAD_MODELS=["dead1","dead2","dead3","dead4","dead5"], HARD_HATS=hue(0xb0923a,0x9b9b90,0x5f7480);
 function lookOf(actor) {
   let l=zombieLooks.get(actor);
   if (l) return l;
-  const n=actor.look||1, pick=(list,k)=>list[Math.floor(n/k)%list.length], parts=[];
-  if (KIND_PARTS[actor.kind]) parts.push(...KIND_PARTS[actor.kind]);
-  else {
-    parts.push([PARTS.sleeve,PARTS.bareArm,PARTS.jacket,PARTS.sleeve,PARTS.bareArm][n%5]);
-    const worker=n%4===0;
-    if (worker) parts.push(Math.floor(n/4)%2?PARTS.hiVis:PARTS.bib);
-    parts.push(...[[worker?PARTS.hardHat:PARTS.hair],[PARTS.hair],[PARTS.longHair],[],[PARTS.cap],[PARTS.hair]][Math.floor(n/7)%6]);
-  }
-  if (actor.kind==="big") parts.push(PARTS.hair);
-  const size=SETTINGS.zombies[actor.kind].size, bulk=.9+(n%13)/13*.3, tall=.94+(n%17)/17*.12;
+  const n=actor.look||1, pick=(list,k)=>list[Math.floor(n/k)%list.length];
+  const model=actor.kind==="big"?"brute":actor.kind==="runner"?"runner":DEAD_MODELS[n%5];
+  const size=SETTINGS.zombies[actor.kind].size, bulk=.95+(n%13)/13*.13, tall=.94+(n%17)/17*.12;
   let sizes=null;
-  if (actor.kind==="big") sizes={[B.chest]:[1.42,1.02,1.45],[B.hips]:[1.3,1,1.3],[B.head]:[.88,.88,.88],[B.armL]:[1.5,1.04,1.5],[B.armR]:[1.5,1.04,1.5],[B.foreL]:[1.6,1.05,1.6],[B.foreR]:[1.6,1.05,1.6],[B.thighL]:[1.35,1,1.35],[B.thighR]:[1.35,1,1.35]};
-  else if (actor.kind==="runner") sizes={[B.chest]:[.86,1,.84],[B.hips]:[.9,1,.9]};
-  else sizes={[B.chest]:[bulk,1,.92+(bulk-.9)*1.4],[B.hips]:[bulk*.99,1,bulk],[B.head]:[1.08,1.06,1.08]};
-  l={ parts:bit(...parts), sizes, scale:FIGURE_SCALE*size*(actor.kind==="walker"?tall:1), n,
-    dyes:[pick(DEAD.skin,1),pick(DEAD.coat,3),pick(DEAD.legs,5),pick(DEAD.boots,2),pick(DEAD.hair,11),pick(DEAD.trim,13)],
+  if (actor.kind==="big") sizes={[B.chest]:[1.16,1.02,1.16],[B.hips]:[1.08,1,1.08],[B.armL]:[1.2,1.03,1.2],[B.armR]:[1.2,1.03,1.2],[B.foreL]:[1.28,1.03,1.28],[B.foreR]:[1.28,1.03,1.28],[B.thighL]:[1.12,1,1.12],[B.thighR]:[1.12,1,1.12]};
+  else if (actor.kind==="walker") sizes={[B.chest]:[bulk,1,bulk],[B.hips]:[bulk,1,bulk]};
+  l={ parts:0, model, sizes, scale:FIGURE_SCALE*size*(actor.kind==="walker"?tall:1), n,
+    dyes:[pick(DEAD.skin,1),pick(DEAD.coat,3),pick(DEAD.legs,5),pick(DEAD.boots,2),pick(DEAD.hair,11),pick(HARD_HATS,5)],
     limp:actor.kind==="walker" && n%3===0?.55:0, arms:actor.kind==="runner"?"back":actor.kind==="big"?"heavy":["reach","hang","one","reach"][n%4], tilt:((n%9)-4)*.07 };
   zombieLooks.set(actor,l);
   return l;
@@ -276,7 +270,7 @@ function animateInfected(actor,dt,time) {
     else { bend(a,-.12-.4*s*sway*run-lunge*1.9,0,s*.12); bend(f,-.3-.1*w); }
   }
   placeBones(bends,l.sizes,hipMove.set(0,lift,0));
-  drawFigure(infectedModel(actor),rootAt(actor,pose.yaw,l.scale,-2*rise*size),{dyes:l.dyes,parts:l.parts,flash:(actor.flinch||0)*2.4});
+  drawFigure(infectedModel(actor,l),rootAt(actor,pose.yaw,l.scale,-2*rise*size),{dyes:l.dyes,parts:l.parts,flash:(actor.flinch||0)*2.4});
 }
 
 // ---------- Falling down ----------
@@ -291,7 +285,7 @@ function drawLying(actor,at,yaw,lift,over,curl=1,fade=0) {
   placeBones(bends,l.sizes,hipMove.set(0,0,0));
   const half=back*.86*l.scale/FIGURE_SCALE*over;      // the middle of the body stays over the spot
   rootAt({x:at.x-Math.sin(yaw)*half,z:at.z-Math.cos(yaw)*half},yaw,l.scale,lift+.12*over*l.scale+elevation(at.x,at.z)-elevation(at.x-Math.sin(yaw)*half,at.z-Math.cos(yaw)*half),back*1.53*over,.16*(n%3-1)*over);
-  drawFigure(infectedModel(at),rootM,{dyes:l.dyes,parts:l.parts,flash:0,fade});
+  drawFigure(infectedModel(at,l),rootM,{dyes:l.dyes,parts:l.parts,flash:0,fade});
 }
 
 const fallen=[];                         // those who just went down: they topple, lie still and turn to dust
@@ -314,6 +308,6 @@ function animateFallen(dt) {
     placeBones(bends,l.sizes,hipMove.set(0,-.12*soft*(1-t),0));
     const lie={x:f.x+Math.sin(f.yaw)*slide*f.back*.3,z:f.z+Math.cos(f.yaw)*slide*f.back*.3};
     rootAt(lie,f.yaw+f.roll,l.scale,.13*over*l.scale,f.back*1.5*Math.min(1,over),f.roll*over);
-    drawFigure(infectedModel(lie),rootM,{dyes:l.dyes,parts:l.parts,flash:Math.max(0,.3-f.t)*1.4,fade:clamp01((f.t-1.25)/1.1)});
+    drawFigure(infectedModel(lie,l),rootM,{dyes:l.dyes,parts:l.parts,flash:Math.max(0,.3-f.t)*1.4,fade:clamp01((f.t-1.25)/1.1)});
   }
 }
