@@ -1,204 +1,303 @@
-// Plain HTML controls shared by touch and mouse. All menus suspend the simulation.
-const BUILD = {
-  Structures: ["wall","stone","gate","repair","remove","foundation","boards","paving","door","roof"],
-  Defense: ["spikes","turret"],
-  Farming: ["plot","Irrigator"],
-  Manufacturing: ["bench","Assembler"],
-  Power: ["lamp","Generator","Battery"],
-  Storage: ["locker","Warehouse"],
-  Research: ["Laboratory","Modification station"],
+// The menus over the game: backpack, crafting, building, technology and storage.
+// They only read the game and call its rules. The game waits while one is open, but crafting goes on.
+
+const TABS={
+  Inventory:["Pack",'<rect x="5" y="5" width="14" height="16" rx="4"/><path d="M9 5V2H15V5 M5 13H19 M9 16H15"/>'],
+  Crafting:["Craft",'<path d="M14 7 20 13 M11 4C14 1 19 3 20 6L16 7 17 11C13 12 11 9 11 8L3 17 7 21 13 14"/>'],
+  Building:["Build",'<path d="M3 11 12 3 21 11 M5 10V21H19V10 M10 21V14H14V21"/>'],
+  Technology:["Tech",'<path d="M8 3H16 M10 3V10L4 20H20L14 10V3 M8 14H16"/>'],
 };
-const pictures = {};
-let thumbChanged=false;
-const itemName = key => ITEMS[key]?.[0] || SETTINGS.pieces[key]?.name || ({repair:"Repair",remove:"Remove"})[key] || key;
-let panel = "", category = "Structures", source = null, lastBelt = "";
+const itemName=key=>ITEMS[key]?.name||SETTINGS.pieces[key]?.name||({repair:"Repair",remove:"Remove",upgrade:"Upgrade"})[key]||key;
+const materials=cost=>Object.entries(cost).map(([key,n])=>n+" "+itemName(key).toLowerCase()).join(" + ");
+const needsHTML=cost=>Object.entries(cost).map(([key,n])=>`<span class="${have(key)>=n?"":"short"}">${itemName(key)} ${have(key)}/${n}</span>`).join(" ");
+const percent=v=>Math.round(v*100)+"%";
 
+let panel="", category="Structures", chosen=null, openBox=null, note="", lastBelt="", craftGroup="All", drawnJobs="";
+
+// ---------- Pictures ----------
+
+const pictures={};
+let pictureTaken=false;
 function icon(key) {
+  if (flat) return `<i class="letter">${itemName(key).slice(0,2)}</i>`;
   if (!pictures[key]) {
-    const model = key === "stone" ? "rock" : key;
-    pictures[key] = takePicture(modelsFor(model));
-    thumbChanged=true;
+    pictures[key]=takePicture(modelsFor(key==="stone" && !ITEMS[key]?"rock":key));
+    pictureTaken=true;
   }
-  return '<img alt="" src="' + pictures[key] + '">';
+  return '<img alt="" src="'+pictures[key]+'">';
 }
+const pieceIcon=kind=>icon(kind==="stone"?"stoneWall":kind);
+const itemIcon=key=>icon(key==="stone"?"rock":key);
 
-function slot(i) {
-  const key = game.slots[i];
-  const content = key ? icon(key) + ((game.stock[key]>1 || !(key in SURVIVAL.wardrobe) && !["blaster","pick","pry","axe"].includes(key)) ? '<b>'+game.stock[key]+'</b>' : '') : '';
-  const label = key ? itemName(key) : "Empty";
-  return `<button class="slot ${game.worn[key]?"worn":""} ${source === i ? "chosen" : i === game.selected ? "equipped" : ""}"
-    data-slot="${i}" title="${label}" aria-label="${label} slot ${i+1}">${content}
-    ${i<6 ? '<small>'+(i+1)+'</small>' : ''}</button>`;
+// ---------- Slots ----------
+
+function slotHTML(stack,box,i,extra="") {
+  const item=ITEMS[stack?.key], picked=chosen && chosen.box===box && chosen.i===String(i);
+  return `<button class="slot r${item?.rare||0} ${picked?"chosen":""} ${extra}" data-box="${box}" data-i="${i}" aria-label="${item?item.name:"Empty"}" title="${item?item.name:""}">
+    ${stack?itemIcon(stack.key):""}${stack && stackMax(stack.key)>1?`<b>${stack.n}</b>`:""}
+    ${item?.life?`<u class="${lifeShare(stack)<.25?"low":""}"><s style="width:${percent(lifeShare(stack))}"></s></u>`:""}
+    ${box==="pack" && i<SETTINGS.belt?`<small>${i+1}</small>`:""}${box==="gear" && !stack?`<em>${WEAR[i]}</em>`:""}</button>`;
 }
+const slotsOf=box=>box==="pack"?game.slots:box==="box"?openBox.slots:null;
+const stackAt=at=>at && (at.box==="gear"?game.gear[at.i]:slotsOf(at.box)?.[at.i]);
+const grid=(slots,box,from=0,to=slots.length)=>`<div class="cells">${slots.slice(from,to).map((s,k)=>slotHTML(s,box,k+from,box==="pack" && k+from===game.selected?"equipped":"")).join("")}</div>`;
 
 function syncBelt() {
-  const signature = game.slots.slice(0,6).map(k=>k+":"+game.stock[k]).join() + game.selected + input.tool;
-  if (signature === lastBelt) return;
-  lastBelt = signature;
-  el("tools").innerHTML = GEAR.belt.map((_,i)=>slot(i)).join("");
-  el("tools").classList.toggle("placing", building());
-  el("rotate").hidden=!building();
-  el("run").hidden=building();
-  el("cancel").hidden = !building();
-  el("cancel").textContent = itemName(input.tool) + " · Cancel";
+  const signature=game.slots.slice(0,SETTINGS.belt).map(s=>s?s.key+s.n+":"+Math.ceil(lifeShare(s)*20):"").join()+game.selected+input.tool;
+  if (signature===lastBelt) return;
+  lastBelt=signature;
+  el("tools").innerHTML=game.slots.slice(0,SETTINGS.belt).map((s,i)=>slotHTML(s,"pack",i,i===game.selected?"equipped":"")).join("");
+  const placing=building();
+  document.body.classList.toggle("placing",placing);
+  if (placing) {
+    const spec=SETTINGS.pieces[input.tool];
+    el("placeName").textContent=itemName(input.tool);
+    el("placeCost").innerHTML=spec?needsHTML(priceOf(input.tool)):{repair:"Tap something damaged",remove:"Gives half back",upgrade:"Tap a piece to improve it"}[input.tool];
+    el("rotate").hidden=!spec;
+  }
+  if (pictureTaken) { pictureTaken=false; redraw=true; }
 }
-
-function building() {
-  return !!SETTINGS.pieces[input.tool] || ["remove","repair"].includes(input.tool);
-}
-
+let placingPiece=false;                  // "stone" is both a thing and a wall, so remember which is meant
+const building=()=>placingPiece;
 function equip(i) {
-  viewFinger = null;
-  game.selected = i;
-  input.tool = game.slots[i]==="stone"?"rock":game.slots[i] || "";
-  input.using = false;
-  game.swing = 0;
+  viewFinger=null;
+  placingPiece=false;
+  game.selected=i;
+  input.tool=game.slots[i]?.key||"";
+  input.using=false;
+  game.swing=0;
+  lastBelt="";
+  syncBelt();
+}
+function startPlacing(kind) {
+  closeMenu();
+  placingPiece=true;
+  input.tool=kind;
+  input.using=false;
+  game.swing=0;
+  lastBelt="";
   syncBelt();
 }
 
-function openMenu(name) {
+// ---------- Opening and closing ----------
+
+function openMenu(name,box=null) {
   if (!playing) return;
   letGo();
-  inventoryNote="";
-  panel = name;
-  source = null;
-  el("overlay").hidden = false;
-  el("heading").textContent = name;
+  note="";
+  openBox=box;
+  chosen=null;
+  if (!panel) playSound("open");
+  panel=name;
+  el("overlay").hidden=false;
+  document.body.classList.add("menu");
   renderMenu();
-  el("content").scrollTop = 0;
+  el("content").scrollTop=0;
 }
-
 function closeMenu() {
-  panel = "";
-  source = null;
-  el("overlay").hidden = true;
-  if (!building()) equip(game.selected);
-  lastBelt = "";
+  if (!panel) return;
+  panel="";
+  chosen=openBox=null;
+  el("overlay").hidden=true;
+  document.body.classList.remove("menu");
+  input.tool=placingPiece?input.tool:game.slots[game.selected]?.key||"";
+  lastBelt="";
+  redraw=true;
+}
+const MENUS={Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML};
+function renderMenu() {
+  const names=Object.entries(TABS);
+  el("tabs").innerHTML=names.map(([key,[label,path]])=>`<button data-go="${key}" aria-pressed="${panel===key}" title="${label} (${keyName(keyFor(key))})"><svg viewBox="0 0 24 24">${path}</svg><span>${label}</span></button>`).join("");
+  const top=el("content").scrollTop;
+  el("content").innerHTML=MENUS[panel]();
+  el("content").dataset.menu=panel;
+  el("content").scrollTop=top;
+  drawnJobs=JSON.stringify(game.jobs.map(j=>[j.key,j.n]));
+  // Taking pictures of models borrows the game's own canvas, so draw the waiting scene again.
+  if (pictureTaken && !flat) { renderScene(); pictureTaken=false; }
+}
+// Crafting goes on while you look at a menu.
+function menuTick(dt) {
+  if (!game.jobs.length) return;
+  updateJobs(dt);
+  for (const event of game.events.splice(0)) tellPlayer(event);
+  if (JSON.stringify(game.jobs.map(j=>[j.key,j.n]))!==drawnJobs) renderMenu();
+  else for (const bar of document.querySelectorAll("#content [data-job]")) bar.style.width=percent(jobShare(game.jobs[0]));
 }
 
-let activeChest=null, inventoryNote="";
-function classification(key) {
-  const category=SURVIVAL.wardrobe[key] || (GEAR.healing[key]?"Medical & food":
-    ["axe","pick","pry","hoe","blaster"].includes(key)?"Equipment":"Materials");
-  const rarity=["vest","pack","kit"].includes(key)?"Rare":key in GEAR.recipes?"Uncommon":"Common";
-  return category+" · "+rarity;
+// ---------- Backpack ----------
+
+function detailHTML(at) {
+  const stack=stackAt(at), item=ITEMS[stack?.key];
+  if (!item) return `<div class="detail"><p>${note||"Tap a thing to see what it is. Tap another slot to move it there."}</p></div>`;
+  const facts=[], act=(what,label)=>`<button data-act="${what}">${label}</button>`, buttons=[];
+  if (item.gun) facts.push(`Damage ${item.gun.damage}${item.gun.bolts?" × "+item.gun.bolts:""}`,`${(1/item.gun.reload).toFixed(1)} shots a second`,`Range ${item.gun.range}`);
+  if (item.armor) facts.push("Stops "+percent(item.armor)+" of damage");
+  if (item.hunger) facts.push(percent(1-item.hunger)+" less hunger");
+  if (item.speed) facts.push((item.speed>1?"+":"")+percent(item.speed-1)+" speed");
+  if (item.room) facts.push("+"+item.room+" slots");
+  if (item.eat) facts.push("Food +"+item.eat);
+  if (item.heal) facts.push("Health +"+item.heal);
+  if (item.life) facts.push("Condition "+percent(lifeShare(stack)));
+  if (at.box==="gear") buttons.push(act("off","Take off"));
+  else {
+    if (at.box==="pack" && (item.eat||item.heal)) buttons.push(act("eat",item.eat?"Eat":"Use"));
+    if (at.box==="pack" && item.wear) buttons.push(act("wear","Wear"));
+    if (at.box==="pack" && openBox) buttons.push(act("send","Store"));
+    if (at.box==="box") buttons.push(act("send","Take"));
+    if (stack.n>1) buttons.push(act("split","Split"));
+    if (at.box==="pack") buttons.push(act("drop","Drop"));
+  }
+  if (item.life && stack.life<item.life) buttons.push(act("fix","Fix"+(have("patch")?"":" · needs a repair kit")));
+  return `<div class="detail"><b class="r${item.rare}">${item.name}${stack.n>1?" ×"+stack.n:""}</b> <small>${item.kind} · ${RARITY[item.rare]}</small>
+    <p>${item.about}</p><p class="facts">${facts.join(" · ")}</p>${note?`<p class="note">${note}</p>`:""}<div class="row">${buttons.join("")}</div></div>`;
 }
 function inventoryHTML() {
-  const cells=game.slots.map((_,i)=>slot(i));
-  const key=game.slots[source ?? game.selected];
-  const description=key?'<b>'+itemName(key)+'</b> · '+classification(key)+'<br>'+ITEMS[key][1]:"Empty slot";
-  const clothes=Object.entries(SURVIVAL.wardrobe).map(([id,label])=>
-    `<button data-wear="${id}" class="${game.worn[id]?"active":""}" ${game.stock[id]?"":"disabled"}>${label} · ${game.worn[id]?itemName(id):"Empty"}</button>`).join("");
-  return `<div class="row"><button data-go="Crafting">Craft</button><button data-sort>Sort</button>
-    <button data-drop="${key}" ${key&&!game.worn[key]?"":"disabled"}>Drop stack</button>
-    ${SURVIVAL.wardrobe[key]?`<button data-wear="${key}">${game.worn[key]?"Remove":"Wear"}</button>`:""}</div>
-    <div class="detail">${description}<br>${inventoryNote || (source===null?"Tap item, then destination.":"Tap a slot to swap or tap again to deselect.")}</div>
-    <div class="cells">${cells.slice(0,6).join("")}</div>
-    <h3>Backpack · ${game.slots.slice(6).filter(Boolean).length} / ${game.slots.length-6}</h3>
-    <div class="cells">${cells.slice(6).join("")}</div>
-    <h3>Equipment</h3><div class="row">${clothes}</div>`;
-}
-function recipeHTML() {
-  const bench=nearby("bench");
-  const recipes=Object.entries(GEAR.recipes).map(([key,cost])=>{
-    const station=requiresBench(key) && !bench;
-    const ok=!game.job && !station && affordable(cost);
-    const needs=Object.entries(cost).map(([id,n])=>itemName(id)+" "+(game.stock[id]||0)+"/"+n).join(" · ");
-    return `<button class="entry" data-craft="${key}" ${ok?"":"disabled"}>${icon(key)}
-      <span>${itemName(key)} ×${game.stock[key]||0}<small>${needs} · ${CRAFT_TIME[key]||2}s</small></span>
-      <strong>${station?"At bench":game.job?"Busy":ok?"Craft":"Need more"}</strong></button>`;
-  }).join("");
-  return '<div class="row"><button data-go="Inventory">Pack</button> Have / required</div>'+recipes;
+  const used=game.slots.slice(SETTINGS.belt).filter(Boolean).length;
+  return `<div class="split"><div class="side"><h3>Wearing · ${percent(armor())} armor</h3>
+    <div class="cells gear">${Object.keys(WEAR).map(w=>slotHTML(game.gear[w],"gear",w)).join("")}</div>${detailHTML(chosen)}</div>
+    <div class="main"><h3>In your hands</h3>${grid(game.slots,"pack",0,SETTINGS.belt)}
+    <h3>Backpack · ${used} of ${game.slots.length-SETTINGS.belt}<span class="row"><button data-act="sort">Sort</button></span></h3>${grid(game.slots,"pack",SETTINGS.belt)}</div></div>`;
 }
 function storageHTML() {
-  function list(stock,take) {
-    return Object.entries(stock).filter(([id,n])=>n && (take || !game.worn[id])).map(([id,n])=>
-      `<button class="entry" data-store="${id}" data-take="${take}">${icon(id)}<span>${itemName(id)} ×${n}</span>
-      <strong>${take?"Take":"Store"}</strong></button>`).join("") || "Empty";
-  }
-  return '<h3>Crate</h3>'+list(activeChest.contents||{},true)+'<h3>Carried · tap to store stack</h3>'+list(game.stock,false);
+  return `<div class="split even"><div class="main"><h3>${openBox.kind?pieceName(openBox.kind):"House storage"} · ${openBox.slots.filter(Boolean).length} of ${openBox.slots.length}
+      <span class="row"><button data-act="sortBox">Sort</button><button data-act="takeAll">Take all</button></span></h3>${grid(openBox.slots,"box")}</div>
+    <div class="main"><h3>Your pack<span class="row"><button data-act="match">Store what's already here</button></span></h3>${grid(game.slots,"pack")}${detailHTML(chosen)}</div></div>`;
 }
 
+// ---------- Crafting ----------
+
+const jobShare=job=>job?1-job.left/RECIPES[job.key].time:0;
+function craftingHTML() {
+  const known=Object.entries(RECIPES).filter(([,r])=>knows(r.tech)), groups=["All",...new Set(known.map(([,r])=>r.group))];
+  if (!groups.includes(craftGroup)) craftGroup="All";
+  const list=known.filter(([,r])=>craftGroup==="All"||r.group===craftGroup).map(([key,r])=>{
+    const no=whyNotCraft(key), item=ITEMS[key];
+    let most=0;
+    if (!no) for (most=1;most<10 && affordable(scaled(r.needs,most+1));) most++;
+    return `<div class="entry ${no?"off":""}">${itemIcon(key)}<span><b class="r${item.rare}">${item.name}${r.makes>1?" ×"+r.makes:""}</b><small>${needsHTML(r.needs)}</small>
+      <small>${item.about} ${r.time}s${r.at?" · "+pieceName(r.at):""}</small></span>
+      <span class="buy">${no?`<i>${no}</i>`:`<button data-craft="${key}" data-n="1">Make</button>${most>1?`<button data-craft="${key}" data-n="${most}">×${most}</button>`:""}`}</span></div>`;
+  }).join("");
+  const queue=game.jobs.map((job,i)=>`<button class="job" data-cancel="${i}" title="Tap to cancel">${itemIcon(job.key)}<b>${job.n}</b>${i?"":`<s data-job style="width:${percent(jobShare(job))}"></s>`}</button>`).join("");
+  return `<div class="queue">${queue||"<small>Nothing being made. Up to "+QUEUE+" jobs can wait here.</small>"}${queue?"<small>Tap a job to cancel it</small>":""}</div>
+    <div class="tabs">${groups.map(g=>`<button data-group="${g}" aria-pressed="${g===craftGroup}">${g}</button>`).join("")}</div><div class="list">${list}</div>`;
+}
+
+// ---------- Building and technology ----------
+
+function pieceFacts(kind) {
+  const s=SETTINGS.pieces[kind], facts=["Health "+healthOf(kind)];
+  if (s.reload) facts.push("Damage "+s.damage,"Range "+s.range+" m"); else if (s.damage) facts.push("Damage "+s.damage);
+  if (s.slots) facts.push(s.slots+" slots");
+  return facts.join(" · ");
+}
 function buildingHTML() {
-  const tabs = Object.keys(BUILD).map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("");
-  const cards = BUILD[category].map(key=>{
-    const spec = SETTINGS.pieces[key];
-    const available = spec || ["repair","remove"].includes(key);
-    const ok = available && (!spec || affordable(spec.cost));
-    const cost = spec ? materials(spec.cost) : key==="repair" ? "Costs materials" : "Half refund";
-    return `<button class="entry" data-place="${key}" ${ok?"":"disabled"}>
-      ${available ? icon(key === "stone" ? "stoneWall" : key) : '<span class="lock">—</span>'}
-      <span>${key === "stone" ? "Stone wall" : itemName(key)}<small>${available ? cost : "Coming soon"}</small></span>
-      <strong>${ok?"Ready":available?"Need more":"Locked"}</strong></button>`;
+  const all=Object.entries(SETTINGS.pieces).filter(([,s])=>s.cat), tabs=CATEGORIES.filter(c=>all.some(([,s])=>s.cat===c));
+  if (!tabs.includes(category)) category=tabs[0];
+  const cards=all.filter(([,s])=>s.cat===category).map(([kind,s])=>{
+    const locked=!knows(s.tech), ok=!locked && affordable(priceOf(kind));
+    return `<button class="entry ${ok?"":"off"}" data-place="${kind}" ${locked?"disabled":""}>${pieceIcon(kind)}<span><b>${s.name}</b><small>${needsHTML(priceOf(kind))}</small>
+      <small>${s.about}</small><small>${pieceFacts(kind)}</small></span>${locked?`<i>Learn ${TECHS[s.tech].name}</i>`:""}</button>`;
   }).join("");
-  return '<div class="tabs">'+tabs+'</div>'+cards;
+  return `<div class="tabs"><button data-place="repair">Repair</button><button data-place="upgrade">Upgrade</button><button data-place="remove">Remove</button></div>
+    <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${cards}</div>`;
 }
-
 function techHTML() {
-  return Object.entries(TECH).map(([key,[name,desc,cost,prior,locked]])=>{
-    const done = game.learned.has(key);
-    const ready = !done && !locked && (!prior || game.learned.has(prior)) && affordable(cost);
-    return `<button class="entry" data-tech="${key}" ${ready?"":"disabled"}>
-      <span><small>${key}</small>${name}<small>${desc}<br>Requires ${prior || "no prior research"} · ${materials(cost)}</small></span>
-      <strong>${locked?"Coming soon":done?"Learned":ready?"Research":"Locked"}</strong></button>`;
+  return BRANCHES.map(branch=>{
+    const list=Object.entries(TECHS).filter(([,t])=>t.branch===branch);
+    if (!list.length) return "";
+    return `<h3>${branch}</h3><div class="list">`+list.map(([key,t])=>{
+      const no=whyNotLearn(key), needs=(t.needs||[]).filter(n=>!game.learned.has(n)).map(n=>TECHS[n].name);
+      return `<button class="entry ${no==="Learned"?"done":no?"off":""}" data-tech="${key}" ${no?"disabled":""}><span><b>${t.name}</b><small>${t.about}</small>
+        <small>${no==="Learned"?"":needs.length?"First: "+needs.join(", "):needsHTML(techCost(key))}</small></span><i>${no==="Learned"?"Learned":no==="Locked"?"Locked":no||"Learn"}</i></button>`;
+    }).join("")+"</div>";
   }).join("");
 }
 
-function renderMenu() {
-  let html;
-  if (panel === "Inventory") html = inventoryHTML();
-  if (panel === "Building") html = buildingHTML();
-  if (panel === "Technology") html = techHTML();
-  if (panel==="Workbench" || panel==="Crafting") html=recipeHTML();
-  if (panel==="Storage") html=storageHTML();
-  el("content").innerHTML = html;
-  // Thumbnail rendering temporarily uses the game canvas. Restore the paused scene.
-  if (thumbChanged) { renderScene(); thumbChanged=false; }
-  el("supplies").textContent = materials(Object.fromEntries(Object.keys(SETTINGS.start).map(k=>[k,game.stock[k]])));
+// ---------- What the buttons do ----------
+
+const ACT={
+  eat:at=>consume(+at.i)||(note="You don't need that now."),
+  wear:at=>{ if (!wear(+at.i)) note="Your pack is too full to swap that."; else chosen=null; },
+  off:at=>{ if (!takeOff(at.i)) note="Your pack is too full. Make room first."; else chosen=null; },
+  fix:at=>fixStack(stackAt(at))||(note="You need a repair kit. Make one under Craft."),
+  split:at=>splitStack(+at.i,slotsOf(at.box))||(note="No empty slot."),
+  drop:at=>{ dropStack(+at.i); chosen=null; },
+  send:at=>{ const [a,b]=at.box==="pack"?[game.slots,openBox.slots]:[openBox.slots,game.slots]; if (!sendStack(+at.i,a,b)) note="No room there."; else chosen=null; },
+  sort:()=>{ sortSlots(game.slots,SETTINGS.belt); chosen=null; },
+  sortBox:()=>{ sortSlots(openBox.slots); chosen=null; },
+  takeAll:()=>{ openBox.slots.forEach((_,i)=>sendStack(i,openBox.slots,game.slots)); chosen=null; },
+  match:()=>{ stashMatching(openBox.slots); chosen=null; },
+};
+// Moves between any two places, clothes included. True when something happened.
+function moveBetween(from,to) {
+  if (from.box==="gear" && to.box==="gear") return false;
+  if (to.box==="gear") {
+    if (from.box!=="pack" || ITEMS[stackAt(from)?.key]?.wear!==to.i) { note="That doesn't go there."; return false; }
+    return wear(+from.i);
+  }
+  if (from.box==="gear") return takeOff(from.i);
+  return moveStack(+from.i,+to.i,slotsOf(from.box),slotsOf(to.box));
+}
+function tapSlot(at,quick) {
+  note="";
+  if (quick && openBox && stackAt(at)) { ACT.send(at); chosen=null; }
+  else if (!chosen) chosen=stackAt(at)?at:null;
+  else if (chosen.box===at.box && chosen.i===at.i) chosen=null;
+  else { if (moveBetween(chosen,at)) playSound("click"); chosen=null; }
+  renderMenu();
 }
 
 function setupMenus() {
-  el("tools").onclick = e=>{
-    const button = e.target.closest("button");
-    if (button) equip(+button.dataset.slot);
-  };
-  el("cancel").onclick = ()=>equip(game.selected);
-  for (const button of document.querySelectorAll("[data-panel]")) button.onclick = ()=>openMenu(button.dataset.panel);
-  el("close").onclick = closeMenu;
-  el("overlay").onclick = e=>{
-    if (e.target === el("overlay")) closeMenu();
-  };
-  el("content").onclick = e=>{
-    const button = e.target.closest("button");
-    if (!button || button.disabled) return;
-    const {slot,tab,place,tech,craft:recipe} = button.dataset;
-    const {sort,drop,wear:clothing,go,store,take}=button.dataset;
-    inventoryNote="";
-    if(go) return openMenu(go);
-    if(store) storeStack(store,activeChest,take==="true");
-    if(clothing && !wear(clothing)) inventoryNote="Empty the last six slots before removing the pack.";
-    if(sort!==undefined) {
-      const sorted=game.slots.slice(6).filter(Boolean).sort((a,b)=>itemName(a).localeCompare(itemName(b)));
-      game.slots.fill(null,6);
-      sorted.forEach((v,i)=>game.slots[i+6]=v);
-      source=null;
-    }
-    if(drop && dropStack(drop)) source=null;
-    if (slot !== undefined) {
-      if (source === null) source = game.slots[+slot] ? +slot : null;
-      else { moveStack(source,+slot); source = null; }
-    }
-    if (tab) category = tab;
-    if (place) {
-      closeMenu();
-      input.tool = place;
-      game.swing = 0;
-      say(document.body.classList.contains("touch") ? "Drag to preview · Lift to place" :
-        "Click ground to " + (SETTINGS.pieces[place] ? "build" : place));
-      return;
-    }
+  el("tools").onclick=e=>{ const b=e.target.closest("button"); if (b) equip(+b.dataset.i); };
+  el("cancel").onclick=()=>equip(game.selected);
+  el("done").onclick=closeMenu;
+  for (const button of document.querySelectorAll("[data-panel]")) button.onclick=()=>openMenu(button.dataset.panel);
+  el("overlay").onclick=e=>{ if (e.target===el("overlay")) closeMenu(); };
+  el("tabs").onclick=e=>{ const b=e.target.closest("button"); if (b) openMenu(b.dataset.go); };
+  const content=el("content");
+  // With a mouse, drag a thing to where it should go.
+  let drag=null;
+  const slotUnder=(x,y)=>document.elementFromPoint(x,y)?.closest?.("#content .slot");
+  content.addEventListener("pointerdown",e=>{
+    const s=e.target.closest(".slot");
+    if (s && e.pointerType==="mouse" && e.button===0 && stackAt(s.dataset)) drag={at:{...s.dataset},x:e.clientX,y:e.clientY,ghost:null,html:s.querySelector("img,.letter")?.outerHTML||""};
+  });
+  addEventListener("pointermove",e=>{
+    if (!drag) return;
+    if (!drag.ghost && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6) { drag.ghost=document.createElement("div"); drag.ghost.id="ghost"; drag.ghost.innerHTML=drag.html; document.body.append(drag.ghost); }
+    if (drag.ghost) drag.ghost.style.transform=`translate(${e.clientX-24}px,${e.clientY-24}px)`;
+  });
+  let dragged=false;
+  addEventListener("pointerup",e=>{
+    if (!drag) return;
+    const {at,ghost}=drag;
+    drag=null;
+    if (!ghost) return;
+    ghost.remove();
+    dragged=true; setTimeout(()=>dragged=false,0);
+    const to=slotUnder(e.clientX,e.clientY);
+    note="";
+    if (to && panel) { moveBetween(at,{...to.dataset}); playSound("click"); }
+    chosen=null;
+    if (panel) renderMenu();
+  });
+  content.onclick=e=>{
+    const button=e.target.closest("button");
+    if (!button || button.disabled || dragged) return;
+    const {box,i,act,go,tab,group,place,tech,craft,n,cancel}=button.dataset;
+    if (box) return tapSlot({box,i},e.shiftKey);
+    note="";
+    playSound("click");
+    if (go) return openMenu(go);
+    if (act) ACT[act](chosen);
+    if (tab) { category=tab; el("content").scrollTop=0; }
+    if (group) { craftGroup=group; el("content").scrollTop=0; }
+    if (place) return startPlacing(place);
     if (tech) research(tech);
-    if (recipe && beginRecipe(recipe)) { closeMenu(); say("Crafting "+itemName(recipe)); return; }
+    if (craft) beginRecipe(craft,+n);
+    if (cancel) cancelJob(+cancel);
     renderMenu();
   };
 }

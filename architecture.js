@@ -16,21 +16,29 @@ function windowFrame(x,y,z,{boarded=false,face=1,lit=null}={}) {
 function boards(n,make) {
   return repeat(n,i=>make(i,[0x7c6c59,0x857562,0x716250,0x8d7d68,0x6b5f51][(i*3+(i>>2))%5]));
 }
-MODELS.house=[
-  masonry(0x66645c,6.02,.5,10.02,0,-.06,-2),
-  ...repeat(24,i=>timber([0x86705a,0x786450,0x6d5a48][i%3],5.7,.09,.405,0,.23,2.77-i*.415)),
-  ...boards(12,(i,c)=>timber(c,5.9,.27,.13,0,.42+i*.25,-6.86,-4)),
-  timber(beam,.2,3.2,.24,-2.92,1.76,-6.88),timber(beam,.2,3.2,.24,2.92,1.76,-6.88),
-  ...sides.flatMap(s=>[
+// Your house comes apart: the wall that faces the camera goes away while you are inside.
+const houseSide=s=>[
     ...boards(12,(i,c)=>timber(c,.13,.27,9.9,s*2.9,.42+i*.25,-2,0,0,-s*4)),
     ...repeat(6,i=>timber(beam,.24,3.15,.18,s*2.86,1.74,2.8-i*1.93)),
     timber(0x6d5c4a,.06,.32,1.7,s*2.99,1.15,-3.6,3),timber(pale,.06,.3,1.3,s*2.99,2.25,.4,-4),timber(old,.06,.28,1.1,s*2.99,.75,1.5,6),
     ...repeat(9,i=>masonry([0x7d7a70,0x6d6b64,0x8a8679][i%3],.3,.42+wobble(i,.06),.98,s*3.02,.14,2.35-i*1.1,0,wobble(i,2))),
-    ...windowFrame(s*1.48,1.93,-6.7,{face:-1,boarded:s<0}),
-  ]),
-  // Outside: firewood on the left, a meter box and cable on the right.
+];
+MODELS.houseBack=[
+  ...boards(12,(i,c)=>timber(c,5.9,.27,.13,0,.42+i*.25,-6.86,-4)),
+  timber(beam,.2,3.2,.24,-2.92,1.76,-6.88),timber(beam,.2,3.2,.24,2.92,1.76,-6.88),
+  ...sides.flatMap(s=>windowFrame(s*1.48,1.93,-6.7,{face:-1,boarded:s<0})),
+];
+MODELS.houseLeft=[
+  ...houseSide(-1),                      // firewood outside
   ...repeat(17,i=>["tube",[0x7a6750,0x6b5945,0x8b775c][i%3],[.25,.34,.25],[-3.17,.17+.22*Math.floor(i/6),-4.6+(i%6)*.26+(Math.floor(i/6)%2)*.12],[0,0,90],"wood"]),
+];
+MODELS.houseRight=[
+  ...houseSide(1),                       // a meter box and cable outside
   steel(0x59605f,.16,.62,.46,3.03,1.75,1.5),steel(amber,.02,.14,.14,3.12,1.86,1.5),pipe(dark,.05,1.5,3.04,2.75,1.5),pipe(dark,.05,1.2,3.04,.85,1.62),
+];
+MODELS.house=[
+  masonry(0x66645c,6.02,.5,10.02,0,-.06,-2),
+  ...repeat(24,i=>timber([0x86705a,0x786450,0x6d5a48][i%3],5.7,.09,.405,0,.23,2.77-i*.415)),
   // Cot, quilt, pillow, radio table, storage trunk and a woven runner.
   timber(beam,1.64,.42,2.96,-1.69,.55,-4.94),
   canvas(0xaaa58e,1.57,.22,2.86,-1.69,.86,-4.94),

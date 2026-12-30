@@ -8,6 +8,7 @@ const LOOKS={
   Low:   {sharp:1,   cover:15, grass:.3, plants:.6, grassRoom:1500,  farTrees:16, shadowEvery:3, depth:false},
   Medium:{sharp:1.5, cover:22, grass:.62,plants:1,  grassRoom:5200,  farTrees:30, shadowEvery:2, depth:false},
   High:  {sharp:2,   cover:30, grass:1,  plants:1,  grassRoom:14000, farTrees:46, shadowEvery:1, depth:true},
+  Ultra: {sharp:2.5, cover:42, grass:1.3,plants:1.3,grassRoom:30000, farTrees:80, shadowEvery:1, depth:true},
 };
 const look={level:"Medium",...LOOKS.Medium};
 let saving=0;                            // steps taken to save work on a slow device
@@ -17,16 +18,17 @@ function chooseLook() {
   if(options.auto===false) return Object.assign(look,LOOKS[options.quality],{level:options.quality});
   options.auto=true;
   options.quality=matchMedia("(pointer:coarse)").matches?"Medium":"High";
-  options.shadows=options.quality;
+  if(options.shadows!=="Off") options.shadows=options.quality;
   Object.assign(look,LOOKS[options.quality],{level:options.quality});
 }
 function applyLook() {
   chooseLook();
   saving=0;
+  look.grass*=options.plants; look.plants=Math.min(1.25,look.plants*options.plants);
   cover.dirty=true;
-  renderer.setPixelRatio(Math.min(devicePixelRatio,look.sharp));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,look.sharp)*options.sharpness);
   sun.castShadow=options.shadows!=="Off";
-  const size=options.shadows==="High"?2048:look.level==="Low"?1024:1536;
+  const size=look.level==="Ultra"?4096:options.shadows==="High"?2048:look.level==="Low"?1024:1536;
   if(sun.shadow.mapSize.x!==size) {
     sun.shadow.mapSize.set(size,size);
     sun.shadow.map?.dispose();
@@ -42,6 +44,7 @@ function drawLess() {
   else if(renderer.getPixelRatio()>1.25) renderer.setPixelRatio(1.25);
   else if(look.cover>16) Object.assign(look,{cover:16,grass:look.grass*.6,farTrees:16});
   else if(renderer.getPixelRatio()>1) renderer.setPixelRatio(1);
+  else if(saving<7) renderer.setPixelRatio(.8);
   else sun.castShadow=false;
   cover.dirty=true;
   resizeView();
@@ -103,11 +106,11 @@ function drawLight(dt, time) {
   sky.intensity=air.fill*1.3;
   // Keep the shadow picture on whole pixels as you walk, or its edges shimmer.
   sunWay.normalize();
-  const wide=Math.min(46,(camera.aspect<1?27:31)*Math.max(.85,zoom)), box=sun.shadow.camera, pixel=2*wide/sun.shadow.mapSize.x;
+  const wide=Math.min(46,(camera.aspect<1?27:31)*Math.max(.85,options.zoom)), box=sun.shadow.camera, pixel=2*wide/sun.shadow.mapSize.x;
   if(box.right!==wide) { Object.assign(box,{left:-wide,right:wide,top:wide,bottom:-wide,near:1,far:130}); box.updateProjectionMatrix(); }
   sideWay.crossVectors(UP,sunWay).normalize();
   upWay.crossVectors(sunWay,sideWay);
-  spotAt.set(cameraSpot.x,0,cameraSpot.z-5);
+  spotAt.set(lens.x-lens.toEyeX*5,0,lens.z-lens.toEyeZ*5);
   spotAt.addScaledVector(sideWay,-(spotAt.dot(sideWay)%pixel)).addScaledVector(upWay,-(spotAt.dot(upWay)%pixel));
   sun.target.position.copy(spotAt);
   sun.position.copy(spotAt).addScaledVector(sunWay,62);
@@ -128,9 +131,8 @@ function drawLight(dt, time) {
   updateDust(time);
 }
 
-// A glow that always faces the camera. The camera never turns, so one fixed tilt will do.
-const EYE_TILT=-Math.atan2(19,15.5);
-function glowAt(x,y,z,size) { instance("halo",x,y,z,0,size,EYE_TILT); }
+// A glow that always faces the camera.
+function glowAt(x,y,z,size) { instance("halo",x,y,z,lens.yaw,size,-lens.tilt); }
 let homeSpot=null;
 function homeShadow() {
   if(!homeSpot) { transform.position.set(0,.03,-2); transform.rotation.set(0,0,0); transform.scale.set(4.6,1,6.9); transform.updateMatrix(); homeSpot=transform.matrix.clone(); }

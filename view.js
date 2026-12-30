@@ -1,12 +1,11 @@
 // The 3D view. It looks at "game" and shows it; it never changes the rules.
+// The camera has its own file, camera.js.
 
-let houseMesh, renderer, scene, camera, sun, sky, houseGlow, ghost, ghostRange;
-let roofMesh, facade, entryDoor, outsideLight, homeGlow;
+let renderer, scene, camera, sun, sky, houseGlow, ghost, ghostRange;
+let home;                                // the meshes of your house
 const lampPool=[];
-let zoom = 1;                            // mouse wheel
-let shake = 0;                           // a knock on the camera when the house is hit
 let night = 0;                           // 0 is day, 1 is night, and it fades between them
-const cameraSpot = { x: 0, z: 4 };
+let flat = false;                        // true when only the menus are being checked, without 3D
 
 const geometries = {};                   // name -> shape, built once and used by everything
 const soft = { contact:1, contactBox:1, halo:1 };
@@ -51,15 +50,10 @@ function setUpView(canvas) {
   scene.add(sky, sun, sun.target);
 
   createTerrain();
-  houseMesh=makeMesh("house");
-  roofMesh=makeMesh("houseRoof");
-  facade=makeMesh("facade");
-  entryDoor=makeMesh("homeDoor");
-  entryDoor.position.set(-.9,0,2.88);
-  outsideLight=makeMesh("bulb");
-  outsideLight.position.set(0,2.66,3.1);
-  homeGlow=makeMesh("homeGlow");
-  scene.add(houseMesh,roofMesh,facade,entryDoor,outsideLight,homeGlow);
+  home={};
+  for (const name of ["house","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","bulb","homeGlow"]) scene.add(home[name]=makeMesh(name));
+  home.homeDoor.position.set(-.9,0,2.88);
+  home.bulb.position.set(0,2.66,3.1);
   for (let i=0;i<3;i++) {
     const lamp=new THREE.PointLight(0xffcc88,0,13,1.5);
     lampPool.push(lamp);
@@ -160,6 +154,7 @@ function updatePuffs(dt) {
 }
 
 function showEvent({ type, x, z }) {
+  if (flat) return;
   if (type === "pop") puff(x, 1, z, 0x839263, 12, 9);
   if (type === "hit") puff(x, 1.2, z, 0xd7f0a8, 2, 6);
   if (type === "build") puff(x, 0.3, z, 0xd9c39a, 8, 6);
@@ -167,21 +162,27 @@ function showEvent({ type, x, z }) {
   if (type === "thump") puff(x, 0.9, z, 0xc99a63, 3, 6);
   if (type === "ouch") puff(x, 1.2, z, 0xe8762c, 5, 6);
   if (SETTINGS.yields[type]) puff(x, 1, z, type === "tree" ? 0xbb8642 : 0xcacccd, 14, 6);
-  if (type === "house") { puff(0, 1.5, 0, 0xffc94a, 8, 9); shake = 0.35; }
+  if (type === "house") { puff(0, 1.5, 0, 0xffc94a, 8, 9); lens.shake = 0.35; }
 }
 
 // ---------- Drawing one frame ----------
 
 function drawGame(dt, time, input) {
   const hero = game.hero;
+  if (flat) return;
+  moveCamera(dt);
   const inside=homeInterior(hero.x,hero.z);
   houseGlow.position.z=inside?-2:3.5;
-  const behind=Math.abs(hero.x)<4 && hero.z< -6.5 && hero.z> -13;
-  roofMesh.visible=!inside && !behind;
-  facade.visible=entryDoor.visible=outsideLight.visible=roofMesh.visible;
-  homeGlow.visible=roofMesh.visible && night>.12;
-  houseMesh.visible=!behind;
-  entryDoor.rotation.y+=(Number(game.doorOpen)*1.57-entryDoor.rotation.y)*Math.min(1,dt*11);
+  // Step inside and the roof goes away, with the walls that face the camera.
+  home.houseRoof.visible=!inside;
+  const facing=(x,z)=>towardEye(x,z)>.35;
+  home.facade.visible=home.homeDoor.visible=!(inside && facing(0,1));
+  home.bulb.visible=home.homeGlow.visible=!inside;
+  home.houseBack.visible=!(inside && facing(0,-1));
+  home.houseLeft.visible=!(inside && facing(-1,0));
+  home.houseRight.visible=!(inside && facing(1,0));
+  home.homeGlow.visible&&=night>.12;
+  home.homeDoor.rotation.y+=(Number(game.doorOpen)*1.57-home.homeDoor.rotation.y)*Math.min(1,dt*11);
   recoil=Math.max(0,recoil-dt);
   scatter(hero);
   addMatrix("contactBox",homeShadow());
@@ -194,7 +195,7 @@ function drawGame(dt, time, input) {
   }
   let lights=0;
   for (const piece of game.layers.values()) {
-    if (piece.kind==="roof" && Math.abs(hero.x-piece.x)<2.2 && hero.z-piece.z<1.6 && hero.z-piece.z> -4) continue;
+    if (piece.kind==="roof" && Math.hypot(piece.x-hero.x-lens.toEyeX*1.5,piece.z-hero.z-lens.toEyeZ*1.5)<3.4) continue;
     instance(piece.kind,piece.x,elevation(piece.x,piece.z),piece.z,piece.rotation);
   }
   const far=options.distance+8;
@@ -223,9 +224,10 @@ function drawGame(dt, time, input) {
       instance(name,piece.x,base,piece.z,i?piece.angle:piece.rotation,1,0,0,piece.open?.06:.5+.5*health);
     });
   }
-  for (const site of game.ruins) {               // one old lamp still burns in each abandoned place
-    if (night<.1 || Math.hypot(site.x-hero.x,site.z-hero.z)>34) continue;
-    const [x,y,z]=siteLights[site.kind], flicker=.82+.18*Math.sin(time*7+site.x)*Math.sin(time*2.3+site.z), level=elevation(site.x,site.z);
+  for (const [,kind,sx,sz] of SITES) {            // one old lamp still burns in each abandoned place
+    const site={x:sx,z:sz};
+    if (night<.1 || Math.hypot(sx-hero.x,sz-hero.z)>34) continue;
+    const [x,y,z]=siteLights[kind], flicker=.82+.18*Math.sin(time*7+site.x)*Math.sin(time*2.3+site.z), level=elevation(site.x,site.z);
     glowAt(site.x+x,level+y,site.z+z,1.1*flicker);
     if (lights<lampPool.length) {
       const lamp=lampPool[lights++];
@@ -234,7 +236,7 @@ function drawGame(dt, time, input) {
       lamp.intensity=night*22*flicker;
     }
   }
-  if (homeGlow.visible) glowAt(0,2.7,3.2,1.6);
+  if (!inside && night>.12) glowAt(0,2.7,3.2,1.6);
   for (;lights<lampPool.length;lights++) lampPool[lights].intensity=0;
   flushInstances();
   for (const bullet of game.bullets) {
@@ -245,26 +247,25 @@ function drawGame(dt, time, input) {
   hideTheRest();
   updatePuffs(dt);
   drawGhost(input);
-  moveCamera(dt);
   drawLight(dt, time);
   renderScene();
 }
 
 function drawGhost(input) {
   const spec = SETTINGS.pieces[input.tool];
-  const placing = spec || ["remove","repair"].includes(input.tool);
+  const placing = building();
   shared.building.value += ((placing?1:0)-shared.building.value)*.2;
   shared.aimCell.value.set(2*toCell(input.pointing?input.aimX:game.hero.x),0,2*toCell(input.pointing?input.aimZ:game.hero.z));
-  ghost.visible = Boolean(spec || input.tool === "remove") && input.pointing;
+  ghost.visible = placing && input.pointing;
   ghostRange.visible = ghost.visible && Boolean(spec?.range);
   if (!ghost.visible) return;
   const cx = toCell(input.aimX), cz = toCell(input.aimZ);
   if (ghost.kind !== input.tool) {
     ghost.kind = input.tool;
     ghost.clear();
-    for (const name of modelsFor(input.tool)) ghost.add(new THREE.Mesh(geometryOf(name), ghost.paint));
+    for (const name of ["repair","upgrade"].includes(input.tool)?["marker"]:modelsFor(input.tool)) ghost.add(new THREE.Mesh(geometryOf(name), ghost.paint));
   }
-  const good = spec ? canPlace(input.tool, cx, cz) : Boolean(topPiece(cx, cz));
+  const good = spec ? canPlace(input.tool, cx, cz) : input.tool==="repair" ? !!repairCost(cx, cz) : input.tool==="upgrade" ? !!upgradeCost(cx, cz) : Boolean(topPiece(cx, cz));
   ghost.paint.color.set(good ? 0x8dff9a : 0xff5a4a);
   ghost.rotation.y=game.rotation;
   ghost.position.set(cx*2, elevation(cx*2,cz*2)+.03, cz*2);
@@ -272,39 +273,9 @@ function drawGhost(input) {
   if (spec?.range) ghostRange.scale.setScalar(spec.range);
 }
 
-function resetCamera() {
-  cameraSpot.x = game.hero.x;
-  cameraSpot.z = game.hero.z;
-  night = shake = 0;
-}
-
-function moveCamera(dt) {
-  const follow = 1-Math.exp(-dt*options.sensitivity);
-  cameraSpot.x += (game.hero.x - cameraSpot.x) * follow;
-  cameraSpot.z += (game.hero.z - cameraSpot.z) * follow;
-  shake = Math.max(0, shake - dt);
-  const far = zoom * (camera.aspect < 1 ? 1.35 : 1);     // stand back on a tall phone screen
-  const jolt = shake * Math.sin(shake * 90) * 0.8;
-  const level=elevation(cameraSpot.x,cameraSpot.z);
-  camera.position.set(cameraSpot.x + jolt, level+19 * far, cameraSpot.z + 15 * far);
-  shared.hero.value.set(game.hero.x, elevation(game.hero.x,game.hero.z)+1.1, game.hero.z);
-  camera.lookAt(cameraSpot.x + jolt, level, cameraSpot.z - 0.5);
-}
-
-// Where on the ground (or at a height above it) is this spot on the screen?
-const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), spot = new THREE.Vector3();
-function groundUnder(screenX, screenY, height) {
-  ray.setFromCamera(new THREE.Vector2((screenX / innerWidth) * 2 - 1, 1 - (screenY / innerHeight) * 2), camera);
-  plane.constant = -height;
-  for(let i=0;i<3;i++) {
-    if(!ray.ray.intersectPlane(plane,spot)) return null;
-    plane.constant = -height-elevation(spot.x,spot.z);
-  }
-  return ray.ray.intersectPlane(plane, spot);
-}
-
 // Pictures for the tool buttons, taken of the real models. A new piece gets its picture for free.
 function takePicture(names) {
+  if (flat) return "";
   const size = 128, ratio = renderer.getPixelRatio();
   const studio = new THREE.Scene(), eye = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   studio.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 3.2));

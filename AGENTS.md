@@ -28,23 +28,32 @@ There is no build step. The page runs as it is, and opens by double-click.
 
 | File | What is in it |
 |---|---|
-| `index.html` | The page: bars, buttons, title screen, and their styles |
-| `settings.js` | Every number: costs, health, speeds, the list of nights |
-| `rules.js` | The rules. No drawing, no sound, no keyboard in here |
+| `index.html`, `style.css` | The page, and how its bars, buttons and menus look |
+| `settings.js` | Numbers: health, speeds, days and hordes, difficulty |
+| `items.js` | Everything you can carry, and every recipe |
+| `pieces.js` | Everything you can build |
+| `techs.js` | Everything you can learn |
+| `world.js` | The land: hills, roads, old places, what grows where, walls you bump into |
+| `inventory.js` | Backpack, clothes, storage, wear |
+| `rules.js` | The day, the hordes, the hero, the zombies |
+| `build.js` | Building, gathering, farming, crafting, research |
+| `state.js` | A game as text and back, and bringing old saves up to date |
 | `models.js` | Tools and items as lists of simple shapes, and the builder that joins the shapes |
-| `world.js` | Regions, house collision, local interactions, equipment, crafting and survival |
 | `structures.js`, `architecture.js` | The pieces you build, crates and scrap; the house and the old places |
 | `surfaces.js` | Wood, rust, stone, brick: small pictures painted in code, and the materials that use them |
 | `flora.js` | Trees, bushes, grass and rocks, with the leaf pictures |
 | `landscape.js` | The ground, paths and small plants, and drawing many of one thing at once |
-| `atmosphere.js` | Sun, moon, mist and film look, and the Low, Medium and High graphics settings |
+| `atmosphere.js` | Sun, moon, mist and film look, and the graphics settings |
 | `actors.js` | Animated characters |
-| `saves.js` | Versioned IndexedDB saves and user settings |
-| `view.js` | The 3D view: camera, light, effects. It reads the game and never changes it |
-| `menus.js` | Building categories, technology, inventory, crafting and hotbar |
-| `app.js` | Start, main loop, buttons, keyboard, mouse, touch, sound |
-| `tests.js`, `test.html` | The tests |
+| `camera.js`, `view.js` | The camera; the 3D view. They read the game and never change it |
+| `sound.js` | All sound and music |
+| `saves.js`, `title.js` | Keeping saves and settings; main menu, settings, pause |
+| `menus.js`, `input.js` | Backpack, crafting, building, technology; keyboard, mouse and touch |
+| `app.js` | Start, main loop, what buttons and events do |
+| `tests.js`, `test.html`, `old-save.json` | The tests, and a save from 0.5 they open |
 | `three.min.js` | Three.js 0.188.0, the 3D library. Never edit it |
+
+The files from `settings.js` to `state.js` are the rules: no drawing, no sound, no page in them.
 
 Keep these true:
 - Plain scripts in the order of `index.html`. No `import`, no npm, no TypeScript, no framework, and nothing
@@ -53,7 +62,7 @@ Keep these true:
   names and light strengths against this one. The add-ons (OrbitControls, GLTFLoader) are not in the file.
 - Files sit side by side, with no folders, so they can be uploaded from a phone. Start a new file only when
   one passes about 500 lines.
-- New numbers go in `settings.js`, never in the middle of the code.
+- New numbers go in `settings.js`, `items.js`, `pieces.js` or `techs.js`, never in the middle of the code.
 - The rules move in steps of 1/60 second. Things that happen are announced with `happened("name", x, z)`;
   `view.js` and `app.js` turn that into effects and sound.
 
@@ -63,10 +72,19 @@ How the graphics fit together:
 - Everything repeated goes through `instance(...)` in `landscape.js`: one draw for all of one kind.
 - Plants, stones and dirt from `COVER` are only for the eye. They never block anyone. Keep it that way.
 - A new graphics idea needs a cheap version for Low and Medium. `LOOKS` in `atmosphere.js` holds those numbers.
-- Saves keep `options.quality` as Low, Medium or High. "Auto" is the separate `options.auto`.
+- `options.quality` is Low, Medium, High or Ultra. "Auto" is the separate `options.auto`.
 
-To add a piece to build: one line in `pieces` in `settings.js`, one model with the same name in `structures.js`.
-List it under BUILD in menus.js for its button and picture. Add what it does in `rules.js`, and a test.
+How saves work:
+- The whole `game` is saved as text, except what `packGame` in `state.js` leaves out. Keep `game` plain: numbers,
+  text, lists, Maps and Sets. No functions, no meshes, and no two places that point at the same thing.
+- A new field needs nothing more: an old save gets the value from `newGame`. If you change the shape of
+  something that exists, raise `STATE_VERSION` and add a step to `UPGRADES`. Never drop an older step.
+
+To add a piece to build: one line in `pieces.js`, one model with the same name in `structures.js`. The menu and the
+picture come by themselves. Add what it does in `build.js`, and a test. An item is one line in `items.js` and a model.
+
+To check the menus where there is no 3D, open the page with `#menus` at the end of the address.
+When you change files, raise `?v=` in `index.html` and `test.html`, or browsers keep the old ones.
 
 ## What makes it good
 - **Feel comes first.** Moving, aiming and hitting must feel right before there is more of anything. A key
@@ -78,32 +96,25 @@ List it under BUILD in menus.js for its button and picture. Add what it does in 
   fight. Build a thing with many parts as one model, use meshes again instead of making new ones, and put a
   limit on anything that can pile up.
 - **Phones have little memory.** Prefer models made of shapes to big picture files.
-- **Few words on screen.** A picture, or three words at most, on a button. No menu that scrolls.
+- **Few words on screen.** A picture, or three words at most, on a button. Keep the playing screen clean: details go in menus.
 - **Original art and names.** Everything is made in code. No characters, names, logos, music or pictures from
   other games, films or shows.
-- **Cartoon, not gory.** Zombies pop into green cubes.
+- **Not gory.** Zombies fall and fade. No blood.
 
 ## Private things
 This repository and its web page can be seen by anyone. Never put in real names, a school, a town, a photo,
 an email address, a phone number, a password or a key. If the owner asks for one of these, remind them.
+That goes for commits too: use a GitHub `noreply` address as the author, never a personal one.
 
 ## What to build next
-In this order, because each step can be played and helps the next one. Tick it off in the same change.
-
-- [x] 1. **Make it yours:** a new name, colors, and the look of the hero (`index.html`, `models.js`)
-- [ ] 2. **Better feel:** a small kick when shooting, zombies knocked back a little, a flash on a hit
-- [x] 3. **A gate** that opens and closes for passage
-- [ ] 4. **Upgrades:** click a wall or turret to make it stronger, twice, and see the difference
-- [x] 5. **Scrap to collect:** piles out in the yard, so there is a reason to leave the base by day
-- [ ] 6. **A new zombie** that does something different: jumps walls, or spits at turrets
-- [x] 7. **Saving:** carry on after closing the page
-- [ ] 8. **More nights and a boss,** with a best score
-- [x] 9. **A bigger map** with places to explore
-- [ ] 10. **Two players.** Hard: leave it until the rest is solid
+`ROADMAP.md` has the milestones in order. `DEVELOPMENT_CHECKLIST.md` says for every part of the owner's plan what is
+done, half done or missing. `GAME_DESIGN.md` is the plan in short. `CHANGELOG.md` is what players read.
+Update the last three in the same change, and never tick something that isn't finished.
 
 ## Decisions
 The owner's choices, newest first. Add a line when they decide something, so it isn't asked again.
 
+- v0.6: from here on the owner's master plan is in GAME_DESIGN.md. The horde stays every third day, scrap stays a material, the house stays home, building, backpack and technology stay separate menus, and the bottom of the screen is for equipment. PC becomes the main platform later; phones must keep working.
 - v0.5 is a graphics overhaul: grounded, semi-realistic low-poly in an abandoned world. Muted forest greens, weathered browns, concrete greys, charcoal, and orange only for technology and warnings. Phones start on Medium, computers on High. The building grid shows only while building. No rules of the game changed. Better characters and animations come in later updates.
 - v0.4 prioritizes a grounded low-poly world, an accessible home and local saves. Preserve the manual checkpoint separately from the autosave.
 - v0.3 keeps three-day hordes and uses 24 backpack slots plus six hotbar slots. Keep mobile portrait and landscape controls usable.

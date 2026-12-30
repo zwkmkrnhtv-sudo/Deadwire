@@ -1,0 +1,95 @@
+// Turns the running game into one line of text and back, for saves and for save files you can share.
+// Old saves are brought up to date here, one version at a time, so they keep working.
+
+const STATE_VERSION = 2;
+
+const typeOf = value => Object.prototype.toString.call(value).slice(8, -1);
+const packValue = (key, value) => typeOf(value) === "Map" ? { $map: [...value] } : typeOf(value) === "Set" ? { $set: [...value] } : value;
+const unpackValue = (key, value) => value?.$map ? new Map(value.$map) : value?.$set ? new Set(value.$set) : value;
+
+function packGame(one = game) {
+  // The land grows back by itself, and sounds, bolts and a half-finished swing don't need keeping.
+  const { nodes, events, bullets, target, swing, ...rest } = one;
+  return JSON.stringify({ ...rest, version: STATE_VERSION }, packValue);
+}
+function unpackGame(text) {
+  return makeWhole(typeof text === "string" ? JSON.parse(text, unpackValue) : structuredClone(text));
+}
+
+// ---------- Older versions ----------
+
+const UPGRADES = {
+  // 0.4 and 0.5 kept one count for each kind of thing. Now every slot holds its own stack.
+  1(old) {
+    const stock = { ...old.stock }, chest = { slots: emptySlots(18) }, rest = [];
+    const pile = goods => Object.entries(goods || {}).filter(([key, n]) => ITEMS[key] && n > 0).map(([key, n]) => newStack(key, n));
+    const slots = emptySlots(SETTINGS.belt + SETTINGS.pockets), gear = { head: null, torso: null, legs: null, feet: null, back: null, extra: null };
+    if (old.worn?.pack && stock.pack) { gear.back = newStack("pack"); stock.pack--; for (let i = 0; i < 6; i++) slots.push(null); }
+    if (old.worn?.vest && stock.vest) { gear.torso = newStack("vest"); stock.vest--; }
+    else if (old.worn?.jacket && stock.jacket) { gear.torso = newStack("jacket"); stock.jacket--; }
+    (old.slots || []).forEach((key, i) => {
+      if (!ITEMS[key] || !(stock[key] > 0) || !(i in slots)) return;
+      const n = Math.min(stock[key], stackMax(key));
+      slots[i] = { ...newStack(key), n };
+      stock[key] -= n;
+    });
+    for (const stack of pile(stock)) { const left = putIn(slots, stack, SETTINGS.belt); if (left) rest.push({ ...stack, n: left }); }
+    const store = (box, stacks) => { for (const s of stacks) while (s.n) { const left = putIn(box.slots, { ...s }); if (left) box.slots.push(null); s.n = left; } };
+    store(chest, [...pile(old.chest), ...rest]);
+    const pieces = new Map(old.pieces);
+    for (const piece of pieces.values()) if (piece.kind === "locker") {
+      piece.slots = emptySlots(18);
+      store(piece, pile(piece.contents));
+      delete piece.contents;
+    }
+    const drops = (old.drops || []).map(d => ({ kind: "pickup", x: d.x, z: d.z, slots: pile(d.goods) })).filter(d => d.slots.length);
+    const jobs = old.job && RECIPES[old.job.key] ? [{ key: old.job.key, n: 1, left: Math.max(.1, old.job.left) }] : [];
+    const { stock: a, worn, nodes, ruins, job, ...keep } = old;
+    return { ...keep, version: 2, world: old.seed, slots, gear, chest, pieces, drops, jobs, taken: new Map(), visited: {} };
+  },
+};
+
+// Whatever a save doesn't have yet gets the value of a new game. Things this version doesn't know are left out.
+function makeWhole(state) {
+  if (!state || typeof state !== "object" || !(state.hero && typeOf(state.pieces) === "Map")) throw new Error("This is not a Deadwire save");
+  let version = state.version || 1;
+  if (version > STATE_VERSION) throw new Error("This save is from a newer Deadwire");
+  if (state.learned) state.learned = new Set(state.learned);
+  while (version < STATE_VERSION) state = UPGRADES[version++](state);
+  const running = game;
+  newGame(state.world || 1);
+  const blank = game;
+  game = running;
+  const whole = { ...blank, ...state, version: STATE_VERSION, nodes: new Map(), events: [], bullets: [], swing: 0, target: null };
+  whole.hero = { ...blank.hero, ...state.hero };
+  whole.gear = { ...blank.gear, torso: null, ...state.gear };
+  whole.rules = { ...DIFFICULTIES.Survivor, ...state.rules };
+  whole.difficulty = state.difficulty || "Survivor";
+  for (const key of ["x", "z", "hp", "hunger", "stamina"]) if (!Number.isFinite(whole.hero[key])) whole.hero[key] = blank.hero[key];
+  for (const key of ["day", "elapsed", "houseHp", "seed"]) if (!Number.isFinite(whole[key])) whole[key] = blank[key];
+  const known = slots => slots.map(s => s && ITEMS[s.key] && s.n > 0 ? s : null);
+  whole.slots = known(whole.slots);
+  whole.chest = { slots: known(whole.chest?.slots || blank.chest.slots) };
+  for (const map of [whole.pieces, whole.layers]) for (const [key, piece] of map) {
+    const spec = SETTINGS.pieces[piece.kind];
+    if (!spec) { map.delete(key); continue; }
+    if (spec.slots) piece.slots = known(piece.slots || emptySlots(spec.slots));
+    piece.maxHp ||= spec.hp;
+  }
+  whole.zombies = (whole.zombies || []).filter(z => SETTINGS.zombies[z.kind]);
+  for (const z of whole.zombies) { z.maxHp ||= SETTINGS.zombies[z.kind].hp; z.look ||= Math.floor(Math.abs(z.x * 977 + z.z * 131)); }
+  return whole;
+}
+
+// ---------- A save as a file ----------
+
+const FILE_MARK = "DEADWIRE-SAVE";
+const wrapSave = (record) => JSON.stringify({ mark: FILE_MARK, ...record });
+function unwrapSave(text) {
+  let record;
+  try { record = JSON.parse(text); } catch { throw new Error("This is not a Deadwire save"); }
+  if (record?.mark !== FILE_MARK || !record.state) throw new Error("This is not a Deadwire save");
+  makeWhole(JSON.parse(record.state, unpackValue));          // throws when something is wrong with it
+  const { mark, ...rest } = record;
+  return rest;
+}

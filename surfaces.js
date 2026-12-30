@@ -132,6 +132,8 @@ function pictureStack(layers,n) {
 
 // ---------- Materials ----------
 
+const HIGH=new Set(["High","Ultra"]);
+
 // Numbers every material shares, so one change reaches all of them.
 const shared={
   surfaceMap:{value:null}, clock:{value:0}, hero:{value:new THREE.Vector3()}, coverRadius:{value:22}, coverCentre:{value:new THREE.Vector2()},
@@ -210,7 +212,7 @@ function surfaceMaterial(level,tall) {
     .replace("#include <roughnessmap_fragment>",`
       float roughnessFactor=layer==2.?mix(.42,.95,grain.a):layer==6.?mix(.5,.95,grain.a):layer==1.?.86:.94;`)
     .replace("#include <normal_fragment_maps>",`
-      vec2 bump=(grain.gb*2.-1.)*${level==="High"?"1.15":".9"};
+      vec2 bump=(grain.gb*2.-1.)*${HIGH.has(level)?"1.15":".9"};
       vec3 p1=dFdx(vViewPosition),p2=dFdy(vViewPosition);
       vec2 u1=dFdx(vSurf.xy),u2=dFdy(vSurf.xy);
       vec3 q1=cross(normal,p1),q2=cross(p2,normal);
@@ -286,7 +288,7 @@ function materialOf(name) {
   const own=["contact","contactBox","halo","glow"].includes(name)?name:name+look.level;
   return made[own] ||= MATERIALS[name](look.level);
 }
-const TALL=new Set(["pole","sign","lamp","roof",...SITES.map(s=>s[1])]);
+const TALL=new Set(["pole","sign","lamp","roof","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor",...SITES.map(s=>s[1])]);
 function paintFor(kind) {
   if(MATERIALS[kind]) return kind;
   if(["bulb","homeGlow","lampGlow","bullet"].includes(kind)) return "glow";

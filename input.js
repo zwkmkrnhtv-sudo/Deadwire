@@ -1,0 +1,165 @@
+// Keyboard, mouse and touch. They only fill in "input"; app.js decides what it means.
+
+const input={
+  moveX:0, moveZ:0,                      // -1 to 1, on the map
+  aimX:0, aimZ:0,                        // where on the ground the mouse or finger points
+  using:false,                           // mouse button or finger is down
+  pointing:false,                        // the mouse is over the yard
+  sprint:false,
+  tool:"blaster",                        // what is in your hand, or the piece you are placing
+};
+const keys=new Set(), mouse={x:0,y:0}, stick={id:null,x:0,z:0}, fingers=new Map();
+let viewFinger=null, turning=null, pinch=null;
+
+// What each key does. A player can change these in Settings.
+// e.code is the place of the key, so W A S D also sits right on a French or German keyboard.
+const ACTIONS={
+  up:["Move up","KeyW"], left:["Move left","KeyA"], down:["Move down","KeyS"], right:["Move right","KeyD"],
+  sprint:["Sprint","ShiftLeft"], use:["Use, gather, open","KeyE"], turnPiece:["Rotate a piece","KeyR"],
+  Building:["Build menu","KeyB"], Inventory:["Backpack","KeyI"], Crafting:["Crafting","KeyC"], Technology:["Technology","KeyT"],
+  lookLeft:["Turn camera left","KeyQ"], lookRight:["Turn camera right","KeyX"],
+  pause:["Pause","KeyP"], sound:["Sound on or off","KeyM"], speed:["Show speed","KeyF"],
+};
+const ALSO={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",ShiftRight:"sprint",Tab:"Inventory"};
+const keyFor=action=>options.keys?.[action]||ACTIONS[action][1];
+const keyName=code=>({ShiftLeft:"Shift",ShiftRight:"Right Shift",ControlLeft:"Ctrl",Space:"Space"})[code]||code.replace(/^(Key|Digit|Arrow)/,"").replace("Numpad","Num ");
+function actionFor(code) {
+  for (const action in ACTIONS) if (keyFor(action)===code) return action;
+  return ALSO[code];
+}
+const isDown=action=>[...keys].some(code=>actionFor(code)===action);
+
+function setUpInput(canvas) {
+  addEventListener("keydown",e=>{
+    if (catchKey(e)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type!=="range") return;
+    if (/^(Arrow|Space|Tab)/.test(e.code) && (playing || panel)) e.preventDefault();
+    if (!e.repeat) keyPressed(e.code);
+    if (!panel) keys.add(e.code);
+  });
+  addEventListener("keyup",e=>keys.delete(e.code));
+  addEventListener("blur",letGo);        // or else a key stays "down" after you switch windows
+
+  canvas.addEventListener("pointerdown",e=>{
+    wakeSound();
+    const isMouse=e.pointerType==="mouse";
+    setTouch(!isMouse);
+    if (isMouse && e.button!==0) {       // right or middle button: look around
+      turning={x:e.clientX,y:e.clientY};
+      canvas.setPointerCapture?.(e.pointerId);
+      return;
+    }
+    if (!isMouse) {
+      fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if (fingers.size===2) {            // two fingers: turn and zoom instead
+        input.using=false; viewFinger=null;
+        pinch=pinchNow();
+        return;
+      }
+      if (fingers.size>2) return;
+    }
+    viewFinger=e.pointerId;
+    canvas.setPointerCapture?.(e.pointerId);
+    pointAt(e);
+    // Mouse paints a row. Touch previews while dragging and commits on release.
+    input.using=!(!isMouse && building());
+    toolStarted();
+    if (playing) { readInput(); useTool(); }
+  });
+  canvas.addEventListener("pointermove",e=>{
+    if (turning) {
+      turnCamera(-(e.clientX-turning.x)*.006);
+      setTilt(options.tilt+(e.clientY-turning.y)*.12);
+      turning={x:e.clientX,y:e.clientY};
+      return;
+    }
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if (pinch && fingers.size===2) {
+      const now=pinchNow(), by=Math.atan2(Math.sin(now.angle-pinch.angle),Math.cos(now.angle-pinch.angle));
+      setZoom(options.zoom*pinch.far/Math.max(20,now.far));
+      turnCamera(by);
+      pinch=now;
+      return;
+    }
+    if (e.pointerType==="mouse" || e.pointerId===viewFinger) pointAt(e);
+  });
+  const up=e=>{
+    turning=null;
+    fingers.delete(e.pointerId);
+    if (fingers.size<2 && pinch) { pinch=null; return; }
+    if (e.pointerId!==viewFinger) return;
+    if (e.type==="pointerup" && e.pointerType!=="mouse" && building() && playing && !panel) {
+      pointAt(e);
+      readInput();
+      input.using=true;
+      useTool();
+    }
+    viewFinger=null;
+    input.using=false;
+    if (e.pointerType!=="mouse") input.pointing=false;
+  };
+  canvas.addEventListener("pointerup",up);
+  canvas.addEventListener("pointercancel",up);
+  canvas.addEventListener("pointerleave",()=>{ if (!input.using) input.pointing=false; });
+  canvas.addEventListener("contextmenu",e=>e.preventDefault());
+  canvas.addEventListener("wheel",e=>{
+    e.preventDefault();
+    setZoom(options.zoom*(e.deltaY>0?1.08:.93));
+  },{passive:false});
+
+  // The on-screen stick, for touch
+  const pad=document.getElementById("stick"), knob=pad.firstElementChild;
+  const slide=e=>{
+    if (e.pointerId!==stick.id) return;
+    const box=pad.getBoundingClientRect(), half=box.width/2;
+    const x=(e.clientX-box.left-half)/half, z=(e.clientY-box.top-half)/half, far=Math.max(1,Math.hypot(x,z));
+    stick.x=x/far;
+    stick.z=z/far;
+    knob.style.transform=`translate(${stick.x*34}px, ${stick.z*34}px)`;
+  };
+  pad.addEventListener("pointerdown",e=>{ stick.id=e.pointerId; pad.setPointerCapture?.(e.pointerId); slide(e); });
+  pad.addEventListener("pointermove",slide);
+  for (const end of ["pointerup","pointercancel"]) pad.addEventListener(end,e=>{
+    if (e.pointerId!==stick.id) return;
+    stick.id=null;
+    stick.x=stick.z=0;
+    knob.style.transform="";
+  });
+  setTouch(matchMedia("(pointer: coarse)").matches);
+}
+function pinchNow() {
+  const [a,b]=[...fingers.values()];
+  return {far:Math.hypot(b.x-a.x,b.y-a.y),angle:Math.atan2(b.y-a.y,b.x-a.x)};
+}
+function setTouch(on) {
+  document.body.classList.toggle("touch",options.touch==="Auto"?on:options.touch==="Touch");
+}
+function pointAt(e) {
+  mouse.x=e.clientX;
+  mouse.y=e.clientY;
+  input.pointing=true;
+}
+function letGo() {
+  keys.clear(); fingers.clear();
+  stick.id=viewFinger=turning=pinch=null;
+  stick.x=stick.z=0;
+  document.getElementById("stick").firstElementChild.style.transform="";
+  input.pointing=false;
+  input.using=false;
+}
+
+// Once a frame: turn keys, stick and mouse into numbers for the game.
+function readInput() {
+  const on=action=>isDown(action)?1:0;
+  const push=Math.hypot(stick.x,stick.z);
+  input.sprint=!!on("sprint") || el("run").classList.contains("active");
+  [input.moveX,input.moveZ]=screenToWorld(on("right")-on("left")+stick.x*(push<.15?0:1),on("down")-on("up")+stick.z*(push<.15?0:1));
+  // The blaster aims at chest height, building tools at the ground.
+  const at=groundUnder(mouse.x,mouse.y,ITEMS[input.tool]?.gun?1:0);
+  if (!input.pointing && !input.using) {
+    const moving=input.moveX || input.moveZ;
+    input.aimX=game.hero.x+(moving?input.moveX:Math.sin(game.hero.angle));
+    input.aimZ=game.hero.z+(moving?input.moveZ:Math.cos(game.hero.angle));
+  } else if (at) { input.aimX=at.x; input.aimZ=at.z; }
+}

@@ -119,7 +119,7 @@ function groundMaterial(level) {
         if(max(cell.x,cell.y)<1.) diffuseColor.rgb+=vec3(.12,.085,.04)*building;
       }`);
     if(level!=="Low") shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_maps>",`
-      vec2 rise=vec2(dFdx(groundHeight),dFdy(groundHeight))*${level==="High"?".075":".055"};
+      vec2 rise=vec2(dFdx(groundHeight),dFdy(groundHeight))*${HIGH.has(level)?".075":".055"};
       vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
       vec3 rx=cross(sy,normal),ry=cross(normal,sx);
       float det=dot(sx,rx);
@@ -270,10 +270,10 @@ function coverCell(a,b) {
 }
 const cover={x:1e9,z:0,game:null,built:-1};
 function updateCover(hero) {
-  const built=game.pieces.size*1000+game.layers.size, moved=Math.hypot(hero.x-cover.x,hero.z-cover.z);
-  if(moved<2.5 && cover.game===game && cover.built===built && !cover.dirty) return;
-  Object.assign(cover,{x:hero.x,z:hero.z,game,built,dirty:false});
-  const radius=look.cover, reach=radius+2.5, cx=hero.x, cz=hero.z-2;
+  const built=game.builds, moved=Math.hypot(hero.x-cover.x,hero.z-cover.z);
+  if(moved<2.5 && cover.game===game && cover.built===built && Math.abs(cover.yaw-lens.yaw)<.5 && !cover.dirty) return;
+  Object.assign(cover,{x:hero.x,z:hero.z,game,built,yaw:lens.yaw,dirty:false});
+  const radius=look.cover, reach=radius+2.5, cx=hero.x-lens.toEyeX*2, cz=hero.z-lens.toEyeZ*2;
   shared.coverCentre.value.set(cx,cz);
   shared.coverRadius.value=radius;
   const covered=new Set();                                       // nothing grows through a floor or a wall
@@ -334,10 +334,17 @@ function scatter(hero) {
   for(const [kind,batch] of batches) if(!coverKinds.has(kind)) batch.count=0;
   updateCover(hero);
   roadside(hero);
-  const far=options.distance, back=far>30?20:16;
-  for(const item of game.nodes.values()) {
+  const far=options.distance, back=(far>30?20:16)*Math.max(1,options.zoom), size=BLOCK*2;
+  for(const [key,list] of land.blocks) {
+    const [a,b]=key.split(",");
+    if(Math.max(Math.abs((+a+.5)*size-hero.x),Math.abs((+b+.5)*size-hero.z))<far+size/2) scatterBlock(list,hero,far,back);
+  }
+  scatterRuins(hero,far);
+}
+function scatterBlock(list,hero,far,back) {
+  for(const item of list) {
     const x=item.x,z=item.z,dx=x-hero.x,dz=z-hero.z,d=dx*dx+dz*dz;
-    if(d>far*far || dz>back*Math.max(1,zoom)) continue;
+    if(d>far*far || towardEye(dx,dz)>back) continue;
     const spot=placementOf(item);
     if(item.returnDay) {
       if(topPiece(item.cx,item.cz)) continue;
@@ -352,8 +359,10 @@ function scatter(hero) {
     if(d<34*34) addMatrix("contact",spot.shadow);
     if(tree && d<look.cover*look.cover && !spot.kind.startsWith("fir")) addMatrix("fallen",spot.litter);
   }
-  for(const site of game.ruins) if(Math.hypot(site.x-hero.x,site.z-hero.z)<far+5) {
-    const y=elevation(site.x,site.z);
+}
+function scatterRuins(hero,far) {
+  for(const [,kind,sx,sz] of SITES) if(Math.hypot(sx-hero.x,sz-hero.z)<far+5) {
+    const site={kind,x:sx,z:sz}, y=elevation(sx,sz);
     instance(site.kind,site.x,y,site.z,0);
     if(site.kind!=="camp") {
       transform.position.set(site.x,y+.05,site.z); transform.rotation.set(0,0,0); transform.scale.set(5.6,1,4.6); transform.updateMatrix();

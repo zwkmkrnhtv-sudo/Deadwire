@@ -67,14 +67,14 @@ function animateActor(actor,dt,time,input) {
     pose.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*(human?22:9)));
   }
   const yaw=pose.yaw, sin=Math.sin(yaw),cos=Math.cos(yaw);
-  const name=human?"survivor":actor.kind==="walker" && actor.variant?"worker":actor.kind;
+  const name=human?"survivor":actor.kind==="walker" && actor.look%2?"worker":actor.kind;
   const size=human?1:SETTINGS.zombies[actor.kind].size;
   const width=name==="big"?.46:name==="runner"?.29:.35;
   const walk=Math.sin(pose.phase)*pose.motion;
   const breath=.017*Math.sin(time*2.7+x*.56);
   const y=elevation(x,z)+(homeInterior(x,z)?.27:0)+(game.layers.has("base:"+toCell(x)+","+toCell(z))?.13:0)
     +size*(.055*Math.abs(walk)-2*Math.max(0,actor.rising||0));
-  const progress=human && game.swing?1-game.swing/(SETTINGS.harvestTime*(game.learned.has("Survival")?GEAR.harvestMultiplier:1)):0;
+  const progress=human && game.swing?1-game.swing/swingTime():0;
   const swing=Math.sin(progress*Math.PI);
   const lean=actor.resting>0?-1.42:human?.105*pose.motion+.19*swing:(name==="runner"?.25:.12)-2.4*(actor.flinch||0);
   const sway=human?.035*walk:.085*Math.sin(pose.phase+x);
@@ -82,8 +82,8 @@ function animateActor(actor,dt,time,input) {
     instance(id,x+size*(cos*side+sin*forward),y+size*height,z+size*(cos*forward-sin*side),yaw,size*ratio,angle,roll);
   }
   part(name+"Body",0,breath,0,lean,sway);
-  if(human && game.worn.vest) part("armor",0,breath,0,lean,sway);
-  if(human && game.worn.pack) part("roll",0,breath,0,lean,sway);
+  if(human && worn("torso")?.armor>.2) part("armor",0,breath,0,lean,sway);
+  if(human && worn("back")) part("roll",0,breath,0,lean,sway);
   if(actor.resting>0) return;
   const tool=input.tool==="blaster"?"weapon":input.tool;
   const holding=human && ["weapon","axe","pick","pry","repair"].includes(tool);

@@ -1,0 +1,260 @@
+// Building, repairing, gathering, farming and crafting.
+
+const toCell = (v) => Math.round(v / SETTINGS.cell);
+const pieceAt = (cx, cz) => game.pieces.get(cx + "," + cz);
+const topPiece = (cx, cz) => pieceAt(cx, cz) || game.layers.get("roof:" + cx + "," + cz) || game.layers.get("base:" + cx + "," + cz);
+const atHome = (x, z) => Math.abs(x) <= 1 && z >= -3 && z <= 1;
+const knows = tech => !tech || game.learned.has(tech);
+const scaled = (goods, by) => Object.fromEntries(Object.entries(goods).map(([key, n]) => [key, Math.max(1, Math.round(n * by))]));
+const priceOf = kind => scaled(SETTINGS.pieces[kind].cost, game.rules.buildCost);
+
+// ---------- Placing ----------
+
+function occupied(cx, cz) {
+  const close = who => Math.abs(who.x - cx * SETTINGS.cell) < 1.6 && Math.abs(who.z - cz * SETTINGS.cell) < 1.6;
+  return close(game.hero) || game.zombies.some(close);
+}
+// Why this can't stand here, in two or three words. Empty when it can.
+function whyNot(kind, cx, cz) {
+  const spec = SETTINGS.pieces[kind];
+  if (!spec) return "Unknown";
+  if (!knows(spec.tech)) return "Not learned yet";
+  if (Math.max(Math.abs(cx), Math.abs(cz)) > SETTINGS.gridHalf) return "Too far out";
+  if (atHome(cx, cz) && !(spec.indoors && cz === -1 && Math.abs(cx) === 1)) return "House in the way";
+  if (spec.layer ? game.layers.has(spec.layer + ":" + cx + "," + cz) : pieceAt(cx, cz)) return "Already built";
+  const node = game.nodes.get(cx + "," + cz);
+  if (node && !node.returnDay) return "Clear it first";
+  if (siteWall(cx * 2, cz * 2, .75) || SITES.some(([, , x, z]) => x === cx * 2 && z === cz * 2)) return "Ruin in the way";
+  if (spec.solid && occupied(cx, cz)) return "Someone is there";
+  if (!affordable(priceOf(kind))) return "Need more";
+  return "";
+}
+const canPlace = (kind, cx, cz) => !whyNot(kind, cx, cz);
+
+function placePiece(kind, cx, cz) {
+  if (!canPlace(kind, cx, cz)) return false;
+  const spec = SETTINGS.pieces[kind];
+  const piece = { kind, cx, cz, x: cx * SETTINGS.cell, z: cz * SETTINGS.cell, angle: 0, wait: 0, rotation: game.rotation };
+  piece.hp = piece.maxHp = healthOf(kind);
+  if (spec.slots) piece.slots = emptySlots(spec.slots);
+  if (kind === "plot") piece.growth = 0;
+  pay(priceOf(kind));
+  if (spec.layer) game.layers.set(spec.layer + ":" + cx + "," + cz, piece);
+  else game.pieces.set(cx + "," + cz, piece);
+  game.builds++;
+  happened("build", piece.x, piece.z);
+  return true;
+}
+const healthOf = kind => SETTINGS.pieces[kind].hp + (kind === "stone" && game.learned.has("Construction") ? BONUS.masonry : 0);
+
+const refundOf = kind => Object.fromEntries(Object.entries(priceOf(kind)).map(([k, n]) => [k, Math.floor(n / 2)]));
+function removePiece(cx, cz) {           // gives half of the materials back
+  const piece = topPiece(cx, cz);
+  if (!piece || piece.slots?.some(Boolean)) return false;
+  if (!receive(refundOf(piece.kind))) return false;
+  const layer = SETTINGS.pieces[piece.kind].layer;
+  if (layer) game.layers.delete(layer + ":" + cx + "," + cz);
+  else game.pieces.delete(cx + "," + cz);
+  game.builds++;
+  happened("remove", piece.x, piece.z);
+  return true;
+}
+
+function repairCost(cx, cz) {
+  const piece = topPiece(cx, cz);
+  if (!piece && atHome(cx, cz)) return game.houseHp < SETTINGS.houseHp ? SETTINGS.houseRepair : null;
+  if (!piece || piece.hp >= piece.maxHp) return null;
+  return scaled(SETTINGS.pieces[piece.kind].cost, SETTINGS.repairFraction);
+}
+function repair(cx, cz) {
+  const cost = repairCost(cx, cz);
+  if (!cost || !pay(have("patch") ? { patch: 1 } : cost)) return false;
+  const piece = topPiece(cx, cz);
+  if (piece) piece.hp = piece.maxHp;
+  else game.houseHp = Math.min(SETTINGS.houseHp, game.houseHp + SETTINGS.houseHp * SETTINGS.repairFraction);
+  happened("build", cx * SETTINGS.cell, cz * SETTINGS.cell);
+  return true;
+}
+// Turns a piece into the next better one, in place. You pay the new price minus what the old one gives back.
+function upgradeCost(cx, cz) {
+  const piece = topPiece(cx, cz), next = SETTINGS.pieces[piece?.kind]?.next;
+  if (!next) return null;
+  const back = refundOf(piece.kind);
+  return Object.fromEntries(Object.entries(priceOf(next)).map(([k, n]) => [k, n - (back[k] || 0)]).filter(([, n]) => n > 0));
+}
+function upgradePiece(cx, cz) {
+  const cost = upgradeCost(cx, cz), piece = topPiece(cx, cz), next = SETTINGS.pieces[piece?.kind]?.next;
+  if (!cost || !knows(SETTINGS.pieces[next].tech) || !pay(cost)) return false;
+  piece.kind = next;
+  piece.hp = piece.maxHp = healthOf(next);
+  const room = SETTINGS.pieces[next].slots;
+  if (room) piece.slots = [...(piece.slots || []), ...emptySlots(Math.max(0, room - (piece.slots || []).length))];
+  game.builds++;
+  happened("build", piece.x, piece.z);
+  return true;
+}
+
+function hurtPiece(piece, amount) {
+  piece.hp -= amount;
+  if (piece.hp > 0) return;
+  game.pieces.delete(piece.cx + "," + piece.cz);
+  game.builds++;
+  dropAt(piece.x, piece.z, piece.slots || []);
+  happened("break", piece.x, piece.z);
+}
+
+// The solid piece (or "house") that something of this size would touch at x, z. Nothing there: null.
+function solidAt(x, z, size) {
+  for (const px of [x - size, x + size]) for (const pz of [z - size, z + size]) {
+    const cx = toCell(px), cz = toCell(pz);
+    if (atHome(cx, cz)) return "house";
+    const piece = pieceAt(cx, cz);
+    if (piece && !piece.open && SETTINGS.pieces[piece.kind].solid) return piece;
+  }
+  return null;
+}
+
+// ---------- Using what is close ----------
+
+const usable = kind => kind in SETTINGS.yields || kind === "plot" || SETTINGS.pieces[kind]?.opens || SETTINGS.pieces[kind]?.station || SETTINGS.pieces[kind]?.slots;
+function nearby(kind) {
+  let best = SETTINGS.reach, target = null;
+  const { x, z } = game.hero;
+  const radius = Math.ceil(best / SETTINGS.cell);
+  for (let i = toCell(x) - radius; i <= toCell(x) + radius; i++)
+    for (let j = toCell(z) - radius; j <= toCell(z) + radius; j++) {
+      const item = pieceAt(i, j) || game.nodes.get(i + "," + j);
+      if (!item || item.returnDay || (kind && item.kind !== kind) || !usable(item.kind)) continue;
+      const distance = Math.hypot(item.x - x, item.z - z);
+      if (distance <= best) { target = item; best = distance; }
+    }
+  return target;
+}
+
+const swingTime = () => SETTINGS.harvestTime * (game.learned.has("Survival") ? BONUS.harvest : 1);
+const yieldOf = kind => scaled(SETTINGS.yields[kind], game.rules.resources);
+
+function interact(item = nearby()) {
+  const hero = game.hero;
+  if (!item || game.swing || hero.resting > 0) return false;
+  if (item.kind === "entry") {
+    if (game.doorOpen && Math.abs(hero.z - 2.85) < .7) return false;
+    game.doorOpen = !game.doorOpen;
+    happened("build", 0, 3);
+  } else if (item.kind === "pickup") return takeDrop(item);
+  else if (item.kind === "plot") {
+    if (!item.planted) {
+      if (!pay({ seed: 1 })) return false;
+      item.planted = true;
+      return true;
+    }
+    if (item.growth < 1 || !receive({ food: 2 })) return false;
+    item.growth = 0; item.planted = false;
+    happened("food", item.x, item.z);
+  } else if (SETTINGS.pieces[item.kind]?.opens) {
+    if (item.open && occupied(item.cx, item.cz)) return false;
+    item.open = !item.open;
+    happened("build", item.x, item.z);
+  } else {
+    if (!(item.kind in SETTINGS.tools)) return false;
+    const tool = SETTINGS.tools[item.kind];
+    if (tool && (held()?.key !== tool || held().life === 0)) return false;
+    if (hero.stamina < SURVIVAL.swingCost) return false;
+    hero.stamina -= SURVIVAL.swingCost;
+    game.swing = swingTime();
+    game.target = item;
+  }
+  return true;
+}
+
+function harvest(dt) {
+  if (!game.swing) return;
+  const item = game.target;
+  const dx = item.x - game.hero.x, dz = item.z - game.hero.z;
+  if (game.hero.resting > 0 || Math.hypot(dx, dz) > SETTINGS.reach) {
+    game.swing = 0;
+    return;
+  }
+  game.hero.angle = Math.atan2(dx, dz);
+  game.swing = Math.max(0, game.swing - dt);
+  if (game.swing) return;
+  if (!receive(yieldOf(item.kind))) { happened("full"); return; }
+  if (SETTINGS.tools[item.kind]) wearDown(held());
+  takeNode(item);
+  happened(item.kind, item.x, item.z);
+}
+
+// ---------- Things that work on their own ----------
+
+function updateStructures(dt) {
+  for (const piece of game.pieces.values()) {
+    const spec = SETTINGS.pieces[piece.kind];
+    if (piece.kind === "plot" && piece.planted) {
+      const rate = (game.learned.has("Agriculture") ? BONUS.crops : 1) * (carried("hoe") ? BONUS.hoe : 1);
+      piece.growth = Math.min(1, piece.growth + dt * rate / (SURVIVAL.cropDays * (SETTINGS.daySeconds + SETTINGS.nightSeconds)));
+    }
+    if (!spec.reload) continue;          // only pieces that shoot have a reload time
+    piece.wait -= dt;
+    let target = null, best = spec.range;
+    for (const zombie of game.zombies) {
+      const far = Math.hypot(zombie.x - piece.x, zombie.z - piece.z);
+      if (far < best && zombie.rising <= 0) { best = far; target = zombie; }
+    }
+    if (!target) continue;
+    piece.angle = Math.atan2(target.x - piece.x, target.z - piece.z);
+    if (piece.wait <= 0) {
+      piece.wait = spec.reload;
+      shoot(piece.x, piece.z, piece.angle, spec.damage, spec.range + 2);
+      happened("turret", piece.x, piece.z);
+    }
+  }
+}
+
+// ---------- Crafting and research ----------
+
+// Why a recipe can't start, in a few words. Empty when it can.
+function whyNotCraft(key, n = 1) {
+  const recipe = RECIPES[key];
+  if (!recipe) return "Unknown";
+  if (!knows(recipe.tech)) return "Not learned";
+  if (recipe.at && !nearby(recipe.at)) return "At a " + pieceName(recipe.at).toLowerCase();
+  if (game.jobs.length >= QUEUE) return "Queue full";
+  if (!affordable(scaled(recipe.needs, n))) return "Need more";
+  return "";
+}
+function beginRecipe(key, n = 1) {       // pays now, and joins the queue
+  if (whyNotCraft(key, n)) return false;
+  pay(scaled(RECIPES[key].needs, n));
+  game.jobs.push({ key, n, left: RECIPES[key].time });
+  return true;
+}
+function cancelJob(i) {                  // gives back what the unmade part cost
+  const job = game.jobs[i];
+  if (!job || !receive(scaled(RECIPES[job.key].needs, job.n))) return false;
+  game.jobs.splice(i, 1);
+  return true;
+}
+function updateJobs(dt) {
+  const job = game.jobs[0];
+  if (!job) return;
+  job.left = Math.max(0, job.left - dt * game.rules.craftSpeed);
+  if (job.left > 0 || !receive({ [job.key]: RECIPES[job.key].makes || 1 })) return;
+  happened("crafted", game.hero.x, game.hero.z, job.key);
+  job.left = RECIPES[job.key].time;
+  if (!--job.n) game.jobs.shift();
+}
+
+const techCost = key => scaled(TECHS[key].cost, game.rules.researchCost);
+function whyNotLearn(key) {
+  const tech = TECHS[key];
+  if (game.learned.has(key)) return "Learned";
+  if (tech.needs?.some(one => !game.learned.has(one))) return "Locked";
+  return affordable(techCost(key)) ? "" : "Need more";
+}
+function research(key) {
+  if (!TECHS[key] || whyNotLearn(key)) return false;
+  pay(techCost(key));
+  game.learned.add(key);
+  happened("learned", game.hero.x, game.hero.z, key);
+  return true;
+}
