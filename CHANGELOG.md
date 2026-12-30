@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.14: Site Four (Dec 30)
+**New**
+- A second big bunker, in the far southeast under a tall radio mast. The radio calls about it once the Ram is beaten. Its power is out, the generator room is locked, and the key card lies in an office at the back.
+- Its boss, the Howler, a radio operator that never stopped sending. The floor turns red wherever its shout will reach, and blue rings show the safe places behind the pillars. Four loudspeakers feed it: cut their cables, or it hardly feels a blow. Then it comes after you. Hit it hard while it breathes in and you break its shout.
+- Its power: a module for a companion. When several zombies are close, it shouts and they stand still for a moment.
+- Guards: soldiers in helmets and vests, in Site Four and in big hordes. Light blows lose half; a sledgehammer, a crossbow or another heavy hit goes through.
+- V tells the whole team to follow you or to stay. The Companions menu has the same for everybody, also on a phone.
+
+**Changed**
+- What a boss has in common with the others is written once, so the next one is a new file.
+
 ## 0.13: Site Nine (Dec 30)
 Builds on Project REANIMATION (0.12.1). Site Twelve, the Warden, the laboratory, modules and workers all stay as they are.
 

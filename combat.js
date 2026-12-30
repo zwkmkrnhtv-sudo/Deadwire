@@ -114,7 +114,7 @@ function updateBullets(dt) {
   if (game.lures.length) game.lures=game.lures.filter(l=>l.left>0);
 }
 function hurtZombie(zombie,amount) {
-  if (zombie.boss) amount*=bossTakes(zombie);
+  amount=zombie.boss?amount*bossTakes(zombie):throughArmor(zombie,amount);
   zombie.hp-=amount;
   if (zombie.hp>0) return happened("hit",zombie.x,zombie.z);
   if(zombie.warden) game.wardenDown=true;

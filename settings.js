@@ -53,7 +53,7 @@ const SETTINGS = {
     { walker: 9, runner: 2 },
     { walker: 13, runner: 4, big: 1 },
     { walker: 19, runner: 9, big: 2 },
-    { walker: 27, runner: 17, big: 5 },
+    { walker: 25, runner: 15, guard: 4, big: 5 },
   ],
   hordeGrowth: 0.18,                     // each horde after the last line is this much bigger
   hordeMost: 160,

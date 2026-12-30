@@ -346,6 +346,7 @@ function labHTML() {
     <small>Within ${CREW.reach} m of a walker or runner, link it to a free containment module. Fit modules beside a modification station with a workstation built.</small></span></div>
     <div class="row big">${button("capture",target?"Link "+target.kind:"No target",0,!!target && !!free && knows("Containment"))}
     <button data-go="Technology">Research</button><button data-go="Map">Map</button></div>
+    ${game.crew.length>1?`<h3>Everyone</h3><div class="row lab">${["Follow","Hold",...(knows("Command")?["Home","Guard"]:[])].map(key=>button("all:"+key,key==="Home"?"Return home":key==="Hold"?"Hold here":key,0)).join("")}</div>`:""}
     ${note?`<p class="static">${clean(note)}</p>`:""}`+subjects().map((c,i)=>{
     const active=game.crew.includes(c), near=gap(c,game.hero)<=CREW.reach;
     const ready=labReady() && (!active || near);
@@ -363,7 +364,7 @@ function labHTML() {
          ${button("tree","Gather wood",i)}${button("rock","Gather stone",i)}</div>`:"Build component storage first."}`:""}`:""}
       <h3>Modification · ${ready?"Connected":"Visit station"}</h3>
       ${ready && c.modules.length>1?`<small>Removal frees a slot. Materials are spent.</small><div class="row lab">${c.modules.filter(m=>m!=="link").map(m=>button("detach:"+m,"Remove "+RIGS[m].name,i)).join("")}</div>`:""}
-      <div class="list">${Object.entries(RIGS).filter(([k])=>!c.modules.includes(k) && (active || k==="link") && (k!=="ram" || found("ramcoil"))).map(([k,m])=>
+      <div class="list">${Object.entries(RIGS).filter(([k,m])=>!c.modules.includes(k) && (active || k==="link") && (!TECHS[m.need].find || found(TECHS[m.need].find))).map(([k,m])=>
         `<button class="entry" data-member="${i}" data-lab="fit:${k}" ${ready && knows(m.need) && affordable(m.cost) && c.modules.length<CREW.slots && (active || !crewFull())?"":"disabled"}>
         <span><b>${m.name}</b><small>${m.about} · ${TECHS[m.need].name}</small><small>${needsHTML(m.cost)}</small></span><i>Install</i></button>`).join("")}</div>
       <div class="row lab">${button("repair","Service · "+materials(CREW.service),i,ready&&c.condition<100&&affordable(CREW.service))}</div>`;
@@ -372,6 +373,7 @@ function labHTML() {
 function labPressed(action,i) {
   note="";
   if(action==="capture") { contain(); return; }
+  if(action.startsWith("all:")) { orderAll(action.slice(4)); return; }
   const c=subjects()[i];
   if(!c) return;
   const [op,key]=action.split(":");

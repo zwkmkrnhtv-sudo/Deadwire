@@ -233,13 +233,13 @@ function drawBowString(bow,draw) {
 // ---------- The infected ----------
 
 const infectedModel=(at,l)=>l.model+(Math.hypot(at.x-game.hero.x,at.z-game.hero.z)<look.fullBody?"":"Far");
-const zombieLooks=new WeakMap();
+const zombieLooks=new WeakMap(), GUARD_CLOTH=hue(0x4d5640,0x575c46,0x434836);
 const DEAD_MODELS=["dead1","dead2","dead3","dead4","dead5"], HARD_HATS=hue(0xb0923a,0x9b9b90,0x5f7480);
 function lookOf(actor) {
   let l=zombieLooks.get(actor);
   if (l) return l;
   const n=actor.look||1, pick=(list,k)=>list[Math.floor(n/k)%list.length];
-  const model=actor.kind==="big"?"brute":actor.kind==="runner"?"runner":DEAD_MODELS[n%5];
+  const model=actor.kind==="big"?"brute":actor.kind==="runner"?"runner":actor.kind==="guard"?["dead1","dead3","dead5"][n%3]:DEAD_MODELS[n%5];
   const size=SETTINGS.zombies[actor.kind].size, bulk=.95+(n%13)/13*.13, tall=.94+(n%17)/17*.12;
   let sizes=null;
   if (actor.kind==="big") sizes={[B.chest]:[1.16,1.02,1.16],[B.hips]:[1.08,1,1.08],[B.armL]:[1.2,1.03,1.2],[B.armR]:[1.2,1.03,1.2],[B.foreL]:[1.28,1.03,1.28],[B.foreR]:[1.28,1.03,1.28],[B.thighL]:[1.12,1,1.12],[B.thighR]:[1.12,1,1.12]};
@@ -247,6 +247,7 @@ function lookOf(actor) {
   l={ parts:0, model, sizes, scale:FIGURE_SCALE*size*(actor.kind==="walker"?tall:1), n,
     dyes:[pick(DEAD.skin,1),pick(DEAD.coat,3),pick(DEAD.legs,5),pick(DEAD.boots,2),pick(DEAD.hair,11),pick(HARD_HATS,5)],
     limp:actor.kind==="walker" && n%3===0?.55:0, arms:actor.kind==="runner"?"back":actor.kind==="big"?"heavy":["reach","hang","one","reach"][n%4], tilt:((n%9)-4)*.07 };
+  if (actor.kind==="guard") { l.dyes[1]=GUARD_CLOTH[n%2]; l.dyes[2]=GUARD_CLOTH[2]; l.arms=["reach","one","reach"][n%3]; }
   zombieLooks.set(actor,l);
   return l;
 }

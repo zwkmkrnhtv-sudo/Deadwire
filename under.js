@@ -81,6 +81,7 @@ function drawUnder(hero,dt,time,lights) {
       for (const [a,d,yaw] of [[0,1,0],[1,0,1.571],[0,-1,3.142],[-1,0,-1.571]]) {
         if (!open(i+a,j+d)) continue;
         const pick=hash(i*3+a+9,j*5+d+4), lamp=(i*7+j*3+a+d*2+70)%4===0;
+        if (b.studio && j<b.arena && !lamp) { instance("uFoam",x,0,z,yaw); continue; }
         if (lamp) { instance("uLamp",x,0,z,yaw); instance(s.power?"uLampCold":"uLampRed",x,0,z,yaw); lamps.push([x+a*1.5,z+d*1.5,x+a*1.15,z+d*1.15]); }
         else if (pick<.24) instance("uPipes",x,0,z,yaw);
         else if (pick<.36) instance("uPanel",x,0,z,yaw);
@@ -90,9 +91,9 @@ function drawUnder(hero,dt,time,lights) {
       }
       continue;
     }
-    const lab=j>10 && j<17, arena=j<10, nearDoor="DL".includes(c) || "DL".includes(letterAt(b,i,j+1)) || "DL".includes(letterAt(b,i,j-1));
-    instance(nearDoor?"uHazard":lab?"uFloorLab":n<.1?"uGrate":n<.26?"uFloorB":"uFloor",x,0,z,Math.floor(n*40)%4*1.571);
-    if (arena && n>.8) instance("uScratch",x+wobble(i,.4),0,z+wobble(j,.4),n*30);
+    const lab=j>b.arena && j<b.lab, arena=j<b.arena, nearDoor="DLC".includes(c) || "DLC".includes(letterAt(b,i,j+1)) || "DLC".includes(letterAt(b,i,j-1));
+    instance(nearDoor?"uHazard":arena && b.studio?"uFloorStage":lab?"uFloorLab":n<.1?"uGrate":n<.26?"uFloorB":"uFloor",x,0,z,Math.floor(n*40)%4*1.571);
+    if (arena && n>(b.studio?.92:.8)) instance("uScratch",x+wobble(i,.4),0,z+wobble(j,.4),n*30);
     if (c===".") {
       const m=hash(i*5+1,j*9+2), next=open(i-1,j)&&open(i+1,j)&&open(i,j-1)&&open(i,j+1), dx=(m*97%1-.5)*.8, dz=(m*53%1-.5)*.8;
       if (m<.05 && !arena) instance("uPapers",x+dx,0,z+dz,m*90);
@@ -101,15 +102,20 @@ function drawUnder(hero,dt,time,lights) {
     }
     for (const [a,d] of [[0,-1],[1,0],[-1,0],[0,1]]) if (!open(i+a,j+d)) addMatrix("contactBox",flatMatrix(x+a*.75,z+d*.75,0,a?.9:1.7,d?.9:1.7,.012));
     if (!arena && n>.93) instance("uCable",x,0,z,Math.floor(n*90)%2*1.571);
-    if ("DL".includes(c)) drawDoor(b,i,j,x,z,!closedAt(b,c),dt);
+    if ("DLC".includes(c)) drawDoor(b,i,j,x,z,!closedAt(b,c),dt);
     if (c==="p") { const k=i+","+j; instance(s.broken?.includes(k)?"uPillarGone":s.cracks?.[k]?"uPillarCracked":"uPillar",x,0,z,0); }
     if (c==="v") instance("uVent",x,0,z-2,0);
     if (c==="E") instance("uStairs",x,0,z+.4,0);
     if (c==="k") { instance("uGenerator",x+(s.power?.015*Math.sin(time*50):0),0,z,0); if (s.power) glowAt(x+.4,1.6,z+.6,.5); }
-    if (c==="n") { instance("uDesk",x,0,z,0); if (s.power) instance("uScreens",x,0,z,0); if (!found("notes")) { instance("doctorNotes",x-.7,.86,z+.15,.2); instance("glint",x-.7,1.7+.1*Math.sin(time*2.2),z+.15,time*1.4,.8); } }
+    if (c==="n") { instance("uDesk",x,0,z,0); if (s.power) instance("uScreens",x,0,z,0); if (!found(b.note)) { instance("doctorNotes",x-.7,.86,z+.15,.2); instance("glint",x-.7,1.7+.1*Math.sin(time*2.2),z+.15,time*1.4,.8); } }
     if (c==="T") { const whole=n>.45; instance(whole?"uTank":"uTankBroken",x,0,z,n*6); if (whole && s.power) { instance("uTankGlow",x,0,z,n*6); glowAt(x,1.5,z,1.3); } }
     if (c==="g") { const up=doorsSlid.g=(doorsSlid.g||0)+((s.cell==="open"?1:0)-(doorsSlid.g||0))*Math.min(1,dt*3); if (up<.97) { instance("uGlass",x,-2.5*up,z,0); instance("uGlassLight",x,-2.5*up,z,0); } }
     if (c==="s" && s.cell!=="open") drawSeven(b,x,z,dt,time);
+    if (c==="S") drawSpeaker(s,b,i,j,x,z,time);
+    if (c==="R") { instance("uRack",x,0,z,0); if (s.power) instance("uRackOn",x,0,z,0); }
+    if (c==="c") { instance("uCardTable",x,0,z,0); if (!s.card) { instance("uCard",x-.2,0,z+.1,0); instance("glint",x-.2,1.7+.1*Math.sin(time*2.2),z+.1,time*1.4,.8); } }
+    if (c==="C") for (const [q,yaw] of [[1,1.571],[-1,-1.571]]) { instance("uReader",x,0,z,yaw); instance(s.open?"uReaderGreen":"uReaderRed",x,0,z,yaw); }
+    if (c==="L" && b.studio) { instance("uOnAir",x,0,z,0); if (s.boss==="awake" || s.power && s.boss!=="dead" && Math.sin(time*3)>-.4) instance("uOnAirLight",x,0,z,0); }
     if (c==="B") instance("uBunk",x,0,z,i<3?0:3.14);
     if (c==="t") instance("uTable",x,0,z,.2);
     if (c==="b") for (let q=0;q<4;q++) instance("uChain",x+Math.sin(q*1.57+.6)*1.9,0,z+Math.cos(q*1.57+.6)*1.9,q*1.57+.6);
