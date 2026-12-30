@@ -7,7 +7,7 @@ const SETTINGS = {
   gridHalf: 120,      // the world reaches this many squares from the house each way
   trunk: { food:2, wood:12, patch:1, seed:2 },     // what lies in the trunk at home on the first day
   table: [-2.15, .55],                             // the axe waits here
-  houseTough: .38,                       // thick walls: a blow does this much of its damage
+  houseTough: .34,                       // thick walls: a blow does this much of its damage
   houseRepair: { wood: 8, stone: 4 },
   repairFraction: 0.25,
   reach: 3.6,
@@ -51,9 +51,9 @@ const SETTINGS = {
   patrol: { walker: 3 },                 // a quiet night
   hordes: [                              // every third night; after the last line they keep growing
     { walker: 9, runner: 2 },
-    { walker: 13, runner: 4, big: 1 },
-    { walker: 19, runner: 9, big: 2 },
-    { walker: 25, runner: 15, guard: 4, big: 5 },
+    { walker: 12, runner: 3, big: 1 },
+    { walker: 15, runner: 6, climber: 3, big: 2 },
+    { walker: 21, runner: 11, climber: 5, guard: 4, gas: 3, big: 4 },
   ],
   hordeGrowth: 0.18,                     // each horde after the last line is this much bigger
   hordeMost: 160,

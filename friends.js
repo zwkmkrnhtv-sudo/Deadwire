@@ -65,7 +65,7 @@ const baitNow=()=>BAITS.find(key=>carried(key)>0);
 const freePod=()=>pods().find(p=>!p.subject);
 const cageNeeds=p=>p.caught?.length?(freePod()?"To the lab":"Look"):p.bait?"":"Bait";
 function cageLure(zombie) {              // a cage that this one can smell
-  if (sizeOf(zombie)>1.4 || !(game.cages?.length)) return null;
+  if (sizeOf(zombie)>1.4 || SETTINGS.zombies[zombie.kind].burst || !(game.cages?.length)) return null;
   return game.cages.find(p=>p.bait && !p.caught?.length && Math.hypot(p.x-zombie.x,p.z-zombie.z)<SETTINGS.pieces.cage.smell);
 }
 function cageCatch(zombie,piece) {

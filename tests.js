@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","pieces","techs","places","blueprints","world","floors","bunker","boss","howler","friends","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","pieces","techs","places","blueprints","world","floors","bunker","boss","howler","horde","friends","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -121,11 +121,11 @@ test("A turret stops a zombie by itself", () => {
 });
 test("Spikes hurt and wear out", () => {
   game.hero.z = 40;
-  placePiece("spikes", 5, 0);
+  for (const z of [-1, 1, 0]) placePiece("spikes", 5, z);
   const zombie = oneZombie("walker", 13, 0);
   run(3);
   expect(zombie.hp < SETTINGS.zombies.walker.hp, "no harm done");
-  expect(!pieceAt(5, 0) || pieceAt(5, 0).hp < SETTINGS.pieces.spikes.hp, "they did not wear");
+  expect([-1, 0, 1].some(z => !pieceAt(5, z) || pieceAt(5, z).hp < SETTINGS.pieces.spikes.hp), "they did not wear");
 });
 test("Zombies break walls, and are never inside one", () => {
   buildBase();
@@ -385,7 +385,7 @@ test("Tools wear out, stop working and can be fixed",()=>{
 });
 test("Hordes keep growing after the last line of the list, and come every third day",()=>{
   const total=day=>Object.values(hordeFor(day)).reduce((a,b)=>a+b);
-  expect(total(6)>total(3) && total(15)>total(12) && total(30)>total(15) && total(3000)<=SETTINGS.hordeMost+3,"growth");
+  expect(total(6)>total(3) && total(15)>total(12) && total(30)>total(15) && total(3000)<=SETTINGS.hordeMost+6,"growth");
   expect([1,2,3,4,5,6].map(d=>+hordeDay(d)).join("")==="001001","days");
   game.rules.hordeEvery=5;
   expect(hordeDay(5) && !hordeDay(3),"own rule");
@@ -975,6 +975,35 @@ test("One word for the whole team",()=>{
 test("Site Four calls after the Ram is beaten",()=>{
   game.radio.fixed=game.radio.amp=true; game.radio.heard=["farm","town","twelve","echo12","nine"]; expect(!waitingSignal(),"too early");
   game.found.add("ramcoil"); expect(listen().id==="after" && listen().id==="four" && leads().some(l=>l.id==="four"),"no call");
+});
+// A closed ring of palisades around the house, all of one kind.
+function ring(kind,far,leave=()=>false) {
+  game.nodes.clear(); Object.assign(game.hero,{x:0,z:40}); receive({wood:1900,stone:1900});
+  for (let i=-far;i<=far;i++) for (const [x,z] of [[i,-far],[i,far],[-far,i],[far,i]]) if (!pieceAt(x,z) && !leave(x,z)) expect(placePiece(kind,x,z),whyNot(kind,x,z));
+  Object.assign(game.hero,{x:0,z:100});
+}
+test("They find the gap you leave, and walk through it",()=>{
+  ring("wall",6,(x,z)=>x===-6 && z===0);
+  const z=oneZombie("walker",22,0); z.look=5; run(36,still,()=>expect(!solidAt(z.x,z.z,.4) || solidAt(z.x,z.z,.4)==="house","in a wall"));
+  expect([...game.pieces.values()].every(p=>p.kind!=="wall" || p.hp===150),"it broke something"); expect(game.houseHp<houseMost(),"not at the house "+z.x+","+z.z);
+});
+test("Without a gap they go for the weakest spot, and a brute goes straight on",()=>{
+  ring("stone",6); const weak=pieceAt(0,6); weak.hp=30;
+  const z=oneZombie("walker",22,0); z.look=5; run(25); expect(!pieceAt(0,6) && [...game.pieces.values()].filter(p=>p.kind==="stone").length===47,"not the weak one: "+game.pieces.size);
+  game.zombies=[]; const big=oneZombie("big",22,0); big.look=5; run(20); expect(!pieceAt(6,0) || pieceAt(6,0).hp<340,"the brute went around "+big.x+","+big.z);
+});
+test("Climbers get over wood, but not over stone",()=>{
+  ring("wall",6); let z=oneZombie("climber",20,0); z.look=5; run(15); expect(Math.max(Math.abs(z.x),Math.abs(z.z))<10 && [...game.pieces.values()].filter(p=>p.kind==="wall").length===48 && game.houseHp<houseMost(),"it stays outside "+z.x+","+z.z);
+  for (const p of game.pieces.values()) { p.kind="stone"; p.hp=340; } game.zombies=[]; z=oneZombie("climber",20,0); z.look=5; run(9); expect(z.x>11,"over stone");
+  const copy=unpackGame(packGame(game)); expect(copy.zombies[0].kind==="climber","saved");
+});
+test("A gas carrier goes off at your wall, or where you stop it",()=>{
+  ring("wall",6); const z=oneZombie("gas",18,0), near=oneZombie("walker",60,60); z.look=near.look=5; run(9); expect(z.hp<=0 && pieceAt(6,0)?.hp!==150,"no bang");
+  game.zombies=[]; const a=oneZombie("gas",30,30), b=oneZombie("gas",32,30), c=oneZombie("walker",31,31), far=oneZombie("walker",40,30); hurtZombie(a,500); game.zombies=game.zombies.filter(q=>q.hp>0); game.toSpawn=[]; run(.6);
+  expect(b.hp<=0 && c.hp<=0 && far.hp===60,"the row "+b.hp+" "+c.hp+" "+far.hp);
+});
+test("The warning names kinds that come for the first time",()=>{
+  expect(newTonight(3).length===0 && newTonight(6).join()==="big" && newTonight(9).join()==="climber" && newTonight(12).sort().join()==="gas,guard","who "+newTonight(9)+" "+newTonight(12));
 });
 test("House walls and traps come back from a save",()=>{
   placePiece("houseDoor",8,8,"x"); edgeAt(8,8,"x").open=true; placePiece("wire",8,4);

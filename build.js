@@ -325,7 +325,7 @@ function research(key) {
 const pods=()=>[...game.pieces.values()].filter(p=>p.kind==="cell12");
 const labReady=()=>anyBuilt("scopeDesk") && !!nearby("rigBench");
 function linkTarget() {
-  return game.zombies.find(z=>z.hp>0 && !z.warden && z.kind!=="big" && z.rising<=0 &&
+  return game.zombies.find(z=>z.hp>0 && !z.warden && z.kind!=="big" && !SETTINGS.zombies[z.kind].burst && z.rising<=0 &&
     gap(z,game.hero)<=CREW.reach && sameRoom(game.hero,z));
 }
 const newSubject=(kind,look,condition)=>({name:"Echo "+(game.serial=(game.serial||0)+1),kind,look,condition,modules:[],cargo:{},role:"Escort",task:"Contained",xp:0});

@@ -171,6 +171,7 @@ function updateGame(dt, controls) {
     game.spawnWait = game.spawnGap || SETTINGS.spawnGap;
   }
   updateZombies(dt);
+  updateBursts(dt);
   updateCrew(dt);
 
   if (game.houseHp <= 0) {
@@ -234,6 +235,7 @@ function updateZombies(dt) {
     zombie.flinch = Math.max(0, (zombie.flinch || 0) - dt);
     zombie.mad = Math.max(0, (zombie.mad || 0) - dt);
     if (spec.boss) { updateBoss(zombie, dt); continue; }
+    if (zombie.over) { keepClimbing(zombie, dt); continue; }
     if (zombie.stun > 0) { zombie.stun -= dt; continue; }
     if (isUnder(zombie.x)) { updateUnder(zombie, spec, dt); continue; }
     const cage = zombie.warden ? null : cageLure(zombie);
@@ -258,7 +260,8 @@ function updateZombies(dt) {
     const heroNear = hero.resting <= 0 && (zombie.roam ? zombie.after > 0 || zombie.mad > 0 : gap(hero, zombie) < (zombie.mad > 0 ? 14 : 6));
     // A noisy can draws them away, unless you stand right there.
     const lure = cage || !zombie.roam && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 2.6) && game.lures.find(l => Math.hypot(l.x - zombie.x, l.z - zombie.z) < 17);
-    const goal = wayTo(zombie, lure || (heroNear ? hero : { x: 0, z: 0 }));
+    let goal = wayTo(zombie, lure || (heroNear ? hero : { x: 0, z: 0 }));
+    if (!goal.x && !goal.z && !lure && !heroNear) { marchStuck(zombie, dt); goal = marchStep(zombie) || goal; }
     const toX = goal.x - zombie.x, toZ = goal.z - zombie.z;
     const far = Math.hypot(toX, toZ) || 1;
     zombie.angle = Math.atan2(toX, toZ);
@@ -290,7 +293,9 @@ function updateZombies(dt) {
       continue;
     }
     if (lure && far < 1.6) continue;
-    if (heroNear && !lure && goal === hero && !hero.tower && far < 1.4 && sameRoom(zombie, hero)) hit(zombie, spec, "hero");
+    if (heroNear && !lure && goal === hero && !hero.tower && far < 1.4 && sameRoom(zombie, hero)) lightFuse(zombie, dt) || hit(zombie, spec, "hero");
+    else if (blocked && blocked !== "house" && startClimb(zombie, blocked)) continue;
+    else if (blocked && lightFuse(zombie, dt)) continue;
     else if (blocked) {
       // Slide around corners when a diagonal route is open. Break closed defenses.
       if (blocked !== "house" && Math.abs(toX) > 1 && Math.abs(toZ) > 1 && !solidAt(x, zombie.z, .45)) zombie.x = x;

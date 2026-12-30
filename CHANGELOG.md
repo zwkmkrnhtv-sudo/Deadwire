@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15: Hordes that find a way in (Dec 30)
+**New**
+- The horde looks for the gap in your walls. Without one it goes for the weakest spot. So an opening you leave on purpose, with traps in it, now works. Brutes don't look for a way, they go straight through, and gas carriers head for the wall.
+- Climbers, from the third horde on: they get over wooden palisades and gates. Stone is too smooth for them.
+- Gas carriers, from the fourth horde on: a bottle on their back goes off at your wall, or wherever you stop them. It takes other zombies along.
+- The warning before a horde names every kind that comes for the first time.
+
+**Changed**
+- The second to fourth horde are a little smaller, since they are smarter now, and the cabin takes a little less from each blow.
+
 ## 0.14: Site Four (Dec 30)
 **New**
 - A second big bunker, in the far southeast under a tall radio mast. The radio calls about it once the Ram is beaten. Its power is out, the generator room is locked, and the key card lies in an office at the back.
