@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9: The radio (Dec 30)
+**New**
+- A broken radio in the cabin. Find a battery and copper wire, fix it, and it picks up signals from people who are gone. Each one gives you a rough area to look in, not a door.
+- Hollow Farm in the west: farmhouse, barn, silo and fields. Three hens wait in the barn. Bring them home, build a chicken coop, and collect eggs every day.
+- Millbrook in the east: a town with eight buildings to go into. It has the amplifier for the radio and the targeting board that turrets need.
+- Both places have their own infected. The ones you beat stay gone for five days.
+- A map (M, or tap the goal). It fills in as you explore and shows leads, home, you and the next horde.
+- The goal at the top now has an arrow and a distance, and turns red on horde days.
+- On a horde day the radio warns you while there is still time to walk home.
+- Supply crates that come down now and then once the radio works.
+- Hay, cupboards, car wrecks, medicine boxes and footlockers to search. Eggs and fried eggs.
+
+**Changed**
+- The world is twice as wide.
+- Turrets need the targeting board from Millbrook before you can research them. Saves that already had turrets keep them.
+- Sound on or off is N now, because M opens the map.
+
 ## 0.8.3: A deeper leaf trap (Dec 30)
 **Changed**
 - The leaf trap is almost three metres deep and the fall kills them. They lie at the bottom, and the pile grows until it is full.

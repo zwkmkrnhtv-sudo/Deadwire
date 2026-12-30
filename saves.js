@@ -10,7 +10,7 @@ const options={
   master:.75, effects:.8, ambience:.7, music:.5,
   sensitivity:7, zoom:1, tilt:51, touch:"Auto", keys:{}, shake:true,
 };
-const PLACES=6, PREV_AFTER=240000;       // the older autosave is at least four minutes older
+const SLOTS=6, PREV_AFTER=240000;       // the older autosave is at least four minutes older
 let db=null, saveClock=0, started=false, loading=true;
 let place=1, records={};
 
@@ -20,7 +20,7 @@ function statusSave(text) {
 }
 const newest=()=>Object.entries(records).filter(([,r])=>r.state).sort((a,b)=>b[1].date-a[1].date)[0];
 const inPlace=n=>["manual","auto","prev"].map(kind=>[kind,records[n+"/"+kind]]).filter(([,r])=>r);
-const freePlace=()=>{ for (let n=1;n<=PLACES;n++) if (!inPlace(n).length) return n; return 0; };
+const freePlace=()=>{ for (let n=1;n<=SLOTS;n++) if (!inPlace(n).length) return n; return 0; };
 
 function initSaves(done) {
   const failed=()=>{

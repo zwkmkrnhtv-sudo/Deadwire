@@ -16,6 +16,10 @@ function groundAt(x,z) {
   let site=0;
   for(const [,,sx,sz] of sitesNear(x,z)) if(Math.abs(x-sx)<11 && Math.abs(z-sz)<11)
     site=Math.max(site,step01(4.6,.3,Math.max(0,beside(x-sx,z-sz,4,3))+(n1-.5)*4+(n2-.5)));
+  // The big places: trodden yards on the farm, dust and rubble in the town.
+  const farm=outside(PLACES.farm,x,z), town=outside(PLACES.town,x,z);
+  if(farm<4) site=Math.max(site,step01(4,-3,farm)*(.34+.5*step01(.4,.66,n1)));
+  if(town<6) site=Math.max(site,step01(6,-3,town)*(.5+.45*step01(.35,.6,n1)));
   const bald=step01(.62,.8,n1*.62+n3*.42)*.85;
   const wood=Math.max(step01(-10,-30,x),step01(.16,.45,Math.sin(x*.135)*Math.cos(z*.11)));
   soil.dirt=clamp01(Math.max(worn,yard,site*.75,bald));
@@ -75,7 +79,7 @@ function groundPictures() {
   return stack;
 }
 function groundMask() {
-  const n=800,data=new Uint8Array(n*n*4);
+  const n=1024,data=new Uint8Array(n*n*4);
   for(let i=0;i<n;i++) for(let j=0;j<n;j++) {
     const s=groundAt(((j+.5)/n-.5)*WORLD_SIZE,((i+.5)/n-.5)*WORLD_SIZE),k=(i*n+j)*4;
     data[k]=s.dirt*255; data[k+1]=s.gravel*255; data[k+2]=s.litter*255; data[k+3]=s.tone*255;
@@ -134,7 +138,7 @@ function createTerrain() {
   shared.groundMap.value=groundPictures();
   shared.groundMask.value=groundMask();
   // Tiles share one material. Hills out of sight are left out.
-  const tiles=10, span=WORLD_SIZE/tiles, half=WORLD_SIZE/2;
+  const tiles=14, span=WORLD_SIZE/tiles, half=WORLD_SIZE/2;
   for(let i=0;i<tiles;i++) for(let j=0;j<tiles;j++) {
     const surface=new THREE.PlaneGeometry(span,span,34,34).rotateX(-Math.PI/2);
     const pos=surface.attributes.position,nor=surface.attributes.normal;
@@ -248,6 +252,9 @@ function coverCell(a,b) {
       if(beside(x,z+2,3.25,5.3)<0 || (Math.abs(x)<1.5 && z>2.5 && z<5)) continue;
       let near=0,inside=false;
       for(const [,,sx,sz] of sitesNear(x,z)) { const d=beside(x-sx,z-sz,4.2,3.3); if(d<0) inside=true; else if(d<5) near=1-d/5; }
+      const near2=outside(PLACES.town,x,z);
+      if(near2<0 && (Math.abs(z+66)<5.8 || Math.abs(z+47)<5.8)) continue;       // not through the asphalt
+      if(near2<0) near=Math.max(near,.5);
       if(inside) continue;
       const s=groundAt(x,z);
       if(grow(s,worldNoise(x*.42+3,z*.42),worldNoise(x*.17+60,z*.17+20),near)<luck) continue;
@@ -323,7 +330,8 @@ function placementOf(item) {
   else if(kind==="mushrooms"||kind==="stones") { scale=.95+.25*size; wide=.7; }
   else if(kind==="ore") wide=1.6;
   else if(kind==="crate"||kind==="cache") { scale=1; wide=1.35; }
-  const y=elevation(x,z), yaw=item.kind==="crate"||item.kind==="cache"?turn*.08:turn;
+  else if(kind in SETTINGS.yields && !["ore","debris","salvage"].includes(kind)) { scale=1; wide=kind==="wreck"?2.3:1.2; }
+  const y=elevation(x,z), yaw=["crate","cache","cupboard","medbox","footlocker","hay"].includes(item.kind)?turn*.08:item.kind==="wreck"?1.57+turn*.08:turn;
   spot={kind,scale,yaw,y,shadow:flatMatrix(x,z,0,wide*scale,wide*scale).clone(),litter:flatMatrix(x,z,turn,wide*scale*.95,wide*scale*.95,.05).clone()};
   transform.position.set(x,y,z);
   transform.rotation.set(0,yaw,0);
@@ -377,8 +385,8 @@ function scatterRuins(hero,far) {
   }
   for(const d of game.drops) {
     const only=d.slots.length===1 && MODELS["hold_"+d.slots[0].key], hunted=d.slots.some(s=>s.key==="meat"), [tx,tz]=SETTINGS.table;
-    if(d.x===tx && d.z===tz) instance("hold_"+d.slots[0].key,d.x+.1,1.1,d.z-.55,.12,1,1.57,0);
-    else if(only) instance("hold_"+d.slots[0].key,d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.32:.08),d.z-.3,.6,1,1.5,0);
+    if(d.x===tx && d.z===tz) instance("hold_"+d.slots[0].key,d.x+.05,1.09,d.z-.42,1.5,1,0,1.57);
+    else if(only) instance("hold_"+d.slots[0].key,d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.32:.08),d.z-.3,2.2,1,0,1.53);
     else {
       instance(hunted?"bundle":"crate",d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.31:.04),d.z,.4,hunted?1.2:.42);
       addMatrix("contact",flatMatrix(d.x,d.z,0,.7,.7));
@@ -387,10 +395,11 @@ function scatterRuins(hero,far) {
 }
 
 // A few traces of the old road. Broken fences and poles don't block the way.
+const POLES=15;
 const poleSpot=i=>{ const x=i*15+7; return [x,3+2.5*Math.sin(x*.09)]; };
-const hasPole=i=>i>=-9 && i<=9 && Math.abs(i*15+7)>8;
+const hasPole=i=>i>=-POLES && i<=POLES && Math.abs(i*15+7)>8;
 function roadside(hero) {
-  for(let i=-9;i<=9;i++) {
+  for(let i=-POLES;i<=POLES;i++) {
     const [x,z]=poleSpot(i);
     if(Math.hypot(x-hero.x,z-hero.z)>options.distance) continue;
     if(hasPole(i)) { instance("pole",x,elevation(x,z),z,1.57,1,0,.04*Math.sin(i)); addMatrix("contact",flatMatrix(x,z,0,.6,.6)); }
@@ -402,7 +411,7 @@ function roadside(hero) {
 // Dead wires sag from pole to pole. Some have snapped and hang down.
 function oldWires() {
   const points=[],tall=5.55,thin=.018;
-  for(let i=-9;i<9;i++) for(const side of [-1,1]) {
+  for(let i=-POLES;i<POLES;i++) for(const side of [-1,1]) {
     if(!hasPole(i)) continue;
     const [x1,z1]=poleSpot(i),y1=elevation(x1,z1)+tall, whole=hasPole(i+1) && (i*3+side+30)%5>0;
     const [x2,z2]=whole?poleSpot(i+1):[x1+2.6,z1+side*.9], y2=whole?elevation(x2,z2)+tall:elevation(x2,z2)+.1;

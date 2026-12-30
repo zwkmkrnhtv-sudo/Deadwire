@@ -44,7 +44,7 @@ const SCREENS={
   },
   load() {
     let list="";
-    for (let n=1;n<=PLACES;n++) {
+    for (let n=1;n<=SLOTS;n++) {
       const all=inPlace(n);
       if (!all.length) continue;
       const top=all.map(([,r])=>r).sort((a,b)=>b.date-a.date)[0];
@@ -81,7 +81,7 @@ function helpHTML() {
     <li class="keys">${k("up")} ${k("left")} ${k("down")} ${k("right")} move · ${k("sprint")} sprint · <b>1 to 6</b> equip</li>
     <li class="keys"><b>Mouse</b> press a tree to chop it, hold to hit, shoot or build · ${k("attack")} attack the closest · ${k("use")} gather, open, use</li>
     <li class="keys"><b>Wheel</b> zoom · <b>right button</b> or ${k("lookLeft")} ${k("lookRight")} turn the camera</li>
-    <li class="keys">${k("Building")} build · ${k("Inventory")} pack · ${k("Crafting")} craft · ${k("Technology")} tech</li>
+    <li class="keys">${k("Building")} build · ${k("Inventory")} pack · ${k("Crafting")} craft · ${k("Technology")} tech · ${k("Map")} map</li>
     <li class="fingers"><b>Stick</b> move · <b>Attack</b> hits the closest one · <b>touch a tree</b> to chop it</li>
     <li class="fingers"><b>Two fingers</b> turn and zoom · the orange button gathers and opens</li></ul>`;
 }

@@ -86,7 +86,7 @@ function pause() {
 function say(text) {
   el("message").textContent=text;
   el("message").classList.add("on");
-  messageTimer=2.2;
+  messageTimer=Math.max(2.2,text.length*.07);
 }
 
 let nextPull=0;                          // pulling somebody out takes a moment
@@ -104,6 +104,9 @@ function useNearby(target) {
   if (!item) return say("Nothing in reach");
   if (item.slots && item.kind!=="pickup") return openMenu("Storage",item);
   if (item.kind==="bed") { hero.stamina=100; return say("Rested"); }
+  if (item.kind==="radio") return openRadio();
+  if (item.kind==="find") { interact(item); return; }
+  if (item.kind==="coop" && !item.eggs) return say("The hens lay their eggs at night");
   if (item.kind==="bench") return openMenu("Crafting");
   if (item.kind==="campfire" || item.kind==="fireplace") { craftGroup="Food"; return openMenu("Crafting"); }
   if (item.kind==="plot") {
@@ -227,7 +230,7 @@ function frame(now) {
   updateSound(clock);
   drawBars(dt);
 }
-let goalFlash=0;
+let goalFlash=0, radioCall=3;
 let walked=0, stepAt={x:0,z:0};
 function footsteps() {
   const h=game.hero, far=Math.hypot(h.x-stepAt.x,h.z-stepAt.z);
@@ -240,7 +243,7 @@ function footsteps() {
 function tellPlayer(event) {
   const {type,x,z,more}=event;
   playSound(type,x,z);
-  if (type==="strike") playSound({tree:"chop",rock:"mine",ore:"mine",herbs:"rustle",berries:"rustle",mushrooms:"rustle",stones:"mine"}[more]||"clank");
+  if (type==="strike") playSound({tree:"chop",rock:"mine",ore:"mine",herbs:"rustle",hay:"rustle",berries:"rustle",mushrooms:"rustle",stones:"mine"}[more]||"clank");
   if (type==="night" && hordeDay()) playSound("warning");
   showEvent(event);
   if (SETTINGS.yields[type]) say("+"+materials(more));
@@ -249,7 +252,11 @@ function tellPlayer(event) {
   if (type==="crafted") say("Made: "+itemName(more).toLowerCase());
   if (type==="learned") say("Learned: "+TECHS[more].name);
   if (type==="pulled") say("+"+materials({scrap:roomOf(more.body.kind)*2}));
-  if (type==="food") say("+2 food");
+  if (type==="food") say(more?"+"+materials(more):"+2 food");
+  if (type==="found") say("Found: "+FINDS[more].name.toLowerCase());
+  if (type==="arrived") say(PLACES[more].name);
+  if (type==="supply") say("Radio: a supply crate came down. See the map");
+  if (type==="headhome") say("Radio: the horde is moving. Head home now");
   if (type==="full") say("Pack full");
   if (type==="worn") say("Something wore out. Check your gear.");
   if (type==="broken") say("Worn out. Fix it with a repair kit.");
@@ -260,7 +267,6 @@ function tellPlayer(event) {
   if (type==="lost") { letGo(); closeMenu(); showScreen("lost",""); }
 }
 
-const COMPASS=["↑","↗","→","↘","↓","↙","←","↖"];
 const pad=n=>String(n).padStart(2,"0");
 function drawBars(dt) {
   const hero=game.hero, day=game.phase==="day";
@@ -278,24 +284,29 @@ function drawBars(dt) {
   el("hordeBox").classList.toggle("alert",active||seconds<=SETTINGS.warningSeconds);
   el("hordeBox").classList.toggle("near",hordeDay());
   const far=Math.hypot(hero.x,hero.z);
-  if (far>14) {
-    const across=(-hero.x)*lens.toEyeZ-(-hero.z)*lens.toEyeX, down=towardEye(-hero.x,-hero.z);
-    setText("way","Home "+COMPASS[(Math.round(Math.atan2(across,-down)*4/Math.PI)+8)%8]+" "+Math.round(far)+" m");
-  } else setText("way","");
+  setText("way",far>14?`Home ${arrowTo(0,0)} ${Math.round(far)} m · ${walkText(far)}`:"");
   const item=localAction(), inHand=ITEMS[input.tool];
   setText("task",game.swing?"":game.jobs[0]?itemName(game.jobs[0].key)+" · "+Math.ceil(game.jobs[0].left)+" s":item?.kind==="plot" && item.planted?"Crop "+Math.floor(item.growth*100)+"%":"");
   setBar("swingBar",game.swing?1-game.swing/swingTime():0);
   el("swing").hidden=!game.swing;
   const eats=!item && inHand && (inHand.eat||inHand.heal);
   const action=eats?(inHand.eat?"Eat":"Use"):["gate","door","houseDoor","entry"].includes(item?.kind)?(item.open?"Close":"Open"):
-    item?.slots && item.kind!=="pickup"?"Open":({tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",bench:"Craft"})[item?.kind]||(item?trapNeeds(item)||"Salvage":"");
+    item?.slots && item.kind!=="pickup"?"Open":({tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",bench:"Craft",find:"Take",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",coop:item?.eggs?"Take eggs":"Hens",
+      radio:!game.radio.fixed?(RADIO_PARTS.every(found)?"Fix":"Look"):waitingSignal()?"Listen":"Radio"})[item?.kind]||(item?trapNeeds(item)||"Salvage":"");
   el("action").hidden=!action;
   setText("actionKey",keyName(keyFor("use")));
   setText("actionName",action);
   syncBelt();
   goalFlash=Math.max(0,goalFlash-dt);
-  setText("goal",options.hints===false?"":goalNow());
+  const goal=options.hints===false?{text:""}:goalNow();
+  setText("goalText",goal.text);
+  setText("goalWay",goalWay(goal.at));
+  el("goal").hidden=!goal.text;
   el("goal").classList.toggle("fresh",goalFlash>0);
+  el("goal").classList.toggle("hot",!!goal.hot);
+  lookAround();
+  // The radio calls until you listen.
+  if ((radioCall-=dt)<=0) { radioCall=5; if (waitingSignal() && far<30) playSound("call",...RADIO); }
   const weapon=inHand && (inHand.gun||inHand.throw||inHand.melee);
   setText("attack",inHand?.gun?"Shoot":inHand?.throw?"Throw":weapon?"Attack":"Punch");
   messageTimer-=dt;

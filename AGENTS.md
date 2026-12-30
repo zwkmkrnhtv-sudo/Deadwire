@@ -37,6 +37,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `inventory.js` | Backpack, clothes, storage, wear |
 | `rules.js` | The day, the hordes, the hero, the zombies |
 | `walls.js` | Palisades that join up, house walls on edges, upgrades of the house |
+| `places.js` | The farm, the town, the radio and its signals, things there is only one of, the way home |
 | `traps.js` | What each trap does |
 | `combat.js` | Blows, arrows, thrown things, what a hit does |
 | `animals.js` | Deer, rabbits, boar: where they live, how they flee and fight |
@@ -48,6 +49,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `fort.js` | Palisades, house walls, traps and furniture: models and how they are drawn |
 | `weapons.js` | How round and curved shapes are made (skin, lathe, sweep), and every weapon and hand tool |
 | `fire.js` | Flames, their glow, sparks and smoke |
+| `settlements.js` | Models of the farm, the town, the radio, hens and coop |
 | `pit.js` | The leaf trap: a real hole in the ground, and who is in it |
 | `gear.js` | Food, small finds, the campfire and the crows |
 | `surfaces.js` | Wood, rust, stone, brick: small pictures painted in code, and the materials that use them |
@@ -61,6 +63,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `camera.js`, `view.js` | The camera; the 3D view. They read the game and never change it |
 | `sound.js` | All sound and music |
 | `saves.js`, `title.js` | Keeping saves and settings; main menu, settings, pause |
+| `radio.js` | The radio and map menus |
 | `menus.js`, `input.js` | Backpack, crafting, building, technology; keyboard, mouse and touch |
 | `app.js` | Start, main loop, what buttons and events do |
 | `tests.js`, `test.html`, `old-save.json` | The tests, and a save from 0.5 they open |

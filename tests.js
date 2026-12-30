@@ -510,7 +510,7 @@ test("A clatter can draws the infected away from the house",()=>{
   expect(!game.slots[0] && game.lures.length===1 && z.x>10 && z.z>31,"not drawn "+z.x+","+z.z);
 });
 test("Turrets need research in the ruins first",()=>{
-  game.learned=new Set(); receive({ore:200,circuit:20});
+  game.learned=new Set(); receive({ore:200,circuit:20}); game.found.add("board");
   expect(whyNot("turret",4,5)==="Not learned yet" && !research("Turrets"),"open too early");
   for (const key of ["Survival","Construction","Weapons","Electronics","Turrets"]) expect(research(key),key);
   expect(placePiece("turret",4,5),"still locked");
@@ -622,6 +622,66 @@ test("The leaf trap kills five, then they go around it until you pull them out",
   oneZombie("big",19,0); oneZombie("big",21.5,0); run(9);
   expect(caughtIn(pit)===3 && game.zombies.length===1,"a brute takes three places: "+caughtIn(pit));
 });
+test("The cabin radio: find the parts, fix it, follow the signals",()=>{
+  expect(mendRadio()==="" && !waitingSignal(),"works without parts");
+  expect(leads().length===2 && leads().every(l=>l.main),"both parts are leads");
+  for (const key of RADIO_PARTS) { Object.assign(game.hero,{x:FINDS[key].x+.6,z:FINDS[key].z+.6}); const item=findNear(game.hero); expect(item && interact(item) && found(key),"take "+key); }
+  expect(mendRadio()==="fixed" && waitingSignal().id==="farm" && listen().id==="farm" && !waitingSignal(),"first signal");
+  expect(leads().length===1 && leads()[0].size>20,"a rough area, not a door");
+  game.found.add("hens"); expect(listen().id==="town","second signal");
+  game.found.add("amp"); game.found.add("board"); expect(mendRadio()==="stronger" && listen().id==="twelve" && !leads().length,"the last signal");
+  const again=unpackGame(packGame(game)); expect(again.radio.amp && again.radio.heard.length===3 && again.found.has("hens"),"forgotten in the save");
+});
+test("Turrets need the board from the town, and hens need finding first",()=>{
+  receive({wood:200,stone:200,scrap:200,fiber:100,circuit:20,ore:100,plank:50,block:50});
+  expect(whyNot("coop",8,4)!=="","a coop without hens");
+  game.found.add("hens"); Object.assign(game.hero,{x:0,z:12});
+  expect(placePiece("coop",8,4),"build the coop: "+whyNot("coop",8,4));
+  const coop=pieceAt(8,4); game.day++; coop.eggs=9; Object.assign(game.hero,{x:coop.x,z:coop.z+1.6});
+  expect(interact(coop) && carried("egg")===9 && coop.eggs===0,"eggs "+carried("egg"));
+});
+test("A place wakes when you come and sleeps when you leave",()=>{
+  Object.assign(game.hero,{x:PLACES.farm.x+PLACES.farm.a+20,z:PLACES.farm.z}); visitPlaces();
+  const many=game.zombies.filter(z=>z.place==="farm").length;
+  expect(many>5,"nobody there: "+many);
+  for (const z of game.zombies) expect(!walkBlocked(z.x,z.z,.4),"stands in a wall");
+  game.zombies.splice(0,3);
+  Object.assign(game.hero,{x:0,z:0}); visitPlaces(); expect(!game.zombies.some(z=>z.place),"still awake");
+  Object.assign(game.hero,{x:PLACES.farm.x+PLACES.farm.a+20,z:PLACES.farm.z}); visitPlaces();
+  expect(game.zombies.filter(z=>z.place==="farm").length===many-3,"the ones you beat came straight back");
+  Object.assign(game.hero,{x:0,z:0}); visitPlaces(); game.day+=6;
+  Object.assign(game.hero,{x:PLACES.farm.x+PLACES.farm.a+20,z:PLACES.farm.z}); visitPlaces();
+  expect(game.zombies.filter(z=>z.place==="farm").length>=many-1,"never comes back");
+});
+test("The way into every building and to every find is open",()=>{
+  for (const key in FINDS) {
+    const f=FINDS[key]; let ok=false;
+    // Spread out from the find over free ground until open land is reached.
+    const seen=new Set(), todo=[[0,0]], free=(i,j)=>!walkBlocked(f.x+i*.4,f.z+j*.4,.38);
+    let start=null; for (let i=-4;i<=4;i++) for (let j=-4;j<=4;j++) if (!start && Math.hypot(i,j)<4.2 && free(i,j)) start=[i,j];
+    expect(start,"no room next to "+key); todo[0]=start; seen.add(start+"");
+    while (todo.length && !ok) { const [i,j]=todo.pop(); if (Math.hypot(i,j)>40) ok=true; for (const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) { const k=(i+a)+","+(j+b); if (!seen.has(k) && seen.size<20000 && free(i+a,j+b)) { seen.add(k); todo.push([i+a,j+b]); } } }
+    expect(ok,"locked in: "+key);
+  }
+});
+test("The radio warns you in time to walk home before a horde",()=>{
+  game.radio.fixed=true; game.day=3; game.phase="day"; Object.assign(game.hero,{x:-178,z:-16});
+  game.elapsed=10; homeWarning(); expect(!game.warnedDay,"too early");
+  game.elapsed=SETTINGS.daySeconds-walkHome()*1.5-20; homeWarning();
+  expect(game.warnedDay===3 && game.events.some(e=>e.type==="headhome"),"no warning");
+  expect(SETTINGS.daySeconds-game.elapsed>walkHome(),"too late to get back");
+});
+test("Supply crates only come once the radio works, and go away again",()=>{
+  for (let i=0;i<30;i++) supplyDawn(); expect(!game.supply,"without a radio");
+  game.radio.fixed=true; for (let i=0;i<40 && !game.supply;i++) supplyDawn();
+  expect(game.supply && leads().some(l=>l.id==="supply") && game.drops.filter(d=>d.supply).length===1,"no crate");
+  game.day=game.supply.day+3; game.radio.fixed=false; supplyDawn(); expect(!game.supply && !game.drops.some(d=>d.supply),"stays for ever");
+});
+test("An older save joins the story at the radio, not at the first axe",()=>{
+  const old=unpackValueDeep(packGame(game)); old.version=3; for (const k of ["found","radio","places","supply","seen"]) delete old[k]; old.goal=15; old.day=5;
+  game=makeWhole(old); growLand(); run(1);
+  expect(game.radio && !game.radio.fixed && /radio|battery|wire/i.test(goalNow().text),"asks for: "+goalNow().text);
+});
 test("The house can be made stronger, twice",()=>{
   receive({block:60,ore:60});
   game.houseHp=300;
@@ -640,6 +700,7 @@ test("House walls and traps come back from a save",()=>{
 if (!inBrowser) test("A save from 0.5 opens with everything in it",()=>{
   const old=unpackValueDeep(require("fs").readFileSync(__dirname+"/old-save.json","utf8"));
   game=makeWhole(old); growLand();
+  run(1); expect(/battery/.test(goalNow().text),"goal "+goalNow().text); game=makeWhole(unpackValueDeep(require("fs").readFileSync(__dirname+"/old-save.json","utf8"))); growLand();
   expect(game.day===5 && game.hero.x===3 && game.houseHp===410,"day, place or house");
   expect(carried("wood")===1234 && carried("scrap")===77 && game.slots[0].key==="axe" && game.slots[5].key==="food","pack");
   expect(game.gear.back.key==="pack" && game.slots.length===36 && game.gear.torso.key==="vest" && carried("jacket")===1,"clothes");

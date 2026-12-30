@@ -43,6 +43,7 @@ function updateGoals(dt) {
   if (game.goalWait>0) return;
   game.goalWait=.5;
   if (game.goalSkip) {                   // an older save: go past everything that is done already
+    if (game.day>2) game.goal=Math.max(game.goal,GOALS.findIndex(step=>/radio needs/.test(step[0])));   // knows the first steps by now
     while (GOALS[game.goal]?.[1]()) game.goal++;
     game.goalSkip=false;
     return;

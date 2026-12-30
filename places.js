@@ -52,7 +52,7 @@ function takeFind(key) {
 // ---------- The radio ----------
 
 // It stands in the cabin and is broken at first. Each signal comes in once its time is there, and waits until you listen.
-const RADIO = [2.1, -.35];
+const RADIO = [2.05, -.4];
 const SIGNALS = [
   { id:"farm", from:"Hollow Farm", when:()=>true, place:"farm",
     text:["This is Hollow Farm, west of the pines, on the long road.","The fences are down and we had to run. The hens are still in the barn.","If anyone hears this: take them. Please don't let them have the hens."] },

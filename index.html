@@ -28,7 +28,7 @@
       <div id="clock"><div id="phase">Day 1</div><span id="region"></span><span id="way"></span></div>
       <div id="right"><div id="hordeBox"><small id="hordeLabel">Next horde</small><b id="horde"></b></div><button id="pause" aria-label="Pause"></button></div>
     </div>
-    <div id="goal"></div>
+    <button id="goal" data-panel="Map" title="Open the map"><b id="goalText"></b><span id="goalWay"></span></button>
     <div id="message" role="status"></div>
     <div id="fps" hidden></div>
     <div id="swing" hidden><i id="swingBar"></i></div>
@@ -47,6 +47,7 @@
         <button data-panel="Inventory" title="Backpack"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="4"/><path d="M9 5V2H15V5 M5 13H19 M9 16H15"/></svg>Pack</button>
         <button data-panel="Crafting" title="Crafting"><svg viewBox="0 0 24 24"><path d="M14 7 20 13 M11 4C14 1 19 3 20 6L16 7 17 11C13 12 11 9 11 8L3 17 7 21 13 14"/></svg>Craft</button>
         <button data-panel="Technology" title="Technology"><svg viewBox="0 0 24 24"><path d="M8 3H16 M10 3V10L4 20H20L14 10V3 M8 14H16"/></svg>Tech</button>
+        <button data-panel="Map" title="Map"><svg viewBox="0 0 24 24"><path d="M3 6 9 3 15 6 21 3V18L15 21 9 18 3 21Z M9 3V18 M15 6V21"/></svg>Map</button>
       </nav>
     </div>
   </div>
@@ -86,6 +87,7 @@
   <script src="weapons.js?v=09"></script>
   <script src="gear.js?v=09"></script>
   <script src="fort.js?v=09"></script>
+  <script src="settlements.js?v=09"></script>
   <script src="surfaces.js?v=09"></script>
   <script src="fire.js?v=09"></script>
   <script src="flora.js?v=09"></script>
@@ -101,6 +103,7 @@
   <script src="camera.js?v=09"></script>
   <script src="view.js?v=09"></script>
   <script src="input.js?v=09"></script>
+  <script src="radio.js?v=09"></script>
   <script src="menus.js?v=09"></script>
   <script src="title.js?v=09"></script>
   <script src="app.js?v=09"></script>

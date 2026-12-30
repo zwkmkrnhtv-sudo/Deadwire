@@ -173,8 +173,8 @@ function interact(item = nearby()) {
     happened("food", item.x, item.z);
   } else if (item.kind === "coop") {
     if (!item.eggs || !receive({ egg: item.eggs })) return false;
+    happened("food", item.x, item.z, { egg: item.eggs });
     item.eggs = 0;
-    happened("food", item.x, item.z);
   } else if (item.kind === "find") return takeFind(item.key);
   else if (SETTINGS.pieces[item.kind]?.trap) return tendTrap(item);
   else if (SETTINGS.pieces[item.kind]?.opens) {

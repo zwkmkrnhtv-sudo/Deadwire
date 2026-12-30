@@ -48,9 +48,7 @@ MODELS.house=[
   canvas(0x6e4534,2.25,.04,4,0,.295,-1),
   ...sides.map(s=>canvas(0xa88b61,.09,.047,4,s*.92,.3,-1)),
   timber(beam,1.46,.92,.72,1.78,.74,-6.18),
-  steel(iron,.74,.46,.39,1.72,1.42,-6.14),
-  steel(amber,.24,.14,.05,1.81,1.46,-5.93),
-  steel(iron,.03,.77,.03,1.49,1.87,-6.1,0,0,12),
+  ...repeat(5,i=>["tube",[0xb0743a,0x7a4438,0x5c6649][i%3],[.19,.25,.19],[1.3+i*.24,1.32,-6.2],[0,0,0],"metal"]),canvas(0x8c7857,.5,.2,.34,2.05,1.3,-5.98,0,12),
   ...MODELS.crate.map(([sh,c,sz,[x,y,z],r,k])=>[sh,c,sz,[1.78+x,.27+y,-4.35+z],r,k]),
 ];
 MODELS.facade=[
@@ -168,4 +166,4 @@ function landmark(kind) {
   add(steel(dark,.3,.18,.3,siteLights[kind][0],siteLights[kind][1]+.14,siteLights[kind][2]));
   return parts;
 }
-for(const [,kind] of SITES) MODELS[kind] ||= landmark(kind);
+for(const [,kind,,,,place] of SITES) if(!place) MODELS[kind] ||= landmark(kind);      // the rest is in settlements.js
