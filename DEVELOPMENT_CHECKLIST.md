@@ -23,19 +23,19 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 16 Six clothing places with something for each, and condition. Missing: quality levels
 
 ## Survival and gathering (17 to 21)
-- [~] 17 Real items, no currency. Circuit boards and hide are in. Missing: refined metal, mechanical parts, water, research material
+- [~] 17 Real items, no currency. Circuit boards and hide are in. Steel from a smelter. Missing: mechanical parts, water, research material
 - [x] 18 Chopping in two blows, falling trees, mining, picking berries and mushrooms, salvage, hunting
 - [~] 19 Health, hunger, stamina, difficulty. Missing: sleep
 - [~] 20 Recipes, time, groups, a line of six, stations. Missing: more recipes and stations
-- [~] 21 Crates of 18 slots, house storage, shared nearby. Missing: larger kinds
+- [x] 21 Crates of 18 slots, a shed of 48, an armory, house storage that grows, shared nearby
 
 ## Base building (22 to 27)
-- [~] 22 House you can enter, bed, storage, bench space. Two upgrades that show. Missing: rooms you can change
+- [x] 22 House you can enter, bed, storage, bench space. Three upgrades that show, inside and out, up to a second floor with a workroom you fill yourself
 - [~] 23 Menu by category with costs, needs and facts. Furniture is in. Missing: decoration
 - [~] 24 Preview, valid or not, rotate, snap, cancel, remove, refund, repair, upgrade. House walls with windows and doors. Missing: stairs, fences
-- [~] 25 Palisades, stone palisades, gate, six traps, turret, floodlight. Missing: watchtower, siren
+- [~] 25 Palisades, stone palisades, gate, six traps, turret, floodlight. A watchtower you climb. Missing: siren
 - [~] 26 Durability, damage you can see, repair, upgrade; losing the house isn't the end
-- [~] 27 Seeds, plots, growth, harvest. Missing: different crops, greenhouse, water
+- [~] 27 Seeds, plots, growth, harvest. Greenhouse and rain tank. Missing: different crops
 
 ## Open world (28 to 33)
 - [~] 28 304 by 304 metres, made in blocks as you walk. One town with 13 buildings. Missing: industry, more regions
@@ -56,8 +56,8 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [ ] Capture, laboratory, modules, roles, commands, experience, risk
 
 ## Research, machines, power, automation (46 to 53)
-- [~] 46 Technology menu with needs and costs. Seven technologies work
-- [ ] 47 to 53 Research materials, machines, electricity, belts, robots, production overview
+- [~] 46 Technology menu with needs and costs. Ten technologies work, and a research tent makes them cheaper
+- [~] 47 to 53 First machines: sawmill, smelter, smokehouse. Missing: research materials, electricity, belts, robots, production overview
 
 ## Vehicles and settlements (54 to 57)
 - [ ] Vehicles, customization, second settlements, fast travel
@@ -69,7 +69,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 
 ## Story (61 to 63)
 - [ ] 61 Documents and places that tell it
-- [~] 62 Twenty-five goals with an arrow and a distance. Missing: several open at once
+- [~] 62 Twenty-nine goals with an arrow and a distance. Missing: several open at once
 - [~] 63 Stages: only the early game exists
 
 ## Technical (64 to 70)

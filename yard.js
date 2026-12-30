@@ -96,7 +96,7 @@ Object.assign(MODELS,{
     pipe(0x5f6865,2.1,1.7,0,3.2,0,0,0,0,"sheet"),...repeat(18,i=>{ const a=i*20/57.3; return timber(GREY_BOARDS[i%5],.38,1.72,.09,Math.sin(a)*1.06,3.2,Math.cos(a)*1.06,0,i*20); }),...[2.55,3.15,3.8].map(y=>pipe(0x54443a,2.26,.07,0,y,0)),
     pipe(0x33443f,1.95,.05,0,3.95,0,0,0,0,"plain"),
     // Rain runs in from a spread sheet, and out through a tap with a hose
-    ...sides.map(s=>timber(beam,.1,1.6,.1,s*1.1,4.5,-1.05)),...sheets(2.8,1.7,0,4.75,-.75,24),
+    ...sides.map(s=>timber(beam,.12,3.0,.12,s*1.2,3.85,-1.12)),...sheets(2.8,1.7,0,4.75,-.75,24),
     pipe(iron,.1,2.2,.6,1.35,1.05),steel(0x7a3a2c,.2,.06,.2,.6,.75,1.2),pipe(0x4d5a44,.08,1.2,1.1,.06,1.4,90,60),pipe(0x4d5a44,.08,.8,.68,.1,1.25,90),
     ...repeat(7,i=>steel(0x6a6f6b,.5,.05,.05,-1.35,.35+i*.32,0,0,90)),...sides.map(s=>steel(0x6a6f6b,.06,2.4,.06,-1.35,1.25,s*.24)),steel(0x8a908c,.5,.45,.5,1.5,.22,-.9),
   ],

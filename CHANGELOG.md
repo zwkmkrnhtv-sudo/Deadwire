@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.12: A big base and a better cabin (Dec 30)
+**New**
+- Your cabin gets better in three steps, under Build, Structures. Patched: a new roof, real windows, 6 more slots. Rebuilt: solid walls, a porch, lights, 8 more slots. Big: a second floor with a bedroom, a workroom with five squares for your own things and a balcony, 16 more slots. Each step makes it tougher.
+- Ten big base buildings that take four or six squares: sawmill, smelter, smokehouse, greenhouse, rain tank, watchtower, medic tent, research tent, storage shed and armory. Machines work while you're away.
+- Climb the watchtower: they can't reach you, and arrows fly half as far again. If it falls, so do you.
+- Steel, from ore in a smelter, and smoked meat.
+- New research: Carpentry, First machines and Greenhouses.
+- New goals after the turret, up to the big cabin.
+
+**Changed**
+- The horde appears further out when your base is big, never inside it.
+- What you built in or against the cabin stays where it is. Old saves start with the cabin they had: one that was braced is now patched, one that was fortified is now rebuilt.
+
 ## 0.11: Real buildings (Dec 30)
 **New**
 - Millbrook is a real town now: two streets, a crossing and 13 buildings, each with its own shape. A clinic with a wing, a police station with a cellar, a three-floor apartment house, a diner, a grocer, a church with a tower, a garage, a radio shop and five houses.
