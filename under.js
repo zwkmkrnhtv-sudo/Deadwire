@@ -34,6 +34,11 @@ Object.assign(MODELS,{
   uTable:[steel(0x7d8684,1.6,.07,1.2,0,.82,0),...sides.flatMap(a=>sides.map(b=>steel(0x4c5355,.07,.8,.07,a*.7,.4,b*.5))),["tube",0x7a4438,[.12,.15,.12],[.3,.93,.1],[0,0,0],"plain"],canvas(0xc9c2ae,.4,.03,.3,-.2,.87,.1,0,20),...repeat(3,i=>["tube",[0xb0743a,0x7a8a5a][i%2],[.16,.2,.16],[-.5+i*.2,.96,-.35],[0,0,0],"metal"])],
   uChain:[...repeat(9,i=>["tube",0x59605f,[.15,.05,.2],[.12*Math.sin(i),.05,i*.2-.8],[90*(i%2),i*8,90*(i%2)],"metal"])],
   uScratch:[...repeat(4,i=>plainBox(0x2a2b28,.05,.012,1.3-.2*(i%2),i*.17-.26,.006,.1*i,0,8))],
+  // What years without anybody leave behind: rubble, papers, rust that ran down, water that stands.
+  uRubble:[...repeat(13,i=>["rockS",[0x6f6d66,0x5b5a54,0x807d74][i%3],[.16+.09*(i%3),.12+.05*(i%2),.17+.05*(i%4)],[wobble(i,.72),.05,wobble(i+7,.62)],[i*31,i*50,0],"stone"]),...repeat(3,i=>pipe(0x6b4a34,.022,.7,wobble(i,.4),.12,wobble(i+2,.3),80,i*66)),plainBox(0x4a4842,1.2,.02,1.0,0,.012,0,0,24)],
+  uPapers:[...repeat(9,i=>canvas([0xa39a7c,0x958c72,0xafa88e][i%3],.2,.006,.28,Math.sin(i*2.4)*.3*Math.sqrt(i),.008+.002*i,Math.cos(i*2.4)*.28*Math.sqrt(i),0,i*i*37)),canvas(0x7a6a44,.3,.02,.24,.35,.02,-.3,0,33),["tube",0x7d8280,[.09,.2,.09],[-.5,.045,.4],[90,40,0],"metal"]],
+  uMoss:[...repeat(9,i=>["ball",[0x2f3a26,0x38432b,0x263020][i%3],[.34+.1*(i%3),.05,.22+.06*(i%2)],[wobble(i,.8),.005,.72+.2*Math.abs(wobble(i+2,1))],[0,i*30,0],"cloth"])],
+  uStreaks:[...repeat(7,i=>plainBox([0x5b5246,0x4f4a42,0x565650][i%3],.02+.03*(i%3),.5+.45*(i%3),.006,wobble(i,.82),2.95-(.25+.225*(i%3)),1.012,0,0,0)),...repeat(5,i=>plainBox(0x2a3022,.16+.1*(i%2),.1+.07*(i%3),.014,wobble(i+4,.8),1.04+.05*(i%3),1.013))],
   uCable:[part(cord([[-1,.03,-.6],[-.4,.04,-.1],[.1,.04,-.35],[.5,.04,.3],[1,.03,.2]],.035,12),0x23282a,"plain"),part(cord([[-1,.03,-.4],[-.3,.04,.2],[.2,.04,.0],[1,.03,.5]],.03,12),0x7a3226,"plain")],
   // ---------- Above the ground ----------
   hatch:[cement(0x85867f,6.2,.5,4.4,0,.2,0),cement(0x7d7f7a,5.2,2.9,.6,0,1.6,-1.5),
@@ -61,7 +66,7 @@ Object.assign(PROP_SHADOW,{hatch:[3.4,2.5],watchTower:[1.7,1.7],armyTruck:[1.3,3
 
 // ---------- Drawing it ----------
 
-const doorsOpen={};                      // how far each door is open now, for the eye
+const doorsSlid={};                      // how far each door is open now, for the eye
 function drawUnder(hero,dt,time,lights) {
   const b=bunkerNow(), s=bunkerState(b.key), [hi,hj]=cellIn(b,hero.x,hero.z), far=12, lamps=[];
   // The wall between you and the camera is cut down, so you always see the floor behind it.
@@ -82,12 +87,21 @@ function drawUnder(hero,dt,time,lights) {
         else if (pick<.24) instance("uPipes",x,0,z,yaw);
         else if (pick<.36) instance("uPanel",x,0,z,yaw);
         else if (pick<.42) instance("uSign",x,0,z,yaw);
+        if (hash(i*7+a*3,j*11+d*5)<.55) instance("uStreaks",x,0,z,yaw);
+        const rough=hash(i*13+a*5,j*3+d*7); if (rough<.2) instance("uMoss",x+a*2,0,z+d*2,yaw+3.142);
       }
       continue;
     }
     const lab=j>10 && j<17, arena=j<10, nearDoor="DL".includes(c) || "DL".includes(letterAt(b,i,j+1)) || "DL".includes(letterAt(b,i,j-1));
     instance(nearDoor?"uHazard":lab?"uFloorLab":n<.1?"uGrate":n<.26?"uFloorB":"uFloor",x,0,z,Math.floor(n*40)%4*1.571);
     if (arena && n>.8) instance("uScratch",x+wobble(i,.4),0,z+wobble(j,.4),n*30);
+    if (c===".") {
+      const m=hash(i*5+1,j*9+2), next=open(i-1,j)&&open(i+1,j)&&open(i,j-1)&&open(i,j+1), dx=(m*97%1-.5)*.8, dz=(m*53%1-.5)*.8;
+      if (m<.05 && !arena) instance("uPapers",x+dx,0,z+dz,m*90);
+      else if (m<.12) for (const [q,w,o] of [[0,1.5,1.1],[.7,.9,.8],[-.6,.8,1]]) addMatrix("contact",flatMatrix(x+dx+q,z+dz+q*(m>.09?.6:-.5),m*70,w,o,.014));
+      else if (m<.24 && !next) instance("uRubble",x+dx*.5,0,z+dz*.5,m*50,.75);
+    }
+    for (const [a,d] of [[0,-1],[1,0],[-1,0],[0,1]]) if (!open(i+a,j+d)) addMatrix("contactBox",flatMatrix(x+a*.75,z+d*.75,0,a?.9:1.7,d?.9:1.7,.012));
     if (!arena && n>.93) instance("uCable",x,0,z,Math.floor(n*90)%2*1.571);
     if ("DL".includes(c)) drawDoor(b,i,j,x,z,!closedAt(b,c),dt);
     if (c==="p") { const k=i+","+j; instance(s.broken?.includes(k)?"uPillarGone":s.cracks?.[k]?"uPillarCracked":"uPillar",x,0,z,0); }
@@ -96,7 +110,7 @@ function drawUnder(hero,dt,time,lights) {
     if (c==="k") { instance("uGenerator",x+(s.power?.015*Math.sin(time*50):0),0,z,0); if (s.power) glowAt(x+.4,1.6,z+.6,.5); }
     if (c==="n") { instance("uDesk",x,0,z,0); if (s.power) instance("uScreens",x,0,z,0); if (!found("notes")) { instance("doctorNotes",x-.7,.86,z+.15,.2); instance("glint",x-.7,1.7+.1*Math.sin(time*2.2),z+.15,time*1.4,.8); } }
     if (c==="T") { const whole=n>.45; instance(whole?"uTank":"uTankBroken",x,0,z,n*6); if (whole && s.power) { instance("uTankGlow",x,0,z,n*6); glowAt(x,1.5,z,1.3); } }
-    if (c==="g") { const up=doorsOpen.g=(doorsOpen.g||0)+((s.cell==="open"?1:0)-(doorsOpen.g||0))*Math.min(1,dt*3); if (up<.97) { instance("uGlass",x,-2.5*up,z,0); instance("uGlassLight",x,-2.5*up,z,0); } }
+    if (c==="g") { const up=doorsSlid.g=(doorsSlid.g||0)+((s.cell==="open"?1:0)-(doorsSlid.g||0))*Math.min(1,dt*3); if (up<.97) { instance("uGlass",x,-2.5*up,z,0); instance("uGlassLight",x,-2.5*up,z,0); } }
     if (c==="s" && s.cell!=="open") drawSeven(b,x,z,dt,time);
     if (c==="B") instance("uBunk",x,0,z,i<3?0:3.14);
     if (c==="t") instance("uTable",x,0,z,.2);
@@ -114,7 +128,7 @@ function drawUnder(hero,dt,time,lights) {
   return lights;
 }
 function drawDoor(b,i,j,x,z,isOpen,dt) {
-  const key=b.key+i+","+j, now=doorsOpen[key]=(doorsOpen[key]??(isOpen?1:0))+((isOpen?1:0)-(doorsOpen[key]??0))*Math.min(1,dt*3.2);
+  const key=b.key+i+","+j, now=doorsSlid[key]=(doorsSlid[key]??(isOpen?1:0))+((isOpen?1:0)-(doorsSlid[key]??0))*Math.min(1,dt*3.2);
   const across=letterAt(b,i-1,j)==="#", yaw=across?0:1.571;
   instance("uFrame",x,0,z,yaw);
   for (const s of sides) { const off=s*(.49+.8*now); instance("uLeaf",x+(across?off:0),0,z+(across?0:off),yaw,1); }
