@@ -1,116 +1,163 @@
-// Original low-poly timber, masonry and salvage. Each static assembly becomes one mesh.
-const plank = (c,w,h,d,x,y,z,rx=0,ry=0,rz=0)=>["box",c,[w,h,d],[x,y,z],[rx,ry,rz]];
-const lump = (c,w,h,d,x,y,z,rx=0,ry=0,rz=0)=>["ball",c,[w,h,d],[x,y,z],[rx,ry,rz]];
-const beam = 0x443832, iron=0x42494a, amber=0xe88432, trim=0xb6ab8e;
-const repeat = (n,fn)=>Array.from({length:n},(_,i)=>fn(i));
-const sides = [-1,1];
+// The house you defend and the old places on the map. Each one becomes a single mesh.
+// Walls stand exactly where homeWall and siteWall in world.js say they are.
 
-function windowFrame(x,y,z) {
+const WINDOWS=[];                        // where the house glows at night
+function windowFrame(x,y,z,{boarded=false,face=1,lit=null}={}) {
+  if(lit) lit.push(plainBox(0xe08c3a,1.12,1.2,.02,x,y,z+face*.125));
   return [
-    plank(beam,1.42,1.59,.18,x,y,z), plank(0x688380,1.25,1.4,.2,x,y,z),
-    plank(trim,.065,1.4,.25,x,y,z),plank(trim,1.26,.07,.25,x,y,z),
-    plank(0x574639,1.62,.12,.48,x,y-.8,z),
-    ...sides.map(s=>plank(0x3f584f,.26,1.57,.14,x+s*.86,y,z)),
+    timber(beam,1.5,1.66,.16,x,y,z), plainBox(0x26302f,1.22,1.36,.2,x,y,z),
+    timber(pale,.06,1.36,.27,x,y,z),timber(pale,1.24,.06,.27,x,y,z),
+    ...sides.map(s=>timber(pale,.13,1.62,.24,x+s*.68,y,z)),timber(pale,1.62,.14,.26,x,y+.78,z),timber(old,1.7,.1,.42,x,y-.82,z),
+    ...(boarded?repeat(3,i=>timber([old,0x6d5c4a,pale][i],1.72,.24,.07,x+wobble(i,.06),y-.45+i*.45,z+face*.17,0,0,wobble(i+2,9))):
+      sides.map(s=>timber(0x4e5a4c,.34,1.5,.09,x+s*.96,y-(s>0?.03:0),z+face*.05,0,0,s>0?2.5:0))),
   ];
 }
-MODELS.house = [
-  plank(0x605e58,6.12,.34,10.12,0,.03,-2),
-  ...repeat(24,i=>plank([0x946d48,0x846045,0x75563c][i%3],5.94,.09,.405,0,.23,2.77-i*.415)),
-  plank(0x766450,6,3,.23,0,1.72,-6.85),
+// Lapped boards, a little uneven, with a few newer ones nailed over the holes.
+function boards(n,make) {
+  return repeat(n,i=>make(i,[0x7c6c59,0x857562,0x716250,0x8d7d68,0x6b5f51][(i*3+(i>>2))%5]));
+}
+MODELS.house=[
+  masonry(0x66645c,6.02,.5,10.02,0,-.06,-2),
+  ...repeat(24,i=>timber([0x86705a,0x786450,0x6d5a48][i%3],5.7,.09,.405,0,.23,2.77-i*.415)),
+  ...boards(12,(i,c)=>timber(c,5.9,.27,.13,0,.42+i*.25,-6.86,-4)),
+  timber(beam,.2,3.2,.24,-2.92,1.76,-6.88),timber(beam,.2,3.2,.24,2.92,1.76,-6.88),
   ...sides.flatMap(s=>[
-    ...repeat(12,i=>plank([0x796044,0x8c704e,0x967753][i%3],.24,.245,9.96,s*2.86,.42+i*.246,-2)),
-    ...repeat(6,i=>plank(beam,.29,3.2,.22,s*2.85,1.74,2.8-i*1.93)),
-    ...windowFrame(s*1.48,1.93,-6.7),
+    ...boards(12,(i,c)=>timber(c,.13,.27,9.9,s*2.9,.42+i*.25,-2,0,0,-s*4)),
+    ...repeat(6,i=>timber(beam,.24,3.15,.18,s*2.86,1.74,2.8-i*1.93)),
+    timber(0x6d5c4a,.06,.32,1.7,s*2.99,1.15,-3.6,3),timber(pale,.06,.3,1.3,s*2.99,2.25,.4,-4),timber(old,.06,.28,1.1,s*2.99,.75,1.5,6),
+    ...repeat(9,i=>masonry([0x7d7a70,0x6d6b64,0x8a8679][i%3],.3,.42+wobble(i,.06),.98,s*3.02,.14,2.35-i*1.1,0,wobble(i,2))),
+    ...windowFrame(s*1.48,1.93,-6.7,{face:-1,boarded:s<0}),
   ]),
+  // Outside: firewood on the left, a meter box and cable on the right.
+  ...repeat(17,i=>["tube",[0x7a6750,0x6b5945,0x8b775c][i%3],[.25,.34,.25],[-3.17,.17+.22*Math.floor(i/6),-4.6+(i%6)*.26+(Math.floor(i/6)%2)*.12],[0,0,90],"wood"]),
+  steel(0x59605f,.16,.62,.46,3.03,1.75,1.5),steel(amber,.02,.14,.14,3.12,1.86,1.5),pipe(dark,.05,1.5,3.04,2.75,1.5),pipe(dark,.05,1.2,3.04,.85,1.62),
   // Cot, quilt, pillow, radio table, storage trunk and a woven runner.
-  plank(beam,1.64,.42,2.96,-1.69,.55,-4.94),
-  plank(0xc8c3a9,1.57,.22,2.86,-1.69,.86,-4.94),
-  plank(0x54675b,1.61,.12,2,-1.69,1,-4.59),
-  plank(0xdacdb1,1.19,.25,.57,-1.69,1.04,-6),
-  plank(0xa18562,1.65,.035,.15,-1.69,1.08,-5.27),
-  plank(0x824c36,2.25,.04,4,0,.295,-1),
-  ...sides.map(s=>plank(0xd5ad73,.09,.047,4,s*.92,.3,-1)),
-  plank(beam,1.46,.92,.72,1.78,.74,-6.18),
-  plank(iron,.74,.46,.39,1.72,1.42,-6.14),
-  plank(amber,.24,.14,.05,1.81,1.46,-5.93),
-  plank(iron,.03,.77,.03,1.49,1.87,-6.1,0,0,12),
-  ...MODELS.crate.map(([sh,c,sz,[x,y,z],r])=>[sh,c,sz,[1.78+x,.27+y,-4.35+z],r]),
+  timber(beam,1.64,.42,2.96,-1.69,.55,-4.94),
+  canvas(0xaaa58e,1.57,.22,2.86,-1.69,.86,-4.94),
+  canvas(0x54614f,1.61,.12,2,-1.69,1,-4.59),
+  canvas(0xbdb298,1.19,.25,.57,-1.69,1.04,-6),
+  canvas(0x8c7857,1.65,.035,.15,-1.69,1.08,-5.27),
+  canvas(0x6e4534,2.25,.04,4,0,.295,-1),
+  ...sides.map(s=>canvas(0xa88b61,.09,.047,4,s*.92,.3,-1)),
+  timber(beam,1.46,.92,.72,1.78,.74,-6.18),
+  steel(iron,.74,.46,.39,1.72,1.42,-6.14),
+  steel(amber,.24,.14,.05,1.81,1.46,-5.93),
+  steel(iron,.03,.77,.03,1.49,1.87,-6.1,0,0,12),
+  ...MODELS.crate.map(([sh,c,sz,[x,y,z],r,k])=>[sh,c,sz,[1.78+x,.27+y,-4.35+z],r,k]),
 ];
-MODELS.facade = [
+MODELS.facade=[
   ...sides.flatMap(s=>[
-    ...repeat(12,i=>plank([0x77583d,0x896447,0x936f50][i%3],2,.24,.25,s*1.95,.41+i*.25,2.84)),
-    ...repeat(4,i=>plank(i%2?0x696963:0x848078,.51,.42,.4,s*(1.17+i*.53),.18,2.85)),
-    ...windowFrame(s*1.93,1.88,3.01),
-    plank(beam,.18,3.14,.29,s*.98,1.77,2.9),
-    plank(beam,.24,3.12,.3,s*2.86,1.76,2.89),
-    plank(beam,.16,2.91,.16,s*1.19,1.53,4.24),
-    plank(beam,.14,1.18,.13,s*1.19,2.52,3.89,-43),
+    ...boards(12,(i,c)=>timber(c,2.02,.27,.13,s*1.95,.42+i*.25,2.86,4)),
+    ...repeat(4,i=>masonry([0x7d7a70,0x8a8679,0x6d6b64][i%3],.5,.44+wobble(i,.05),.3,s*(1.2+i*.52),.14,2.98,0,wobble(i,2))),
+    ...windowFrame(s*1.95,1.88,2.95,{boarded:s>0,lit:WINDOWS}),
+    timber(beam,.18,3.14,.26,s*.99,1.77,2.9),
+    timber(beam,.22,3.12,.28,s*2.9,1.76,2.9),
+    timber(beam,.17,2.86,.17,s*1.32,1.53,4.3,0,0,s*.8),
+    timber(beam,.12,1.05,.12,s*1.32,2.6,3.95,-46),
   ]),
-  plank(beam,2,.56,.26,0,3.04,2.84),
-  plank(0x495959,2.89,.18,1.84,0,3.09,3.61,10),
-  ...repeat(7,i=>plank(iron,.05,.06,1.84,i*.43-1.29,3.21,3.61,10)),
-  ...repeat(3,i=>plank(0x867159,2.67,.09,.34,0,.22-i*.08,3.14+i*.35)),
+  timber(beam,2.05,.5,.24,0,3.02,2.86),
+  timber(beam,2.95,.15,.15,0,2.9,4.3),
+  ...repeat(3,i=>tin([0x6b706b,0x7f7a6e,0x74604f][i],1.02,.05,1.9,i*1-1,3.14+.012*i,3.62,11,0,wobble(i,1))),
+  ...repeat(4,i=>timber([old,pale,0x786450][i%3],2.76,.09,.33,0,.24-i*.012,3.06+i*.35)),
+  timber(0x6d5c4a,1.9,.12,.36,0,.08,4.62),
+  // A kerosene lamp on a hook, sandbags by the steps.
+  steel(dark,.05,.05,.5,.0,2.86,3.1),
+  ...repeat(5,i=>["ball",[0x94875f,0x8a7d58,0x9c906c][i%3],[.7,.3,.42],[i<3?-1.95+i*.02:-1.9,.14+(i%3)*.2,3.3+(i<3?0:.36)+wobble(i,.03)],[0,wobble(i,8),0],"cloth"]),
+  steel(0x59605f,.4,.26,.12,1.5,2.95,3.0),steel(amber,.3,.05,.13,1.5,2.95,3.01),
 ];
 MODELS.homeDoor=[
-  plank(0x30473f,1.8,2.54,.15,.9,1.51,0),
-  ...repeat(5,i=>plank(0x415c50,.33,2.44,.18,.19+i*.355,1.51,0)),
-  plank(0x202c2e,1.17,.78,.22,.9,2,0),plank(0x789794,1.01,.63,.24,.9,2,0),
-  plank(amber,.19,.12,.36,1.56,1.27,0),
+  timber(0x3b4a40,1.8,2.54,.12,.9,1.51,0),
+  ...repeat(5,i=>timber([0x4a5b4e,0x435346,0x51614f][i%3],.345,2.48,.17,.18+i*.36,1.51,0)),
+  plainBox(0x1d2626,1.05,.62,.2,.9,2.12,0),timber(0x3b4a40,1.12,.07,.23,.9,2.12,0),timber(0x3b4a40,.07,.66,.23,.9,2.12,0),
+  ...[.6,1.55].map(y=>steel(iron,1.76,.13,.2,.9,y,0)),steel(rust,.55,.4,.19,.45,.95,0,0,0,3),
+  steel(0x8f7a4a,.1,.22,.3,1.62,1.3,0),
 ];
+// Rusted sheets that overlap, some replaced, one patched with a tarp.
 MODELS.houseRoof=[
   ...sides.flatMap(s=>[
-    plank(0x393e3d,4,.21,10.85,s*1.73,4.11,-2,0,0,-s*29),
-    ...repeat(18,i=>plank([0x444f50,0x505b59,0x4b5352,0x494e4c][i%4],4,.095,.59,s*1.79,4.25,i*.6-7.1,0,0,-s*29)),
-    ...repeat(18,i=>plank(0x343b3c,4,.1,.047,s*1.82,4.3,i*.6-7.39,0,0,-s*29)),
-    plank(beam,.18,.22,10.88,s*3.48,3.2,-2),
-    plank(0x252f32,.15,.17,10.91,s*3.56,3.23,-2),
-    ...repeat(9,i=>plank(i%2?0x815b3b:0x755335,5.95-i*.67,.192,.28,0,3.32+i*.19,-2+s*4.86)),
-    plank(0x49382e,4,.21,.17,s*1.75,4.16,3.42,0,0,-s*29),
+    timber(0x453a30,3.96,.12,10.7,s*1.73,4.1,-2,0,0,-s*29),
+    ...repeat(12,i=>repeat(2,j=>{
+      const down=j?.98:-.98, x=s*(1.76+down*Math.cos(.506)), y=4.24-down*Math.sin(.506)-j*.03;
+      const c=[0x5d6462,0x686b65,0x555d5e,0x73695c,0x616763,0x7a5b46][(i*5+j*3+(s>0?2:0))%6];
+      return tin(c,2.08,.045,.96,x,y+.014*(i%2),i*.91-7,0,wobble(i+j*5,.7),-s*29+wobble(i*3+j,.6));
+    })).flat(),
+    timber(beam,.12,.24,10.9,s*3.52,3.2,-2),
+    steel(0x5b6160,.16,.13,10.95,s*3.64,3.23,-2),pipe(0x5b6160,.1,2.9,s*3.42,1.75,3.22),
+    ...repeat(8,i=>timber(i%2?0x7c6c59:0x857562,5.9-i*.72,.23,.13,0,3.32+i*.215,-2+s*4.86,s*4)),
+    timber(beam,3.98,.24,.13,s*1.75,4.1,3.42,0,0,-s*29),timber(beam,3.98,.24,.13,s*1.75,4.1,-7.42,0,0,-s*29),
   ]),
-  plank(iron,.32,.22,10.98,0,5.2,-2),
-  ...repeat(9,i=>plank(i%2?0x8c513d:0x714537,.68,.28,.81,2,3.93+i*.29,-3.3)),
-  plank(0x433f38,.87,.23,1.02,2,6.48,-3.3),
-  plank(0x232629,.46,.04,.48,2,6.62,-3.3),
-  plank(iron,.08,2.6,.08,-1.65,5.62,-1),
-  ...repeat(4,i=>plank(iron,1.54-i*.21,.055,.06,-1.65,6.8-i*.29,-1,0,20)),
-  plank(beam,1.12,.62,.18,0,3.94,3.05),
-  ...repeat(4,i=>plank(iron,1,.065,.19,0,3.73+i*.14,3.08)),
+  canvas(0x4d5a49,1.9,.05,2.5,1.72,4.36,.7,0,3,-29),...repeat(4,i=>timber(old,.12,.1,.5,i%2?2.5:.98,i%2?3.98:4.82,i<2?-.35:1.75,0,0,-29)),
+  steel(0x565c5b,.5,.07,10.95,0,5.13,-2),...sides.map(s=>steel(0x656a67,.34,.05,10.95,s*.17,5.1,-2,0,0,-s*29)),
+  bricks(0x7d5140,.78,2.9,.92,2,4.9,-3.3),cement(0x6f6d66,1,.16,1.14,2,6.4,-3.3),pipe(0x5b4a40,.34,.4,1.85,6.65,-3.3),pipe(0x5b4a40,.28,.3,2.18,6.6,-3.2),
+  steel(iron,.07,2.7,.07,-1.65,5.62,-1),
+  ...repeat(5,i=>steel(0x6a706e,1.5-i*.21,.045,.05,-1.65,6.85-i*.26,-1,0,20)),steel(0x6a706e,.05,.05,1.1,-1.65,6.3,-1,0,20),steel(amber,.12,.12,.12,-1.65,7,-1),
+  timber(beam,1.12,.62,.16,0,3.94,3.0),
+  ...repeat(4,i=>timber(old,1,.09,.17,0,3.73+i*.14,3.05,28)),
 ];
-MODELS.bulb=[lump(0xffcc76,.37,.45,.37,0,0,0)];
-MODELS.boards=repeat(6,i=>plank(i%2?0x886141:0x977150,2,.13,.32,0,.05,i*.33-.83));
-MODELS.foundation=[plank(0x74736b,2,.28,2,0,.05,0),plank(0x959084,1.94,.05,1.94,0,.2,0)];
-MODELS.paving=repeat(4,i=>plank(i%2?0x787777:0x858681,.98,.14,.98,i%2-.5,.05,Math.floor(i/2)-.5));
-MODELS.roof=[plank(iron,2,.14,2,0,2.72,0),...repeat(6,i=>plank(0x535e5f,.07,.1,2,i*.34-.85,2.81,0))];
-MODELS.door=MODELS.homeDoor.map(([sh,c,size,[x,y,z]])=>[sh,c,size,[x-.9,y-.24,z]]);
-MODELS.lamp=[plank(iron,.22,3,.22,0,1.5,0),plank(amber,.28,.5,.28,0,1,0),plank(iron,.88,.56,.42,0,3,0),plank(0xffdb94,.77,.43,.45,0,3,.06)];
-MODELS.crate.push(...sides.map(s=>plank(0x775038,.13,1.8,.12,0,.68,s*.78,0,0,48)),plank(iron,.31,.29,.12,0,1.23,.82));
-MODELS.bench.push(...repeat(4,i=>plank(i%2?amber:0xadb9b3,.09,.35,.15,i*.28-.48,1.6,-.46)),plank(iron,1.7,.1,.87,0,.33,0));
-MODELS.stone=repeat(4,j=>repeat(3,i=>plank([0x7d7a71,0x696968,0x88857a,0x656663][(i+j)%4],.64,.47,1.91+.06*Math.sin(i+j),i*.66-.66,.24+j*.48,0,0,0,(i+j)%4-2))).flat();
-MODELS.wall.push(...repeat(6,i=>plank(beam,.1,.1,.13,(i%3-1)*.76,i<3?.46:1.2,1.05)));
-MODELS.damage=[plank(0x241d19,.14,1.08,.12,.1,1,1,0,0,19),plank(amber,.71,.12,.13,0,1.42,1)];
-MODELS.ripe=repeat(6,i=>lump(0xe88d31,.31,.32,.31,(i%3-1)*.54,.84,Math.floor(i/3)-.47));
-Object.assign(PIECE_MODELS,{locker:["crate"],box:["crate"],plank:["boards"],block:["stone"],patch:["repair"],hoe:["pick"],seed:["sprouts"],fiber:["herbs"],pickup:["crate"],cache:["crate"]});
+MODELS.bulb=[["ball",0xffd08a,[.2,.28,.2],[0,0,0],[0,0,0],"plain"]];
+MODELS.homeGlow=WINDOWS;
+MODELS.door=MODELS.homeDoor.map(([sh,c,size,[x,y,z],r,k])=>[sh,c,size,[x-.9,y-.24,z],r,k]);
 
-// Landmarks use the same open-front footprint as siteWall in world.js.
+// ---------- The old places ----------
+
+const siteLights={};                     // where a lamp still burns at each kind of place
 function landmark(kind) {
-  const camp=kind==="camp", metal=["garage","warehouse","lab"].includes(kind);
-  const c=metal?0x69716f:0x896c50;
-  const parts=[plank(0x68675e,8,.12,6,0,.02,0)];
-  if (camp) return [
-    ...sides.map(s=>plank(0x566044,2.27,.13,3.7,-1.8+s*.67,1,-.82,0,0,-s*54)),
-    ...repeat(9,i=>lump(0x69665d,.53,.38,.42,1.7+Math.sin(i*.7),.12,1+Math.cos(i*.7))),
-    plank(beam,.34,.33,1.6,1.7,.3,1,0,32),
-  ];
-  parts.push(plank(c,8,3.4,.29,0,1.7,-3),plank(iron,8.35,.2,1.6,0,3.46,-2.36));
-  for (const s of sides) parts.push(
-    plank(c,.25,2.6,6,s*3.9,1.3,0),plank(c,2.46,1.26,.3,s*2.77,.63,3),
-    plank(iron,.28,3.8,.31,s*3.85,1.9,-2.92),
-    ...windowFrame(2*s,1.9,-2.79));
-  if (kind==="lab") parts.push(plank(0xc7ccc1,1.5,1.5,.3,0,2,-2.7),plank(amber,1,.24,.32,0,2,-2.67),plank(amber,.24,1,.32,0,2,-2.67),["tube",iron,[.19,7,.19],[-3,3.5,-2]],lump(0xbd6630,2,.6,2,-3,6.4,-2,25));
-  if (kind==="store") parts.push(...repeat(11,i=>plank(i%2?0xb7aa86:0x924431,.7,.15,1.62,i*.7-3.5,3.16,-2,16)));
-  if (kind==="garage") parts.push(...repeat(4,i=>["tube",0x292a27,[1.48,.41,1.48],[-2,.29+i*.42,-1.89]]));
-  if (kind==="warehouse") parts.push(...repeat(4,i=>plank(0x9a6f42,6,.16,.9,0,.53+i*.73,-2.48)));
-  if (kind==="cabin") parts.push(plank(0x733e34,.88,4,.71,-2.6,2,-2.55),plank(beam,2.4,.23,1.18,0,.96,-2));
+  const parts=[], add=(...more)=>{ for(const one of more) typeof one[0]==="string"?parts.push(one):add(...one); };
+  if(kind==="camp") {
+    add(repeat(5,i=>["rockD",0x716e64,[.5,.2,.5],[wobble(i,2.6),.02,wobble(i+4,2)],[0,i*40,0],"stone"]));
+    // A ridge tent with a sagging fly, a fire ring, a log to sit on and supplies.
+    add(sides.map(s=>canvas([0x5c6649,0x525b42][s>0?1:0],1.62,.05,3.5,-1.8+s*.56,.86,-.82,0,0,-s*56)),
+      canvas(0x3a4030,.05,1.1,1.2,-1.8,.55,-2.5,0,90),pipe(old,.08,1.65,-1.8,.82,.95,0,0,0,"wood"),pipe(old,.08,1.65,-1.8,.82,-2.55,0,0,0,"wood"),
+      pipe(old,.07,3.6,-1.8,1.6,-.8,90,0,0,"wood"),canvas(0x8a7c58,1.1,.12,2.4,-1.8,.1,-.9),
+      ...sides.map(s=>sides.map(b=>pipe(0x9a8f74,.025,1.1,-1.8+s*1.42,.42,-.8+b*1.9,b*40,0,s*42,"cloth"))),
+      repeat(9,i=>["rockS",[0x77746a,0x66645c][i%2],[.42,.34,.38],[1.7+Math.sin(i*.7)*.78,.1,1+Math.cos(i*.7)*.78],[0,i*40,0],"stone"]),
+      plainBox(0x1d1a18,1,.06,1,1.7,.04,1),repeat(4,i=>timber(0x2e2722,.13,.13,.95,1.7,.16+i*.03,1,8,i*47)),
+      ["tube",0x6b5b4b,[.42,1.9,.4],[3.05,.2,.1],[90,-18,0],"wood"],
+      steel(army,.5,.42,.3,-3.2,.2,1.1,0,25),steel(army,.5,.42,.3,-3.35,.2,1.6,0,12),canvas(0x8c7857,.5,.3,.36,3,.15,1.8,0,30));
+    siteLights.camp=[1.7,.5,1];
+    return parts;
+  }
+  const metal=["garage","warehouse","lab"].includes(kind);
+  const wall={garage:[tin,0x7c7d74],warehouse:[tin,0x6d7a78],lab:[cement,0x8d8f88],store:[bricks,0x7d5747],cabin:[timber,0x7c6c59]}[kind];
+  const [stuff,c]=wall;
+  add(cement(0x6e6c65,8.1,.16,6.1,0,.0,0),kind==="cabin"||kind==="store"?repeat(9,i=>timber([0x786450,0x86705a,0x6d5a48][i%3],7.6,.06,.62,0,.1,i*.64-2.56)):cement(0x7a786f,7.5,.05,5.5,0,.09,0));
+  if(kind==="cabin") {
+    add(boards(13,(i,b)=>timber(b,8,.29,.24,0,.2+i*.255,-3)),
+      sides.map(s=>[boards(10-(s>0?3:0),(i,b)=>timber(b,.24,.29,6-(i>6?1.6:0),s*3.9,.2+i*.255,i>6?-.8:0)),boards(5-(s>0?2:0),(i,b)=>timber(b,2.44,.29,.24,s*2.77,.2+i*.255,3))]));
+  } else {
+    add(repeat(4,i=>stuff(c,2.02,3.4-(i===3&&metal?.35:0),.26,i*2-3,1.7,-3)),
+      sides.map(s=>repeat(3,i=>stuff(c,.24,[2.7,2.4,1.5][i]-(s>0?.2*i:0),2,s*3.9,[1.35,1.2,.75][i]-(s>0?.1*i:0),i*2-2))),
+      sides.map(s=>stuff(c,2.46,1.2-(s>0?.25:0),.26,s*2.77,.6-(s>0?.12:0),3)),
+      sides.map(s=>cement(0x7a786f,2.5,.12,.34,s*2.77,1.24-(s>0?.25:0),3)));
+  }
+  // Frame, broken eaves, windows, ivy, rubble along the walls.
+  const post=metal?steel:timber, pc=metal?0x565c5b:beam;
+  add(sides.flatMap(s=>[post(pc,.26,3.75,.3,s*3.88,1.87,-2.92),post(pc,.24,2.85,.26,s*3.88,1.42,-.95),post(pc,.24,1.7,.26,s*3.88,.85,1.05),post(pc,.28,1.45,.32,s*3.88,.72,2.95),post(pc,.2,1.35,.32,s*1.56,.67,3)]),
+    post(pc,8,.2,.24,0,3.45,-2.86),post(pc,.18,.18,2.3,-3.88,2.85,-1.85),post(pc,.16,.16,1.8,2.2,3.2,-2.1,14),
+    sides.flatMap(s=>windowFrame(2*s,1.95,-2.8,{boarded:(s>0)===(kind!=="store")})),
+    repeat(4,i=>(metal?tin:timber)(metal?[0x6b706b,0x7f7a6e,0x7a5b46][i%3]:[0x6b5f51,0x7c6c59][i%2],1.96,.06,[1.7,1.2,1.75,.8][i],i*2-3,3.55,-2.95+[1.7,1.2,1.75,.8][i]/2,3+wobble(i,2),0,wobble(i,1.5))),
+    repeat(9,i=>["rockS",[0x807d74,0x6f6d66,wall[1]][i%3],[.36,.2,.3],[wobble(i,3.4),.14,i%2?-2.5+wobble(i+3,.2):2.5+wobble(i,.2)],[0,i*55,0],"stone"]));
+  if(kind==="lab") {
+    add(steel(0xaaa99c,1.3,1.3,.08,0,2.15,-2.82),steel(amber,.92,.2,.1,0,2.15,-2.79),steel(amber,.2,.92,.1,0,2.15,-2.79),
+      pipe(iron,.16,7,-3,3.5,-2),repeat(5,i=>steel(iron,.7-.09*i,.05,.05,-3,2+i,-2,0,45*(i%2))),["ball",0x8d8f88,[1.9,.6,1.9],[-3,6.4,-2],[28,0,0],"metal"],
+      steel(0x6d7370,1.1,1.75,.6,2.6,.97,-2.4),repeat(4,i=>plainBox(i%2?0xd9782c:0x3f5b56,.18,.09,.04,2.25+i*.22,1.45-.2*(i%2),-2.08)),steel(0x7d8280,1.8,.08,.8,-.6,1,-2.35),
+      sides.map(s=>steel(iron,.08,.95,.7,-.6+s*.8,.55,-2.35)),pipe(0x8a5630,.6,.95,-3.3,.55,.6),pipe(0x565c41,.6,.95,-3.25,.55,1.35));
+    siteLights.lab=[0,2.9,-2.4];
+  }
+  if(kind==="store") add(repeat(11,i=>canvas(i%2?0xa9a28c:0x7a4438,.7,.05,1.62,i*.7-3.5,3.05-wobble(i,.03),-2.05,16)),timber(0x5d6a5a,4.4,.8,.1,0,3.95,-2.75,-4),timber(cream,3.9,.12,.12,0,3.95,-2.69,-4),
+    sides.map(s=>[timber(0x6d5c4a,.9,1.7,.5,s*3.2,.95,-1.6+.9*(s>0)),repeat(3,i=>timber(pale,.95,.05,.55,s*3.2,.5+i*.55,-1.6+.9*(s>0))),repeat(5,i=>steel([0x7a4438,0x5c6649,0x8f7a4a][i%3],.17,.22,.17,s*3.2-.32+i*.16,.64+.55*(i%3),-1.5+.9*(s>0)))]),
+    timber(old,1.7,.95,.62,2.4,.55,1.6,0,0,0),timber(pale,1.8,.07,.72,2.4,1.05,1.6));
+  if(kind==="garage") add(repeat(4,i=>["tube",0x272624,[1.02,.3,1.02],[-2.9+wobble(i,.05),.26+i*.3,-2.1],[wobble(i,2),i*30,0],"plain"]),
+    pipe(0x8a5630,.62,.95,3.3,.57,-1.9),pipe(0x59605f,.62,.95,3.25,.57,-1.15),pipe(0x7a4438,.62,.95,3.32,.42,.1,0,30,90),
+    steel(0x7a4438,.95,.85,.5,-.2,.52,-2.5),repeat(3,i=>steel(dark,.85,.03,.04,-.2,.3+i*.24,-2.24)),steel(0x7d8280,1.6,.06,.05,1.4,1.1,-2.7),repeat(5,i=>steel(0x9aa09c,.05,.4,.04,.75+i*.32,1.5,-2.68,0,0,wobble(i,8))),
+    timber(old,2.3,.6,.12,0,3.98,-2.8,0,0,-3));
+  if(kind==="warehouse") add(repeat(3,i=>timber(old,6.6,.12,.85,0,.5+i*.95,-2.4)),repeat(4,i=>steel(iron,.1,3.1,.8,i*2.1-3.15,1.6,-2.4)),
+    repeat(9,i=>timber([0x7d6b57,pale,0x6d5c4a][i%3],.72,.55,.6,(i%5)*1.3-2.6+wobble(i,.12),.85+Math.floor(i/5)*.95,-2.4,0,wobble(i,8))),
+    canvas(army,1.5,.55,.75,1.9,2.68,-2.4,0,4),timber(old,1.25,.14,1.2,3,.18,1.7),repeat(3,i=>canvas(0x8c8158,.95,.24,.62,3,.36+i*.22,1.7,0,wobble(i,14))));
+  if(kind==="cabin") add(masonry(0x77746a,1.5,1.35,.75,-2.6,.75,-2.6),plainBox(0x171412,.85,.7,.5,-2.6,.6,-2.35),masonry(0x84806f,.95,3.6,.6,-2.6,2.9,-2.75),repeat(7,i=>["rockS",[0x8a8679,0x6d6b64][i%2],[.5,.34,.4],[-2.6+wobble(i,.32),1.5+i*.42,-2.42],[0,i*70,0],"stone"]),
+    timber(old,1.9,.09,.95,1.9,.88,-1.9),sides.map(s=>timber(beam,.12,.8,.8,1.9+s*.8,.45,-1.9)),timber(pale,.5,.07,.5,.6,.5,-1.7,0,20,4));
+  siteLights[kind] ||= [kind==="garage"?1:-.8,3.05,-2.35];
+  add(steel(dark,.3,.18,.3,siteLights[kind][0],siteLights[kind][1]+.14,siteLights[kind][2]));
   return parts;
 }
-for (const [,kind] of SITES) MODELS[kind]=landmark(kind);
+for(const [,kind] of SITES) MODELS[kind] ||= landmark(kind);

@@ -2,11 +2,14 @@
 function elevation(x,z) {
   const edge = Math.max(0, Math.min(1,(Math.hypot(x,z)-10)/23));
   const hills = (a,b) => 1.45*Math.sin(a*.058)*Math.cos(b*.043)+.6*Math.sin(b*.104+a*.031);
+  // Small mounds, and paths worn a little into the ground. This is only for the eye: walking is flat.
+  const worn = Math.max(0,1-road(x,z)/2.6);
+  const small = .24*Math.sin(x*.21+1)*Math.sin(z*.17)+.1*Math.sin(x*.47)*Math.sin(z*.53+2)-.17*worn*worn*(3-2*worn);
   for (const [,,sx,sz] of SITES) {
     const d = Math.max(Math.abs(x-sx),Math.abs(z-sz));
-    if (d<13) return hills(sx,sz)+(hills(x,z)-hills(sx,sz))*Math.max(0,(d-6)/7);
+    if (d<13) return hills(sx,sz)+(hills(x,z)+small-hills(sx,sz))*Math.max(0,(d-6)/7);
   }
-  return edge*hills(x,z);
+  return edge*(hills(x,z)+small);
 }
 function road(x,z) {
   return Math.min(Math.abs(x-3*Math.sin(z*.12)),Math.abs(z-7-2.5*Math.sin(x*.09)),

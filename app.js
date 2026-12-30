@@ -231,7 +231,7 @@ function checkSpeed(dt) {
   frameTime += dt;
   if (frameTime < 1) return;
   const fps = Math.round(frames / frameTime);
-  setText("fps", `${fps} fps, ${renderer.info.render.calls} draws`);
+  setText("fps", `${fps} fps, ${drawCount} draws`);
   slowSeconds = fps < 40 ? slowSeconds + 1 : 0;
   if (slowSeconds >= 3) { drawLess(); slowSeconds = 0; }
   frames = frameTime = 0;

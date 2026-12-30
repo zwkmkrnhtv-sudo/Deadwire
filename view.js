@@ -1,7 +1,7 @@
 // The 3D view. It looks at "game" and shows it; it never changes the rules.
 
 let houseMesh, renderer, scene, camera, sun, sky, houseGlow, ghost, ghostRange;
-let roofMesh, facade, entryDoor, outsideLight;
+let roofMesh, facade, entryDoor, outsideLight, homeGlow;
 const lampPool=[];
 let zoom = 1;                            // mouse wheel
 let shake = 0;                           // a knock on the camera when the house is hit
@@ -9,16 +9,17 @@ let night = 0;                           // 0 is day, 1 is night, and it fades b
 const cameraSpot = { x: 0, z: 4 };
 
 const geometries = {};                   // name -> shape, built once and used by everything
-const paint = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-const glowPaint = new THREE.MeshBasicMaterial({ vertexColors: true });
+const soft = { contact:1, contactBox:1, halo:1 };
 
 function geometryOf(name) {
-  return (geometries[name] ||= buildModel(MODELS[name]));
+  if (soft[name]) return (geometries[name] ||= name==="halo" ? new THREE.PlaneGeometry(2,2) : new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2));
+  return (geometries[name] ||= FLORA[name] ? FLORA[name]() : buildModel(MODELS[name]));
 }
 
 function makeMesh(name) {
-  const glows = name === "bullet";
-  const mesh = new THREE.Mesh(geometryOf(name), glows ? glowPaint : paint);
+  const paintName = paintFor(name), glows = paintName === "glow";
+  const mesh = new THREE.Mesh(geometryOf(name), materialOf(paintName));
+  mesh.paintName = paintName;
   mesh.castShadow = !glows;
   mesh.receiveShadow = !glows;
   return mesh;
@@ -27,28 +28,26 @@ function makeMesh(name) {
 // Returns false when this browser can't show 3D.
 function setUpView(canvas) {
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   } catch (error) {
     console.error(error);
     return false;
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.CustomToneMapping;        // the film look, in atmosphere.js
+  chooseLook();
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color();
   scene.fog = new THREE.Fog(0xffffff, 45, 95);
-  camera = new THREE.PerspectiveCamera(45, 1, 1, 160);
+  camera = new THREE.PerspectiveCamera(45, 1, 4, 170);
 
-  sky = new THREE.HemisphereLight(0xffffff, 0x6a6a50, 1.6);
+  sky = new THREE.HemisphereLight(0xffffff, 0x6a6a50, 1.2);
   sun = new THREE.DirectionalLight(0xffffff, 2.4);
-  sun.position.set(-18, 30, 14);
   sun.castShadow = true;
-  const resolution = options.shadows==="High" ? 2048 : 1024;
-  sun.shadow.mapSize.set(resolution, resolution);
-  sun.shadow.normalBias = 0.05;
-  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 80 });
+  sun.shadow.normalBias = 0.06;
+  sun.shadow.bias = -0.0004;
   scene.add(sky, sun, sun.target);
 
   createTerrain();
@@ -57,33 +56,32 @@ function setUpView(canvas) {
   facade=makeMesh("facade");
   entryDoor=makeMesh("homeDoor");
   entryDoor.position.set(-.9,0,2.88);
-  outsideLight=new THREE.Mesh(geometryOf("bulb"),glowPaint);
-  outsideLight.position.set(0,2.61,3.33);
-  scene.add(houseMesh,roofMesh,facade,entryDoor,outsideLight);
+  outsideLight=makeMesh("bulb");
+  outsideLight.position.set(0,2.66,3.1);
+  homeGlow=makeMesh("homeGlow");
+  scene.add(houseMesh,roofMesh,facade,entryDoor,outsideLight,homeGlow);
   for (let i=0;i<3;i++) {
-    const lamp=new THREE.PointLight(0xffcc88,0,10,1.6);
+    const lamp=new THREE.PointLight(0xffcc88,0,13,1.5);
     lampPool.push(lamp);
     scene.add(lamp);
   }
-  houseGlow = new THREE.PointLight(0xffb545, 0, 26, 1.4);
-  houseGlow.position.set(0,3.4,3.5);
+  houseGlow = new THREE.PointLight(0xffb545, 0, 24, 1.5);
+  houseGlow.position.set(0,2.5,4.2);
   scene.add(houseGlow);
+  setUpDust();
 
   // The see-through copy that shows where a piece will go, and a ring for how far a turret reaches.
   ghost = new THREE.Group();
-  ghost.paint = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5 });
+  ghost.paint = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, fog: false, toneMapped: false });
   ghostRange = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 64).rotateX(-Math.PI / 2), ghost.paint);
   scene.add(ghost, ghostRange);
 
   addEventListener("resize", resizeView);
-  resizeView();
+  applyLook();
+  // Get the drawing programs ready now, or the game would hitch at the first dusk.
+  for (const kind of ["halo","lampGlow","contact","contactBox","crate","fir","pole"]) batchFor(kind);
+  renderer.compile(scene, camera);
   return true;
-}
-
-function makeMeshFrom(parts) {
-  const mesh = new THREE.Mesh(buildModel(parts), paint);
-  mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
 }
 
 function resizeView() {
@@ -91,6 +89,7 @@ function resizeView() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  resizeDepthPass();
 }
 
 const shown = new Map();                 // a thing in the game -> its meshes
@@ -126,7 +125,7 @@ function hideTheRest() {
 
 // ---------- Little cubes that fly around when something happens ----------
 
-const puffs = [];
+const puffs = [], puffShape = new THREE.BoxGeometry(.24,.24,.24);
 const puffPaints = {};
 
 function puff(x, y, z, color, count, speed) {
@@ -134,7 +133,7 @@ function puff(x, y, z, color, count, speed) {
     let p = puffs.find((one) => one.life <= 0);
     if (!p) {
       if (puffs.length >= 120) return;
-      p = { mesh: new THREE.Mesh(geometryOf("puff")) };
+      p = { mesh: new THREE.Mesh(puffShape) };
       puffs.push(p);
       scene.add(p.mesh);
     }
@@ -180,38 +179,62 @@ function drawGame(dt, time, input) {
   const behind=Math.abs(hero.x)<4 && hero.z< -6.5 && hero.z> -13;
   roofMesh.visible=!inside && !behind;
   facade.visible=entryDoor.visible=outsideLight.visible=roofMesh.visible;
+  homeGlow.visible=roofMesh.visible && night>.12;
   houseMesh.visible=!behind;
   entryDoor.rotation.y+=(Number(game.doorOpen)*1.57-entryDoor.rotation.y)*Math.min(1,dt*11);
   recoil=Math.max(0,recoil-dt);
   scatter(hero);
+  addMatrix("contactBox",homeShadow());
   animateActor(hero,dt,time,input);
-  for (const z of game.zombies) if(Math.hypot(z.x-hero.x,z.z-hero.z)<options.distance) animateActor(z,dt,time,input);
+  if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
+  for (const z of game.zombies) if(Math.hypot(z.x-hero.x,z.z-hero.z)<options.distance) {
+    animateActor(z,dt,time,input);
+    const wide=.62*SETTINGS.zombies[z.kind].size;
+    if (!(z.rising>.4)) addMatrix("contact",flatMatrix(z.x,z.z,0,wide,wide,.05));
+  }
   let lights=0;
   for (const piece of game.layers.values()) {
     if (piece.kind==="roof" && Math.abs(hero.x-piece.x)<2.2 && hero.z-piece.z<1.6 && hero.z-piece.z> -4) continue;
     instance(piece.kind,piece.x,elevation(piece.x,piece.z),piece.z,piece.rotation);
   }
+  const far=options.distance+8;
   for (const piece of game.pieces.values()) {
+    if (Math.abs(piece.x-hero.x)>far || Math.abs(piece.z-hero.z)>far) continue;
     const health = piece.hp / piece.maxHp;
-    const base=elevation(piece.x,piece.z)+(homeInterior(piece.x,piece.z)?.27:0);
+    const ground=elevation(piece.x,piece.z), indoors=homeInterior(piece.x,piece.z), base=ground+(indoors?.27:0);
     if (health<.75) instance("damage",piece.x,base,piece.z,piece.rotation);
     if (piece.kind==="plot" && piece.growth>=1) instance("ripe",piece.x,base,piece.z,0);
-    if (piece.kind==="lamp" && Math.hypot(piece.x-hero.x,piece.z-hero.z)<18 && lights<lampPool.length) {
-      const lamp=lampPool[lights++];
-      lamp.position.set(piece.x,base+3.1,piece.z);
-      lamp.intensity=night*28;
+    if (!indoors) addMatrix("contactBox",flatMatrix(piece.x,piece.z,0,1.5,1.5,.045));
+    if (piece.kind==="lamp") {
+      if (night>.1) { instance("lampGlow",piece.x,base,piece.z,piece.rotation); glowAt(piece.x,base+3,piece.z,1.5); }
+      if (lights<lampPool.length && Math.hypot(piece.x-hero.x,piece.z-hero.z)<18) {
+        const lamp=lampPool[lights++];
+        lamp.position.set(piece.x+Math.sin(piece.rotation)*1.2,base+3,piece.z+Math.cos(piece.rotation)*1.2);
+        lamp.color.setHex(0xffd9a6);
+        lamp.intensity=night*22;
+      }
     }
-    meshesFor(piece, modelsFor(piece.kind)).forEach((mesh, i) => {
-      mesh.position.set(piece.x, base, piece.z);
+    modelsFor(piece.kind).forEach((name, i) => {
       if (piece.kind === "plot" && i) {
-        mesh.position.y = base+.2;
-        mesh.scale.y = piece.planted?.24+piece.growth:0;
+        if (piece.planted) instance(name,piece.x,base+.2,piece.z,0,1,0,0,.24+piece.growth);
         return;
       }
-      mesh.rotation.y = i ? piece.angle : piece.rotation;             // only the top part of a turret turns
-      mesh.scale.y = piece.open ? .06 : 0.5 + 0.5 * health;                 // a damaged piece is a shorter piece
+      // Only the top part of a turret turns, and a damaged piece is a shorter piece.
+      instance(name,piece.x,base,piece.z,i?piece.angle:piece.rotation,1,0,0,piece.open?.06:.5+.5*health);
     });
   }
+  for (const site of game.ruins) {               // one old lamp still burns in each abandoned place
+    if (night<.1 || Math.hypot(site.x-hero.x,site.z-hero.z)>34) continue;
+    const [x,y,z]=siteLights[site.kind], flicker=.82+.18*Math.sin(time*7+site.x)*Math.sin(time*2.3+site.z), level=elevation(site.x,site.z);
+    glowAt(site.x+x,level+y,site.z+z,1.1*flicker);
+    if (lights<lampPool.length) {
+      const lamp=lampPool[lights++];
+      lamp.position.set(site.x+x,level+y+.1,site.z+z+.4);
+      lamp.color.setHex(0xff9a4a);
+      lamp.intensity=night*22*flicker;
+    }
+  }
+  if (homeGlow.visible) glowAt(0,2.7,3.2,1.6);
   for (;lights<lampPool.length;lights++) lampPool[lights].intensity=0;
   flushInstances();
   for (const bullet of game.bullets) {
@@ -222,13 +245,16 @@ function drawGame(dt, time, input) {
   hideTheRest();
   updatePuffs(dt);
   drawGhost(input);
-  drawLight(dt, time);
   moveCamera(dt);
-  renderer.render(scene, camera);
+  drawLight(dt, time);
+  renderScene();
 }
 
 function drawGhost(input) {
   const spec = SETTINGS.pieces[input.tool];
+  const placing = spec || ["remove","repair"].includes(input.tool);
+  shared.building.value += ((placing?1:0)-shared.building.value)*.2;
+  shared.aimCell.value.set(2*toCell(input.pointing?input.aimX:game.hero.x),0,2*toCell(input.pointing?input.aimZ:game.hero.z));
   ghost.visible = Boolean(spec || input.tool === "remove") && input.pointing;
   ghostRange.visible = ghost.visible && Boolean(spec?.range);
   if (!ghost.visible) return;
@@ -246,31 +272,6 @@ function drawGhost(input) {
   if (spec?.range) ghostRange.scale.setScalar(spec.range);
 }
 
-const sunset=new THREE.Color(0xff8844);
-const DAY_SKY = new THREE.Color(0xa9d3e8), NIGHT_SKY = new THREE.Color(0x18243f);
-const DAY_LIGHT = new THREE.Color(0xffffff);
-const DAY_SUN = new THREE.Color(0xffe6c6), NIGHT_SUN = new THREE.Color(0x89a6d9);
-
-function drawLight(dt, time) {
-  const day=game.phase==="day";
-  const fraction=game.elapsed/(day?SETTINGS.daySeconds:SETTINGS.nightSeconds);
-  const dawn=day?Math.max(0,1-fraction*7):0;
-  const dusk=day?Math.max(0,(fraction-.84)/.16):0;
-  const goal=day?dusk*.82+dawn*.43:1-Math.max(0,fraction-.84)*3.5;
-  night+=(goal-night)*(1-Math.exp(-dt*3));
-  const alert=!day && hordeDay();
-  scene.background.lerpColors(DAY_SKY,NIGHT_SKY,night).lerp(sunset,(dawn+dusk)*.6);
-  scene.fog.color.copy(scene.background);
-  scene.fog.near=31-night*14;
-  scene.fog.far=options.distance+20-night*9;
-  sun.color.lerpColors(DAY_SUN,NIGHT_SUN,night).lerp(sunset,Math.max(dawn,dusk)*.86);
-  sun.intensity=2.55-1.42*night;
-  sky.color.lerpColors(DAY_LIGHT,NIGHT_SUN,night);
-  sky.intensity=1.53-.47*night;
-  houseGlow.color.set(alert?0xff5421:0xffb545);
-  houseGlow.intensity = night * (90 + Math.sin(time * 9) * 8) * (game.houseHp > 0 ? 1 : 0);
-}
-
 function resetCamera() {
   cameraSpot.x = game.hero.x;
   cameraSpot.z = game.hero.z;
@@ -286,8 +287,7 @@ function moveCamera(dt) {
   const jolt = shake * Math.sin(shake * 90) * 0.8;
   const level=elevation(cameraSpot.x,cameraSpot.z);
   camera.position.set(cameraSpot.x + jolt, level+19 * far, cameraSpot.z + 15 * far);
-  sun.target.position.set(cameraSpot.x, 0, cameraSpot.z);
-  sun.position.set(cameraSpot.x - 18, 30, cameraSpot.z + 14);
+  shared.hero.value.set(game.hero.x, elevation(game.hero.x,game.hero.z)+1.1, game.hero.z);
   camera.lookAt(cameraSpot.x + jolt, level, cameraSpot.z - 0.5);
 }
 
@@ -303,29 +303,34 @@ function groundUnder(screenX, screenY, height) {
   return ray.ray.intersectPlane(plane, spot);
 }
 
-// A slow computer or phone: draw a little less, so the game stays smooth.
-function drawLess() {
-  if (renderer.getPixelRatio() > 1) renderer.setPixelRatio(1);
-  else if (sun.castShadow) sun.castShadow = false;
-  resizeView();
-}
-
 // Pictures for the tool buttons, taken of the real models. A new piece gets its picture for free.
 function takePicture(names) {
   const size = 128, ratio = renderer.getPixelRatio();
   const studio = new THREE.Scene(), eye = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  studio.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.2));
-  const lamp = new THREE.DirectionalLight(0xffffff, 2);
+  studio.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 3.2));
+  const lamp = new THREE.DirectionalLight(0xfff2dd, 3.6);
   lamp.position.set(-2, 5, 4);
   studio.add(lamp);
-  for (const name of names) studio.add(new THREE.Mesh(geometryOf(name), paint));
-  eye.position.set(3.4, 3.4, 4.2);
-  eye.lookAt(0, 0.95, 0);
+  const size3 = new THREE.Box3();
+  for (const name of names) {
+    const model = new THREE.Mesh(geometryOf(name), materialOf(paintFor(name)));
+    size3.expandByObject(model);
+    studio.add(model);
+  }
+  const keep = shared.hazeSpan.value.clone(), mist = shared.mist.value.w;
+  shared.hazeSpan.value.set(900,999);
+  shared.mist.value.w = 0;
+  // Stand far enough back that tall things fit in the picture too.
+  const ball = size3.getBoundingSphere(new THREE.Sphere());
+  eye.position.set(3.4, 2.5, 4.2).normalize().multiplyScalar(Math.max(1.05, ball.radius) * 3.75).add(ball.center);
+  eye.lookAt(ball.center);
   renderer.setPixelRatio(1);
   renderer.setSize(size, size, false);
   renderer.setClearColor(0x000000, 0);
   renderer.render(studio, eye);
   const picture = renderer.domElement.toDataURL();
+  shared.hazeSpan.value.copy(keep);
+  shared.mist.value.w = mist;
   renderer.setPixelRatio(ratio);
   resizeView();
   return picture;
