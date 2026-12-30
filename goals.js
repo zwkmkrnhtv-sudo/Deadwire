@@ -1,5 +1,10 @@
-// The next thing to do, one line at a time, for whoever is new here. It only looks at the game.
+// The one thing to do next. It leads a new player through the first days, and then out into the world and back.
+// It only looks at the game. Each step: what it says, when it is done, and where it is.
 const holds=(...keys)=>keys.some(k=>carried(k)>0);
+const built=(...kinds)=>[...game.pieces.values()].some(p=>kinds.includes(p.kind));
+const HOME={x:0,z:3,name:"Home"};
+const findSpot=key=>({x:FINDS[key].x,z:FINDS[key].z,name:FINDS[key].where});
+const placeSpot=key=>({x:PLACES[key].x,z:PLACES[key].z,name:PLACES[key].name,place:key});
 const GOALS=[
   ["Take the axe from the table",()=>holds("axe") || game.day>1],
   ["Open the door and go outside",()=>!homeInterior(game.hero.x,game.hero.z)],
@@ -7,22 +12,41 @@ const GOALS=[
   ["Chop a tree with your axe",()=>have("wood")>=25 || game.pieces.size>2],
   ["Pick up loose stones",()=>have("stone")>=4 || game.pieces.size>2],
   ["Make a weapon: open Craft",()=>game.slots.some(s=>ITEMS[s?.key]?.kind==="Weapons")],
-  ["Build 6 palisades or stakes around the house",()=>[...game.pieces.values()].filter(p=>JOINS.has(p.kind)||SETTINGS.pieces[p.kind].trap).length>=6],
-  ["Hunt a rabbit or a deer for meat",()=>holds("meat","steak","stew")],
-  ["Build a campfire and grill the meat",()=>holds("steak","stew") || game.day>4],
-  ["Build a workbench",()=>[...game.pieces.values()].some(p=>p.kind==="bench")],
-  ["Get through the first horde",()=>game.day>hordeEvery()],
+  ["The radio needs a battery. Try West Garage",()=>found("battery"),()=>findSpot("battery")],
+  ["The radio needs copper wire. Try Relay Camp",()=>found("wire"),()=>findSpot("wire")],
+  ["Fix the radio in your cabin",()=>game.radio.fixed,()=>HOME],
+  ["Listen to the radio",()=>heard("farm"),()=>HOME],
+  ["Build 6 palisades or stakes around the house",()=>game.day>hordeEvery()*2 || [...game.pieces.values()].filter(p=>JOINS.has(p.kind)||SETTINGS.pieces[p.kind].trap).length>=6,()=>HOME],
+  ["Follow the signal to Hollow Farm",()=>found("hens"),()=>placeSpot("farm")],
+  ["Build a chicken coop at home",()=>built("coop"),()=>HOME],
+  ["Build a campfire and cook a meal",()=>holds("steak","stew","friedegg") || game.day>6,()=>HOME],
+  ["Build a workbench",()=>built("bench"),()=>HOME],
   ["Learn something: open Tech",()=>game.learned.size>0],
-  ["Make your house stronger: Build, then Upgrade",()=>game.houseLevel>0 || game.day>8],
-  ["Search a ruin for circuit boards",()=>have("circuit")>0 || game.learned.has("Electronics")],
+  ["Get through the first horde",()=>game.day>hordeEvery(),()=>HOME],
+  ["A new signal. Listen to the radio",()=>heard("town"),()=>HOME],
+  ["Go to Millbrook. Find the amplifier",()=>found("amp"),()=>placeSpot("town")],
+  ["Find the police drone's targeting board",()=>found("board"),()=>placeSpot("town")],
+  ["Fit the amplifier to the radio",()=>game.radio.amp,()=>HOME],
+  ["Someone is calling. Listen to the radio",()=>heard("twelve"),()=>HOME],
+  ["Make your house stronger: Build, then Upgrade",()=>game.houseLevel>0,()=>HOME],
   ["Research turrets",()=>game.learned.has("Turrets")],
-  ["Build a turret",()=>[...game.pieces.values()].some(p=>p.kind==="turret")],
+  ["Build a turret",()=>built("turret"),()=>HOME],
 ];
-const goalNow=()=>GOALS[game.goal]?.[0]||"";
+function goalNow() {
+  if (game.phase==="night" && hordeDay()) return {text:"Defend the cabin",at:HOME,hot:true};
+  if (game.phase==="day" && hordeDay() && SETTINGS.daySeconds-game.elapsed<Math.max(50,walkHome()*1.5+30)) return {text:"The horde comes tonight. Be home in time",at:HOME,hot:true};
+  const step=GOALS[game.goal];
+  return step?{text:step[0],at:step[2]?.()}:{text:""};
+}
 function updateGoals(dt) {
   game.goalWait=(game.goalWait||0)-dt;
   if (game.goalWait>0) return;
   game.goalWait=.5;
+  if (game.goalSkip) {                   // an older save: go past everything that is done already
+    while (GOALS[game.goal]?.[1]()) game.goal++;
+    game.goalSkip=false;
+    return;
+  }
   if (!GOALS[game.goal]?.[1]()) return;
   game.goal++;
   happened("goal",game.hero.x,game.hero.z);

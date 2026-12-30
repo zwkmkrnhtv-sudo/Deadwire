@@ -14,7 +14,7 @@ function groundAt(x,z) {
   const worn=step01(2.6,1.15,path+(n1-.5)*1.5)*(.42+.62*step01(.1,.75,path)+(n2-.5)*.55);
   const yard=step01(4.6,.2,Math.max(0,beside(x,z+2,3,5))+(n1-.5)*3.6+(n2-.5))*.9;
   let site=0;
-  for(const [,,sx,sz] of SITES) if(Math.abs(x-sx)<11 && Math.abs(z-sz)<11)
+  for(const [,,sx,sz] of sitesNear(x,z)) if(Math.abs(x-sx)<11 && Math.abs(z-sz)<11)
     site=Math.max(site,step01(4.6,.3,Math.max(0,beside(x-sx,z-sz,4,3))+(n1-.5)*4+(n2-.5)));
   const bald=step01(.62,.8,n1*.62+n3*.42)*.85;
   const wood=Math.max(step01(-10,-30,x),step01(.16,.45,Math.sin(x*.135)*Math.cos(z*.11)));
@@ -247,7 +247,7 @@ function coverCell(a,b) {
       if(Math.max(Math.abs(x),Math.abs(z))>WORLD_SIZE/2-3) continue;
       if(beside(x,z+2,3.25,5.3)<0 || (Math.abs(x)<1.5 && z>2.5 && z<5)) continue;
       let near=0,inside=false;
-      for(const [,,sx,sz] of SITES) { const d=beside(x-sx,z-sz,4.2,3.3); if(d<0) inside=true; else if(d<5) near=1-d/5; }
+      for(const [,,sx,sz] of sitesNear(x,z)) { const d=beside(x-sx,z-sz,4.2,3.3); if(d<0) inside=true; else if(d<5) near=1-d/5; }
       if(inside) continue;
       const s=groundAt(x,z);
       if(grow(s,worldNoise(x*.42+3,z*.42),worldNoise(x*.17+60,z*.17+20),near)<luck) continue;

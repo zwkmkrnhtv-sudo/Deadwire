@@ -4,7 +4,7 @@
 
 const SETTINGS = {
   cell: 2,            // how wide one building square is
-  gridHalf: 76,       // the world reaches this many squares from the house each way
+  gridHalf: 120,      // the world reaches this many squares from the house each way
   trunk: { food:2, wood:12, patch:1, seed:2 },     // what lies in the trunk at home on the first day
   table: [-2.15, .55],                             // the axe waits here
   houseTough: .38,                       // thick walls: a blow does this much of its damage
@@ -14,19 +14,21 @@ const SETTINGS = {
   harvestTime: 0.9,                      // one tree or rock, in two blows
   strikes: [.33, .83],
   regrowDays: 2,
-  regrow: { berries:1, mushrooms:1, stones:3 },      // days, where it's different
+  regrow: { berries:1, mushrooms:1, stones:3, hay:4, cupboard:6, wreck:6, medbox:6, footlocker:6 },      // days, where it's different
   yields: {           // what one tree, rock or pile gives
     tree: { wood: 25 }, rock: { stone: 20 }, crate: { scrap: 15 },
     debris: { scrap: 10 }, salvage: { scrap: 20 },
     herbs: { seed:3, fiber:6 }, ore: { ore:8, stone:10 }, cache: { food:2, scrap:18, circuit:1, fiber:4 },
     berries: { berry:6, seed:1 }, mushrooms: { mushroom:3 }, stones: { stone:6 },
+    hay: { fiber:14, seed:1 }, cupboard: { food:2 }, wreck: { scrap:26 }, medbox: { fiber:4 }, footlocker: { arrow:10 },
   },
   finds: {            // what else can be in there, and how often
     crate: { food:.35, arrow:.2, fiber:.3 }, debris: { food:.12, fiber:.3 },
     cache: { circuit:.5, kit:.3, patch:.4, arrow:.4, lampcap:.08, ration:.25 },
     salvage: { circuit:.12, ore:.4 },
+    cupboard: { ration:.3, berry:.4, seed:.4 }, wreck: { circuit:.35, patch:.3 }, medbox: { kit:.8 }, footlocker: { patch:.5, kit:.25, helmet:.12, vest:.05 }, hay: { food:.1 },
   },
-  tools: { tree:"axe", rock:"pick", ore:"pick", salvage:"pry", cache:"pry", crate:"", debris:"", herbs:"", berries:"", mushrooms:"", stones:"" },
+  tools: { tree:"axe", rock:"pick", ore:"pick", salvage:"pry", cache:"pry", crate:"", debris:"", herbs:"", berries:"", mushrooms:"", stones:"", hay:"", cupboard:"", wreck:"pry", medbox:"", footlocker:"" },
   daySeconds: 180, nightSeconds: 60, hordeInterval: 3, warningSeconds: 45,
   spawnRadius: 28,
   spawnGap: 0.85,

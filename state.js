@@ -1,7 +1,7 @@
 // Turns the running game into one line of text and back, for saves and for save files you can share.
 // Old saves are brought up to date here, one version at a time, so they keep working.
 
-const STATE_VERSION = 3;
+const STATE_VERSION = 4;
 
 const typeOf = value => Object.prototype.toString.call(value).slice(8, -1);
 const packValue = (key, value) => typeOf(value) === "Map" ? { $map: [...value] } : typeOf(value) === "Set" ? { $set: [...value] } : value;
@@ -57,6 +57,11 @@ const UPGRADES = {
     const { x, z } = old.hero;
     return { ...old, version: 3, slots, pieces, chest: { slots: swap(old.chest?.slots || []) }, animals: [], hero: { ...old.hero, x, z } };
   },
+  // 0.8 had no radio. Whoever builds turrets already has understood the targeting board.
+  3(old) {
+    const turrets = new Set(old.learned || []).has("Turrets") || [...new Map(old.pieces).values()].some(p => p.kind === "turret");
+    return { ...old, version: 4, goal: 0, goalSkip: true, found: new Set(turrets ? ["board"] : []) };
+  },
 };
 
 // Whatever a save doesn't have yet gets the value of a new game. Things this version doesn't know are left out.
@@ -73,6 +78,8 @@ function makeWhole(state) {
   const whole = { ...blank, ...state, version: STATE_VERSION, nodes: new Map(), events: [], bullets: [], swing: 0, target: null };
   whole.hero = { ...blank.hero, ...state.hero };
   whole.gear = { ...blank.gear, torso: null, ...state.gear };
+  whole.found = new Set([...(state.found || [])].filter(key => FINDS[key]));
+  whole.radio = { ...blank.radio, ...state.radio };
   whole.rules = { ...DIFFICULTIES.Survivor, ...state.rules };
   whole.difficulty = state.difficulty || "Survivor";
   for (const key of ["x", "z", "hp", "hunger", "stamina"]) if (!Number.isFinite(whole.hero[key])) whole.hero[key] = blank.hero[key];
