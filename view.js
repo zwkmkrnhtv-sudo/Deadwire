@@ -51,7 +51,7 @@ function setUpView(canvas) {
 
   createTerrain();
   home={};
-  for (const name of ["house","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","bulb","homeGlow","braces","bulwark"]) scene.add(home[name]=makeMesh(name));
+  for (const name of ["house","homeStuff","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","bulb","homeGlow"]) scene.add(home[name]=makeMesh(name));
   home.homeDoor.position.set(-.9,0,2.88);
   home.bulb.position.set(0,2.66,3.1);
   for (let i=0;i<3;i++) {
@@ -102,6 +102,7 @@ function showEvent({ type, x, z, more }) {
   if (type==="hunted") { layDown(more); dustAt(x,.2,z,0xa8977a,5,1.2,1,.3); }
   if (type==="hit") puff(x,1.2,z,0xd9c48a,3,5,.07);
   if (type==="build") { dustAt(x,.1,z,0xa8977a,7,2.2,1.3,.38); puff(x,.4,z,0xb39a72,7,4,.09); poseOf(game.hero).tap=1; }
+  if (type==="cabin") for (const [a,b] of [[-3.4,3],[3.4,3],[-3.4,-2],[3.4,-2],[-3.4,-7],[3.4,-7],[0,4]]) dustAt(a,.4,b,0x94866e,6,2.4,2,.5);
   if (type==="remove" || type==="break") { dustAt(x,.4,z,0x94866e,9,2.2,1.5,.42); puff(x,.9,z,0x7d6348,18,7,.17); }
   if (type==="thump") puff(x,.9,z,0xa58a62,4,5,.08);
   if (type==="ouch") { poseOf(game.hero).hit=.22; if (options.shake) lens.shake=Math.max(lens.shake,.12); }
@@ -126,25 +127,14 @@ function drawGame(dt, time, input) {
   const hero = game.hero;
   if (flat) return;
   moveCamera(dt);
-  const inside=homeInterior(hero.x,hero.z), here={x:flatX(hero.x),z:hero.z}, below=levelOf(hero.x)<0;      // here: where you see yourself
+  const inside=homeInterior(flatX(hero.x),hero.z), here={x:flatX(hero.x),z:hero.z}, below=levelOf(hero.x)<0;      // here: where you see yourself
   houseGlow.position.z=inside?-2:3.5;
-  // Step inside and the roof goes away, with the walls that face the camera.
-  home.houseRoof.visible=!inside;
-  const facing=(x,z)=>towardEye(x,z)>.35;
-  home.facade.visible=home.homeDoor.visible=!(inside && facing(0,1));
-  home.bulb.visible=home.homeGlow.visible=!inside;
-  home.houseBack.visible=!(inside && facing(0,-1));
-  home.houseLeft.visible=!(inside && facing(-1,0));
-  home.houseRight.visible=!(inside && facing(1,0));
-  home.homeGlow.visible&&=night>.12;
-  home.braces.visible=!inside && game.houseLevel>0;
-  home.bulwark.visible=!inside && game.houseLevel>1;
-  home.homeDoor.rotation.y+=(Number(game.doorOpen)*1.57-home.homeDoor.rotation.y)*Math.min(1,dt*11);
   recoil=Math.max(0,recoil-dt);
   clearCrowds();
   for (const g of groundTiles) g.visible=!below;
   scatter(here,dt);
   if (!below) addMatrix("contactBox",homeShadow());
+  drawHome(inside,dt);
   animateHero(dt,time,input);
   if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
   for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z)) {
@@ -164,23 +154,24 @@ function drawGame(dt, time, input) {
   for (let i=sparks.length-1;i>=0;i--) { const f=sparks[i]; instance("flash",f.x,f.y,f.z,lens.yaw,f.size*(.6+f.t*9),-lens.tilt); if ((f.t-=dt)<=0) sparks.splice(i,1); }
   for (const b of game.bullets) {
     if (b.kind==="can") { const t=1-b.left/b.whole; instance("hold_can",b.x,elevation(b.x,b.z)+1.4*(1-t)+4*2.1*t*(1-t),b.z,time*9,1.5,time*13); }
-    else instance(b.kind==="arrow"?"arrow":"bullet",b.x,elevation(b.x,b.z),b.z,b.angle);
+    else instance(b.kind==="arrow"?"arrow":"bullet",b.x,elevation(b.x,b.z)+(b.up?b.up*b.left/b.whole:0),b.z,b.angle);
   }
   for (const l of game.lures) instance("hold_can",l.x,elevation(l.x,l.z)+.12+.12*Math.abs(Math.sin(time*17)),l.z,time*5,1.5,.8*Math.sin(time*23),.5*Math.cos(time*19));
   let lights=0;
   for (const piece of game.layers.values()) {
+    if (below) break;
     if (piece.kind==="roof" && Math.hypot(piece.x-hero.x-lens.toEyeX*1.5,piece.z-hero.z-lens.toEyeZ*1.5)<3.4) continue;
     instance(piece.kind,piece.x,elevation(piece.x,piece.z),piece.z,piece.rotation);
   }
-  const far=options.distance+8;
+  const far=options.distance+8, floorNow=levelOf(hero.x), onView=p=>below?false:levelOf(p.x)===floorNow || floorNow>0 && !levelOf(p.x) && !homeInterior(p.x,p.z);
   for (const piece of game.pieces.values()) {
-    if (Math.abs(piece.x-hero.x)>far || Math.abs(piece.z-hero.z)>far) continue;
+    if (Math.abs(flatX(piece.x)-here.x)>far || Math.abs(piece.z-hero.z)>far || !onView(piece)) continue;
     const health = piece.hp / piece.maxHp;
-    const ground=elevation(piece.x,piece.z), indoors=homeInterior(piece.x,piece.z), base=ground+(indoors?.27:0);
+    const ground=elevation(piece.x,piece.z), indoors=homeInterior(flatX(piece.x),piece.z), base=ground+(indoors && !levelOf(piece.x)?HOME_FLOOR:0), spread=SETTINGS.pieces[piece.kind].size && footprint(piece.kind,piece.rotation);
     const thin=JOINS.has(piece.kind);
-    if (health<.75 && !thin && SETTINGS.pieces[piece.kind].solid) instance("damage",piece.x,base,piece.z,piece.rotation);
+    if (health<.75 && !thin && SETTINGS.pieces[piece.kind].solid) for (const [a,b] of spread?cellsOf(piece.kind,piece.cx,piece.cz,piece.rotation):[[piece.cx,piece.cz]]) instance("damage",a*2,base,b*2,piece.rotation+a*2+b);
     if (piece.kind==="plot" && piece.growth>=1) instance("ripe",piece.x,base,piece.z,0);
-    if (!indoors && piece.kind!=="pit") addMatrix("contactBox",flatMatrix(piece.x,piece.z,0,...(thin?armsOf(piece)===5?[1.45,.7]:armsOf(piece)===10?[.7,1.45]:[1.2,1.2]:[1.5,1.5]),.045));
+    if (!indoors && piece.kind!=="pit") addMatrix("contactBox",flatMatrix(piece.x,piece.z,0,...(spread?[spread[0]*1.22,spread[1]*1.24]:thin?armsOf(piece)===5?[1.45,.7]:armsOf(piece)===10?[.7,1.45]:[1.2,1.2]:[1.5,1.5]),.045));
     if (piece.kind==="campfire" || piece.kind==="fireplace") {
       const hearth=piece.kind==="fireplace";
       const back=hearth?-.4:0, turn=piece.rotation;
@@ -195,7 +186,7 @@ function drawGame(dt, time, input) {
         lamp.intensity=night*22;
       }
     }
-    if (drawFort(piece,base,health,dt,time)) continue;
+    if (drawFort(piece,base,health,dt,time) || drawYard(piece,base,dt,time)) continue;
     modelsFor(piece.kind).forEach((name, i) => {
       if (piece.kind === "plot" && i) {
         if (piece.planted) instance(name,piece.x,base+.2,piece.z,0,1,0,0,.24+piece.growth);
@@ -206,7 +197,7 @@ function drawGame(dt, time, input) {
     });
   }
   for (const wall of game.edges.values()) {
-    if (Math.abs(wall.x-hero.x)>far || Math.abs(wall.z-hero.z)>far) continue;
+    if (below || Math.abs(wall.x-here.x)>far || Math.abs(wall.z-hero.z)>far) continue;
     const base=elevation(wall.x,wall.z), health=wall.hp/wall.maxHp;
     if (!drawFort(wall,base,health,dt,time)) instance(wall.kind,wall.x,base,wall.z,wall.rotation,1,0,0,.6+.4*health);
     if (night>.12 && wall.kind.endsWith("indow") && [...game.layers.keys()].length) glowAt(wall.x,base+1.5,wall.z,.7);
@@ -250,7 +241,7 @@ function drawGhost(input) {
   ghost.visible = placing && input.pointing;
   ghostRange.visible = ghost.visible && Boolean(spec?.range);
   if (!ghost.visible) return;
-  const { cx, cz, side } = aimTarget(), [gx, gz] = side ? edgeMiddle(cx, cz, side) : [cx * 2, cz * 2];
+  const { cx, cz, side } = aimTarget(), [gx, gz] = side ? edgeMiddle(cx, cz, side) : middleOf(input.tool, cx, cz, game.rotation);
   if (ghost.kind !== input.tool) {
     ghost.kind = input.tool;
     ghost.clear();
@@ -260,7 +251,7 @@ function drawGhost(input) {
   ghost.paint.color.set(good ? 0x8dff9a : 0xff5a4a);
   const [near]=SIDES.flatMap(([a,b],i)=>JOINS.has(pieceAt(cx+a,cz+b)?.kind)?[i]:[]);     // a palisade turns by itself to meet the last one
   ghost.rotation.y=side?(side==="x"?Math.PI/2:0):JOINS.has(input.tool) && near!==undefined?(near%2?Math.PI/2:0):game.rotation;
-  ghost.position.set(gx, elevation(gx,gz)+.03, gz);
+  ghost.position.set(flatX(gx), elevation(gx,gz)+(homeInterior(gx,gz)?HOME_FLOOR:0)+.03, gz);
   ghostRange.position.set(ghost.position.x, 0.08, ghost.position.z);
   if (spec?.range) ghostRange.scale.setScalar(spec.range);
 }
@@ -283,6 +274,8 @@ function takePicture(names) {
   }
   const keep = shared.hazeSpan.value.clone(), mist = shared.mist.value.w;
   shared.hazeSpan.value.set(900,999);
+  const who = shared.hero.value.clone();
+  shared.hero.value.set(900,0,900);      // or it cuts a hole, to look through to you
   shared.mist.value.w = 0;
   // Stand far enough back that tall things fit in the picture too.
   const ball = size3.getBoundingSphere(new THREE.Sphere());
@@ -293,6 +286,7 @@ function takePicture(names) {
   renderer.setClearColor(0x000000, 0);
   renderer.render(studio, eye);
   const picture = renderer.domElement.toDataURL();
+  shared.hero.value.copy(who);
   shared.hazeSpan.value.copy(keep);
   shared.mist.value.w = mist;
   renderer.setPixelRatio(ratio);

@@ -28,9 +28,13 @@ const GOALS=[
   ["Find the police drone's targeting board",()=>found("board"),()=>placeSpot("town")],
   ["Fit the amplifier to the radio",()=>game.radio.amp,()=>HOME],
   ["Someone is calling. Listen to the radio",()=>heard("twelve"),()=>HOME],
-  ["Make your house stronger: Build, then Upgrade",()=>game.houseLevel>0,()=>HOME],
+  ["Patch up your cabin: open Build",()=>game.houseLevel>0,()=>HOME],
   ["Research turrets",()=>game.learned.has("Turrets")],
   ["Build a turret",()=>built("turret"),()=>HOME],
+  ["Build a sawmill. Learn First machines",()=>built("sawmill") || game.houseLevel>1,()=>HOME],
+  ["Rebuild your cabin",()=>game.houseLevel>1,()=>HOME],
+  ["Make steel in a smelter",()=>have("steel")>0 || game.houseLevel>2,()=>HOME],
+  ["Make your cabin bigger",()=>game.houseLevel>2,()=>HOME],
 ];
 function goalNow() {
   if (game.phase==="night" && hordeDay()) return {text:"Defend the cabin",at:HOME,hot:true};

@@ -25,6 +25,6 @@ Object.assign(MODELS,{
   crowWing:[plainBox(0x1a1c20,.26,.014,.17,.15,0,0),plainBox(0x15171b,.2,.012,.13,.35,0,-.02,0,14)],
 });
 PIECE_MODELS.berries=["berry"];
-MODELS.house.push(                       // a side table by the window, where the axe lies
+MODELS.homeTable=[                       // a side table by the window, where the axe lies
   timber(0x7d6b57,.95,.07,1.5,-2.2,1.02,.55),...sides.flatMap(a=>sides.map(b=>timber(beam,.09,.76,.09,-2.2+a*.38,.62,.55+b*.64))),timber(beam,.8,.07,1.3,-2.2,.55,.55),
-  ["tube",0x59605f,[.16,.2,.16],[-2.45,1.15,1.05],[0,0,0],"metal"],canvas(0x7a4438,.4,.06,.3,-2.3,1.08,-.02,0,14),canvas(0xbdb298,.3,.05,.24,-2.28,1.12,-.02,0,8));
+  ["tube",0x59605f,[.16,.2,.16],[-2.45,1.15,1.05],[0,0,0],"metal"],canvas(0x7a4438,.4,.06,.3,-2.3,1.08,-.02,0,14),canvas(0xbdb298,.3,.05,.24,-2.28,1.12,-.02,0,8)];

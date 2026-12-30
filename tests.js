@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","pieces","techs","places","blueprints","world","floors","inventory","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","pieces","techs","places","blueprints","world","floors","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -737,12 +737,82 @@ test("The coop stands at the cabin from the start, never on something you built"
   game.pieces.clear(); for (const [cx,cz] of COOP_SPOTS.slice(0,2)) game.pieces.set(cx+","+cz,{kind:"wall",cx,cz,x:cx*2,z:cz*2,hp:9,maxHp:9});
   homeCoop(); expect(game.pieces.size===3 && pieceAt(...COOP_SPOTS[0]).kind==="wall","took a place");
 });
-test("The house can be made stronger, twice",()=>{
-  receive({block:60,ore:60});
-  game.houseHp=300;
-  expect(upgradeHouse() && houseMost()===850 && game.houseHp===650,"braced");
-  expect(upgradeHouse() && houseMost()===1300 && !upgradeHouse(),"fortified");
-  game=unpackGame(packGame(game)); expect(houseMost()===1300,"forgotten in the save");
+const richHouse=()=>{ receive({plank:400,block:300,steel:60,fiber:200,box:3}); for (const t of ["Construction","Carpentry","Machines","Agriculture","Greenhouses","Weapons"]) game.learned.add(t); };
+test("The cabin gets better in three steps, and nothing you put there is lost",()=>{
+  receive({plank:20}); game.houseHp=300; placePiece("bench",1,-1); placePiece("shelf",-1,-1); placePiece("wall",2,0); placePiece("wall",0,3); game.chest.slots[17]=newStack("ore",7);
+  expect(upgradeHouse() && houseMost()===850 && game.houseHp===650 && game.chest.slots.length===24,"patched");
+  expect(/Masonry/i.test(whyNotHouse()) && !upgradeHouse(),"without knowing how");
+  richHouse(); Object.assign(game.hero,{x:-2,z:1.5});
+  expect(upgradeHouse() && houseMost()===1400,"rebuilt"); expect(!walkBlocked(game.hero.x,game.hero.z,.4),"stuck after rebuilding");
+  Object.assign(game.hero,{x:-2,z:1.5});
+  expect(upgradeHouse() && houseMost()===2200 && !upgradeHouse(),"big");
+  expect(pieceAt(1,-1).kind==="bench" && pieceAt(-1,-1).kind==="shelf" && pieceAt(2,0).kind==="wall" && pieceAt(0,3).kind==="wall" && game.chest.slots[17].n===7,"lost something");
+  game=unpackGame(packGame(game)); expect(houseMost()===2200 && game.chest.slots.length===48,"forgotten in the save");
+});
+test("Every step of the cabin can be walked through, and upstairs is yours to fill",()=>{
+  richHouse();
+  for (let step=0;step<4;step++) {
+    if (step) expect(upgradeHouse(),"step "+step);
+    game.doorOpen=true; Object.assign(game.hero,{x:0,z:5});
+    run(.5,{...still,moveZ:-1}); expect(homeInterior(game.hero.x,game.hero.z),"can't get in at step "+step);
+    game.doorOpen=false; run(1,{...still,moveZ:1}); expect(homeInterior(game.hero.x,game.hero.z),"through a closed door at step "+step);
+    game.doorOpen=true; run(1,{...still,moveX:1}); expect(game.hero.x<2.8,"through the wall at step "+step);
+    Object.assign(game.hero,{x:0,z:-4}); expect(homeAction()?.kind==="bed" || homeAction()?.kind==="locker","no trunk at step "+step);
+  }
+  placePiece("shelf",-1,-1);
+  Object.assign(game.hero,{x:0,z:2.15}); run(.25,{...still,moveX:-1}); run(.6,{...still,moveZ:-1});
+  expect(levelOf(game.hero.x)===1 && Math.abs(elevation(game.hero.x,game.hero.z)-3.47)<.1,"up the stairs: "+game.hero.x+","+game.hero.z+" at "+elevation(game.hero.x,game.hero.z));
+  const spots=walkAll(homeHouse()), near=(x,z)=>spots.some(s=>Math.hypot(s.x-x,s.z-z)<1.3);
+  for (const [cx,cz] of LOFT) expect(near(1024+cx*2,cz*2),"workroom square "+cx+","+cz); expect(near(1024,-4.5),"bedroom");
+  Object.assign(game.hero,{x:1024,z:-2});
+  expect(placePiece("bench",513,-1) && placePiece("locker",513,1) && !canPlace("turret",512,0) && !canPlace("bench",512,-1) && !canPlace("bench",511,0) && !canPlace("wall",520,0),"what goes upstairs");
+  pieceAt(513,1).slots[0]=newStack("ore",9); expect(have("ore")>=9 && nearby("bench"),"upstairs storage and bench");
+  Object.assign(game.hero,{x:1024,z:-4.5}); expect(homeAction()?.kind==="bed","no bed upstairs");
+  game=unpackGame(packGame(game)); run(.1); expect(levelOf(game.hero.x)===1 && pieceAt(513,1).slots[0].n===9,"upstairs after loading");
+  const z=oneZombie("walker",0,9); z.mad=9; const hp=game.houseHp; run(8); expect(z.z>3 && game.houseHp<hp && game.hero.hp===100,"it should beat on the house");
+});
+test("Big buildings take all their squares, turn, and come away whole",()=>{
+  richHouse(); Object.assign(game.hero,{x:0,z:4});
+  game.nodes.clear();
+  expect(placePiece("sawmill",8,8) && ["7,8","8,8","9,8","7,9","8,9","9,9"].every(k=>pieceAt(...k.split(",").map(Number))?.kind==="sawmill") && !pieceAt(10,8),"squares");
+  expect(!canPlace("wall",9,9) && !canPlace("shed",10,9) && canPlace("wall",10,9) && walkBlocked(14.5,18,.4),"overlaps");
+  expect(!canPlace("plankWall",8,8,"x") && canPlace("plankWall",9,8,"x"),"a house wall through the middle");
+  game.rotation=Math.PI/2; expect(placePiece("shed",-8,8) && pieceAt(-7,9) && pieceAt(-7,7) && !pieceAt(-6,8),"turned");
+  game=unpackGame(packGame(game)); expect(pieceAt(-7,9)?.kind==="shed" && pieceAt(-7,9)===pieceAt(-8,8),"after loading");
+  const wood=have("plank"); Object.assign(game.hero,{x:-16,z:12}); expect(removePiece(-7,9) && !pieceAt(-8,8) && have("plank")>wood,"take away");
+  game.rotation=0; placePiece("wall",12,12); expect(!canPlace("smelter",11,11),"next to a wall square");
+  const z=oneZombie("big",18,22.6); hurtPiece(pieceAt(9,9),9999); expect(!pieceAt(7,8) && game.drops.length>=0,"falls down whole");
+});
+test("The horde comes from outside, however big the base is",()=>{
+  expect(spawnEdge()===28,"small base "+spawnEdge()); game.pieces.set("20,3",{kind:"wall",cx:20,cz:3,x:40,z:6,hp:9,maxHp:9,rotation:0}); expect(spawnEdge()===49,"big base");
+  for (let i=0;i<20;i++) spawnZombie("walker"); expect(game.zombies.every(z=>Math.max(Math.abs(z.x),Math.abs(z.z))>=48),"inside the base");
+});
+test("Machines work by themselves and stop when they are full or empty",()=>{
+  richHouse(); game.nodes.clear();
+  placePiece("sawmill",8,8); const m=pieceAt(8,8);
+  m.slots[0]=newStack("wood",10); m.slots[1]=newStack("stone",4); run(16);
+  expect(countBox(m.slots,"plank")===5 && countBox(m.slots,"block")===2 && !countBox(m.slots,"wood"),"made "+JSON.stringify(m.slots));
+  placePiece("smelter",12,8); const s=pieceAt(12,8); s.slots[0]=newStack("ore",7); s.slots[1]=newStack("wood",9); run(20);
+  expect(countBox(s.slots,"steel")===2 && countBox(s.slots,"ore")===1,"steel "+JSON.stringify(s.slots));
+  m.slots=m.slots.map((_,i)=>i?newStack("ore",999):newStack("wood",999)); run(5); expect(m.slots[0].n===999,"lost wood in a full mill");
+  placePiece("smokehouse",8,12); const k=pieceAt(8,12); k.slots[0]=newStack("meat",2); k.slots[1]=newStack("wood",1); run(10); expect(countBox(k.slots,"jerky")===2,"no smoked meat");
+});
+test("A greenhouse, a rain tank, an armory, a medic tent and a research tent do what they say",()=>{
+  richHouse(); game.nodes.clear(); receive({kit:3,circuit:3,seed:8});
+  placePiece("greenhouse",8,8); const g=pieceAt(8,8), dry=growRate(g); placePiece("tank",11,8); expect(Math.abs(growRate(g)/dry-1.5)<.01,"water");
+  Object.assign(game.hero,{x:16,z:20}); expect(nearby()===g && interact(g) && g.planted,"plant"); g.growth=1; const food=carried("food"); expect(interact(g) && carried("food")===food+9,"harvest");
+  placePiece("armory",12,12); const a=pieceAt(12,12); a.slots[0]={...newStack("axe"),life:0}; run(10); expect(a.slots[0].life>10,"armory");
+  Object.assign(game.hero,{x:16,z:20,hp:20,calm:9}); run(1); const slow=game.hero.hp-20; placePiece("infirmary",8,12); Object.assign(game.hero,{hp:20,calm:9}); run(1); expect(game.hero.hp-20>slow*3,"medic tent");
+  const cost=techCost("Electronics").scrap; expect(placePiece("station",4,8) && techCost("Electronics").scrap<cost,"research tent");
+});
+test("On the watchtower they can't reach you, and it can fall",()=>{
+  richHouse(); game.nodes.clear(); placePiece("tower",8,8); const t=pieceAt(8,8);
+  Object.assign(game.hero,{x:t.x,z:t.z+2.7}); expect(nearby()===t && interact(t) && game.hero.tower,"climb");
+  run(1,{...still,moveX:1}); expect(game.hero.x===t.x && localAction()===t,"walked off");
+  const z=oneZombie("walker",t.x,t.z+5); z.mad=99; const hp=t.hp; run(6); expect(t.hp<hp && game.hero.hp===100,"it should beat the tower");
+  game=unpackGame(packGame(game)); run(.1); expect(towerOf(game.hero),"after loading");
+  expect(interact(localAction()) && !game.hero.tower && !walkBlocked(game.hero.x,game.hero.z,.4),"down again");
+  const again=pieceAt(8,8); game.zombies=[]; interact(again); hurtPiece(again,9999); expect(!game.hero.tower && game.hero.hp<100,"falls with it"); run(.2,{...still,moveX:1}); expect(game.hero.x>again.x,"can walk again");
 });
 test("House walls and traps come back from a save",()=>{
   placePiece("houseDoor",8,8,"x"); edgeAt(8,8,"x").open=true; placePiece("wire",8,4);

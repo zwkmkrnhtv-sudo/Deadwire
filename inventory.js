@@ -61,7 +61,7 @@ function linked() {
   linkedFor = mark;
   linkedList = [];
   linkedList.game = game;
-  const near = (a, b) => Math.hypot(a - x, b - z) <= SETTINGS.shareRange;
+  const near = (a, b) => Math.hypot(flatX(a) - flatX(x), b - z) <= SETTINGS.shareRange;
   if (near(1.8, -4.3)) linkedList.push(game.chest);
   for (const piece of game.pieces.values()) if (piece.slots && near(piece.x, piece.z)) linkedList.push(piece);
   return linkedList;

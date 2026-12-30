@@ -23,7 +23,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     layers: new Map(),       // floors and roofs: "base:cx,cz" -> piece
     edges: new Map(),        // house walls on the edges of squares: "cx,cz,x" -> piece
     rotation: 0, builds: 0,
-    chest: { slots: emptySlots(18) },
+    chest: { slots: emptySlots(HOUSE_LEVELS[0].slots) },
     drops: [], nodes: new Map(), taken: new Map(), visited: {},
     found: new Set(), radio: { fixed: false, amp: false, heard: [] }, places: {}, supply: null, seen: new Set(), openDoors: new Set(),
     swing: 0, target: null,
@@ -111,7 +111,7 @@ function recover() {
   for (const key in game.places) sleepPlace(key);
   game.zombies = []; game.toSpawn = []; game.bullets = [];
   game.houseHp = houseMost() * .2;
-  Object.assign(game.hero, { x: 0, z: 4, hp: 50, resting: 0 });
+  Object.assign(game.hero, { x: 0, z: 4, hp: 50, resting: 0, tower: null });
   game.phase = "night";
   dawn();
 }
@@ -122,8 +122,14 @@ function addZombie(kind, x, z, more = {}) {
   game.zombies.push(zombie);
   return zombie;
 }
+// They come from outside your base, however big it is.
+function spawnEdge() {
+  let far = 0;
+  for (const map of [game.pieces, game.edges]) for (const p of map.values()) if (!levelOf(p.x)) { const r = Math.max(Math.abs(p.x), Math.abs(p.z)); if (r < 60 && r > far) far = r; }
+  return Math.min(SETTINGS.spawnMost, Math.max(SETTINGS.spawnRadius, far + 9));
+}
 function spawnZombie(kind) {
-  const edge = SETTINGS.spawnRadius;
+  const edge = spawnEdge();
   const along = (random() * 2 - 1) * edge;
   let [x, z] = [[along, -edge], [along, edge], [-edge, along], [edge, along]][Math.floor(random() * 4)];
   // Spawn outside a wall even if the player fortified the whole spawn ring.
@@ -139,7 +145,7 @@ function spawnZombie(kind) {
 // controls: { moveX, moveZ, aimX, aimZ, shooting, sprint }
 let clearedFor = null;
 function updateGame(dt, controls) {
-  if (clearedFor !== game) { clearedFor = game; stepClear(game.hero); }        // an old save can put you inside a new wall
+  if (clearedFor !== game) { clearedFor = game; if (!homeUpstairs(game.hero.x, game.hero.z)) stepClear(game.hero); }        // an old save can put you inside a new wall
   if (game.phase === "lost") return;
   game.played += dt;
   tickTime(dt);
@@ -186,9 +192,13 @@ function updateHero(dt, controls) {
     return;
   }
   hero.calm -= dt;                       // you heal quickly once nothing has hit you for a while
-  hero.hp = Math.min(spec.hp, hero.hp + spec.heal * dt * (hero.calm > 0 ? .2 : 1) * (hero.hunger > 0 ? 1 : .2));
+  hero.hp = Math.min(spec.hp, hero.hp + spec.heal * dt * (hero.calm > 0 ? .2 : 1) * (nursed() ? 4 : 1) * (hero.hunger > 0 ? 1 : .2));
 
   let { moveX, moveZ } = controls;
+  if (hero.tower) {                      // on the watchtower you only turn and shoot
+    if (!towerOf(hero)) hero.tower = null;
+    moveX = moveZ = 0;
+  }
   const length = Math.hypot(moveX, moveZ);
   if (length > 1) { moveX /= length; moveZ /= length; }        // diagonal is not faster
   const edge = (SETTINGS.gridHalf + 0.5) * SETTINGS.cell;
@@ -196,6 +206,10 @@ function updateHero(dt, controls) {
   // Try left-right and near-far on their own, so the hero slides along walls.
   const step = spec.speed * dt * (hero.running ? SURVIVAL.sprint : 1) * gearFactor("speed");
   const page = levelOf(hero.x) * PAGE, x = clamp(hero.x - page + moveX * step) + page, z = clamp(hero.z + moveZ * step);
+  if (hero.tower) {
+    hero.angle = Math.atan2(controls.aimX - hero.x, controls.aimZ - hero.z);
+    return updateAttack(dt, controls);
+  }
   if (!walkBlocked(x, hero.z, 0.5) && !atPit(x, hero.z, hero.x, hero.z)) hero.x = x;
   if (!walkBlocked(hero.x, z, 0.5) && !atPit(hero.x, z, hero.x, hero.z)) hero.z = z;
   const was = hero.x;
@@ -261,7 +275,7 @@ function updateZombies(dt) {
       continue;
     }
     if (lure && far < 1.6) continue;
-    if (heroNear && !lure && goal === hero && far < 1.4 && sameRoom(zombie, hero)) hit(zombie, spec, "hero");
+    if (heroNear && !lure && goal === hero && !hero.tower && far < 1.4 && sameRoom(zombie, hero)) hit(zombie, spec, "hero");
     else if (blocked) {
       // Slide around corners when a diagonal route is open. Break closed defenses.
       if (blocked !== "house" && Math.abs(toX) > 1 && Math.abs(toZ) > 1 && !solidAt(x, zombie.z, .45)) zombie.x = x;
@@ -313,6 +327,7 @@ function hurtHero(damage) {
   if (hero.hp > 0) return;
   hero.hp = 0;
   hero.attack = null;
+  hero.tower = null;
   hero.resting = SETTINGS.hero.restTime;
   for (const [x, z] of [[0, 4], [0, -8], [4, 0], [-4, 0], [0, 2], [2, 0], [0, -2], [-2, 0]])
     if (!solidAt(x, z, 0.5)) { hero.x = x; hero.z = z; break; }

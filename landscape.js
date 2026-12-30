@@ -243,7 +243,7 @@ function updateCover(hero) {
   shared.coverCentre.value.set(cx,cz);
   shared.coverRadius.value=radius;
   const covered=new Set();                                       // nothing grows through a floor or a wall
-  for(const p of game.pieces.values()) covered.add(p.cx*4096+p.cz);
+  for(const p of game.pieces.values()) for(const [a,b] of SETTINGS.pieces[p.kind].size?cellsOf(p.kind,p.cx,p.cz,p.rotation):[[p.cx,p.cz]]) covered.add(a*4096+b);
   for(const p of game.layers.values()) if(p.kind!=="roof") covered.add(p.cx*4096+p.cz);
   for(const kind of coverKinds) {
     const share=kind==="grass"?look.grass:look.plants, shape=kind!=="grass"?kind:look.level==="Low"?"grassLow":look.level==="Medium"?"grassMid":kind;

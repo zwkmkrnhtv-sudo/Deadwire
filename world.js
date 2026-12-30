@@ -164,6 +164,8 @@ function weatherNow() {
 
 // Shared by the hero and the infected. The farmhouse and the barn are open to the south; the rest is in floors.js.
 function siteWall(x,z,radius=0) {
+  const home=game && nearHome(flatX(x),z) && homeHouse();
+  if (home && Math.abs(flatX(x))<4+radius && Math.abs(z+2)<6+radius && houseWall(home,x,z,radius*.8)) return true;
   for (const site of sitesNear(flatX(x),z)) {
     if (site.house) { if (Math.abs(flatX(x)-site.house.x)<site.house.wide+1+radius && Math.abs(z-site.house.z)<site.house.deep+1+radius && houseWall(site.house,x,z,radius*.8)) return true; continue; }
     const [,kind,sx,sz]=site, a=Math.abs(x-sx), b=z-sz;
@@ -196,6 +198,7 @@ function walkBlocked(x,z,size) {
 
 function homeAction() {
   const {x,z}=game.hero;
+  if (homeUpstairs(x,z)) return z< -2.9?{kind:"bed"}:undefined;
   if (homeInterior(x,z) && Math.hypot(x-RADIO[0],z-RADIO[1])<1.5) return {kind:"radio",x:RADIO[0],z:RADIO[1]};
   if (Math.abs(x)<1.55 && Math.abs(z-3)<1.85) return {kind:"entry",open:game.doorOpen};
   if (homeInterior(x,z) && z< -1.6) return x>0?{kind:"locker",slots:game.chest.slots}:{kind:"bed"};

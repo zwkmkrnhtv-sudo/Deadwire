@@ -252,15 +252,17 @@ const MATERIALS={
   halo:()=>new THREE.MeshBasicMaterial({color:0xffa551,map:roundPicture(false),opacity:0,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
   flash:()=>new THREE.MeshBasicMaterial({color:0xffc27a,map:roundPicture(false),transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
   glow:()=>new THREE.MeshBasicMaterial({vertexColors:true,fog:false}),
+  pane:()=>new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.34,depthWrite:false}),
 };
 const made={};
 function materialOf(name) {
   const own=["contact","contactBox","halo","flash","glow","flame","warmth","pitMouth"].includes(name)?name:name+look.level;
   return made[own] ||= MATERIALS[name](look.level);
 }
-const TALL=new Set(["pole","sign","lamp","roof","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","braces","bulwark","silo","waterTower","windpump","bus","streetLamp","phoneBox","coop","plankWall","windowWall","brickWall","brickWindow","houseDoorFrame","houseDoorLeaf","fireplace","shelf","camp","farmhouse","barn"]);
+const TALL=new Set(["sawmill","smelter","smokehouse","greenhouse","tank","station","infirmary","shed","armory","tower","towerRoof","towerLadder","pole","sign","lamp","roof","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","houseRoof1","houseBack1","houseLeft1","houseRight1","facade1","silo","waterTower","windpump","bus","streetLamp","phoneBox","coop","plankWall","windowWall","brickWall","brickWindow","houseDoorFrame","houseDoorLeaf","fireplace","shelf","camp","farmhouse","barn"]);
 function paintFor(kind) {
   if(MATERIALS[kind]) return kind;
-  if(["bulb","homeGlow","lampGlow","bullet"].includes(kind)) return "glow";
+  if(kind==="greenhouseGlass") return "pane";
+  if(["bulb","homeGlow","lampGlow","bullet"].includes(kind) || kind.endsWith(":lit")) return "glow";
   return BLADES.has(kind)?"blades":FLORA[kind]?"leaves":TALL.has(kind)||/:(shell|[NESW])$/.test(kind)?"tall":"paint";
 }

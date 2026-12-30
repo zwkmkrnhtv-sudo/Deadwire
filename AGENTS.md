@@ -39,6 +39,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `walls.js` | Palisades that join up, house walls on edges, upgrades of the house |
 | `places.js` | The farm, the town, the radio and its signals, things there is only one of, the way home |
 | `blueprints.js` | Floor plans of all buildings as text: rooms, doors, stairs, things to search, furniture |
+| `base.js` | The big base buildings: squares they take, machines, the watchtower |
+| `cabin.js` | Your cabin's four steps, and the plans of the last two |
 | `floors.js` | How buildings work: walls, doors, stairs, floors, and how the infected find their way |
 | `traps.js` | What each trap does |
 | `combat.js` | Blows, arrows, thrown things, what a hit does |
@@ -51,6 +53,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `fort.js` | Palisades, house walls, traps and furniture: models and how they are drawn |
 | `weapons.js` | How round and curved shapes are made (skin, lathe, sweep), and every weapon and hand tool |
 | `fire.js` | Flames, their glow, sparks and smoke |
+| `yard.js` | How the big base buildings look |
+| `cabinlook.js` | How your cabin looks at each step |
 | `buildings.js` | How buildings look: walls, windows, roofs, signs, and what is hidden while you are in |
 | `furniture.js` | Models of everything that stands in the rooms |
 | `settlements.js` | Models of the farm, the town, the radio, hens and coop |
