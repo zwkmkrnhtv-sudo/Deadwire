@@ -2,6 +2,12 @@
 
 The short version of the owner's master plan (Dec 30). Where the two differ, the owner's words win.
 
+## Project REANIMATION — first playable loop
+
+The amplified cabin radio picks up a second transmission from Site Twelve. A search area leads to a surface relay and underground rooms. Defeating the Warden releases the blueprint lock. Decode the plans at home to start zombie research. A free containment module can accept a nearby ordinary infected over a fictional link. The workstation powers research and the modification station fits equipment. Three companions can escort, guard and deliver gathered materials. The first implementation keeps workers in the loaded world.
+
+**Site Nine** comes next: a big bunker with the Ram. Each boss from here on leaves a power that becomes a module, and some bunkers hold a special companion like Seven.
+
 ## The core vision (the owner's words, retold, Dec 30)
 - A survival game seen from above, with real exploring, a home you defend, and infected you learn to control.
 - Almost mission based, but you explore on your own. A lead gives you a rough area, never a marker on the door. Later several leads are open at once, in any order.

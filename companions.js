@@ -56,6 +56,8 @@ function cuff(s) {                      // the hands are cast in concrete, with 
     ...repeat(5,i=>pipe(0x6b4a34,.018,.2+.05*(i%3),s*.275+wobble(i,.12),.66+.03*i,.07+wobble(i+3,.13),60+wobble(i,40),0,wobble(i+5,50))),part(ROUND,0x454b49,"metal",[s*.27,.95,.02],[0,0,0],[.25,.08,.26]),...rivets([[s*.27,.95,.15],[s*.27-.11,.95,.08],[s*.27+.11,.95,.08]]),...chain(5,[s*.4,.95,-.02],[s*.006,-.08,-.004],40)];
 }
 for (const kind of ["ramEyes","ramCoils","rigLight","rigPackLight","ramKitLight"]) for (const p of MODELS[kind]) { p[4]||=[0,0,0]; p[5]="glow"; }
+// A rack for wood and stone, worn over the pack.
+MODELS.cargoRig=[tin(0x59614a,.44,.5,.24,0,1.27,-.33),steel(0x3a3f40,.48,.05,.28,0,1.5,-.33),steel(0x3a3f40,.48,.05,.28,0,1.04,-.33),...sides.map(s=>canvas(0x3d3227,.05,.53,.27,s*.13,1.27,-.33)),...repeat(3,i=>timber([0x7d6b57,0x94836b][i%2],.6,.09,.09,.02*i,1.58+.075*(i>1),-.38+.1*(i%2),0,wobble(i,6)))];
 // The same helmet lying around, and as a thing in your pack: bigger, so you can see what it is.
 const laidDown=(kinds,big,up)=>kinds.flatMap(kind=>MODELS[kind].map(([shape,c,size,[x,y,z],turn,surface])=>[shape,c,size.map(v=>v*big),[x*big,(y-1.55)*big+up,z*big],turn,surface]));
 MODELS.helmetProp=laidDown(["rig","rigLight"],2.1,.03); MODELS.control=laidDown(["rig","rigLight"],3.2,.05);
@@ -147,23 +149,23 @@ function friendLook(f) {
 }
 function animateFriend(f,dt,time,helmet=true) {
   friendLook(f);
-  if (f.down) { drawLying(f,f,f.angle,0,1); return; }
   if (f.dash>0) { const pose=poseOf(f); pose.speed=Math.max(pose.speed,9); }
   animateInfected(f,dt,time);
   if (!helmet) return;
   strapOn("rig",rootM,B.head);
   strapOn("rigLight",rootM,B.head);
   strapOn("rigPack",rootM,B.chest); strapOn("rigPackLight",rootM,B.chest);
-  if (f.power==="ram") { strapOn("ramKit",rootM,B.head); strapOn("ramKitBack",rootM,B.chest); strapOn("ramKitLight",rootM,B.chest); }
+  if (f.modules?.includes("cargo")) strapOn("cargoRig",rootM,B.chest);
+  if (f.modules?.includes("ram")) { strapOn("ramKit",rootM,B.head); strapOn("ramKitBack",rootM,B.chest); strapOn("ramKitLight",rootM,B.chest); }
 }
-function drawFriends(hero,far,dt,time) {
-  game.friends.forEach((f,i)=>{
-    if (gap(f,hero)>far || !inView(f.x,f.z)) return;
-    animateFriend(f,dt,time);
-    addMatrix("contact",flatMatrix(f.x,f.z,0,.62,.62,.05));
-    if (f.down) return;
+function drawCrew(hero,far,dt,time) {
+  game.crew.forEach((c,i)=>{
+    if (gap(c,hero)>far || !inView(c.x,c.z)) return;
+    animateFriend(c,dt,time);
+    addMatrix("contact",flatMatrix(c.x,c.z,0,.62,.62,.05));
     const ring=markMesh("friend"+i,flatRing(.93,1),0x59d0e8,.42), pulse=1+.05*Math.sin(time*3);
-    ring.position.set(flatX(f.x),elevation(f.x,f.z)+.07,f.z); ring.scale.setScalar(.85*pulse);
+    ring.material.color.setHex(c.condition>0?0x59d0e8:0xd9782c);
+    ring.position.set(flatX(c.x),elevation(c.x,c.z)+.07,c.z); ring.scale.setScalar(.85*pulse);
   });
 }
 
@@ -178,8 +180,12 @@ function drawCage(p,base,dt,time) {
   instance("cageDoor",p.x+sx*.93,base+.1+now,p.z+sz*.93,p.rotation);
   if (p.bait) instance("baitBowl",p.x,base,p.z,p.rotation);
   if (!full) return;
-  let who=cagedActors.get(p.caught[0]);
-  if (!who) cagedActors.set(p.caught[0],who={...p.caught[0],x:p.x,z:p.z,angle:p.rotation,wait:0,flinch:0});
+  drawCaught(p,p.caught[0],dt,time);
+}
+// Whoever is behind bars turns to you, and reaches out when you come close.
+function drawCaught(p,record,dt,time) {
+  let who=cagedActors.get(record);
+  if (!who) cagedActors.set(record,who={kind:record.kind,look:record.look,x:p.x,z:p.z,angle:p.rotation,wait:0,flinch:0});
   const h=game.hero, near=Math.hypot(h.x-p.x,h.z-p.z)<7;
   who.angle=near?Math.atan2(h.x-p.x,h.z-p.z):p.rotation+.6*Math.sin(time*.5); who.wait=near?1-((time*.7)%1):0;
   animateInfected(who,dt,time);

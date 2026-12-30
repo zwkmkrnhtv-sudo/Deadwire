@@ -16,7 +16,7 @@ const PLACES = {
       ["bus",196,-61.4,.12],["car",226,-64,.25],["carBurnt",160,-60.4,-.3],["car",190,-50,1.7],
       ["streetLamp",166,-67.2,0],["streetLamp",184,-67.2,0],["streetLamp",216,-67.2,0],["streetLamp",174,-56.8,3.142],["streetLamp",208,-56.8,3.142],["streetLamp",228,-56.8,3.142],["streetLamp",186.8,-84,1.571],["streetLamp",197.2,-36,-1.571],
       ["waterTower",152,-26,0],["hydrant",186.4,-67.6,0],["hydrant",198,-56.2,0],["barricade",236,-62,1.571],["barricade",148,-62,1.571],["barricade",192,-105,0],["barricade",192,-19,0],["bench2",167,-68.4,0],["bench2",176,-29,0],["phoneBox",198.6,-68.6,0],["phoneBox",185.4,-55.4,3.142]] },
-  twelve:{ name:"Site Twelve", x:44, z:-178, a:23, b:18, risk:4, infected:{walker:8,runner:4,big:1},
+  nine:{ name:"Site Nine", x:44, z:-178, a:23, b:18, risk:4, infected:{walker:8,runner:4,big:1},
     nodes:[["cache",28,-168],["cache",60,-188],["footlocker",32,-184],["footlocker",36,-184],["wreck",58,-170],["crate",30,-172],["salvage",62,-182],["debris",26,-188]],
     blocks:[[44,-190,3.1,2.3],[27,-190,1.5,1.5],[61.5,-165,1.5,1.5],[53,-181,1.35,3.1]],
     props:[["hatch",44,-188.6,0],["watchTower",27,-190,0],["watchTower",61.5,-165,0],["armyTruck",53,-181,.12],["armyTent",34,-185.4,.06],["helipad",36,-171,0],["sandbags",41,-163,0],["sandbags",49,-163,0],["radarDish",60,-191,-.6],...[0,1,2,3,4,5].map(i=>["wireFence",23+i*4,-195.6,0]),...[6,7,8,9,10].map(i=>["wireFence",23+i*4,-195.6,0]),...[0,1,2,3,4].map(i=>["wireFence",21+i*4-.2,-160.4,0]),...[8,9,10].map(i=>["wireFence",21+i*4+.4,-160.4,0]),...[0,1,2,3,4,5,6,7,8].map(i=>["wireFence",20.8,-162.4-i*4,1.571]),...[0,1,2,3,4,5,6,7,8].map(i=>["wireFence",67,-162.4-i*4,1.571])] },
@@ -35,14 +35,17 @@ const placeAt = (x, z, more = 0) => { for (const key in PLACES) if (outside(PLAC
 // ---------- Things there is only one of ----------
 
 const FINDS = {
+  log12:{name:"Shift log",model:"archive12",about:"02:14. We pulled the power. The monitor in isolation still counted footsteps. One set was ours.",where:"Site Twelve"},
+  memo12:{name:"Dispatch note",model:"archive12",about:"03:10. Twelve walked past every open door to get to the radio. I hid the plans in the southeast server room.",where:"Site Twelve"},
+  neural:{name:"Neural control blueprint",model:"decoder12",about:"Bring the plans to your cabin radio. Six phase cores recovered.",where:"Site Twelve"},
   battery:{ name:"Car battery", about:"Still holds a charge. For the radio.", x:-55.6, z:7.4, where:"West Garage" },
   wire:{ name:"Copper wire", about:"A whole roll. A good antenna for the radio.", x:26.2, z:31.6, where:"Relay Camp" },
   hens:{ name:"Three hens", about:"Alive and cross. Their coop is beside your cabin.", x:-172.4, z:-25, where:"Hollow Farm" },
   amp:{ name:"Signal amplifier", about:"With this the radio hears much further.", x:171, z:-58.4, where:"Millbrook" },
   board:{ name:"Targeting board", about:"From a police drone. Turrets need one like it.", x:185.4, z:-76.6, where:"Millbrook" },
-  notes:{ name:"Doctor's notes", about:"How the control helmets work.", x:9999, z:0, where:"Site Twelve", quiet:true },
-  ramcoil:{ name:"The Ram's coil", about:"It made the Ram that strong. Research it at home for your own zombie.", where:"Site Twelve", when:()=>bunkerState("twelve").boss==="dead" },
-  helmet:{ name:"Control helmet", about:"The only one that still works.", where:"Site Twelve", when:()=>bunkerState("twelve").boss==="dead" },
+  notes:{ name:"Doctor's notes", about:"How they caught them alive: the cage trap.", x:9999, z:0, where:"Site Nine", quiet:true },
+  ramcoil:{ name:"The Ram's coil", about:"It made the Ram that strong. Research it at home for your own zombie.", where:"Site Nine", when:()=>bunkerState("nine").boss==="dead" },
+  helmet:{ name:"Control helmet", about:"The only one that still works. It was made for Seven.", where:"Site Nine", when:()=>bunkerState("nine").boss==="dead" },
 };
 const found = key => game.found.has(key);
 function findNear() {
@@ -55,6 +58,11 @@ function findNear() {
 }
 function takeFind(key) {
   if (!FINDS[key] || found(key)) return false;
+  if(key==="neural") {
+    if(!game.wardenDown || !heard("echo12")) return false;
+    const chips=[newStack("phaseCore",SITE_REWARD)];
+    if(!receiveStacks(chips)) dropAt(game.hero.x,game.hero.z,chips);
+  }
   game.found.add(key);
   happened("found", FINDS[key].x, FINDS[key].z, key);
   return true;
@@ -65,14 +73,18 @@ function takeFind(key) {
 // It stands in the cabin and is broken at first. Each signal comes in once its time is there, and waits until you listen.
 const RADIO = [2.05, -.4];
 const SIGNALS = [
+  { id:"echo12", from:"Repeating carrier · 12", when:()=>heard("twelve"),
+    text:["Three clicks. A voice reading your call sign, over and over.","Bearing southwest, beyond Freight Depot. Go downstairs. Silence the Warden and bring the neural control plans back to this radio."] },
   { id:"farm", from:"Hollow Farm", when:()=>true, place:"farm",
     text:["This is Hollow Farm, west of the pines, on the long road.","The fences are down and we had to run. The hens are still in the barn.","If anyone hears this: take them. Please don't let them have the hens."] },
   { id:"town", from:"Millbrook", when:()=>found("hens") || game.day > hordeEvery() + 1, place:"town",
     text:["Millbrook calling, east of the quarry. The power is gone and the streets are full.","The radio shop keeps an amplifier upstairs. With that you could hear the army channel.","The police locked a drone in their cellar, too. Somebody clever could use its eyes."] },
-  { id:"twelve", from:"Site Twelve", when:()=>game.radio.amp, place:"twelve",
-    text:["...all stations. This is Site Twelve, far north, past the old lab.","We taught one of them to listen. It works. The second one we made too strong.","The strong one is loose below. Do not open the lower door. I say again, do not..."] },
+  { id:"twelve", from:"Site Twelve", when:()=>game.radio.amp,
+    text:["...all stations. Site Twelve is lost. The test subject is awake.","It was supposed to listen to us. It doesn't listen to anybody.","Do not open the lower door. I say again, do not..."] },
+  { id:"nine", from:"Site Nine", when:()=>game.decoded && game.crew.length>0, place:"nine",
+    text:["...anyone. This is Site Nine, far north, past the old lab. We heard Twelve go quiet.","One of ours listens. We call it Seven. The other one we only made strong. Too strong.","It is loose in the lower hall. If you come for Seven, bring something heavy and stay near the pillars."] },
   { id:"after", from:"Unknown", when:()=>found("ramcoil"),
-    text:["Somebody beat the Ram? Then listen well. Twelve was only the first.","There are more sites. Each one has a thing in it that went wrong, and each one went wrong in its own way.","I will find them for you. Give me time."] },
+    text:["Somebody beat the Ram? Then listen well. There are more sites than Nine and Twelve.","Each one has a thing in it that went wrong, and each one went wrong in its own way.","I will find them for you. Give me time."] },
 ];
 const waitingSignal = () => game.radio.fixed ? SIGNALS.find(s => !game.radio.heard.includes(s.id) && s.when()) : null;
 const heard = id => game.radio.heard.includes(id);
@@ -126,7 +138,10 @@ function leads() {
   if (!game.radio.fixed) for (const key of RADIO_PARTS) if (!found(key)) list.push({ id: key, name: FINDS[key].where, x: FINDS[key].x, z: FINDS[key].z, size: 12, main: true });
   if (heard("farm") && !found("hens")) list.push({ id: "farm", name: PLACES.farm.name, x: PLACES.farm.x, z: PLACES.farm.z, size: 34, main: true });
   if (heard("town") && !(found("amp") && found("board"))) list.push({ id: "town", name: PLACES.town.name, x: PLACES.town.x, z: PLACES.town.z, size: 42, main: true });
-  if (heard("twelve") && !game.friends.length) list.push({ id: "twelve", name: PLACES.twelve.name, x: PLACES.twelve.x + 7, z: PLACES.twelve.z + 6, size: 44, main: true });
+  if (heard("echo12") && !game.decoded) list.push(found("neural")?
+    {id:"decode",name:"Cabin radio",x:0,z:0,size:8,main:true}:
+    {id:"echo12",name:"Repeating carrier",x:-111,z:105,size:21,main:true});
+  if (heard("nine") && bunkerState("nine").cell!=="open") list.push({ id: "nine", name: PLACES.nine.name, x: PLACES.nine.x + 7, z: PLACES.nine.z + 6, size: 44, main: true });
   if (game.supply && game.drops.some(d => d.supply)) list.push({ id: "supply", name: "Supply crate", x: game.supply.x + 9, z: game.supply.z - 7, size: 22 });
   return list;
 }
@@ -177,4 +192,18 @@ function homeWarning() {
   if (SETTINGS.daySeconds - game.elapsed > walkHome() * 1.5 + 35) return;
   game.warnedDay = game.day;
   happened("headhome", game.hero.x, game.hero.z);
+}
+
+function wakeWarden() {
+  const h=game.hero;
+  if(game.wardenDown || levelOf(h.x)!==-1 || siteInside(h.x,h.z)?.kind!=="relayVault" || game.zombies.some(z=>z.warden)) return;
+  const {x,z}=spotIn("Site Twelve",-1,5,2);
+  const w=addZombie("big",x,z,{warden:true,roam:true,originX:x,originZ:z,idle:0,after:30});
+  w.maxHp=w.hp*=WARDEN_POWER;
+  happened("warden",x,z);
+}
+function decodePlans() {
+  if(game.decoded || !found("neural") || !heard("echo12") || !homeInterior(game.hero.x,game.hero.z)) return false;
+  game.decoded=true;
+  return true;
 }

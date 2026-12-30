@@ -28,7 +28,7 @@ SETTINGS.pieces = {
   log:{ name:"Swinging log", cat:"Traps", about:"Knocks everything close by off its feet, again and again.", cost:{wood:24,fiber:6,scrap:2}, hp:200, solid:true, trap:true, damage:34, reach:3.1, reload:5, wear:5, tech:"Traps" },
   fire:{ name:"Fire trench", cat:"Traps", about:"Lights when they step in. Needs new wood after 25 seconds of burning.", cost:{wood:12,stone:8}, hp:160, trap:true, damage:24, lasts:25, refuel:{wood:5}, tech:"Traps" },
   pit:{ name:"Leaf trap", cat:"Traps", about:"A deep pit under fallen leaves. The fall kills them. It holds five, then you have to pull them out.", cost:{wood:14,fiber:10}, hp:200, trap:true, room:5, tech:"Traps" },
-  cage:{ name:"Cage trap", cat:"Traps", about:"Bait it with food. It catches one alive, for a control helmet.", cost:{ore:14,scrap:16,wood:6}, hp:260, solid:true, tech:"Control", smell:11 },
+  cage:{ name:"Cage trap", cat:"Traps", about:"Bait it with food. It catches one alive, for a containment module.", cost:{ore:14,scrap:16,wood:6}, hp:260, solid:true, tech:"Cage", smell:11 },
   turret:{ name:"Turret", cat:"Defense", about:"Fires by itself at anything close.", cost:{scrap:20,ore:8,circuit:1}, tech:"Turrets", hp:90, solid:true, range:10, damage:14, reload:.6 },
   lamp:{ name:"Floodlight", cat:"Defense", about:"Lights up the yard at night.", cost:{wood:4,scrap:3}, hp:75, solid:true, indoors:true },
   locker:{ name:"Storage crate", cat:"Storage", about:"Crafting and building nearby use what's inside.", cost:{box:1}, hp:150, solid:true, slots:18, indoors:true },
@@ -51,6 +51,10 @@ SETTINGS.pieces = {
   bench:{ name:"Workbench", cat:"Manufacturing", about:"Needed for better gear.", cost:{wood:15,scrap:5}, hp:140, solid:true, indoors:true, station:true },
   sawmill:{ name:"Sawmill", cat:"Manufacturing", size:[3,2], about:"Put in wood and stone. It cuts planks and blocks by itself, and wastes less than you do.", cost:{wood:45,scrap:18,stone:10}, hp:260, solid:true, slots:8, makes:[{needs:{wood:2},gives:{plank:1},time:1.6},{needs:{stone:2},gives:{block:1},time:1.8}], tech:"Machines" },
   smelter:{ name:"Smelter", cat:"Manufacturing", size:[2,2], about:"Put in metal ore and wood. Out comes steel.", cost:{stone:40,block:10,scrap:12}, hp:340, solid:true, slots:6, makes:[{needs:{ore:3,wood:2},gives:{steel:1},time:6}], tech:"Machines" },
+  scopeDesk:{name:"Research workstation",cat:"Research",tech:"Analysis",station:true,about:"Powers the remaining zombie research projects.",cost:{wood:12,scrap:8},hp:160,solid:true},
+  cell12:{name:"Containment module",cat:"Research",tech:"Containment",station:true,about:"One captive. Link a nearby walker or runner from Technology.",cost:{stone:10,scrap:10},hp:230,solid:true},
+  rigBench:{name:"Modification station",cat:"Research",tech:"Interface",station:true,about:"Stand beside this station to fit and service modules.",cost:{wood:15,scrap:12},hp:180,solid:true},
+  partsBin:{name:"Component storage",cat:"Research",tech:"Analysis",about:"Linked parts and worker deliveries.",slots:12,cost:{wood:12,scrap:3},hp:150,solid:true},
   station:{ name:"Research tent", cat:"Research", size:[2,2], about:"Everything you learn costs a quarter less.", cost:{plank:12,fiber:10,circuit:1}, hp:170, solid:true },
 };
 const pieceName = kind => SETTINGS.pieces[kind]?.name || kind;

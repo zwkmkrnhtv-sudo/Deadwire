@@ -105,7 +105,7 @@ function showEvent({ type, x, z, more }) {
   if (type==="slam") { for (let i=0;i<10;i++) dustAt(x+Math.sin(i*.63)*2.6,.1,z+Math.cos(i*.63)*2.6,0xa8a59b,1,1.6,1.2,.45); if (options.shake) lens.shake=.4; }
   if (type==="roar" && options.shake) lens.shake=.5;
   if (type==="friend") for (let i=0;i<3;i++) puff(x,1.6,z,[0x59d0e8,0xbfeef6,0x2f9ab4][i],8,4,.07);
-  if (type==="frienddown") dustAt(x,.3,z,0x9a937a,5,1.1,1.1,.3);
+  if (type==="worndown") dustAt(x,.3,z,0x9a937a,5,1.1,1.1,.3);
   if (type==="ramming") dustAt(x,.2,z,0x9a8a6c,5,1.4,1.1,.35);
   if (type==="caged") { dustAt(x,.2,z,0x9a8a6c,8,2,1.3,.4); if (options.shake) lens.shake=Math.max(lens.shake,.15); }
   if (type==="stairs") { resetCamera(); stepAt={x:game.hero.x,z:game.hero.z}; }
@@ -151,6 +151,11 @@ function drawGame(dt, time, input) {
   for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z)) {
     if (z.boss) { animateRam(z,dt,time); addMatrix("contact",flatMatrix(z.x,z.z,0,1.7,1.7,.05)); continue; }
     animateInfected(z,dt,time);
+    if(z.warden && z.rising<=0) {
+      const y=floorAt(z.x,z.z);
+      strapOn("linkRig",rootM,B.chest);
+      if(z.cycle>WARDEN.warn) glowAt(z.x,y+2.55,z.z,z.cycle>WARDEN.rush?.65:2);
+    }
     const wide=.62*SETTINGS.zombies[z.kind].size;
     if (!(z.rising>.4)) addMatrix("contact",flatMatrix(z.x,z.z,0,wide,wide,.05));
   }
@@ -159,7 +164,7 @@ function drawGame(dt, time, input) {
     const wide=.95*ANIMAL_SCALE[a.kind]*PLANS[a.kind].long+.12;
     addMatrix("contact",flatMatrix(a.x,a.z,0,wide,wide,.05));
   }
-  drawFriends(hero,options.distance,dt,time);
+  drawCrew(hero,options.distance,dt,time);
   if (ramFalls) { ramFalls.t+=dt; animateRam(ramFalls.z,dt,time,ramFalls.t); if (ramFalls.t>3.8) ramFalls=null; }
   animateResting(dt,time);
   updateCrows(dt,time);
@@ -201,6 +206,7 @@ function drawGame(dt, time, input) {
       }
     }
     if (piece.kind==="cage") { drawCage(piece,base,dt,time); continue; }
+    if (piece.subject) drawCaught(piece,piece.subject,dt,time);
     if (drawFort(piece,base,health,dt,time) || drawYard(piece,base,dt,time)) continue;
     modelsFor(piece.kind).forEach((name, i) => {
       if (piece.kind === "plot" && i) {
@@ -240,6 +246,18 @@ function drawGame(dt, time, input) {
     lamp.position.set(here.x+Math.sin(hero.angle)*ahead,elevation(hero.x,hero.z)+(siteInside(hero.x,hero.z)?2.6:3.4),hero.z+Math.cos(hero.angle)*ahead);
     lamp.color.setHex(strong?0xfff0d0:0xc8d0e0);
     lamp.intensity=(below?1:night)*(strong?38:below?20:11);
+  }
+  if(below && siteInside(hero.x,hero.z)?.kind==="relayVault") {
+    for(const i of [0,5]) {
+      const {x,z}=spotIn("Site Twelve",-1,i,2), y=elevation(x,z)+2.35;
+      glowAt(x,y,z,1.4);
+      if(lights<lampPool.length) {
+        const lamp=lampPool[lights++];
+        lamp.position.set(flatX(x),y,z);
+        lamp.color.setHex(0xff5020);
+        lamp.intensity=19+6*Math.sin(time*3+i);
+      }
+    }
   }
   for (;lights<lampPool.length;lights++) lampPool[lights].intensity=0;
   flushInstances();

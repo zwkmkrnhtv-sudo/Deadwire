@@ -8,7 +8,7 @@
 //   D blast door, opens with the power   L the lower door, opened from the desk   k generator   n the desk
 //   s the cell of the one that listens   g its glass   b where the boss sleeps   T glass tank   B bunk   t table
 const BUNKERS = {
-  twelve:{ name:"Site Twelve", place:"twelve", door:[44,-186.5], page:-20, z:-210, boss:"ram",
+  nine:{ name:"Site Nine", place:"nine", door:[44,-186.5], page:-20, z:-210, boss:"ram",
     plan:[
       "###################",
       "####.v.......v.####",
@@ -61,7 +61,7 @@ function surfaceSpot(who=game.hero) {
 }
 
 // What the boss leaves behind lies where it slept.
-for (const [key,off] of [["ramcoil",-1.4],["helmet",1.4]]) { const [x,z]=BUNKERS.twelve.spots.b[0]; Object.assign(FINDS[key],{x:x+off,z}); }
+for (const [key,off] of [["ramcoil",-1.4],["helmet",1.4]]) { const [x,z]=BUNKERS.nine.spots.b[0]; Object.assign(FINDS[key],{x:x+off,z}); }
 
 const SOLID_LETTERS="#pTkntB";
 function closedAt(b,letter) {
@@ -140,7 +140,7 @@ function stepUnder(b,who,goal,step,radius=.42) {
 
 function enterBunker(key) {
   const b=BUNKERS[key], s=bunkerState(key), [x,z]=b.spots.E[0];
-  for (const f of game.friends) if (friendComes(f)) Object.assign(f,{x:x-1.4+game.friends.indexOf(f)*1.4,z:z-1.2});
+  game.crew.filter(comesAlong).forEach((c,i)=>moveCrew(c,x-1.4+i*1.4,z-1.2));
   Object.assign(game.hero,{x,z:z-1.6,angle:Math.PI});
   if (s.boss==="awake") s.boss="asleep";
   game.zombies=game.zombies.filter(q=>!isUnder(q.x));
@@ -155,7 +155,7 @@ function leaveBunker() {
   if (!b) return;
   clearBunker(b);
   const [x,z]=b.door;
-  for (const f of game.friends) if (isUnder(f.x)) Object.assign(f,{x:x-1.4+game.friends.indexOf(f)*1.4,z:z+2.6});
+  game.crew.filter(c=>isUnder(c.x)).forEach((c,i)=>moveCrew(c,x-1.4+i*1.4,z+2.6));
   Object.assign(game.hero,{x,z:z+1.7,angle:0});
   happened("stairs",x,z,"up");
 }
@@ -206,10 +206,9 @@ function useBunker(item) {
   }
   if (item.kind==="cell") {
     if (!found("helmet")) return "nohelmet";
-    if (game.friends.length>=FRIENDS_MOST) return "toomany";
     s.cell="open";
     const [x,z]=b.spots.s[0];
-    addFriend({name:"Seven",special:true,look:7*2520+3,x,z});
+    freeSeven(x,z);
     return "friend";
   }
   return "";
@@ -217,21 +216,13 @@ function useBunker(item) {
 
 // ---------- The infected down here ----------
 
-// The closest one of you and your friends.
-function closestOf(zombie,range) {
-  const hero=game.hero;
-  let best=range, who=null;
-  if (hero.resting<=0) { const d=Math.hypot(hero.x-zombie.x,hero.z-zombie.z); if (d<best) { best=d; who=hero; } }
-  for (const f of game.friends) if (!f.down) { const d=Math.hypot(f.x-zombie.x,f.z-zombie.z); if (d<best-.5) { best=d; who=f; } }
-  return who;
-}
 function updateUnder(zombie,spec,dt) {
-  const b=bunkerAt(zombie.x), who=closestOf(zombie,zombie.heard>0?60:11);
+  const b=bunkerAt(zombie.x), hero=game.hero, who=hero.resting<=0 && Math.hypot(hero.x-zombie.x,hero.z-zombie.z)<(zombie.heard>0?60:11)?hero:null;
   zombie.heard=Math.max(0,(zombie.heard||0)-dt);
   if (who && (zombie.mad>0 || clearLine(b,zombie.x,zombie.z,who.x,who.z,.2))) zombie.heard=Math.max(zombie.heard,4);
   if (!who || !(zombie.heard>0) || stepsTo(b,zombie,who)<0) return wander(zombie,dt);
   const far=Math.hypot(who.x-zombie.x,who.z-zombie.z), to=nextSpot(b,zombie,who)||who;
   zombie.angle=Math.atan2(to.x-zombie.x,to.z-zombie.z);
-  if (far<1.4) hit(zombie,spec,who===game.hero?"hero":who);
+  if (far<1.4) hit(zombie,spec,"hero");
   else stepUnder(b,zombie,who,spec.speed*dt);
 }

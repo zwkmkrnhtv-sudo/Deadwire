@@ -7,7 +7,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 4 Terrain: grass, dirt, gravel, leaves, stumps, hills, grid only while building.
 - [~] 5 Models: ten kinds of trees, rocks, 14 kinds of buildings with rooms, up to three floors, cellars, stairs and roofs. Missing: factories, bridges
 - [~] 6 Player: rounded body with a face, practical outfit, clothes that show, tool or weapon in hand. Missing: colors to choose in the menu
-- [~] 7 Zombies: seven realistic bodies with torn, dirty clothes, three kinds. Missing: special kinds, modified looks
+- [~] 7 Zombies: seven realistic bodies with torn, dirty clothes, three kinds. The Warden, the Ram and companions wear their own gear. More variants remain open
 - [~] 8 Animation: joints, walking and running that match the ground, chopping, mining, picking, building, fighting with each weapon, falling. Missing: carrying, opening doors
 - [x] 9 Light: moving sun, sunset, night, lamps, mist, clouds, rain, fog, storm
 - [x] 10 Materials: wood, metal, stone, concrete, cloth with bumps; tone mapping; soft corners on High
@@ -23,7 +23,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 16 Six clothing places with something for each, and condition. Missing: quality levels
 
 ## Survival and gathering (17 to 21)
-- [~] 17 Real items, no currency. Circuit boards and hide are in. Steel from a smelter. Missing: mechanical parts, water, research material
+- [~] 17 Real items, no currency. Circuit boards and hide are in. Steel from a smelter. Missing: mechanical parts, water
 - [x] 18 Chopping in two blows, falling trees, mining, picking berries and mushrooms, salvage, hunting
 - [~] 19 Health, hunger, stamina, difficulty. Missing: sleep
 - [~] 20 Recipes, time, groups, a line of six, stations. Missing: more recipes and stations
@@ -39,7 +39,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 
 ## Open world (28 to 33)
 - [~] 28 304 by 304 metres, made in blocks as you walk. One town with 13 buildings. Missing: industry, more regions
-- [~] 29 Ten old places of six kinds
+- [~] 29 Twelve old places including Site Twelve and Site Nine
 - [~] 30 Interiors: rooms, doors, stairs, 40 pieces of furniture, 15 kinds of things to search. Missing: locked doors, keys
 - [~] 31 Loot tables: crates, junk and caches sometimes hold extra. Missing: tables for each kind of place
 - [~] 32 Wandering infected near old places. Missing: survivors, events, signals
@@ -50,25 +50,28 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 35 Walker, runner, brute
 - [x] 36 Eight weapons with their own reach, speed and push; stun, knockback, luring, sound
 - [x] 37 Every third day, countdown, warning, growing without end, recovery
-- [ ] 38 Special encounters and bosses
+- [~] 38 Site Twelve's Warden, and Site Nine's Ram with four moves you can read. More to come
 
 ## Modified infected (39 to 45)
-- [ ] Capture, laboratory, modules, roles, commands, experience, risk
+- [x] Site Twelve, follow-up signal, two documents, Warden, blueprint and return to the cabin radio
+- [x] Workstation, containment modules, modification station and linked component storage
+- [~] Walker and runner capture, seven modules, up to three named companions, escort, guard, gathering, condition, XP and persistent orders. Missing squad controls and advanced roles
+- [~] Wood and stone deliveries pause at full storage. Long-distance work outside loaded terrain remains limited
 
 ## Research, machines, power, automation (46 to 53)
-- [~] 46 Technology menu with needs and costs. Ten technologies work, and a research tent makes them cheaper
-- [~] 47 to 53 First machines: sawmill, smelter, smokehouse. Missing: research materials, electricity, belts, robots, production overview
+- [~] 46 Technology menu with needs and costs. Nineteen technologies work, and a research tent makes them cheaper
+- [~] 47 to 53 First machines: sawmill, smelter, smokehouse. Phase cores and worker deliveries are in. Missing electricity, belts, robots, production overview
 
 ## Vehicles and settlements (54 to 57)
 - [ ] Vehicles, customization, second settlements, fast travel
 
 ## Screens (58 to 60)
 - [x] 58 Clean playing screen with horde countdown
-- [~] 59 Backpack, building, crafting, technology, map, radio, settings. Missing: companions, manufacturing, settlement
+- [~] 59 Backpack, building, crafting, technology, map, radio, settings. Companion management opens from Tech and Map. Missing manufacturing and settlement screens
 - [x] 60 Main menu, icons, home screen app
 
 ## Story (61 to 63)
-- [ ] 61 Documents and places that tell it
+- [~] 61 Site Twelve records and the repeating call
 - [~] 62 Twenty-nine goals with an arrow and a distance. Missing: several open at once
 - [~] 63 Stages: only the early game exists
 
@@ -90,13 +93,12 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] Palisade walls, and separate normal walls for a house
 - [x] Traps: stakes, barbed wire, jaw trap, swinging log, fire trench, leaf trap
 - [x] The radio, its leads, a farm and a town (never tried on a real phone yet)
-- [x] The first military bunker with a boss whose power you take home (Site Twelve and the Ram)
+- [x] The first military bunker with a boss whose power you take home (Site Nine and the Ram), after the Warden at Site Twelve
 - [ ] More bunkers and labs, each with its own boss and power
 - [x] A cage trap that catches the infected alive, unlocked by bunker research
-- [x] Zombie control: the helmet, orders (follow, guard, wait) and one power
-- [ ] Zombie roles and modification, and a changing station
+- [~] Zombie control: link, modification station, seven modules, the worker role. Missing: more roles, squad orders
 
 ## Known issues
 - Not measured on a real phone. On a computer without a graphics chip, Medium draws about three times slower than version 0.4 did.
-- Trees and rocks don't block you or the infected.
+- Trunks, ore and rocks block walking. Companions use local detours but may need an open door or help through dense defenses. Unloaded resources pause gathering.
 - The menus were checked by pressing every button in a simulated page, not by eye on every screen size.

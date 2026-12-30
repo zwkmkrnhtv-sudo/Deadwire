@@ -5,9 +5,9 @@ const built=(...kinds)=>[...game.pieces.values()].some(p=>kinds.includes(p.kind)
 const HOME={x:0,z:3,name:"Home"};
 const findSpot=key=>({x:FINDS[key].x,z:FINDS[key].z,name:FINDS[key].where});
 const placeSpot=key=>({x:PLACES[key].x,z:PLACES[key].z,name:PLACES[key].name,place:key});
-const below=()=>bunkerState("twelve");
+const below=()=>bunkerState("nine");
 // Down there it points at the spot; from outside at the place.
-const underSpot=letter=>{ const b=BUNKERS.twelve; if (bunkerNow()!==b) return placeSpot(b.place); const [x,z]=b.spots[letter][0]; return {x,z,name:{k:"Generator",n:"The lab",b:"The lower hall",g:"The glass cell"}[letter]}; };
+const underSpot=letter=>{ const b=BUNKERS.nine; if (bunkerNow()!==b) return placeSpot(b.place); const [x,z]=b.spots[letter][0]; return {x,z,name:{k:"Generator",n:"The lab",b:"The lower hall",g:"The glass cell"}[letter]}; };
 const GOALS=[
   ["Take the axe from the table",()=>holds("axe") || game.day>1],
   ["Open the door and go outside",()=>!homeInterior(game.hero.x,game.hero.z)],
@@ -31,18 +31,21 @@ const GOALS=[
   ["Find the police drone's targeting board",()=>found("board"),()=>placeSpot("town")],
   ["Fit the amplifier to the radio",()=>game.radio.amp,()=>HOME],
   ["Someone is calling. Listen to the radio",()=>heard("twelve"),()=>HOME],
-  ["Find Site Twelve, far in the north",()=>!!game.visited["Site Twelve below"],()=>placeSpot("twelve")],
+  ["Patch up your cabin: open Build",()=>game.houseLevel>0,()=>HOME],
+  ["Learn Infection Analysis: open Tech",()=>game.learned.has("Analysis")],
+  ["Build the workstation, a containment module and the modification station",()=>anyBuilt("scopeDesk") && anyBuilt("cell12") && anyBuilt("rigBench"),()=>HOME],
+  ["Make your first companion at the modification station",()=>game.crew.length>0,()=>HOME],
+  ["A new signal. Listen to the radio",()=>heard("nine"),()=>HOME],
+  ["Find Site Nine, far in the north",()=>!!game.visited["Site Nine below"],()=>placeSpot("nine")],
   ["Turn the power on",()=>below().power,()=>underSpot("k")],
   ["Read the notes on the desk in the lab",()=>found("notes"),()=>underSpot("n")],
   ["Something is behind the lower door. Get ready, then open it",()=>below().lower,()=>underSpot("n")],
   ["Beat the Ram. Get it to run into a pillar",()=>below().boss==="dead",()=>underSpot("b")],
   ["Take the helmet and the coil",()=>found("helmet") && found("ramcoil"),()=>underSpot("b")],
-  ["Put the helmet on the one in the glass cell",()=>game.friends.length>0,()=>underSpot("g")],
-  ["Bring Seven home",()=>game.friends.some(f=>Math.hypot(f.x,f.z)<25),()=>HOME],
-  ["Learn infected control: open Tech",()=>game.learned.has("Control")],
-  ["Give your friend the Ram's power",()=>game.friends.some(f=>f.power)],
-  ["Build a cage trap and catch one more",()=>game.friends.length>1,()=>HOME],
-  ["Patch up your cabin: open Build",()=>game.houseLevel>0,()=>HOME],
+  ["Put the helmet on the one in the glass cell",()=>below().cell==="open",()=>underSpot("g")],
+  ["Bring Seven home",()=>game.crew.some(c=>c.special && Math.hypot(c.x,c.z)<25),()=>HOME],
+  ["Give a companion the Ram's power",()=>game.crew.some(c=>c.modules.includes("ram")),()=>HOME],
+  ["Learn the cage trap, bait it and catch one",()=>game.trapped>0,()=>HOME],
   ["Research turrets",()=>game.learned.has("Turrets")],
   ["Build a turret",()=>built("turret"),()=>HOME],
   ["Build a sawmill. Learn First machines",()=>built("sawmill") || game.houseLevel>1,()=>HOME],
@@ -53,6 +56,13 @@ const GOALS=[
 function goalNow() {
   if (game.phase==="night" && hordeDay()) return {text:"Defend the cabin",at:HOME,hot:true};
   if (game.phase==="day" && hordeDay() && SETTINGS.daySeconds-game.elapsed<Math.max(50,walkHome()*1.5+30)) return {text:"The horde comes tonight. Be home in time",at:HOME,hot:true};
+  if(heard("twelve") && !heard("echo12")) return {text:"The signal repeats. Listen again",at:HOME};
+  if(heard("echo12") && !game.decoded) {
+    if(found("neural")) return {text:"Decode the plans at your cabin radio",at:HOME};
+    if(siteInside(game.hero.x,game.hero.z)?.kind==="relayVault")
+      return {text:levelOf(game.hero.x)===0?"Look for stairs to isolation":game.wardenDown?"Search the southeast server room":"Silence the Warden"};
+    return {text:"Trace the repeated signal",at:leads().find(l=>l.id==="echo12")};
+  }
   const step=GOALS[game.goal];
   return step?{text:step[0],at:step[2]?.()}:{text:""};
 }

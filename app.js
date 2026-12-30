@@ -53,7 +53,7 @@ function keyPressed(code) {              // called by input.js
   const action=actionFor(code);
   if (panel) {
     if (code==="Escape" || action===panel) closeMenu();
-    else if (TABS[action] || action==="Friends") openMenu(action);
+    else if (TABS[action] || action==="Companions") openMenu(action);
     return;
   }
   if (!playing) {
@@ -64,7 +64,7 @@ function keyPressed(code) {              // called by input.js
     return;
   }
   if (code==="Escape") return building()?equip(game.selected):pause();
-  if (TABS[action] || action==="Friends") return openMenu(action);
+  if (TABS[action] || action==="Companions") return openMenu(action);
   if (action==="turnPiece" && building()) turnPiece();
   if (action==="sound") { soundOn=!soundOn; applyVolume(); say(soundOn?"Sound on":"Sound off"); }
   if (action==="speed") el("fps").hidden=!el("fps").hidden;
@@ -105,10 +105,15 @@ function useNearby(target) {
   if (item.slots && item.kind!=="pickup") return openMenu("Storage",item);
   if (item.kind==="bed") { hero.stamina=100; return say("Rested"); }
   if (item.kind==="radio") return openRadio();
-  if (item.kind==="find") { interact(item); return; }
-  if (["hatch","stairs","generator","console","cell"].includes(item.kind)) { const what=useBunker(item); if (what==="friend") el("crew").classList.add("fresh"); return BUNKER_WORDS[what] && say(BUNKER_WORDS[what]); }
-  if (item.kind==="cage") { const what=useCage(item); return BUNKER_WORDS[what] && say(what==="nohelmet"?"It rattles the bars. Make a control helmet at a workbench":BUNKER_WORDS[what]); }
+  if (item.kind==="find") {
+    if(item.key==="neural" && !heard("echo12")) return say("Encrypted · Listen to the amplified cabin radio");
+    if(item.key==="neural" && !game.wardenDown) return say("Warden lock · Defeat the Warden first");
+    interact(item); return;
+  }
+  if (["hatch","stairs","generator","console","cell"].includes(item.kind)) { const what=useBunker(item); return BUNKER_WORDS[what] && say(BUNKER_WORDS[what]); }
+  if (item.kind==="cage") { const what=useCage(item); return BUNKER_WORDS[what] && say(BUNKER_WORDS[what]); }
   if (item.kind==="coop" && !item.eggs) return say(found("hens")?"The hens lay their eggs at night":"Empty. There might be hens on a farm");
+  if (["scopeDesk","cell12","rigBench"].includes(item.kind)) return openMenu("Technology");
   if (item.kind==="bench") return openMenu("Crafting");
   if (item.kind==="campfire" || item.kind==="fireplace") { craftGroup="Food"; return openMenu("Crafting"); }
   if (item.kind==="tower") { const up=hero.tower; return say(interact(item)?up?"Down again":"Up on the watchtower. Use your bow":"Step clear"); }
@@ -195,7 +200,7 @@ function useTool() {                     // while it is held, so you can draw a 
     return upgradePiece(cx,cz,side)?say("Upgraded"):no("Need "+materials(cost));
   }
   if (tool==="remove") {
-    if (!removePiece(cx,cz,side)) no(topPiece(cx,cz,side)?.slots?.some(Boolean) || topPiece(cx,cz,side)?.caught?.length?"Empty it first":"Nothing here");
+    if (!removePiece(cx,cz,side)) no(topPiece(cx,cz,side)?.subject || topPiece(cx,cz,side)?.slots?.some(Boolean) || topPiece(cx,cz,side)?.caught?.length?"Empty it first":"Nothing here");
   } else {
     const why=whyNot(tool,cx,cz,side);
     if (why) return no(why==="Need more"?"Need "+materials(priceOf(tool)):why);
@@ -262,16 +267,19 @@ function tellPlayer(event) {
   if (type==="learned") say("Learned: "+TECHS[more].name);
   if (type==="pulled") say("+"+materials({scrap:roomOf(more.body.kind)*2}));
   if (type==="food") say(more?"+"+materials(more):"+2 food");
-  if (type==="found") say("Found: "+FINDS[more].name.toLowerCase());
+  if (type==="found") {
+    say("Found: "+FINDS[more].name);
+    if(["log12","memo12","neural"].includes(more)) openMenu("Radio");
+  }
+  if(type==="warden") say("Warden online · Site Twelve");
   if (type==="arrived") say(PLACES[more].name);
   if (type==="supply") say("Radio: a supply crate came down. See the map");
   if (type==="headhome") say("Radio: the horde is moving. Head home now");
   if (type==="friend") say(more+" listens to you now");
-  if (type==="frienddown") say(more+" is knocked out. Back in the morning");
+  if (type==="worndown") say(more+" needs service at your modification station");
   if (type==="caged") say("The cage trap caught one");
   if (type==="bossdown") say("The Ram is down");
   if (type==="roar" && more==="call") say("It calls for help");
-  if (type==="fitted") say(POWERS[more].name+" fitted");
   if (type==="full") say("Pack full");
   if (type==="worn") say("Something wore out. Check your gear.");
   if (type==="broken") say("Worn out. Fix it with a repair kit.");
@@ -307,7 +315,7 @@ function drawBars(dt) {
   el("swing").hidden=!game.swing;
   const eats=!item && inHand && (inHand.eat||inHand.heal);
   const action=eats?(inHand.eat?"Eat":"Use"):["gate","door","houseDoor","entry","siteDoor"].includes(item?.kind)?(item.open?"Close":"Open"):
-    item?.slots && item.kind!=="pickup"?"Open":({tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",greenhouse:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",tower:hero.tower?"Climb down":"Climb up",bench:"Craft",find:"Take",hatch:"Go down",stairs:"Go up",generator:"Switch on",console:found("notes")?"Open door":"Read",cell:found("helmet")?"Fit helmet":"Look",cage:item?cageNeeds(item)||"Baited":"",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
+    item?.slots && item.kind!=="pickup"?"Open":({scopeDesk:"Research",cell12:"Inspect",rigBench:"Modify",tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",greenhouse:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",tower:hero.tower?"Climb down":"Climb up",bench:"Craft",find:"Take",hatch:"Go down",stairs:"Go up",generator:"Switch on",console:found("notes")?"Open door":"Read",cell:found("helmet")?"Fit helmet":"Look",cage:item?cageNeeds(item)||"Baited":"",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
       radio:!game.radio.fixed?(RADIO_PARTS.every(found)?"Fix":"Look"):waitingSignal()?"Listen":"Radio"})[item?.kind]||(item?trapNeeds(item)||"Salvage":"");
   el("action").hidden=!action;
   setText("actionKey",keyName(keyFor("use")));

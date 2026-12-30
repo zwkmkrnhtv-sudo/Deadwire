@@ -25,8 +25,9 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     rotation: 0, builds: 0,
     chest: { slots: emptySlots(HOUSE_LEVELS[0].slots) },
     drops: [], nodes: new Map(), taken: new Map(), visited: {},
+    decoded:false, wardenDown:false, crew:[],
     found: new Set(), radio: { fixed: false, amp: false, heard: [] }, places: {}, supply: null, seen: new Set(), openDoors: new Set(),
-    friends: [], bunkers: {}, cages: [],
+    bunkers: {}, cages: [], trapped: 0,
     swing: 0, target: null,
     zombies: [], animals: [], bullets: [], lures: [], goal: 0, toSpawn: [], spawnWait: 0,
     events: [],              // what just happened, for sounds and effects
@@ -104,7 +105,6 @@ function dawn() {
   regrow();
   for (const p of game.pieces.values()) if (p.kind === "coop" && found("hens")) p.eggs = Math.min(SETTINGS.pieces.coop.most, (p.eggs || 0) + SETTINGS.pieces.coop.lays);
   supplyDawn();
-  friendsDawn();
   happened("dawn");
 }
 // After the house fell: the horde moves on, and you dig yourself out. What you built and stored is still yours.
@@ -155,6 +155,8 @@ function updateGame(dt, controls) {
   survival(dt, controls);
   updateHero(dt, controls);
   growLand();
+  // A pre-collision save or newly streamed block may contain an occupied trunk.
+  if(solidNode(game.hero.x,game.hero.z,.5)) clearNode(game.hero);
   harvest(dt);
   updateJobs(dt);
   explore(dt);
@@ -169,7 +171,7 @@ function updateGame(dt, controls) {
     game.spawnWait = game.spawnGap || SETTINGS.spawnGap;
   }
   updateZombies(dt);
-  updateFriends(dt);
+  updateCrew(dt);
 
   if (game.houseHp <= 0) {
     game.houseHp = 0;
@@ -234,7 +236,7 @@ function updateZombies(dt) {
     if (spec.boss) { updateBoss(zombie, dt); continue; }
     if (zombie.stun > 0) { zombie.stun -= dt; continue; }
     if (isUnder(zombie.x)) { updateUnder(zombie, spec, dt); continue; }
-    const cage = cageLure(zombie), ally = game.friends.length ? closestFriend(zombie, zombie.mad > 0 ? 9 : 3.6) : null;
+    const cage = zombie.warden ? null : cageLure(zombie);
     if (cage && cageCatch(zombie, cage)) continue;
     // Those who live out there notice you when they are close and nothing solid is in between. Then they
     // stay after you for a while, around corners and over stairs.
@@ -244,7 +246,7 @@ function updateZombies(dt) {
       if (hero.resting <= 0 && far < SURVIVAL.wanderRange && (far < 3 || sameRoom(zombie, hero))) zombie.after = SURVIVAL.chase;
       if (hero.resting > 0 || gap(hero, zombie) > SURVIVAL.wanderRange * 2.2) zombie.after = 0;
     }
-    if (zombie.roam && !zombie.after && !zombie.mad && !cage && !ally) {
+    if (zombie.roam && !zombie.after && !zombie.mad && !cage) {
       wander(zombie, dt);
       climb(zombie);
       const pit = pieceAt(toCell(zombie.x), toCell(zombie.z));
@@ -256,13 +258,17 @@ function updateZombies(dt) {
     const heroNear = hero.resting <= 0 && (zombie.roam ? zombie.after > 0 || zombie.mad > 0 : gap(hero, zombie) < (zombie.mad > 0 ? 14 : 6));
     // A noisy can draws them away, unless you stand right there.
     const lure = cage || !zombie.roam && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 2.6) && game.lures.find(l => Math.hypot(l.x - zombie.x, l.z - zombie.z) < 17);
-    const foe = ally && !(heroNear && gap(hero, zombie) < gap(ally, zombie)) ? ally : heroNear ? hero : null;
-    const goal = wayTo(zombie, lure || foe || { x: 0, z: 0 });
+    const goal = wayTo(zombie, lure || (heroNear ? hero : { x: 0, z: 0 }));
     const toX = goal.x - zombie.x, toZ = goal.z - zombie.z;
     const far = Math.hypot(toX, toZ) || 1;
     zombie.angle = Math.atan2(toX, toZ);
 
     let speed = spec.speed;
+    if(zombie.warden) {
+      zombie.cycle=((zombie.cycle||0)+dt)%WARDEN.period;
+      if(zombie.cycle>WARDEN.rush) speed*=WARDEN.boost;
+      else if(zombie.cycle>WARDEN.warn) speed=0;
+    }
     const under = pieceAt(toCell(zombie.x), toCell(zombie.z));
     if (under) {
       const pace = stepOn(zombie, under, dt);
@@ -284,12 +290,20 @@ function updateZombies(dt) {
       continue;
     }
     if (lure && far < 1.6) continue;
-    if (foe && !lure && goal === foe && !(foe === hero && hero.tower) && far < 1.4 && sameRoom(zombie, foe)) hit(zombie, spec, foe === hero ? "hero" : foe);
+    if (heroNear && !lure && goal === hero && !hero.tower && far < 1.4 && sameRoom(zombie, hero)) hit(zombie, spec, "hero");
     else if (blocked) {
       // Slide around corners when a diagonal route is open. Break closed defenses.
       if (blocked !== "house" && Math.abs(toX) > 1 && Math.abs(toZ) > 1 && !solidAt(x, zombie.z, .45)) zombie.x = x;
       else if (blocked !== "house" && Math.abs(toX) > 1 && Math.abs(toZ) > 1 && !solidAt(zombie.x, z, .45)) zombie.z = z;
       else hit(zombie, spec, blocked);
+    }
+    else if (solidNode(x,z,.4)) {
+      const n=solidNode(x,z,.4), ax=zombie.x-n.x, az=zombie.z-n.z;
+      const sign=ax*toZ-az*toX>=0?1:-1;
+      const k=speed*dt/(Math.hypot(ax,az)||1);
+      const tx=zombie.x+(ax*.2-sign*az)*k, tz=zombie.z+(az*.2+sign*ax)*k;
+      if(!walkBlocked(tx,tz,.4) && !solidAt(tx,tz,.4)) { zombie.x=tx; zombie.z=tz; }
+      else if(solidNode(zombie.x,zombie.z,.4)) clearNode(zombie);
     }
     else if (siteWall(x, z, .3)) beatDoor(zombie) || (houseAround(zombie.x, zombie.z) ? slip : aroundRuin)(zombie, x, z, speed * dt);
     else { zombie.x = x; zombie.z = z; }
@@ -297,11 +311,6 @@ function updateZombies(dt) {
   }
   game.zombies = game.zombies.filter((z) => z.hp > 0);
   spreadOut();
-}
-function closestFriend(zombie, range) {
-  let best = range, who = null;
-  for (const f of game.friends) if (!f.down) { const d = Math.hypot(f.x - zombie.x, f.z - zombie.z); if (d < best && sameRoom(zombie, f)) { best = d; who = f; } }
-  return who;
 }
 // Out through the open south side of a ruin, or round the outside of it.
 function aroundRuin(zombie, x, z, step) {
@@ -327,7 +336,6 @@ function hit(zombie, spec, target) {
     game.houseHp -= spec.breaks * SETTINGS.houseTough * game.rules.enemies;
     happened("house", zombie.x * .85, zombie.z * .85);
   } else if (target === "hero") hurtHero(spec.damage * game.rules.enemies);
-  else if (target.order) hurtFriend(target, spec.damage * game.rules.enemies);
   else {
     happened("thump", target.x, target.z);
     hurtPiece(target, spec.breaks * game.rules.enemies);
@@ -360,8 +368,136 @@ function spreadOut() {
     const room = 0.55 * (SETTINGS.zombies[a.kind].size + SETTINGS.zombies[b.kind].size);
     if (far >= room) continue;
     const px = (dx / far) * (room - far) * 0.2, pz = (dz / far) * (room - far) * 0.2;
-    const shut = (x, z) => solidAt(x, z, .45) || (isUnder(x) && siteWall(x, z, .4));
+    const shut = (x, z) => solidAt(x, z, .45) || solidNode(x, z, .4) || (isUnder(x) && siteWall(x, z, .4));
     if (!SETTINGS.zombies[a.kind].boss && !shut(a.x - px, a.z - pz)) { a.x -= px; a.z -= pz; }
     if (!SETTINGS.zombies[b.kind].boss && !shut(b.x + px, b.z + pz)) { b.x += px; b.z += pz; }
+  }
+}
+
+// Companions share the building routes with the infected, but never attack doors.
+// A bounded local search handles player-built obstacles between doorways.
+const crewPoint=p=>({x:p.x,z:p.z});
+function issueOrder(c,order,resource,store) {
+  if(!game.crew.includes(c)) return false;
+  if(["Guard","Home"].includes(order) && !knows("Command")) return false;
+  if(order==="Gather") {
+    if(!c.modules.includes("worker") || !["tree","rock"].includes(resource) || game.pieces.get(store)?.kind!=="partsBin" || levelOf(game.hero.x)) return false;
+    c.job={resource,store,area:crewPoint(game.hero)};
+  } else if(!["Hold","Follow","Guard","Home","Cancel"].includes(order)) return false;
+  else delete c.job;
+  c.anchor=crewPoint(order==="Cancel"?c:game.hero);
+  c.role=order==="Gather"?"Worker":order==="Guard"?"Guard":"Escort";
+  c.order=order==="Cancel"?"Hold":order;
+  c.task=c.order;
+  c.delay=0;
+  c.path=[];
+  c.scan=0;
+  return true;
+}
+function crewClear(x,z) {
+  return !walkBlocked(x,z,.32) && pieceAt(toCell(x),toCell(z))?.kind!=="pit";
+}
+function detour(c,goal) {
+  const todo=[crewPoint(c)], seen=new Set(["0,0"]);
+  let best=todo[0];
+  for(let i=0;i<todo.length && i<180;i++) {
+    const p=todo[i];
+    if(gap(p,goal)<gap(best,goal)) best=p;
+    if(gap(best,goal)<1) break;
+    for(const [a,b] of SIDE_CELLS) {
+      const x=p.x+a*.75,z=p.z+b*.75,k=Math.round((x-c.x)/.75)+","+Math.round((z-c.z)/.75);
+      if(seen.has(k)) continue;
+      seen.add(k);
+      if(crewClear(x,z) && crewClear((x+p.x)/2,(z+p.z)/2)) todo.push({x,z,prev:p});
+    }
+  }
+  const path=[];
+  while(best.prev) { path.push(crewPoint(best)); best=best.prev; }
+  return path;
+}
+function crewWalk(c,goal,dt,stop) {
+  if(isUnder(c.x)) return walkUnder(c,goal,dt,stop);
+  if(gap(c,goal)<=stop && sameRoom(c,goal)) { c.path=[]; return true; }
+  if(c.path?.length && gap(c,c.path.at(-1))<.13) c.path.pop();
+  const next=c.path?.at(-1)||wayTo(c,goal), dx=next.x-c.x,dz=next.z-c.z;
+  const ratio=Math.min(1,paceOf(c)*dt/(Math.hypot(dx,dz)||1));
+  c.angle=Math.atan2(dx,dz);
+  const x=c.x+dx*ratio,z=c.z+dz*ratio;
+  if(crewClear(x,z)) {
+    c.x=x; c.z=z;
+    if(climb(c)) c.path=[];
+  } else if(c.scan<=0) {
+    c.path=detour(c,levelOf(c.x)===levelOf(goal.x)?goal:next);
+    c.scan=CREW.scan;
+    if(!c.path.length) c.task="Blocked · check doors";
+  }
+  return false;
+}
+function runWorker(c,dt) {
+  const j=c.job, box=game.pieces.get(j.store);
+  if(box?.kind!=="partsBin") { c.task="Reassign storage"; return; }
+  if(loadOf(c)) {
+    c.task="Delivering";
+    if(!crewWalk(c,box,dt,1.95)) return;
+    const trial=copySlots(box.slots);
+    for(const [key,n] of Object.entries(c.cargo)) if(putIn(trial,newStack(key,n))) {
+      c.task="Storage full"; c.delay=1; return;
+    }
+    box.slots=trial;
+    c.cargo={}; c.xp++;
+    return;
+  }
+  let node=game.nodes.get(j.node);
+  if(!node || node.returnDay || node.kind!==j.resource || game.target===node && game.swing) {
+    c.task="Returning to work area";
+    if(!crewWalk(c,j.area,dt,2)) return;
+    let distance=CREW.workRadius;
+    j.node=null; j.progress=0;
+    for(const [key,n] of game.nodes) if(n.kind===j.resource && !n.returnDay && !(game.target===n && game.swing) && gap(n,j.area)<=distance) {
+      distance=gap(n,j.area); j.node=key;
+    }
+    if(!j.node) { c.task="Waiting for resources"; c.delay=2; }
+    return;
+  }
+  c.task=j.resource==="tree"?"Gathering wood":"Gathering stone";
+  if(!crewWalk(c,node,dt,1.8)) return;
+  j.progress+=dt;
+  if(j.progress<CREW.workTime) return;
+  const goods=yieldOf(node.kind);
+  for(const [key,n] of Object.entries(goods)) {
+    const fit=Math.min(n,limitOf(c)-loadOf(c));
+    if(fit) c.cargo[key]=fit;
+    if(n>fit) dropAt(node.x,node.z,[newStack(key,n-fit)]);
+  }
+  takeNode(node); j.node=null; c.condition--;
+}
+function updateCrew(dt) {
+  for(const c of game.crew) {
+    if(solidNode(c.x,c.z,.32)) clearNode(c);
+    c.wait=Math.max(0,c.wait-dt);
+    c.scan-=dt;
+    if(isUnder(c.x) && !isUnder(game.hero.x)) bringUp(c);
+    if(c.dash>0) { ramOn(c,dt); continue; }
+    if(c.delay>0) { c.delay-=dt; continue; }
+    if(c.order==="Gather" && (c.condition>0 || loadOf(c))) { runWorker(c,dt); continue; }
+    if(c.order==="Gather") issueOrder(c,"Hold");
+    const goal=c.order==="Home"?HOME:c.order==="Follow"?game.hero:c.anchor;
+    c.task=c.condition>0?c.order:"Needs service · movement only";
+    if(c.condition>0 && c.wait<=0 && ["Guard","Follow"].includes(c.order)) {
+      const radius=c.order==="Guard"?(c.modules.includes("sensor")?9:6):3;
+      if(ramReady(c,goal,dt)) continue;
+      const foe=game.zombies.find(z=>z.hp>0 && z.rising<=0 && z.does!=="sleep" && gap(z,goal)<radius && gap(z,c)<radius && sameRoom(c,z));
+      if(foe) {
+        c.task="Defending";
+        if(crewWalk(c,foe,dt,1.6)) {
+          hurtZombie(foe,CREW.damage+Math.min(8,Math.floor(c.xp/5)));
+          c.condition=Math.max(0,c.condition-(c.modules.includes("frame")?1:2));
+          c.wait=1; c.xp++;
+          game.zombies=game.zombies.filter(z=>z.hp>0);
+        }
+        continue;
+      }
+    }
+    if(crewWalk(c,goal,dt,c.order==="Follow"?1.8:.65) && c.order==="Home") issueOrder(c,"Cancel");
   }
 }

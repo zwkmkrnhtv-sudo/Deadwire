@@ -127,10 +127,10 @@ const SOUNDS={
   pillar:()=>{ for (let i=0;i<7;i++) { hiss(420-i*30,.3,.24,.8,"bandpass",i*.11,120); tone(90-i*6,40,.16,.14,"triangle",i*.11); } },
   bossdown:()=>{ tone(140,34,1.9,.24,"sawtooth"); hiss(300,1.6,.26,.7,"bandpass",0,90); tone(60,24,.8,.3,"triangle",1.0); hiss(160,.6,.4,.7,"lowpass",1.0); [392,494,587,784].forEach((n,i)=>tone(n,n,.5,.05,"triangle",2+i*.16)); },
   friend:()=>{ tone(300,900,.25,.05,"square"); [523,659,988].forEach((n,i)=>tone(n,n,.26,.05,"sine",.28+i*.12)); },
-  frienddown:()=>{ tone(700,180,.5,.07,"square"); hiss(500,.3,.14,.8); },
+  worndown:()=>{ tone(700,180,.5,.07,"square"); hiss(500,.3,.14,.8); },
   ramming:()=>{ tone(110,180,.2,.12,"sawtooth"); hiss(500,.5,.18,.9,"bandpass",0,1400); },
   caged:()=>{ SOUNDS.clank(); tone(140,70,.2,.2,"triangle",.05); hiss(1400,.25,.2,1.4,"bandpass",.04); [.25,.4].forEach(d=>tone(760,600,.08,.05,"square",d)); },
-  order:()=>[740,988].forEach((n,i)=>tone(n,n,.08,.04,"sine",i*.09)),
+  moved:()=>[740,988].forEach((n,i)=>tone(n,n,.08,.04,"sine",i*.09)),
   fitted:()=>{ SOUNDS.clank(); tone(200,620,.5,.06,"sawtooth",.1); },
   groan:()=>{ const p=70+Math.random()*50; tone(p*1.3,p,.7,.05,"sawtooth"); hiss(p*5,.6,.06,2,"bandpass",.05,p*3); },
 };

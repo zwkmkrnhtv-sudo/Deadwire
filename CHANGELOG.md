@@ -1,16 +1,30 @@
 # Changelog
 
-## 0.13: Site Twelve (Dec 30)
+## 0.13: Site Nine (Dec 30)
+Builds on Project REANIMATION (0.12.1). Site Twelve, the Warden, the laboratory, modules and workers all stay as they are.
+
 **New**
-- The first military bunker, far in the north. The radio tells you where once it has the amplifier. Above ground: a fenced army camp. Below: a sleeping room, a generator room, a lab, a glass cell and a big hall. The power is out when you arrive, and switching it on makes noise.
-- The first boss: the Ram, an experiment that went wrong. Each move shows itself first: a red strip before it charges, a red ring before it slams. Get it to run into a pillar and it can't move for a moment; then a hit does double. At half its strength it calls for help. If you go down or leave, it heals and sleeps again.
-- Your first friendly infected: Seven, in the glass cell. The control helmet that the Ram guards makes it listen. It follows you, guards the cabin or waits, and it fights. Up to three friends. One that is knocked out is back the next morning. Open Friends with G, or tap the blue sign.
-- Research with what you bring home: Infected control (control helmets, the cage trap) and the Ram's power, which lets a friend run through a whole group.
-- The cage trap: bait it with food, and it catches an ordinary one alive. Fit a control helmet and it is your friend.
-- New goals from the radio call to your second friend, and sounds for all of it.
+- A second, bigger bunker far in the north: Site Nine. The radio calls about it once your first companion stands. Above ground a fenced army camp; below a sleeping room, a generator room, a lab, a glass cell and a big hall. The power is out when you arrive, and switching it on makes noise.
+- Its boss, the Ram. Each move shows itself first: a red strip before it charges, a red ring before it slams. Get it to run into a pillar and it can't move for a moment; then a hit does double. At half its strength it calls for help. If you go down, it heals and sleeps again.
+- Seven, in the glass cell, joins your companions for good with the helmet that the Ram guards. It comes on top of the three.
+- Two more research projects: the cage trap (bait it with food; what it catches goes to a free containment module, from any distance) and the Ram's power (a module: the companion runs through a whole group).
+- Companions go underground with you, wear out when a boss hits them, and never stay behind.
+- G or the blue sign opens Companions. New goals lead through the lab and Site Nine. Sounds for all of it.
 
 **Changed**
-- The radio calls about Site Twelve once more in old saves, because now it can say where it is.
+- Companions wear a steel cap with a visor and a pack that move with the body, and a rack when they carry. You can see who sits in a containment module.
+- The sign at Site Twelve shows its number.
+- Old saves go on at the first new goal that isn't done.
+
+## 0.12.1 — Project REANIMATION
+
+- Listen again after Site Twelve calls the amplified radio. Follow the new map lead southwest of Freight Depot. Go downstairs, watch for the Warden's warning light and search the southeast server room. Bring the neural control plans back to the cabin radio.
+- Open Tech for seven zombie research projects. Learn Infection Analysis and build the workstation under Build → Research. Research a containment module and a modification station. Component storage accepts deliveries.
+- Stand within five metres of a walker or runner and choose Tech → Laboratory → Link with a free pod. Beside your modification station, install Neural control to bring your first companion online. A pod holds one subject. Keep occupied pods safe.
+- Open Companions from Tech or the map. Rename up to three companions, inspect condition, fit modules, exchange cargo, follow, hold, return home or guard. Fitting a worker interface lets you designate a gathering area at your position and choose a component store. Full storage pauses deliveries. Service worn equipment with scrap.
+- Trees, large rocks and ore now block movement until harvested. Small decorative plants and pebbles remain passable. Saves keep the new research, subjects, equipment, commands and work in progress.
+- This first version works best around an active settlement. Leave doors open for companions. Workers need loaded resource nodes and may wait if you travel far away. Complex fortifications can block a route.
+
 
 ## 0.12: A big base and a better cabin (Dec 30)
 **New**

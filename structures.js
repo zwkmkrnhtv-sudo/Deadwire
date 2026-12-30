@@ -136,3 +136,24 @@ MODELS.lampcap=[["tube",0x2b2f31,[1.5,.3,1.5],[0,.7,0],[0,0,0],"cloth"],steel(0x
 MODELS.bigpack=[canvas(0x4e5640,1.5,2.2,1.05,0,1.1,0),canvas(0x3f4634,1.6,.5,1.15,0,2.15,0,-6),canvas(0x5c6449,.4,1.1,.7,.9,.75,0),canvas(0x5c6449,.4,1.1,.7,-.9,.75,0),["tube",0x8a7c58,[.5,1.8,.5],[0,.1,.5],[0,0,90],"cloth"],canvas(amber,.2,1.2,.1,.3,1.2,.56)];
 MODELS.pack=[canvas(0x7b6549,1.47,1.77,.97,0,.92,0),canvas(0x514b30,1.29,.83,.4,0,.62,.56),canvas(amber,.23,1,.2,0,1.29,.51)];
 Object.assign(PIECE_MODELS,{locker:["crate"],box:["crate"],plank:["boards"],block:["stone"],patch:["repair"],hoe:["pick"],seed:["sprouts"],fiber:["sprouts"],pickup:["crate"],cache:["crate"]});
+
+MODELS.archive12=[steel(dark,.7,.1,.54,0,.1,0),...repeat(3,i=>plainBox(0xcabda0,.46,.02,.5,.08,.17+.022*i,0,0,8*i)),steel(amber,.1,.03,.45,0,.24,0)];
+MODELS.decoder12=[steel(dark,.82,.34,.62,0,.21,0),steel(iron,.86,.06,.65,0,.4,0),...sides.map(s=>steel(amber,.08,.43,.67,s*.28,.23,0)),plainBox(0x9dccbe,.24,.05,.22,0,.44,0)];
+MODELS.phaseCore=MODELS.decoder12;
+MODELS.linkRig=[...sides.map(s=>canvas(dark,.1,.69,.52,s*.22,1.18,0)),steel(iron,.59,.55,.3,0,1.22,-.31),steel(dark,.38,.32,.16,0,1.22,-.49),plainBox(amber,.25,.08,.03,0,1.28,-.58),pipe(dark,.47,.12,0,1.63,.11),plainBox(amber,.19,.075,.09,0,1.63,.33)];
+
+MODELS.scopeDesk=[steel(iron,1.8,.14,1.2,0,1,0),...sides.map(s=>tin(army,.37,1,1,s*.63,.5,0)),
+  steel(dark,1.27,.85,.25,0,1.52,-.35),plainBox(0x5d8077,1.1,.69,.04,0,1.52,-.21),
+  ...repeat(6,i=>plainBox(0xa6c2a8,.45+.25*Math.sin(i),.03,.04,-.1,1.3+i*.08,-.18)),
+  steel(dark,1,.08,.37,0,1.11,.28),...repeat(8,i=>steel(i?iron:amber,.085,.03,.29,i*.116-.4,1.16,.28))];
+MODELS.cell12=[...repeat(2,i=>tin(dark,1.75,.26,1.75,0,.16+2.25*i,0)),
+  ...sides.flatMap(s=>repeat(6,i=>[pipe(iron,.088,2.25,.78*s,1.29,i*.31-.78),pipe(iron,.088,2.25,i*.31-.78,1.29,.78*s)]).flat()),
+  steel(army,.58,.6,.18,.5,1.35,.86),plainBox(amber,.39,.1,.07,.5,1.48,.97)];
+MODELS.rigBench=[tin(iron,1.82,.38,1.82,0,.2,0),...sides.flatMap(s=>[
+  steel(dark,.2,2.2,.23,.76*s,1.42,-.53),pipe(rust,.15,.86,s*.57,1.6,.01,90),
+  steel(iron,.54,.15,.19,.49*s,1.61,.39),steel(amber,.15,.25,.23,s*.28,1.61,.39)]),
+  tin(dark,1.78,.27,.39,0,2.44,-.53),plainBox(0xffc475,1.34,.08,.17,0,2.31,-.42)];
+MODELS.partsBin=[tin(army,1.78,1.47,1.35,0,.76,0),...repeat(4,i=>[
+  steel(iron,1.67,.31,.09,0,.23+i*.353,.7),steel(dark,.63,.1,.17,0,.25+i*.353,.75),
+  steel(amber,.13,.09,.11,.61,.25+i*.353,.76)]).flat()];
+MODELS.cargoRig=[tin(army,.81,.65,.36,0,1.12,-.57),...sides.map(s=>canvas(dark,.1,.71,.42,.26*s,1.12,-.57))];

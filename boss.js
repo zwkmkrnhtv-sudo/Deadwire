@@ -1,5 +1,5 @@
 // The bosses: experiments that went wrong. Each one shows you what it's about to do before it does it.
-// Site Twelve: the Ram. It charges in a straight line. Get it to run into a pillar and it can't move for a moment.
+// Site Nine: the Ram. It charges in a straight line. Get it to run into a pillar and it can't move for a moment.
 
 SETTINGS.zombies.ram={ hp:1800, speed:2.7, damage:34, breaks:0, size:2.05, boss:true, name:"The Ram" };
 const RAM={ aim:1.15, charge:15.5, wide:1.35, longest:27, stunPillar:3.4, stunWall:1.7, rest:1.0, slamUp:.85, slamReach:3.7, slamDamage:26, between:3.2, weak:2 };
@@ -27,7 +27,7 @@ function updateBoss(z,dt) {
     if (z.t>0) { if (z.t>.35) turn(2.4); return; }
     happened("slam",z.x,z.z);
     if (Math.hypot(hero.x-z.x,hero.z-z.z)<RAM.slamReach && hero.resting<=0) bossHits(z,RAM.slamDamage,3.2);
-    for (const f of game.friends) if (!f.down && Math.hypot(f.x-z.x,f.z-z.z)<RAM.slamReach) hurtFriend(f,RAM.slamDamage);
+    for (const c of game.crew) if (Math.hypot(c.x-z.x,c.z-z.z)<RAM.slamReach) hurtCrew(c,RAM.slamDamage);
     return bossDo(z,"rest",RAM.rest);
   }
   if (z.does==="aim") {                  // the strip on the floor follows you, then stays where it is
@@ -46,7 +46,7 @@ function updateBoss(z,dt) {
     }
     z.x=x; z.z=nz; z.ran+=step;
     if (!z.struck && hero.resting<=0 && Math.hypot(hero.x-x,hero.z-nz)<RAM.wide+.35) { z.struck=true; bossHits(z,spec.damage,4.5); }
-    for (const f of game.friends) if (!f.down && Math.hypot(f.x-x,f.z-nz)<RAM.wide) hurtFriend(f,spec.damage*2*dt*6);
+    for (const c of game.crew) if (Math.hypot(c.x-x,c.z-nz)<RAM.wide) hurtCrew(c,spec.damage*dt*8);
     for (const q of game.zombies) if (q!==z && Math.hypot(q.x-x,q.z-nz)<RAM.wide+.2) { q.hp=0; hurtZombie(q,0); }
     if (z.ran>RAM.longest || z.t<=0) {
       if (angry && !z.chain) { z.chain=1; return bossDo(z,"aim",RAM.aim*.7); }

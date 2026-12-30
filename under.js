@@ -134,7 +134,7 @@ function drawDoor(b,i,j,x,z,isOpen,dt) {
 let sevenActor=null;
 function drawSeven(b,x,z,dt,time) {      // it stands quietly behind the glass and turns to you
   const hero=game.hero;
-  sevenActor||={kind:"walker",look:7*2520+3,special:true,friendly:true,x,z,angle:0};
+  sevenActor||={kind:"walker",look:17647,special:true,friendly:true,x,z,angle:0};
   Object.assign(sevenActor,{x,z,angle:Math.hypot(hero.x-x,hero.z-z)<11?Math.atan2(hero.x-x,hero.z-z):1.571,wait:0,flinch:0});
   animateFriend(sevenActor,dt,time,false);
 }

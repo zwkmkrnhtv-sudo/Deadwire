@@ -20,11 +20,12 @@ const HOUSE_LOOKS={
   warehouse:{ wall:tin, c:0x6d7a78, trim:0x565c5b, inner:0x76807e, roof:0x7f7a6e, leaf:"steel", floor:0x74726b, sign:["FREIGHT",0x3a3f40,0xd9a24a], boarded:3, tops:[{level:0,i:0,j:2,w:8,d:4,along:"x",rise:1.7,tin:true}] },
   lab:{ wall:cement, c:0x8d8f88, trim:0x565c5b, inner:0x8f978f, roof:0x656a66, glass:"slit", leaf:"steel", floor:0x868c86, sign:["LAB",0x33393b,0xd9782c], dish:true, boarded:5 },
 };
+HOUSE_LOOKS.relayVault={...HOUSE_LOOKS.lab,c:0x626963,inner:0x76807a,trim:0x363937,mast:true,sign:["SITE 12",0x292d2e,0xef933f]};
 HOUSE_LOOKS.oldhouse={ ...HOUSE_LOOKS.familyhouse, c:0x8f8468, trim:0x5f6a5c, roof:0x5a4638, boarded:2 };
 HOUSE_LOOKS.hillhouse={ ...HOUSE_LOOKS.familyhouse, c:0x7c4a3c, trim:0xa9a28e, roof:0x3f4446, boarded:3 };
 
 // Letters for the signs, five dots high.
-const LETTERS={ A:"25755", B:"65656", C:"34443", D:"65556", E:"74647", F:"74644", G:"34553", H:"55755", I:"72227", K:"55655", L:"44447", M:"57755", N:"65555", O:"25552", P:"65644", R:"65655", S:"34216", T:"72222", U:"55557", " ":"00000" };
+const LETTERS={ A:"25755", B:"65656", C:"34443", D:"65556", E:"74647", F:"74644", G:"34553", H:"55755", I:"72227", K:"55655", L:"44447", M:"57755", N:"65555", O:"25552", P:"65644", R:"65655", S:"34216", T:"72222", U:"55557", 1:"26227", 2:"61247", 9:"75711", " ":"00000" };
 function writing(text,c,size,put) {
   const wide=text.length*4-1;
   [...text].forEach((l,n)=>[...(LETTERS[l]||"00000")].forEach((row,r)=>{ for (let k=0;k<3;k++) if (+row>>(2-k)&1) put(c,(n*4+k-(wide-1)/2)*size,(2-r)*size,size*.98,size*.98); }));

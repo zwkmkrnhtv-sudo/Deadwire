@@ -64,11 +64,8 @@ const UPGRADES = {
   },
   // 0.9 let you build the coop. Now one stands at the cabin from the start.
   4(old) { return { ...old, version: 5, coopDue: true }; },
-  // Before 0.13 the radio heard Site Twelve, but could not say where it is. It calls again.
-  5(old) {
-    const radio = old.radio && { ...old.radio, heard: (old.radio.heard || []).filter(id => id !== "twelve") };
-    return { ...old, version: 6, radio, goal: Math.min(old.goal || 0, 21) };
-  },
+  // 0.13 has new goals between the old ones. Go past everything that is done already.
+  5(old) { return { ...old, version: 6, goal: Math.min(old.goal || 0, 22), goalSkip: old.goalSkip || old.goal > 21 }; },
 };
 
 // Whatever a save doesn't have yet gets the value of a new game. Things this version doesn't know are left out.
