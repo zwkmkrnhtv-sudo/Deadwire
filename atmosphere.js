@@ -104,6 +104,8 @@ function drawLight(dt, time) {
   air.power*=1-.72*dull; air.fill*=1+.22*dull*(1-night)+flash*1.6;
   for(const key of ["sky","ground","air"]) { const c=air[key], g=c.r*.3+c.g*.55+c.b*.15; c.lerp(greyAir.setRGB(g*.97,g,g*1.05),dull*.6); }
   air.air.multiplyScalar(1-.16*rain); air.mist=Math.min(.95,air.mist+fog*.7+rain*.18); air.wind*=1+rain*.7+weather.storm*.8;
+  const cellar=levelOf(game.hero.x)<0;    // no sky down there, only what falls down the stairs
+  if(cellar) { air.power=1.3; air.fill=1.7; air.mist=0; air.sun.setHex(0xd8cbb0); air.sky.setHex(0x8f8a7c); air.ground.setHex(0x3a3630); air.air.setHex(0x060707); }
   // The sun crosses the sky from east to west. At the change to moonlight it is faint, so the jump doesn't show.
   if(day) { const a=.35+fraction*2.45; sunWay.set(Math.cos(a)*.95-.42,Math.sin(a)*.95+.26,.6); }
   else sunWay.set(.85-fraction*.4,1.15,.3);
@@ -138,7 +140,7 @@ function drawLight(dt, time) {
   materialOf("halo").opacity=night*.6*flame;
   materialOf("warmth").opacity=.13+night*.3;
   materialOf("glow").color.setScalar(.75+.5*night);
-  updateDust(time);
+  updateDust(time); if(cellar) dust.visible=false;
   drawRain();
 }
 

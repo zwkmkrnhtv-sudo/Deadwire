@@ -22,7 +22,7 @@ const sitesNear=(x,z)=>sitesBy.get(nearCell(x,z))||NOTHING;
 // Shared geography. Keep the land flat under the home, each landmark and each big place.
 const hills=(a,b)=>1.45*Math.sin(a*.058)*Math.cos(b*.043)+.6*Math.sin(b*.104+a*.031);
 const PLACE_LIST=Object.values(PLACES);
-function elevation(x,z) {
+function landHeight(x,z) {
   const edge = Math.max(0, Math.min(1,(Math.hypot(x,z)-10)/23));
   // Small mounds, and paths worn a little into the ground. This is only for the eye: walking is flat.
   const worn = Math.max(0,1-road(x,z)/2.6);
@@ -31,9 +31,9 @@ function elevation(x,z) {
     const d = outside(place,x,z);
     if (d<14) { const flat=hills(place.x,place.z); return flat+(hills(x,z)+small-flat)*Math.max(0,d/14); }
   }
-  for (const [,,sx,sz] of sitesNear(x,z)) {
+  for (const {2:sx,3:sz,pad=6} of sitesNear(x,z)) {
     const d = Math.max(Math.abs(x-sx),Math.abs(z-sz));
-    if (d<13) return hills(sx,sz)+(hills(x,z)+small-hills(sx,sz))*Math.max(0,(d-6)/7);
+    if (d<pad+6) return hills(sx,sz)+(hills(x,z)+small-hills(sx,sz))*Math.max(0,(d-pad)/6);
   }
   return edge*(hills(x,z)+small);
 }
@@ -42,11 +42,14 @@ function road(x,z) {
     Math.abs(x+55+6*Math.cos(z*.065)),Math.abs(z+46+5*Math.sin(x*.08)));
 }
 function district(x,z) {
+  const level=levelOf(x), inside=siteInside(x,z);
+  if (inside) return inside.name+(level<0?" · Cellar":level?" · Floor "+(level+1):"");
+  x=flatX(x);
   if (Math.hypot(x,z)<16) return "Homestead";
   const place=PLACES[placeAt(x,z)];
   if (place) return place.name+" · Risk "+place.risk;
-  for (const [name,,sx,sz,danger] of sitesNear(x,z))
-    if (Math.hypot(x-sx,z-sz)<12) return name+" · Risk "+danger;
+  for (const {0:name,2:sx,3:sz,4:danger,pad=6} of sitesNear(x,z))
+    if (Math.hypot(x-sx,z-sz)<pad+6) return name+" · Risk "+danger;
   return z < -40 ? "North Ridge" : x < -22 ? "Pinewood" : x>38 ? "Quarry" : "Low Fields";
 }
 
@@ -66,10 +69,10 @@ const HOME_NODES=[["tree",-3,2],["rock",3,2],["crate",2,-3],["herbs",-4,-1],["or
   ["berries",-4,3],["berries",6,4],["berries",-6,2],["berries",6,1],["berries",3,-5],["mushrooms",-5,-4],["stones",2,5],["stones",-2,5],["stones",6,-1],["stones",-6,-2],["tree",-6,5],["tree",6,6],["debris",7,-3]];
 function growBlock(a,b) {
   const list=[], limit=SETTINGS.gridHalf-2;
-  const add=(kind,cx,cz)=>{
+  const add=(kind,cx,cz,more)=>{
     const key=cx+","+cz;
     if (game.nodes.has(key) || topPiece(cx,cz)) return;
-    const node={kind,cx,cz,x:cx*2,z:cz*2}, back=game.taken.get(key);
+    const node={kind,cx,cz,x:cx*2,z:cz*2,...more}, back=game.taken.get(key);
     if (back) node.returnDay=back;
     game.nodes.set(key,node);
     list.push(node);
@@ -79,7 +82,7 @@ function growBlock(a,b) {
   for (let i=a*BLOCK;i<(a+1)*BLOCK;i+=2) for (let j=b*BLOCK;j<(b+1)*BLOCK;j+=2) {
     const x=i*2,z=j*2;
     if (Math.max(Math.abs(i),Math.abs(j))>limit || Math.max(Math.abs(i),Math.abs(j))<6 || road(x,z)<2 ||
-        placeAt(x,z,1) || sitesNear(x,z).some(([,,sx,sz])=>Math.max(Math.abs(x-sx),Math.abs(z-sz))<7)) continue;
+        placeAt(x,z,1) || sitesNear(x,z).some(({2:sx,3:sz,pad=6})=>Math.max(Math.abs(x-sx),Math.abs(z-sz))<pad+1)) continue;
     const forest = x < -22 || Math.sin(i*.27)*Math.cos(j*.22)>.28;
     const roll = luck(i,j);
     if (roll<.02) add("salvage",i,j);
@@ -96,26 +99,34 @@ function growBlock(a,b) {
     }
   }
   for (const place of PLACE_LIST) for (const [kind,x,z] of place.nodes) if (mine(x/2,z/2)) add(kind,x/2,z/2);
-  for (const [,,x,z,risk,place] of SITES) {
-    if (place) continue;                 // the big places say themselves what is where
+  for (const site of SITES) {
+    const [,,x,z,risk,place]=site;
+    if (place || site.house) continue;      // the big places and the buildings say themselves what is where
     const cx=Math.round(x/2),cz=Math.round(z/2);
     if (mine(cx+1,cz-1)) add("cache",cx+1,cz-1);
     if (mine(cx-1,cz)) add("crate",cx-1,cz);
     if (risk>=3 && mine(cx+1,cz+1)) add("cache",cx+1,cz+1);
   }
+  for (const house of HOUSES) for (const floor of house.plan.floors) for (const [kind,i,j,side] of floor.plan.loot) {
+    const cx=(house.ox+floor.level*PAGE)/2+i, cz=house.oz/2+j;
+    if (!mine(Math.floor(cx),Math.floor(cz))) continue;
+    const at=standAt(kind,i,j,side);
+    add(kind,Math.floor(cx),Math.floor(cz),{x:house.ox+floor.level*PAGE+at.x,z:house.oz+at.z,turn:at.yaw});
+  }
   return list;
 }
+const FLOOR_PAGES=[0,-32,32,64];         // the same blocks on the other floors: 32 blocks are 1024 metres
 // Makes the blocks around you, and forgets the ones far behind.
-function growLand(x=game.hero.x,z=game.hero.z,wide=3) {
+function growLand(x=flatX(game.hero.x),z=game.hero.z,wide=3) {
   const a=Math.floor(x/2/BLOCK),b=Math.floor(z/2/BLOCK),at=a+","+b;
   if (land.game!==game) { Object.assign(land,{game,blocks:new Map(),at:""}); game.nodes=new Map(); }
   if (land.at===at) return;
   land.at=at;
   for (let i=a-wide;i<=a+wide;i++) for (let j=b-wide;j<=b+wide;j++)
-    if (!land.blocks.has(i+","+j)) land.blocks.set(i+","+j,growBlock(i,j));
+    for (const page of FLOOR_PAGES) if (!land.blocks.has((i+page)+","+j)) land.blocks.set((i+page)+","+j,growBlock(i+page,j));
   for (const [key,list] of land.blocks) {
     const [i,j]=key.split(",").map(Number);
-    if (Math.max(Math.abs(i-a),Math.abs(j-b))<=wide+1) continue;
+    if (Math.max(Math.abs(i-a-32*Math.round((i-a)/32)),Math.abs(j-b))<=wide+1) continue;
     for (const node of list) if (game.nodes.get(node.cx+","+node.cz)===node) game.nodes.delete(node.cx+","+node.cz);
     land.blocks.delete(key);
   }
@@ -151,13 +162,15 @@ function weatherNow() {
 
 // ---------- Walls ----------
 
-// A wall rectangle is shared by the hero and the infected. Entrances face south.
+// Shared by the hero and the infected. The farmhouse and the barn are open to the south; the rest is in floors.js.
 function siteWall(x,z,radius=0) {
-  for (const site of sitesNear(x,z)) {
-    const [,kind,sx,sz]=site, a=Math.abs(x-sx), b=z-sz, closed=!OPEN_KINDS.has(kind);
+  for (const site of sitesNear(flatX(x),z)) {
+    if (site.house) { if (Math.abs(flatX(x)-site.house.x)<site.house.wide+1+radius && Math.abs(z-site.house.z)<site.house.deep+1+radius && houseWall(site.house,x,z,radius*.8)) return true; continue; }
+    const [,kind,sx,sz]=site, a=Math.abs(x-sx), b=z-sz;
     if (kind==="camp" || a>4.1+radius || Math.abs(b)>3.2+radius) continue;
-    if (a+radius>3.75 || b-radius< -2.85 || (b+radius>2.85 && (closed?!doorOpenAt(site) || a+radius>DOOR_WIDE:a+radius>1.55))) return true;
+    if (a+radius>3.75 || b-radius< -2.85 || (b+radius>2.85 && a+radius>1.55)) return true;
   }
+  if (levelOf(x)) return !siteInside(x,z);
   const place=PLACES[placeAt(x,z)];      // wrecks, silos and the like
   if (place) for (const [bx,bz,wide,deep] of place.blocks) if (Math.abs(x-bx)<wide+radius && Math.abs(z-bz)<deep+radius) return true;
   return false;
@@ -207,16 +220,16 @@ function explore(dt) {
   const h=game.hero;
   game.placeWait=(game.placeWait||0)-dt;
   if (game.placeWait<=0) { game.placeWait=.3; visitPlaces(); homeWarning(); }
-  if (game.phase!=="day" || Math.hypot(h.x,h.z)<21) return;
+  if (game.phase!=="day" || levelOf(h.x) || Math.hypot(h.x,h.z)<21) return;
   game.scoutDelay=(game.scoutDelay||0)-dt;
   if (game.scoutDelay>0) return;
   game.scoutDelay=.25;
-  SITES.forEach(([name,kind,sx,sz,risk,place])=>{
-    if (place || game.visited[name]===game.day || Math.hypot(sx-h.x,sz-h.z)>17) return;
+  SITES.forEach(({0:name,2:sx,3:sz,4:risk,5:place,pad=6})=>{
+    if (place || game.visited[name]===game.day || Math.hypot(sx-h.x,sz-h.z)>pad+11) return;
     game.visited[name]=game.day;
     for (let i=0;i<risk;i++) {
-      const x=sx-6+i*4,z=sz+6;
-      if (solidAt(x,z,.5) || Math.hypot(x-h.x,z-h.z)<5) continue;
+      const x=sx-6+i*4,z=sz+pad;
+      if (walkBlocked(x,z,.5) || Math.hypot(x-h.x,z-h.z)<5) continue;
       addZombie(i>=2?"runner":"walker",x,z,{roam:true,originX:x,originZ:z,idle:random()*3,rising:.6});
     }
   });
@@ -232,6 +245,6 @@ function wander(z,dt) {
   }
   if (z.idle<1.6) return;
   const x=z.x+Math.sin(z.angle)*dt,zNext=z.z+Math.cos(z.angle)*dt;
-  if (!solidAt(x,zNext,.5) && !siteWall(x,zNext)) { z.x=x; z.z=zNext; }
+  if (!solidAt(x,zNext,.5) && !siteWall(x,zNext,.3)) { z.x=x; z.z=zNext; }
   else z.idle=0;
 }

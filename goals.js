@@ -18,7 +18,7 @@ const GOALS=[
   ["Listen to the radio",()=>heard("farm"),()=>HOME],
   ["Build 6 palisades or stakes around the house",()=>game.day>hordeEvery()*2 || [...game.pieces.values()].filter(p=>JOINS.has(p.kind)||SETTINGS.pieces[p.kind].trap).length>=6,()=>HOME],
   ["Follow the signal to Hollow Farm",()=>found("hens"),()=>placeSpot("farm")],
-  ["Bring the hens home to their coop",()=>Math.hypot(game.hero.x,game.hero.z)<18,()=>HOME],
+  ["Bring the hens home to their coop",()=>Math.hypot(flatX(game.hero.x),game.hero.z)<18,()=>HOME],
   ["Build a campfire and cook a meal",()=>holds("steak","stew","friedegg") || game.day>6,()=>HOME],
   ["Build a workbench",()=>built("bench"),()=>HOME],
   ["Learn something: open Tech",()=>game.learned.size>0],

@@ -137,7 +137,9 @@ function spawnZombie(kind) {
 // ---------- One step of the game ----------
 
 // controls: { moveX, moveZ, aimX, aimZ, shooting, sprint }
+let clearedFor = null;
 function updateGame(dt, controls) {
+  if (clearedFor !== game) { clearedFor = game; stepClear(game.hero); }        // an old save can put you inside a new wall
   if (game.phase === "lost") return;
   game.played += dt;
   tickTime(dt);
@@ -193,9 +195,11 @@ function updateHero(dt, controls) {
   const clamp = (v) => Math.max(-edge, Math.min(edge, v));
   // Try left-right and near-far on their own, so the hero slides along walls.
   const step = spec.speed * dt * (hero.running ? SURVIVAL.sprint : 1) * gearFactor("speed");
-  const x = clamp(hero.x + moveX * step), z = clamp(hero.z + moveZ * step);
+  const page = levelOf(hero.x) * PAGE, x = clamp(hero.x - page + moveX * step) + page, z = clamp(hero.z + moveZ * step);
   if (!walkBlocked(x, hero.z, 0.5) && !atPit(x, hero.z, hero.x, hero.z)) hero.x = x;
   if (!walkBlocked(hero.x, z, 0.5) && !atPit(hero.x, z, hero.x, hero.z)) hero.z = z;
+  const was = hero.x;
+  if (climb(hero)) { controls.aimX += hero.x - was; happened("climb", hero.x, hero.z); }
 
   hero.angle = Math.atan2(controls.aimX - hero.x, controls.aimZ - hero.z);
   updateAttack(dt, controls);
@@ -210,18 +214,27 @@ function updateZombies(dt) {
     zombie.flinch = Math.max(0, (zombie.flinch || 0) - dt);
     zombie.mad = Math.max(0, (zombie.mad || 0) - dt);
     if (zombie.stun > 0) { zombie.stun -= dt; continue; }
-    if (zombie.roam && (hero.resting > 0 || Math.hypot(hero.x - zombie.x, hero.z - zombie.z) > SURVIVAL.wanderRange)) {
+    // Those who live out there notice you when they are close and nothing solid is in between. Then they
+    // stay after you for a while, around corners and over stairs.
+    zombie.after = Math.max(0, (zombie.after || 0) - dt);
+    if (zombie.roam) {
+      const far = Math.hypot(hero.x - zombie.x, hero.z - zombie.z);
+      if (hero.resting <= 0 && far < SURVIVAL.wanderRange && (far < 3 || sameRoom(zombie, hero))) zombie.after = SURVIVAL.chase;
+      if (hero.resting > 0 || gap(hero, zombie) > SURVIVAL.wanderRange * 2.2) zombie.after = 0;
+    }
+    if (zombie.roam && !zombie.after && !zombie.mad) {
       wander(zombie, dt);
+      climb(zombie);
       const pit = pieceAt(toCell(zombie.x), toCell(zombie.z));
       if (pit?.kind === "pit") fallIn(zombie, pit);
       continue;
     }
 
     // Go for the hero when close, or else for the house.
-    const heroNear = hero.resting <= 0 && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < (zombie.roam ? SURVIVAL.wanderRange : zombie.mad > 0 ? 14 : 6);
+    const heroNear = hero.resting <= 0 && (zombie.roam || gap(hero, zombie) < (zombie.mad > 0 ? 14 : 6));
     // A noisy can draws them away, unless you stand right there.
     const lure = !zombie.roam && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 2.6) && game.lures.find(l => Math.hypot(l.x - zombie.x, l.z - zombie.z) < 17);
-    const goal = throughDoor(zombie, lure || (heroNear ? hero : { x: 0, z: 0 }));
+    const goal = wayTo(zombie, lure || (heroNear ? hero : { x: 0, z: 0 }));
     const toX = goal.x - zombie.x, toZ = goal.z - zombie.z;
     const far = Math.hypot(toX, toZ) || 1;
     zombie.angle = Math.atan2(toX, toZ);
@@ -248,22 +261,23 @@ function updateZombies(dt) {
       continue;
     }
     if (lure && far < 1.6) continue;
-    if (heroNear && !lure && goal === hero && far < 1.4) hit(zombie, spec, "hero");
+    if (heroNear && !lure && goal === hero && far < 1.4 && sameRoom(zombie, hero)) hit(zombie, spec, "hero");
     else if (blocked) {
       // Slide around corners when a diagonal route is open. Break closed defenses.
       if (blocked !== "house" && Math.abs(toX) > 1 && Math.abs(toZ) > 1 && !solidAt(x, zombie.z, .45)) zombie.x = x;
       else if (blocked !== "house" && Math.abs(toX) > 1 && Math.abs(toZ) > 1 && !solidAt(zombie.x, z, .45)) zombie.z = z;
       else hit(zombie, spec, blocked);
     }
-    else if (siteWall(x, z)) beatDoor(zombie) || aroundRuin(zombie, x, z, speed * dt);
+    else if (siteWall(x, z, .3)) beatDoor(zombie) || (houseAround(zombie.x, zombie.z) ? slip : aroundRuin)(zombie, x, z, speed * dt);
     else { zombie.x = x; zombie.z = z; }
+    climb(zombie);
   }
   game.zombies = game.zombies.filter((z) => z.hp > 0);
   spreadOut();
 }
 // Out through the open south side of a ruin, or round the outside of it.
 function aroundRuin(zombie, x, z, step) {
-  const site = SITES.find(([, , a, b]) => Math.abs(a - x) < 5 && Math.abs(b - z) < 4);
+  const site = SITES.find(({ 2: a, 3: b, house }) => !house && Math.abs(a - x) < 5 && Math.abs(b - z) < 4);
   if (!site) {                           // a wreck or a silo: slip along it
     const a = Math.sign(Math.sin(zombie.angle)) || 1, b = Math.sign(Math.cos(zombie.angle)) || 1;
     if (!siteWall(zombie.x + a * step, zombie.z, .3)) zombie.x += a * step;

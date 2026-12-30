@@ -88,16 +88,16 @@ function guessSurface(hex) {
 // Each corner also knows its surface picture, and how far it is from the edges of its part.
 function buildModel(parts) {
   let total=0;
-  const list=parts.map(([shape,hex,size,at,turn=[0,0,0],surface])=>{
+  const list=parts.map(([shape,hex,size,at,turn=[0,0,0],surface,joined])=>{
     const source=SHAPES[shape].index?SHAPES[shape].toNonIndexed():SHAPES[shape];
     total+=source.attributes.position.count;
-    return {shape,hex,size,at,turn,source,made:SHAPES[shape].made,kind:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
+    return {shape,hex,size,at,turn,source,joined,made:SHAPES[shape].made,kind:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
   });
   const positions=new Float32Array(total*3),normals=new Float32Array(total*3),colors=new Float32Array(total*3);
   const surf=new Float32Array(total*3),edge=new Float32Array(total*4).fill(9);
   const color=new THREE.Color(),moss=new THREE.Color(0x4f5a33),p=new THREE.Vector3(),n=new THREE.Vector3(),place=new THREE.Matrix4(),turned=new THREE.Quaternion();
   let o=0;
-  list.forEach(({shape,hex,size,at,turn,source,kind,made},index)=>{
+  list.forEach(({shape,hex,size,at,turn,source,kind,made,joined},index)=>{
     const where=source.attributes.position,facing=source.attributes.normal,flat=shape!=="tube" && !made,rock=shape.startsWith("rock");
     turned.setFromEuler(new THREE.Euler(...turn.map(d=>d*Math.PI/180)));
     place.compose(new THREE.Vector3(...at),turned,new THREE.Vector3(...size));
@@ -123,7 +123,7 @@ function buildModel(parts) {
         if(kind===6) { const t=surf[o*3]; surf[o*3]=surf[o*3+1]; surf[o*3+1]=t; }
       } else { surf[o*3]=spot[u]/tile+shiftU; surf[o*3+1]=spot[v]/tile+(kind===7?0:shiftV); }
       surf[o*3+2]=kind;
-      if(shape==="box") {
+      if(shape==="box" && !joined) {     // joined: part of a longer wall, so no worn edge where two meet
         edge[o*4]=(p.getComponent(u)+.5)*size[u]; edge[o*4+1]=(p.getComponent(v)+.5)*size[v];
         edge[o*4+2]=(.5-p.getComponent(u))*size[u]; edge[o*4+3]=(.5-p.getComponent(v))*size[v];
       }
