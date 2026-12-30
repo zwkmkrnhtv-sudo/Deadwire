@@ -17,9 +17,9 @@ let viewFinger=null, turning=null, pinch=null;
 const ACTIONS={
   up:["Move up","KeyW"], left:["Move left","KeyA"], down:["Move down","KeyS"], right:["Move right","KeyD"],
   sprint:["Sprint","ShiftLeft"], use:["Use, gather, open","KeyE"], attack:["Attack","Space"], turnPiece:["Rotate a piece","KeyR"],
-  Building:["Build menu","KeyB"], Inventory:["Backpack","KeyI"], Crafting:["Crafting","KeyC"], Technology:["Technology","KeyT"],
+  Building:["Build menu","KeyB"], Inventory:["Backpack","KeyI"], Crafting:["Crafting","KeyC"], Technology:["Technology","KeyT"], Map:["Map","KeyM"],
   lookLeft:["Turn camera left","KeyQ"], lookRight:["Turn camera right","KeyX"],
-  pause:["Pause","KeyP"], sound:["Sound on or off","KeyM"], speed:["Show speed","KeyF"],
+  pause:["Pause","KeyP"], sound:["Sound on or off","KeyN"], speed:["Show speed","KeyF"],
 };
 const ALSO={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",ShiftRight:"sprint",Tab:"Inventory"};
 const keyFor=action=>options.keys?.[action]||ACTIONS[action][1];

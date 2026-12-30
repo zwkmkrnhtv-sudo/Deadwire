@@ -43,7 +43,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 30 Interiors with furniture. Missing: more rooms and containers
 - [~] 31 Loot tables: crates, junk and caches sometimes hold extra. Missing: tables for each kind of place
 - [~] 32 Wandering infected near old places. Missing: survivors, events, signals
-- [ ] 33 World map
+- [~] 33 World map that fills in, with leads and home. Missing: your own markers
 
 ## Infected and hordes (34 to 38)
 - [~] 34 Roam, notice, group, attack walls. Missing: hearing, finding a way in
@@ -64,12 +64,12 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 
 ## Screens (58 to 60)
 - [x] 58 Clean playing screen with horde countdown
-- [~] 59 Backpack, building, crafting, technology, settings. Missing: map, companions, manufacturing, settlement
+- [~] 59 Backpack, building, crafting, technology, map, radio, settings. Missing: companions, manufacturing, settlement
 - [x] 60 Main menu, icons, home screen app
 
 ## Story (61 to 63)
 - [ ] 61 Documents and places that tell it
-- [~] 62 Fifteen first goals, one line at a time. Missing: longer objectives and rewards
+- [~] 62 Twenty-five goals with an arrow and a distance. Missing: several open at once
 - [~] 63 Stages: only the early game exists
 
 ## Technical (64 to 70)
@@ -89,7 +89,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] Turrets behind research
 - [x] Palisade walls, and separate normal walls for a house
 - [x] Traps: stakes, barbed wire, jaw trap, swinging log, fire trench, leaf trap
-- [ ] The radio, its leads, a farm and a town
+- [x] The radio, its leads, a farm and a town (never tried on a real phone yet)
 - [ ] Military bunkers with bosses whose power you take home
 - [ ] A cage trap that catches the infected alive, unlocked by bunker research
 - [ ] Zombie control: the helmet and the changing station

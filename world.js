@@ -8,14 +8,30 @@ const SITES = [                          // name, kind, x, z, risk
   ["Creek House","cabin",12,112,2],["Hill Market","store",-4,-124,3],
 ];
 
-// Shared geography. Keep the land flat under the home and each landmark.
+SITES.push(...PLACE_SITES);
+// What is close to a spot. The land asks this for every blade of grass, so it has to be quick.
+const NEAR=32, sitesBy=new Map(), NOTHING=[];
+const nearCell=(x,z)=>(Math.floor(x/NEAR)+64)*256+Math.floor(z/NEAR)+64;
+for (const site of SITES) for (const a of [-16,0,16]) for (const b of [-16,0,16]) {
+  const key=nearCell(site[2]+a,site[3]+b);
+  if (!sitesBy.has(key)) sitesBy.set(key,[]);
+  if (!sitesBy.get(key).includes(site)) sitesBy.get(key).push(site);
+}
+const sitesNear=(x,z)=>sitesBy.get(nearCell(x,z))||NOTHING;
+
+// Shared geography. Keep the land flat under the home, each landmark and each big place.
+const hills=(a,b)=>1.45*Math.sin(a*.058)*Math.cos(b*.043)+.6*Math.sin(b*.104+a*.031);
+const PLACE_LIST=Object.values(PLACES);
 function elevation(x,z) {
   const edge = Math.max(0, Math.min(1,(Math.hypot(x,z)-10)/23));
-  const hills = (a,b) => 1.45*Math.sin(a*.058)*Math.cos(b*.043)+.6*Math.sin(b*.104+a*.031);
   // Small mounds, and paths worn a little into the ground. This is only for the eye: walking is flat.
   const worn = Math.max(0,1-road(x,z)/2.6);
   const small = .24*Math.sin(x*.21+1)*Math.sin(z*.17)+.1*Math.sin(x*.47)*Math.sin(z*.53+2)-.17*worn*worn*(3-2*worn);
-  for (const [,,sx,sz] of SITES) {
+  for (const place of PLACE_LIST) {
+    const d = outside(place,x,z);
+    if (d<14) { const flat=hills(place.x,place.z); return flat+(hills(x,z)+small-flat)*Math.max(0,d/14); }
+  }
+  for (const [,,sx,sz] of sitesNear(x,z)) {
     const d = Math.max(Math.abs(x-sx),Math.abs(z-sz));
     if (d<13) return hills(sx,sz)+(hills(x,z)+small-hills(sx,sz))*Math.max(0,(d-6)/7);
   }
@@ -27,7 +43,9 @@ function road(x,z) {
 }
 function district(x,z) {
   if (Math.hypot(x,z)<16) return "Homestead";
-  for (const [name,,sx,sz,danger] of SITES)
+  const place=PLACES[placeAt(x,z)];
+  if (place) return place.name+" · Risk "+place.risk;
+  for (const [name,,sx,sz,danger] of sitesNear(x,z))
     if (Math.hypot(x-sx,z-sz)<12) return name+" · Risk "+danger;
   return z < -40 ? "North Ridge" : x < -22 ? "Pinewood" : x>38 ? "Quarry" : "Low Fields";
 }
@@ -61,7 +79,7 @@ function growBlock(a,b) {
   for (let i=a*BLOCK;i<(a+1)*BLOCK;i+=2) for (let j=b*BLOCK;j<(b+1)*BLOCK;j+=2) {
     const x=i*2,z=j*2;
     if (Math.max(Math.abs(i),Math.abs(j))>limit || Math.max(Math.abs(i),Math.abs(j))<6 || road(x,z)<2 ||
-        SITES.some(([,,sx,sz])=>Math.max(Math.abs(x-sx),Math.abs(z-sz))<7)) continue;
+        placeAt(x,z,1) || sitesNear(x,z).some(([,,sx,sz])=>Math.max(Math.abs(x-sx),Math.abs(z-sz))<7)) continue;
     const forest = x < -22 || Math.sin(i*.27)*Math.cos(j*.22)>.28;
     const roll = luck(i,j);
     if (roll<.02) add("salvage",i,j);
@@ -77,7 +95,9 @@ function growBlock(a,b) {
       else if (more<(forest?.22:.155)) add("stones",i,j);
     }
   }
-  for (const [,,x,z,risk] of SITES) {
+  for (const place of PLACE_LIST) for (const [kind,x,z] of place.nodes) if (mine(x/2,z/2)) add(kind,x/2,z/2);
+  for (const [,,x,z,risk,place] of SITES) {
+    if (place) continue;                 // the big places say themselves what is where
     const cx=Math.round(x/2),cz=Math.round(z/2);
     if (mine(cx+1,cz-1)) add("cache",cx+1,cz-1);
     if (mine(cx-1,cz)) add("crate",cx-1,cz);
@@ -133,11 +153,13 @@ function weatherNow() {
 
 // A wall rectangle is shared by the hero and the infected. Entrances face south.
 function siteWall(x,z,radius=0) {
-  for (const [,kind,sx,sz] of SITES) {
+  for (const [,kind,sx,sz] of sitesNear(x,z)) {
     const a=Math.abs(x-sx), b=z-sz;
     if (kind==="camp" || a>4.1+radius || Math.abs(b)>3.2+radius) continue;
     if (a+radius>3.75 || b-radius< -2.85 || (b+radius>2.85 && a+radius>1.55)) return true;
   }
+  const place=PLACES[placeAt(x,z)];      // wrecks, silos and the like
+  if (place) for (const [bx,bz,wide,deep] of place.blocks) if (Math.abs(x-bx)<wide+radius && Math.abs(z-bz)<deep+radius) return true;
   return false;
 }
 function homeInterior(x,z) {
@@ -161,6 +183,7 @@ function walkBlocked(x,z,size) {
 
 function homeAction() {
   const {x,z}=game.hero;
+  if (homeInterior(x,z) && Math.hypot(x-RADIO[0],z-RADIO[1])<1.5) return {kind:"radio",x:RADIO[0],z:RADIO[1]};
   if (Math.abs(x)<1.55 && Math.abs(z-3)<1.85) return {kind:"entry",open:game.doorOpen};
   if (homeInterior(x,z) && z< -1.6) return x>0?{kind:"locker",slots:game.chest.slots}:{kind:"bed"};
 }
@@ -168,6 +191,8 @@ function localAction() {
   const {x,z}=game.hero;
   const drop=game.drops.find(d=>Math.hypot(x-d.x,z-d.z)<1.65);
   if (drop) return drop;
+  const only=findNear();
+  if (only) return only;
   const item=nearby();
   const home=homeAction();
   if (home && (!item || (home.kind!=="entry" && z< -3.2) || Math.hypot(x-item.x,z-item.z)>2.6)) return home;
@@ -178,12 +203,14 @@ function localAction() {
 
 function explore(dt) {
   const h=game.hero;
+  game.placeWait=(game.placeWait||0)-dt;
+  if (game.placeWait<=0) { game.placeWait=.3; visitPlaces(); homeWarning(); }
   if (game.phase!=="day" || Math.hypot(h.x,h.z)<21) return;
   game.scoutDelay=(game.scoutDelay||0)-dt;
   if (game.scoutDelay>0) return;
   game.scoutDelay=.25;
-  SITES.forEach(([name,kind,sx,sz,risk])=>{
-    if (game.visited[name]===game.day || Math.hypot(sx-h.x,sz-h.z)>17) return;
+  SITES.forEach(([name,kind,sx,sz,risk,place])=>{
+    if (place || game.visited[name]===game.day || Math.hypot(sx-h.x,sz-h.z)>17) return;
     game.visited[name]=game.day;
     for (let i=0;i<risk;i++) {
       const x=sx-6+i*4,z=sz+6;
@@ -191,7 +218,7 @@ function explore(dt) {
       addZombie(i>=2?"runner":"walker",x,z,{roam:true,originX:x,originZ:z,idle:random()*3,rising:.6});
     }
   });
-  game.zombies=game.zombies.filter(z=>!z.roam || Math.hypot(z.x-h.x,z.z-h.z)<48);
+  game.zombies=game.zombies.filter(z=>!z.roam || z.place || Math.hypot(z.x-h.x,z.z-h.z)<48);
 }
 
 function wander(z,dt) {

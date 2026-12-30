@@ -37,6 +37,7 @@ SETTINGS.pieces = {
   bed:{ name:"Bed", cat:"Furniture", about:"Rest here and your stamina comes back at once.", cost:{wood:10,fiber:8}, hp:80, indoors:true },
   rug:{ name:"Rug", cat:"Furniture", about:"Makes it a home.", cost:{fiber:6}, hp:30, layer:"rug" },
   plot:{ name:"Crop plot", cat:"Farming", about:"Plant seeds, wait two days, eat.", cost:{wood:8,stone:2}, hp:70 },
+  coop:{ name:"Chicken coop", cat:"Farming", about:"Your hens lay three eggs a day.", cost:{wood:18,fiber:6,scrap:2}, hp:120, solid:true, find:"hens", lays:3, most:9 },
   campfire:{ name:"Campfire", cat:"Furniture", about:"Grill meat and cook stew. A little light at night.", cost:{wood:6,stone:4}, hp:60, station:true },
   bench:{ name:"Workbench", cat:"Manufacturing", about:"Needed for better gear.", cost:{wood:15,scrap:5}, hp:140, solid:true, indoors:true, station:true },
 };

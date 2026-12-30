@@ -91,13 +91,14 @@ function resizeView() {
 
 // ---------- What an event looks like ----------
 
-const NODE_CHIPS={tree:0x8a6a45,rock:0x8f8d86,ore:0x9a7a5c,crate:0x7d6b57,cache:0x7d6b57,debris:0x7a6a58,salvage:0x8a5630,herbs:0x6f8040,berries:0x7a9446,mushrooms:0xa87a50,stones:0x8f8d86};
-const SOFT_NODES=new Set(["herbs","berries","mushrooms"]);
+const NODE_CHIPS={tree:0x8a6a45,rock:0x8f8d86,ore:0x9a7a5c,crate:0x7d6b57,cache:0x7d6b57,debris:0x7a6a58,salvage:0x8a5630,herbs:0x6f8040,berries:0x7a9446,mushrooms:0xa87a50,stones:0x8f8d86,hay:0xb59a54,cupboard:0x87755c,wreck:0x8a5630,medbox:0xc9c9c0,footlocker:0x566772};
+const SOFT_NODES=new Set(["herbs","berries","mushrooms","hay"]);
 function showEvent({ type, x, z, more }) {
   if (flat) return;
   if (type==="pop") { dropBody(more); dustAt(x,.4,z,0x9a937a,5,1.1,1.1,.3); }
   if (type==="fall") { dustAt(x,.2,z,0x9a8a6c,9,1.6,1.4,.4); for (const c of LEAF_COLORS) puff(x,.3,z,c,6,5,.1); }
   if (type==="pulled") { pullOut(more); dustAt(x,.1,z,0x9a8a6c,4,1.4,1,.3); poseOf(game.hero).tap=1; }
+  if (type==="found") { for (let i=0;i<3;i++) puff(x,.8,z,[0xffc069,0xffe0a0,0xd9782c][i],7,4,.06); poseOf(game.hero).tap=1; }
   if (type==="hunted") { layDown(more); dustAt(x,.2,z,0xa8977a,5,1.2,1,.3); }
   if (type==="hit") puff(x,1.2,z,0xd9c48a,3,5,.07);
   if (type==="build") { dustAt(x,.1,z,0xa8977a,7,2.2,1.3,.38); puff(x,.4,z,0xb39a72,7,4,.09); poseOf(game.hero).tap=1; }
@@ -212,6 +213,8 @@ function drawGame(dt, time, input) {
   if (groundTiles.length && (groundTiles[0].renderOrder<0)!==(openPits>0)) for (const g of groundTiles) g.renderOrder=openPits?-2:0;
   openPits=0;
   drawPulled(dt);
+  drawPlaces(hero,options.distance,dt,time);
+  if (Math.hypot(hero.x,hero.z)<30) drawRadio(time);
   for (const [,kind,sx,sz] of SITES) {            // one old lamp still burns in each abandoned place
     const site={x:sx,z:sz};
     if (night<.1 || Math.hypot(sx-hero.x,sz-hero.z)>34) continue;

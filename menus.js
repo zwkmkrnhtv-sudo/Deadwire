@@ -6,6 +6,7 @@ const TABS={
   Crafting:["Craft",'<path d="M14 7 20 13 M11 4C14 1 19 3 20 6L16 7 17 11C13 12 11 9 11 8L3 17 7 21 13 14"/>'],
   Building:["Build",'<path d="M3 11 12 3 21 11 M5 10V21H19V10 M10 21V14H14V21"/>'],
   Technology:["Tech",'<path d="M8 3H16 M10 3V10L4 20H20L14 10V3 M8 14H16"/>'],
+  Map:["Map",'<path d="M3 6 9 3 15 6 21 3V18L15 21 9 18 3 21Z M9 3V18 M15 6V21"/>'],
 };
 const itemName=key=>ITEMS[key]?.name||SETTINGS.pieces[key]?.name||({repair:"Repair",remove:"Remove",upgrade:"Upgrade"})[key]||key;
 const materials=cost=>Object.entries(cost).map(([key,n])=>n+" "+itemName(key).toLowerCase()).join(" + ");
@@ -104,7 +105,7 @@ function closeMenu() {
   lastBelt="";
   redraw=true;
 }
-const MENUS={Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML};
+const MENUS={Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML};
 function renderMenu() {
   const names=Object.entries(TABS);
   el("tabs").innerHTML=names.map(([key,[label,path]])=>`<button data-go="${key}" aria-pressed="${panel===key}" title="${label} (${keyName(keyFor(key))})"><svg viewBox="0 0 24 24">${path}</svg><span>${label}</span></button>`).join("");
@@ -201,9 +202,9 @@ function buildingHTML() {
   const all=Object.entries(SETTINGS.pieces).filter(([,s])=>s.cat), tabs=CATEGORIES.filter(c=>all.some(([,s])=>s.cat===c));
   if (!tabs.includes(category)) category=tabs[0];
   const cards=all.filter(([,s])=>s.cat===category).map(([kind,s])=>{
-    const locked=!knows(s.tech), ok=!locked && affordable(priceOf(kind));
+    const lacks=s.find && !found(s.find), locked=!knows(s.tech) || lacks, ok=!locked && affordable(priceOf(kind));
     return `<button class="entry ${ok?"":"off"}" data-place="${kind}" ${locked?"disabled":""}>${pieceIcon(kind)}<span><b>${s.name}</b><small>${needsHTML(priceOf(kind))}</small>
-      <small>${s.about}</small><small>${pieceFacts(kind)}</small></span>${locked?`<i>Learn ${TECHS[s.tech].name}</i>`:""}</button>`;
+      <small>${s.about}</small><small>${pieceFacts(kind)}</small></span>${locked?`<i>${lacks?"Find "+FINDS[s.find].name.toLowerCase():"Learn "+TECHS[s.tech].name}</i>`:""}</button>`;
   }).join("");
   return `<div class="tabs"><button data-place="repair">Repair</button><button data-place="upgrade">Upgrade</button><button data-place="remove">Remove</button></div>
     <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${cards}</div>`;
@@ -215,7 +216,7 @@ function techHTML() {
     return `<h3>${branch}</h3><div class="list">`+list.map(([key,t])=>{
       const no=whyNotLearn(key), needs=(t.needs||[]).filter(n=>!game.learned.has(n)).map(n=>TECHS[n].name);
       return `<button class="entry ${no==="Learned"?"done":no?"off":""}" data-tech="${key}" ${no?"disabled":""}><span><b>${t.name}</b><small>${t.about}</small>
-        <small>${no==="Learned"?"":needs.length?"First: "+needs.join(", "):needsHTML(techCost(key))}</small></span><i>${no==="Learned"?"Learned":no==="Locked"?"Locked":no||"Learn"}</i></button>`;
+        <small>${no==="Learned"?"":needs.length?"First: "+needs.join(", "):t.find && !found(t.find)?"First find: "+FINDS[t.find].name.toLowerCase():needsHTML(techCost(key))}</small></span><i>${no==="Learned"?"Learned":no==="Locked"?"Locked":no||"Learn"}</i></button>`;
     }).join("")+"</div>";
   }).join("");
 }
@@ -291,7 +292,7 @@ function setupMenus() {
   content.onclick=e=>{
     const button=e.target.closest("button");
     if (!button || button.disabled || dragged) return;
-    const {box,i,act,go,tab,group,place,tech,craft,n,cancel}=button.dataset;
+    const {box,i,act,go,tab,group,place,tech,craft,n,cancel,radio}=button.dataset;
     if (box) return tapSlot({box,i},e.shiftKey);
     note="";
     playSound("click");
@@ -300,6 +301,7 @@ function setupMenus() {
     if (tab) { category=tab; el("content").scrollTop=0; }
     if (group) { craftGroup=group; el("content").scrollTop=0; }
     if (place) return startPlacing(place);
+    if (radio) { radioPressed(radio); for (const event of game.events.splice(0)) tellPlayer(event); }
     if (tech) research(tech);
     if (craft) beginRecipe(craft,+n);
     if (cancel) cancelJob(+cancel);

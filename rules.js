@@ -9,7 +9,7 @@ let game;
 function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules = {} } = {}) {
   seed = Math.abs(Math.floor(seed)) % 2147483647 || 1;
   game = {
-    version: 3, name, difficulty,
+    version: 4, name, difficulty,
     rules: { ...DIFFICULTIES[difficulty], ...rules },
     phase: "day",            // "day", "night", "lost"
     day: 1, elapsed: 0, played: 0,
@@ -25,6 +25,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     rotation: 0, builds: 0,
     chest: { slots: emptySlots(18) },
     drops: [], nodes: new Map(), taken: new Map(), visited: {},
+    found: new Set(), radio: { fixed: false, amp: false, heard: [] }, places: {}, supply: null, seen: new Set(),
     swing: 0, target: null,
     zombies: [], animals: [], bullets: [], lures: [], goal: 0, toSpawn: [], spawnWait: 0,
     events: [],              // what just happened, for sounds and effects
@@ -99,11 +100,14 @@ function dawn() {
   game.elapsed = 0;
   game.day++;
   regrow();
+  for (const p of game.pieces.values()) if (p.kind === "coop") p.eggs = Math.min(SETTINGS.pieces.coop.most, (p.eggs || 0) + SETTINGS.pieces.coop.lays);
+  supplyDawn();
   happened("dawn");
 }
 // After the house fell: the horde moves on, and you dig yourself out. What you built and stored is still yours.
 function recover() {
   if (game.phase !== "lost") return;
+  for (const key in game.places) sleepPlace(key);
   game.zombies = []; game.toSpawn = []; game.bullets = [];
   game.houseHp = houseMost() * .2;
   Object.assign(game.hero, { x: 0, z: 4, hp: 50, resting: 0 });
@@ -259,7 +263,13 @@ function updateZombies(dt) {
 // Out through the open south side of a ruin, or round the outside of it.
 function aroundRuin(zombie, x, z, step) {
   const site = SITES.find(([, , a, b]) => Math.abs(a - x) < 5 && Math.abs(b - z) < 4);
-  if (!site) return;
+  if (!site) {                           // a wreck or a silo: slip along it
+    const a = Math.sign(Math.sin(zombie.angle)) || 1, b = Math.sign(Math.cos(zombie.angle)) || 1;
+    if (!siteWall(zombie.x + a * step, zombie.z, .3)) zombie.x += a * step;
+    else if (!siteWall(zombie.x, zombie.z + b * step, .3)) zombie.z += b * step;
+    else if (!siteWall(zombie.x - a * step, zombie.z, .3)) zombie.x -= a * step * 3;
+    return;
+  }
   const [, , a, b] = site, side = Math.sign(zombie.x - a) || 1;
   const inside = Math.abs(zombie.x - a) < 3.75 && Math.abs(zombie.z - b) < 2.85;
   const dx = Math.sign((inside ? a : a + side * 4.6) - zombie.x) * step, dz = Math.sign(b + 4 - zombie.z) * step;

@@ -36,7 +36,7 @@ function stockAnimals(dt) {
   if (game.phase!=="day" || game.animals.length>=WILDLIFE.most) return;
   const way=random()*6.283, far=WILDLIFE.near+random()*(WILDLIFE.far-WILDLIFE.near), a=x+Math.sin(way)*far, b=z+Math.cos(way)*far;
   const edge=SETTINGS.gridHalf*2-4, wild=Math.hypot(a,b), forest=a< -22||b< -40, roll=random();
-  if (Math.max(Math.abs(a),Math.abs(b))>edge || wild<18 || walkBlocked(a,b,1) || SITES.some(([,,sx,sz])=>Math.hypot(a-sx,b-sz)<9)) return;
+  if (Math.max(Math.abs(a),Math.abs(b))>edge || wild<18 || walkBlocked(a,b,1) || placeAt(a,b,4) || sitesNear(a,b).some(([,,sx,sz])=>Math.hypot(a-sx,b-sz)<9)) return;
   const kind=wild>38 && roll<(forest?.3:.12)?"boar":roll<(forest?.75:.5)?"deer":"rabbit", [low,high]=SETTINGS.animals[kind].herd;
   addHerd(kind,a,b,low+Math.floor(random()*(high-low+1)));
 }

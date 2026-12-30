@@ -19,13 +19,14 @@ function whyNot(kind, cx, cz, side) {
   const spec = SETTINGS.pieces[kind];
   if (!spec) return "Unknown";
   if (!knows(spec.tech)) return "Not learned yet";
+  if (spec.find && !found(spec.find)) return "You need " + FINDS[spec.find].name.toLowerCase();
   if (Math.max(Math.abs(cx), Math.abs(cz)) > SETTINGS.gridHalf) return "Too far out";
   if (spec.edge) return whyNotEdge(kind, cx, cz, side || "z");
   if (atHome(cx, cz) && !(spec.indoors && cz === -1 && Math.abs(cx) === 1)) return "House in the way";
   if (spec.layer ? game.layers.has(spec.layer + ":" + cx + "," + cz) : pieceAt(cx, cz)) return "Already built";
   const node = game.nodes.get(cx + "," + cz);
   if (node && !node.returnDay) return "Clear it first";
-  if (siteWall(cx * 2, cz * 2, .75) || SITES.some(([, , x, z]) => x === cx * 2 && z === cz * 2)) return "Ruin in the way";
+  if (siteWall(cx * 2, cz * 2, .75) || sitesNear(cx * 2, cz * 2).some(([, , x, z]) => x === cx * 2 && z === cz * 2)) return "Ruin in the way";
   if (spec.solid && occupied(cx, cz)) return "Someone is there";
   if (!affordable(priceOf(kind))) return "Need more";
   return "";
@@ -124,7 +125,7 @@ function solidAt(x, z, size) {
 
 // ---------- Using what is close ----------
 
-const usable = kind => kind in SETTINGS.yields || kind === "plot" || SETTINGS.pieces[kind]?.opens || SETTINGS.pieces[kind]?.actsAs || kind === "bed" || kind === "jaws" || kind === "fire" || kind === "pit" || SETTINGS.pieces[kind]?.station || SETTINGS.pieces[kind]?.slots;
+const usable = kind => kind in SETTINGS.yields || kind === "plot" || SETTINGS.pieces[kind]?.opens || SETTINGS.pieces[kind]?.actsAs || kind === "bed" || kind === "jaws" || kind === "fire" || kind === "pit" || kind === "coop" || SETTINGS.pieces[kind]?.station || SETTINGS.pieces[kind]?.slots;
 function nearby(kind) {
   let best = SETTINGS.reach, target = null;
   const { x, z } = game.hero;
@@ -170,7 +171,12 @@ function interact(item = nearby()) {
     if (item.growth < 1 || !receive({ food: 2 })) return false;
     item.growth = 0; item.planted = false;
     happened("food", item.x, item.z);
-  } else if (SETTINGS.pieces[item.kind]?.trap) return tendTrap(item);
+  } else if (item.kind === "coop") {
+    if (!item.eggs || !receive({ egg: item.eggs })) return false;
+    happened("food", item.x, item.z, { egg: item.eggs });
+    item.eggs = 0;
+  } else if (item.kind === "find") return takeFind(item.key);
+  else if (SETTINGS.pieces[item.kind]?.trap) return tendTrap(item);
   else if (SETTINGS.pieces[item.kind]?.opens) {
     if (item.open && (item.side ? Math.abs(hero.x - item.x) < 1 && Math.abs(hero.z - item.z) < 1 : occupied(item.cx, item.cz))) return false;
     item.open = !item.open;
@@ -275,7 +281,7 @@ const techCost = key => scaled(TECHS[key].cost, game.rules.researchCost);
 function whyNotLearn(key) {
   const tech = TECHS[key];
   if (game.learned.has(key)) return "Learned";
-  if (tech.needs?.some(one => !game.learned.has(one))) return "Locked";
+  if (tech.needs?.some(one => !game.learned.has(one)) || (tech.find && !found(tech.find))) return "Locked";
   return affordable(techCost(key)) ? "" : "Need more";
 }
 function research(key) {
