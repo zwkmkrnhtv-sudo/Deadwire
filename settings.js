@@ -88,3 +88,5 @@ const SITE_REWARD=6, WARDEN_POWER=1.6;
 const NODE_RADIUS={tree:.3,rock:.49,ore:.49};
 
 const WARDEN={period:7,warn:4.7,rush:5.7,boost:2.6};
+
+const POWER={reach:10,solar:6,generator:8,woodSeconds:15,capacity:360,step:1,upgrade:{gears:2},boost:1.5};

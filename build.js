@@ -49,6 +49,7 @@ function placePiece(kind, cx, cz, side) {
   const piece = { kind, cx, cz, x, z, angle: 0, wait: 0, rotation: side ? (side === "x" ? Math.PI / 2 : 0) : game.rotation };
   if (side) piece.side = side;
   piece.hp = piece.maxHp = healthOf(kind);
+  if (kind==="press") piece.recipe=1;
   if (spec.slots) piece.slots = emptySlots(spec.slots);
   if (spec.crop) piece.growth = 0;
   if (kind === "fire") piece.fuel = 1;
@@ -245,10 +246,11 @@ function harvest(dt) {
 // ---------- Things that work on their own ----------
 
 function updateStructures(dt) {
+  updatePower(dt);
   for (const piece of game.pieces.values()) {
     const spec = SETTINGS.pieces[piece.kind];
     if (spec.crop && piece.planted) piece.growth = Math.min(1, piece.growth + dt * growRate(piece) / (SURVIVAL.cropDays * (SETTINGS.daySeconds + SETTINGS.nightSeconds)));
-    if (spec.makes) runMachine(piece, dt);
+    if (spec.makes && !piece.paused && (!spec.kw || piece.powered)) runMachine(piece, dt);
     if (spec.cares) careFor(piece, dt);
     if (spec.trap) { updateTrap(piece, dt); continue; }
     if (!spec.reload) continue;          // only pieces that shoot have a reload time

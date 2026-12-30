@@ -40,7 +40,8 @@ const anyBuilt=kind=>{ for (const p of game.pieces.values()) if (p.kind===kind) 
 // A machine takes what it needs out of its own slots, works, and puts the result back in.
 const countBox=(slots,key)=>slots.reduce((n,s)=>n+(s?.key===key?s.n:0),0);
 function nextJob(piece) {
-  for (const job of SETTINGS.pieces[piece.kind].makes)
+  const recipes=SETTINGS.pieces[piece.kind].makes;
+  for (const job of piece.recipe ? [recipes[piece.recipe-1]] : recipes)
     if (Object.entries(job.needs).every(([key,n])=>countBox(piece.slots,key)>=n) && roomInBox(piece.slots,job)) return job;
   return null;
 }
@@ -61,7 +62,7 @@ function runMachine(piece,dt) {
   }
   const job=SETTINGS.pieces[piece.kind].makes[piece.job-1];
   if (!job || !Object.entries(job.needs).every(([key,n])=>countBox(piece.slots,key)>=n)) { piece.job=0; return; }
-  piece.left-=dt;
+  piece.left-=dt*(piece.motor?POWER.boost:1);
   if (piece.left>0) return;
   piece.job=0; piece.look=0;
   if (!roomInBox(piece.slots,job)) return;
@@ -118,3 +119,119 @@ function towerFell(piece) {
   hurtHero(SETTINGS.pieces.tower.fall);
 }
 const heroReach=()=>towerOf(game.hero)?SETTINGS.pieces.tower.reach:1;
+
+// Power islands are derived from building positions. Never serialize references
+// to the same building twice. Rebuild only when a building changes or a save loads.
+let wiring;
+function powerIslands() {
+  if(wiring?.pieces===game.pieces && wiring.version===game.builds && wiring.count===game.pieces.size) return wiring.islands;
+  const islands=[], remaining=new Set([...game.pieces.values()].filter(p=>SETTINGS.pieces[p.kind].grid));
+  for(const first of remaining) {
+    const group=[first];
+    remaining.delete(first);
+    for(const a of group) for(const b of remaining) if(Math.hypot(a.x-b.x,a.z-b.z)<=POWER.reach) {
+      group.push(b);
+      remaining.delete(b);
+    }
+    islands.push(group);
+  }
+  wiring={pieces:game.pieces,version:game.builds,count:game.pieces.size,islands};
+  return islands;
+}
+
+// A straight line is one transfer. Inspect both ends before reserving power.
+// Machine inputs stay in place, and the receiving recipe determines what moves.
+function conveyorRoute(start) {
+  const turn=quarter(start.rotation), dx=[0,1,0,-1][turn], dz=[1,0,-1,0][turn];
+  const from=pieceAt(start.cx-dx,start.cz-dz);
+  if(!from?.slots || from.kind==="dynamo") return null;
+  const line=[];
+  let to=start;
+  while(to?.kind==="conveyor" && quarter(to.rotation)===turn) {
+    line.push(to);
+    to=pieceAt(to.cx+dx,to.cz+dz);
+  }
+  if(!to?.slots || from===to) return null;
+  return {from,to,line};
+}
+function activeRecipes(p) {
+  const all=SETTINGS.pieces[p.kind].makes;
+  return p.recipe?[all[p.recipe-1]]:all;
+}
+function shipment(route) {
+  const {from,to}=route, recipes=activeRecipes(to), source=activeRecipes(from);
+  const wants=recipes?.flatMap(r=>Object.keys(r.needs));
+  let best=null, least=Infinity;
+  for(const s of from.slots) {
+    if(!s || !["Materials","Parts","Supplies","Food","Medical"].includes(ITEMS[s.key].kind)) continue;
+    if(source && !source.some(r=>r.gives[s.key])) continue;
+    if(to.kind==="dynamo" && s.key!=="wood" || wants && !wants.includes(s.key)) continue;
+    const n=countBox(to.slots,s.key);
+    if(n>=least || putIn(copySlots(to.slots),{...s,n:1})) continue;
+    best=s; least=n;
+  }
+  return best;
+}
+function powerStep(group) {
+  const banks=[], engines=[], loads=[];
+  let solar=0;
+  for(const p of group) {
+    p.powered=false;
+    const spec=SETTINGS.pieces[p.kind];
+    if(p.paused) continue;
+    if(p.kind==="solarRack" && game.phase==="day") { solar+=POWER.solar; p.powered=true; }
+    if(p.kind==="bank") banks.push(p);
+    if(p.kind==="dynamo" && (p.fuel>0 || countBox(p.slots,"wood"))) engines.push(p);
+    if(spec.makes && (p.job || nextJob(p))) loads.push({cost:spec.kw,p});
+  }
+  for(const p of group) if(p.kind==="conveyor") {
+    const route=conveyorRoute(p);
+    if(route && route.line.every(b=>!b.paused)) loads.push({cost:route.line.length*SETTINGS.pieces.conveyor.kw,route});
+  }
+  const stored=banks.reduce((a,b)=>a+(b.charge||0),0);
+  const available=solar+engines.length*POWER.generator+stored/POWER.step;
+  let spent=0;
+  for(const {cost,p,route} of loads) {
+    if(cost+spent>available) continue;
+    if(route) {
+      const s=shipment(route);
+      if(!s) continue;
+      putIn(route.to.slots,{...s,n:1});
+      takeFrom(route.from.slots,s.key,1);
+      for(const b of route.line) b.powered=true;
+    } else p.powered=true;
+    spent+=cost;
+  }
+  let balance=(solar-spent)*POWER.step;
+  for(const b of banks) {
+    const charge=b.charge||0, change=Math.max(-charge,Math.min(POWER.capacity-charge,balance));
+    b.charge=charge+change; balance-=change;
+    b.powered=change!==0;
+  }
+  for(const engine of engines) {
+    if(balance>=0) break;
+    if(!engine.fuel) {
+      takeFrom(engine.slots,"wood",1);
+      engine.fuel=POWER.woodSeconds;
+    }
+    engine.fuel=Math.max(0,engine.fuel-POWER.step);
+    engine.powered=true;
+    balance+=POWER.generator*POWER.step;
+  }
+}
+function updatePower(dt) {
+  game.powerClock=(game.powerClock??POWER.step)-dt;
+  if(game.powerClock>1e-8) return;
+  if(Math.abs(game.powerClock)<1e-8) game.powerClock=0;
+  game.powerClock+=POWER.step;
+  for(const group of powerIslands()) powerStep(group);
+}
+function setMachine(p,command) {
+  const spec=SETTINGS.pieces[p.kind];
+  if(command==="pause") { p.paused=!p.paused; p.powered=false; }
+  else if(command==="upgrade" && spec.makes && !p.motor && knows("Lines") && pay(POWER.upgrade)) p.motor=true;
+  else if(spec.makes && (+command===0 || spec.makes[+command-1]) && +command!==(p.recipe||0)) {
+    p.recipe=+command;
+    p.look=p.job=0;
+  }
+}

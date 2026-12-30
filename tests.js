@@ -1140,6 +1140,79 @@ test("Removing a rig cannot lose cargo or unlink a companion",()=>{
   c.cargo={};
   expect(detachRig(c,"cargo") && limitOf(c)===CREW.capacity,"remove");
 });
+function gridYard() {
+  game.nodes.clear();
+  receive({steel:50,plank:40,circuit:20,ore:20});
+  expect(!research("Grid") && !canPlace("press",2,3),"too early");
+  for(const key of ["Survival","Construction","Machines","Grid","Lines"]) expect(research(key),key);
+}
+function plant(kind,x,z,turn=0) {
+  game.rotation=turn*Math.PI/2;
+  expect(placePiece(kind,x,z),kind+" "+whyNot(kind,x,z));
+  return pieceAt(x,z);
+}
+function factoryTime(seconds) {
+  for(let i=0;i<seconds*60;i++) updateStructures(1/60);
+}
+test("Solar charges only its own island and batteries keep a press running at night",()=>{
+  gridYard();
+  const rack=plant("solarRack",1,3), bank=plant("bank",2,3), distant=plant("bank",10,3);
+  const press=plant("press",3,3);
+  factoryTime(6);
+  expect(bank.charge===36 && !distant.charge && powerIslands().length===2,"isolation or charge "+bank.charge);
+  game.phase="night";
+  putIn(press.slots,newStack("scrap",6));
+  factoryTime(7);
+  expect(countBox(press.slots,"steel")===1 && bank.charge<36 && !rack.powered,"night production");
+  removePiece(1,3); removePiece(2,3);
+  expect(powerIslands().length===2,"rebuild");
+});
+test("A power cut pauses a saved batch without losing its ingredients",()=>{
+  gridYard();
+  const engine=plant("dynamo",-1,4), machine=plant("press",0,4);
+  putIn(engine.slots,newStack("wood",2));
+  factoryTime(2);
+  expect(countBox(engine.slots,"wood")===2,"idle burn");
+  putIn(machine.slots,newStack("scrap",6)); factoryTime(3);
+  setMachine(engine,"pause"); factoryTime(1);
+  const left=machine.left;
+  expect(left>0 && left<6 && countBox(engine.slots,"wood")===1,"fuel or cycle");
+  game=unpackGame(packGame());
+  const press=pieceAt(0,4);
+  factoryTime(8);
+  expect(press.left===left && countBox(press.slots,"scrap")===6,"work during blackout");
+  setMachine(pieceAt(-1,4),"pause"); factoryTime(6);
+  expect(countBox(press.slots,"steel")===1 && !countBox(press.slots,"scrap"),"resume");
+});
+test("Belts face the arrows and back up safely at a full store",()=>{
+  gridYard();
+  plant("solarRack",-2,4);
+  const src=plant("shelf",-2,5), a=plant("conveyor",-1,5,1), b=plant("conveyor",0,5,1), dest=plant("shelf",1,5);
+  putIn(src.slots,newStack("wood",6));
+  dest.slots.fill(null); dest.slots=dest.slots.map(()=>newStack("axe"));
+  factoryTime(2); expect(countBox(src.slots,"wood")===6,"lost cargo");
+  dest.slots[0]=null; factoryTime(3);
+  expect(countBox(dest.slots,"wood")===3 && countBox(src.slots,"wood")===3 && a.powered && b.powered,"delivery");
+  expect(removePiece(0,5),"break line");
+  plant("conveyor",0,5,3);
+  factoryTime(3);
+  expect(countBox(src.slots,"wood")===3,"wrong direction");
+});
+test("A worker bin feeds a press that sends only finished parts to a shelf",()=>{
+  gridYard(); game.learned.add("Analysis");
+  const bin=plant("partsBin",1,3), press=plant("press",1,5), shelf=plant("shelf",1,7);
+  plant("conveyor",1,4); plant("conveyor",1,6); plant("solarRack",2,4);
+  setMachine(press,"2");
+  for(const [key,n] of [["wood",30],["scrap",2],["steel",1]]) putIn(bin.slots,newStack(key,n));
+  factoryTime(13);
+  expect(countBox(shelf.slots,"gears")===2 && countBox(bin.slots,"wood")===30,"recipe routing");
+  Object.assign(game.hero,{x:2,z:12});
+  setMachine(press,"upgrade");
+  expect(press.motor && !countBox(shelf.slots,"gears"),"upgrade");
+  const old=unpackGame(packGame());
+  expect(old.pieces.get("1,5").motor && old.pieces.get("1,5").recipe===2,"machine save");
+});
+
 const result = crosses ? crosses + " not working" : "All good";
 if (inBrowser) document.getElementById("result").textContent = result;
 else { console.log(result); process.exitCode = crosses ? 1 : 0; }

@@ -23,7 +23,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 16 Six clothing places with something for each, and condition. Missing: quality levels
 
 ## Survival and gathering (17 to 21)
-- [~] 17 Real items, no currency. Circuit boards and hide are in. Steel from a smelter. Missing: mechanical parts, water
+- [~] 17 Real items, no currency. Circuit boards and hide are in. Steel from a smelter. Mechanical parts come from the press. Missing water
 - [x] 18 Chopping in two blows, falling trees, mining, picking berries and mushrooms, salvage, hunting
 - [~] 19 Health, hunger, stamina, difficulty. Missing: sleep
 - [~] 20 Recipes, time, groups, a line of six, stations. Missing: more recipes and stations
@@ -59,8 +59,13 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] Wood and stone deliveries pause at full storage. Long-distance work outside loaded terrain remains limited
 
 ## Research, machines, power, automation (46 to 53)
-- [~] 46 Technology menu with needs and costs. Twenty technologies work, and a research tent makes them cheaper
-- [~] 47 to 53 First machines: sawmill, smelter, smokehouse. Phase cores and worker deliveries are in. Missing electricity, belts, robots, production overview
+- [~] 46 Technology menu with needs and costs. Settlement power and Production lines join the existing technologies, and a research tent makes them cheaper
+- [~] 47 Research from the radio, rare parts and workstations. More branches planned
+- [~] 48–49 Sawmill, smelter, smokehouse, component press, recipe selection and speed upgrades. No custom production queues yet
+- [x] 50 Solar, fuel backup, battery storage, automatic local links and shortage handling for powered equipment
+- [~] 51 Straight conveyors connect worker stores, machines and shelves. No corners, splitters or custom item filters
+- [ ] 52 Worker robots
+- [~] 53 Production overview shows grid use, storage, recipes, rates and worker assignments. No history yet
 
 ## Vehicles and settlements (54 to 57)
 - [ ] Vehicles, customization, second settlements, fast travel
@@ -101,4 +106,5 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 ## Known issues
 - Not measured on a real phone. On a computer without a graphics chip, Medium draws about three times slower than version 0.4 did.
 - Trunks, ore and rocks block walking. Companions use local detours but may need an open door or help through dense defenses. Unloaded resources pause gathering.
-- The menus were checked by pressing every button in a simulated page, not by eye on every screen size.
+- Production controls were checked in Chromium, including simulated touch layouts. Physical Safari testing is still needed.
+- Early machinery, lights and research stations remain independent of power. Conveyor lines currently run straight.

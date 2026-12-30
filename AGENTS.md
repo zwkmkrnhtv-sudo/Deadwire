@@ -39,7 +39,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `walls.js` | Palisades that join up, house walls on edges, upgrades of the house |
 | `places.js` | The farm, the town, the radio and its signals, things there is only one of, the way home |
 | `blueprints.js` | Floor plans of all buildings as text: rooms, doors, stairs, things to search, furniture |
-| `base.js` | The big base buildings: squares they take, machines, the watchtower |
+| `base.js` | Base footprints, machines, power networks, conveyors and the watchtower |
 | `cabin.js` | Your cabin's four steps, and the plans of the last two |
 | `floors.js` | How buildings work: walls, doors, stairs, floors, and how the infected find their way |
 | `bunker.js` | Military bunkers: each one is a drawing in letters on a page of its own far below. Doors, power, ways, who waits there |

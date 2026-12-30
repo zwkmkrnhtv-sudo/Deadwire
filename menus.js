@@ -105,7 +105,7 @@ function closeMenu() {
   lastBelt="";
   redraw=true;
 }
-const MENUS={Companions:labHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML};
+const MENUS={Production:productionHTML,Companions:labHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML};
 function renderMenu() {
   const names=Object.entries(TABS);
   el("tabs").innerHTML=names.map(([key,[label,path]])=>`<button data-go="${key}" aria-pressed="${panel===key}" title="${label} (${keyName(keyFor(key))})"><svg viewBox="0 0 24 24">${path}</svg><span>${label}</span></button>`).join("");
@@ -165,10 +165,10 @@ function inventoryHTML() {
 // A machine says what it makes and how far it is.
 function machineHTML(box) {
   const makes=SETTINGS.pieces[box.kind]?.makes, list=goods=>Object.entries(goods).map(([key,n])=>n+" "+itemName(key).toLowerCase()).join(" and ");
+  if(box.kind==="dynamo") return `<div class="detail">Load wood here. One wood fuels 15 seconds of backup power. ${plantControls(box)}</div>`;
   if (!makes) return "";
-  const job=box.job && makes[box.job-1];
   return `<div class="detail"><p>${makes.map(m=>"Turns "+list(m.needs)+" into "+list(m.gives)+".").join(" ")} It works while you're away.</p>
-    <p class="facts">${job?"Working: "+percent(1-Math.max(0,box.left)/job.time):nextJob(box)?"Starting":"Waiting for more"}</p><div class="row"><button data-act="feed">Fill it from your pack</button></div></div>`;
+    <p class="facts">${plantStatus(box)}</p><div class="row"><button data-act="feed">Fill it from your pack</button></div>${plantControls(box)}</div>`;
 }
 function storageHTML() {
   return `<div class="split even"><div class="main"><h3>${openBox.kind?pieceName(openBox.kind):"House storage"} · ${openBox.slots.filter(Boolean).length} of ${openBox.slots.length}
@@ -229,7 +229,8 @@ function buildingHTML() {
 }
 function techHTML() {
   const banner=game.decoded?`<div class="row big"><button data-go="Companions">${game.crew.length?"Companions":"Laboratory"}</button></div>`:"";
-  return banner+BRANCHES.map(branch=>{
+  const industry=knows("Machines") || knows("Grid")?'<div class="row big"><button data-go="Production">Production</button></div>':"";
+  return industry+banner+BRANCHES.map(branch=>{
     if(branch==="Zombie research" && !game.decoded) return "";
     const list=Object.entries(TECHS).filter(([,t])=>t.branch===branch);
     if (!list.length) return "";
@@ -315,6 +316,12 @@ function setupMenus() {
     const button=e.target.closest("button");
     if (!button || button.disabled || dragged) return;
     const {box,i,act,go,tab,group,place,tech,craft,n,cancel,radio}=button.dataset;
+    if(button.dataset.machine) {
+      const p=game.pieces.get(button.dataset.at);
+      if(p) setMachine(p,button.dataset.machine);
+      renderMenu();
+      return;
+    }
     if(button.dataset.lab) {
       labPressed(button.dataset.lab,+button.dataset.member);
       renderMenu();
@@ -394,4 +401,53 @@ function labPressed(action,i) {
   if(op==="tree" || op==="rock") {
     if(!issueOrder(c,"Gather",op,el("box"+i).value)) note="Choose an outdoor gathering area";
   } else issueOrder(c,op);
+}
+
+// Snapshot of the settlement while menus pause the world.
+function plantStatus(p) {
+  if(p.paused) return "Paused";
+  if(p.kind==="bank") return Math.floor(p.charge||0)+" / "+POWER.capacity+" kJ";
+  if(p.kind==="solarRack") return game.phase==="day"?"Generating · "+POWER.solar+" kW":"Night · no sunlight";
+  if(p.kind==="dynamo") return (p.powered?"Running":"Backup")+" · "+countBox(p.slots,"wood")+" wood · "+(p.fuel||0)+" s in burner";
+  if(p.kind==="conveyor") {
+    const route=conveyorRoute(p);
+    if(!route) return p.powered?"Moving":"Check alignment or upstream belt";
+    if(route.line.some(b=>b.paused)) return "Line paused";
+    if(!p.powered && !shipment(route)) return "Check input or free space";
+    return (p.powered?"Moving":"Needs power")+" · "+pieceName(route.from.kind)+" → "+pieceName(route.to.kind);
+  }
+  const spec=SETTINGS.pieces[p.kind], job=p.job && spec.makes[p.job-1];
+  if(!job && !nextJob(p)) {
+    const missing=Object.entries(activeRecipes(p)[0].needs).filter(([k,n])=>countBox(p.slots,k)<n);
+    return missing.length?"Needs "+missing.map(([k])=>itemName(k)).join(", "):"Output full";
+  }
+  if(spec.kw && !p.powered) return "Waiting for "+spec.kw+" kW";
+  return job?"Working · "+percent(1-Math.max(0,p.left)/job.time):"Starting";
+}
+function plantControls(p) {
+  const spec=SETTINGS.pieces[p.kind], recipes=spec.makes||[];
+  const control=(key,label,off=false)=>`<button data-machine="${key}" data-at="${p.cx},${p.cz}" ${off?"disabled":""}>${label}</button>`;
+  const modes=recipes.length>1?control(0,"Auto",!p.recipe)+recipes.map((r,i)=>control(i+1,itemName(Object.keys(r.gives)[0]),p.recipe===i+1)).join(""):"";
+  const upgrade=recipes.length && knows("Lines") && !p.motor?control("upgrade","Upgrade · "+materials(POWER.upgrade),!affordable(POWER.upgrade)):"";
+  return `<div class="row lab">${control("pause",p.paused?"Resume":"Pause")}${modes}${upgrade}${panel==="Storage"?'<button data-go="Production">Production</button>':""}</div>`;
+}
+function productionHTML() {
+  const card=p=>{
+    const spec=SETTINGS.pieces[p.kind];
+    const rates=spec.makes?activeRecipes(p).map(r=>materials(r.gives)+" / "+(r.time/(p.motor?POWER.boost:1)).toFixed(1)+" s").join(" · "):"";
+    const cargo=p.slots?.filter(Boolean).map(s=>s.n+" "+itemName(s.key)).join(", ");
+    return `<div class="entry"><span><b>${spec.name} · ${p.x}, ${p.z}</b>
+      <small>${plantStatus(p)}</small><small>${rates}</small><small>${cargo||""}</small>${plantControls(p)}</span></div>`;
+  };
+  const networks=powerIslands().map((group,i)=>{
+    const total=fn=>group.reduce((sum,p)=>sum+(p.paused?0:fn(p)),0);
+    const capacity=total(p=>p.kind==="dynamo" && (p.fuel || countBox(p.slots,"wood"))?POWER.generator:p.kind==="solarRack" && game.phase==="day"?POWER.solar:0);
+    const use=total(p=>p.powered?SETTINGS.pieces[p.kind].kw||0:0);
+    return `<h3>Grid ${i+1} · ${use} kW used · ${capacity} kW available · ${Math.floor(total(p=>p.charge||0))} kJ stored</h3><div class="list">${group.map(card).join("")}</div>`;
+  });
+  const manual=[...game.pieces.values()].filter(p=>SETTINGS.pieces[p.kind].makes && !SETTINGS.pieces[p.kind].grid);
+  return `<h3>Settlement production</h3><p class="facts">Power links across 10 m. Solar runs by day. Batteries supply shortages before generators burn wood. Use straight rows of arrows between storage and machines. Rotate before placement. Switching recipes restarts the batch.</p>
+    ${networks.join("") || '<p>Research Settlement power and build a solar rack or wood generator.</p>'}
+    ${manual.length?`<h3>Independent machines</h3><div class="list">${manual.map(card).join("")}</div>`:""}
+    ${game.crew.filter(c=>c.job).map(c=>`<p>${clean(c.name)} · ${clean(c.task)} → store ${clean(c.job.store)}</p>`).join("")}`;
 }
