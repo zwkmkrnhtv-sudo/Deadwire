@@ -12,3 +12,5 @@ Outside work in this game. Everything else (code, rules, models, painted picture
 - The scripts in `tools/people` rebuild `people.js`. They need the MakeHuman data above, which is not in this repository.
 - CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 - Add a line here for anything new from outside, with its license, before it goes in.
+
+The four original icon concepts (icon-*.png) were generated for DEADWIRE using OpenAI image generation.

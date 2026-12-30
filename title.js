@@ -1,6 +1,6 @@
 // The screens around the game: main menu, new game, saves, settings, credits, pause and the end.
 
-const GAME_VERSION="0.15.0";
+const GAME_VERSION="0.15.1";
 let screenName="title", screenBefore="title", newChoice={difficulty:"Survivor",rules:{}}, settingsTab="Graphics", waitingForKey="", sureOf="";
 
 const timeText=s=>s<3600?Math.max(1,Math.round(s/60))+" min":(s/3600).toFixed(1)+" h";
@@ -48,7 +48,7 @@ const SCREENS={
       const all=inPlace(n);
       if (!all.length) continue;
       const top=all.map(([,r])=>r).sort((a,b)=>b.date-a.date)[0];
-      list+=`<article>${top.picture?`<img alt="" src="${top.picture}">`:`<img alt="" src="deadwire-192.png">`}
+      list+=`<article>${top.picture?`<img alt="" src="${top.picture}">`:`<img alt="" src="deadwire-192.png?v=0151">`}
         <div><b>${clean(top.name||"Survivor")}</b><small>Day ${top.day} · ${top.difficulty||"Survivor"} · ${timeText(top.played||0)}</small>
         ${all.map(([kind,r])=>`<button data-load="${n}/${kind}">${{manual:"Your save",auto:"Autosave",prev:"Older autosave"}[kind]}<small>Day ${r.day} · ${dateText(r.date)}</small></button>`).join("")}
         <span class="tools"><button data-file="${n}/${all.sort((a,b)=>b[1].date-a[1].date)[0][0]}">Save to a file</button>
@@ -74,7 +74,7 @@ const SCREENS={
   lost:()=>`<h2>The house fell</h2><p>You held out until day ${game.day}. The horde has moved on, and what you built and stored is still here.</p>
     <div class="choices"><button class="main" data-do="rebuild">Dig out and rebuild</button><button data-do="load">Load game</button><button data-do="quit">Main menu</button></div>`,
 };
-const logo=()=>`<h1><img alt="" src="deadwire.svg">DEADWIRE<span>HORDE PROTOCOL</span></h1><p class="tag">Build. Survive. Adapt. Control.</p>`;
+const logo=()=>`<h1><img alt="" src="deadwire-180.png?v=0151">DEADWIRE<span>HORDE PROTOCOL</span></h1><p class="tag">Build. Survive. Adapt. Control.</p>`;
 function helpHTML() {
   const k=action=>`<b>${keyName(keyFor(action))}</b>`;
   return `<ul id="help">
