@@ -1,0 +1,253 @@
+// Light, weather and the film look, from sunrise to deep night, and the graphics settings that decide
+// how much of it a phone or a computer has to draw.
+
+// ---------- Graphics settings ----------
+
+// sharp: most pixels for each point of the screen. cover: how far plants are drawn. farTrees: from here on, simpler trees.
+const LOOKS={
+  Low:   {sharp:1,   cover:15, grass:.3, plants:.6, grassRoom:1500,  farTrees:16, shadowEvery:3, depth:false},
+  Medium:{sharp:1.5, cover:22, grass:.62,plants:1,  grassRoom:5200,  farTrees:30, shadowEvery:2, depth:false},
+  High:  {sharp:2,   cover:30, grass:1,  plants:1,  grassRoom:14000, farTrees:46, shadowEvery:1, depth:true},
+};
+const look={level:"Medium",...LOOKS.Medium};
+let saving=0;                            // steps taken to save work on a slow device
+
+// Until the player chooses: Medium on a phone or tablet, High on a computer.
+function chooseLook() {
+  if(options.auto===false) return Object.assign(look,LOOKS[options.quality],{level:options.quality});
+  options.auto=true;
+  options.quality=matchMedia("(pointer:coarse)").matches?"Medium":"High";
+  options.shadows=options.quality;
+  Object.assign(look,LOOKS[options.quality],{level:options.quality});
+}
+function applyLook() {
+  chooseLook();
+  saving=0;
+  cover.dirty=true;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,look.sharp));
+  sun.castShadow=options.shadows!=="Off";
+  const size=options.shadows==="High"?2048:look.level==="Low"?1024:1536;
+  if(sun.shadow.mapSize.x!==size) {
+    sun.shadow.mapSize.set(size,size);
+    sun.shadow.map?.dispose();
+    sun.shadow.map=null;
+  }
+  scene.traverse(one=>{ if(one.paintName) one.material=materialOf(one.paintName); });
+  resizeView();
+}
+// Slow for a few seconds: give up a little beauty at a time, so the game stays smooth.
+function drawLess() {
+  saving++;
+  if(look.depth) look.depth=false;
+  else if(renderer.getPixelRatio()>1.25) renderer.setPixelRatio(1.25);
+  else if(look.cover>16) Object.assign(look,{cover:16,grass:look.grass*.6,farTrees:16});
+  else if(renderer.getPixelRatio()>1) renderer.setPixelRatio(1);
+  else sun.castShadow=false;
+  cover.dirty=true;
+  resizeView();
+}
+
+// ---------- The film look ----------
+
+// Bright spots roll off softly, shadows lean cool and light leans warm. It costs nothing extra to draw.
+THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+  "vec3 CustomToneMapping( vec3 color ) { return color; }",`vec3 CustomToneMapping(vec3 color) {
+    vec3 x=max(color*toneMappingExposure*.98,0.);
+    vec3 film=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);
+    float light=dot(film,vec3(.2126,.7152,.0722));
+    film=mix(vec3(light),film,.93);
+    film*=mix(vec3(.93,.99,1.08),vec3(1.045,1.,.93),smoothstep(.04,.55,light));
+    return clamp(film,0.,1.);
+  }`);
+
+// ---------- Sun, moon, mist ----------
+
+const HOURS={
+  day:    {sun:0xffedcf, power:4.7, sky:0xb4c3cc, ground:0x6f6350, fill:1.35, air:0x9fa798, mist:.05, wind:1},
+  dawn:   {sun:0xffc793, power:4.0, sky:0xb9b2b6, ground:0x64533f, fill:1.2,  air:0xc9b194, mist:.45, wind:.7},
+  sunset: {sun:0xffb070, power:5.4, sky:0xb3a7ab, ground:0x6b5a45, fill:1.4, air:0xc39a70, mist:.2,  wind:1.1},
+  night:  {sun:0x8fabe0, power:1.7, sky:0x5570a2, ground:0x2c3338, fill:1.85, air:0x1c2942, mist:.4,  wind:.8},
+};
+for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);
+const air={sun:new THREE.Color(),sky:new THREE.Color(),ground:new THREE.Color(),air:new THREE.Color(),power:0,fill:0,mist:0,wind:0};
+const sunWay=new THREE.Vector3(), sideWay=new THREE.Vector3(), upWay=new THREE.Vector3(), spotAt=new THREE.Vector3();
+
+function blendHours(shares) {
+  for(const key of ["sun","sky","ground","air"]) air[key].setRGB(0,0,0);
+  air.power=air.fill=air.mist=air.wind=0;
+  for(const [name,share] of Object.entries(shares)) {
+    if(share<=0) continue;
+    const hour=HOURS[name];
+    for(const key of ["sun","sky","ground","air"]) { air[key].r+=hour[key].r*share; air[key].g+=hour[key].g*share; air[key].b+=hour[key].b*share; }
+    for(const key of ["power","fill","mist","wind"]) air[key]+=hour[key]*share;
+  }
+}
+function drawLight(dt, time) {
+  const day=game.phase==="day";
+  const fraction=clamp01(game.elapsed/(day?SETTINGS.daySeconds:SETTINGS.nightSeconds));
+  const dawn=day?step01(.16,0,fraction):0, dusk=day?step01(.76,.95,fraction):0, dark=day?step01(.96,1.02,fraction):0;
+  // How dark it is, for the lamps: they come on at dusk and go out after sunrise.
+  const goal=day?Math.max(dusk*.5+dark,dawn*.35):1;
+  night+=(goal-night)*(1-Math.exp(-dt*3));
+  const alert=!day && hordeDay();
+  blendHours(day?{dawn,sunset:dusk*(1-dark),night:dark,day:1-dawn-dusk*(1-dark)-dark}:
+    {sunset:step01(.07,0,fraction)*.5,dawn:step01(.93,1,fraction)*.8,night:1-step01(.07,0,fraction)*.5-step01(.93,1,fraction)*.8});
+  // The sun crosses the sky from east to west. At the change to moonlight it is faint, so the jump doesn't show.
+  if(day) { const a=.35+fraction*2.45; sunWay.set(Math.cos(a)*.95-.42,Math.sin(a)*.95+.26,.6); }
+  else sunWay.set(.85-fraction*.4,1.15,.3);
+  const faint=day?step01(1,.965,fraction)*step01(-.01,.02,fraction):step01(0,.05,fraction)*step01(1,.96,fraction);
+  sun.color.copy(air.sun);
+  sun.intensity=air.power*(.12+.88*faint);
+  sky.color.copy(air.sky);
+  sky.groundColor.copy(air.ground);
+  sky.intensity=air.fill*1.3;
+  // Keep the shadow picture on whole pixels as you walk, or its edges shimmer.
+  sunWay.normalize();
+  const wide=Math.min(46,(camera.aspect<1?27:31)*Math.max(.85,zoom)), box=sun.shadow.camera, pixel=2*wide/sun.shadow.mapSize.x;
+  if(box.right!==wide) { Object.assign(box,{left:-wide,right:wide,top:wide,bottom:-wide,near:1,far:130}); box.updateProjectionMatrix(); }
+  sideWay.crossVectors(UP,sunWay).normalize();
+  upWay.crossVectors(sunWay,sideWay);
+  spotAt.set(cameraSpot.x,0,cameraSpot.z-5);
+  spotAt.addScaledVector(sideWay,-(spotAt.dot(sideWay)%pixel)).addScaledVector(upWay,-(spotAt.dot(upWay)%pixel));
+  sun.target.position.copy(spotAt);
+  sun.position.copy(spotAt).addScaledVector(sunWay,62);
+  // Haze starts behind the player, however far the camera stands.
+  const eye=camera.position.distanceTo(shared.hero.value), reach=options.distance;
+  shared.hazeSpan.value.set(eye+4-night*4,eye+reach*1.02-night*8);
+  shared.mist.value.set(air.air.r,air.air.g,air.air.b,air.mist);
+  shared.clock.value=time;
+  shared.wind.value=air.wind;
+  scene.background.copy(air.air);
+  scene.fog.color.copy(air.air);
+  scene.fog.near=eye+8; scene.fog.far=eye+reach+14;
+  const flame=1+.05*Math.sin(time*9)+.04*Math.sin(time*23.7);
+  houseGlow.color.set(alert?0xff6a35:0xffb066);
+  houseGlow.intensity=night*(alert?74:62)*flame*(game.houseHp>0?1:0);
+  materialOf("halo").opacity=night*.6*flame;
+  materialOf("glow").color.setScalar(.75+.5*night);
+  updateDust(time);
+}
+
+// A glow that always faces the camera. The camera never turns, so one fixed tilt will do.
+const EYE_TILT=-Math.atan2(19,15.5);
+function glowAt(x,y,z,size) { instance("halo",x,y,z,0,size,EYE_TILT); }
+let homeSpot=null;
+function homeShadow() {
+  if(!homeSpot) { transform.position.set(0,.03,-2); transform.rotation.set(0,0,0); transform.scale.set(4.6,1,6.9); transform.updateMatrix(); homeSpot=transform.matrix.clone(); }
+  return homeSpot;
+}
+
+// ---------- Dust and seeds in the air by day, fireflies at night ----------
+
+let dust=null;
+function setUpDust() {
+  const many=90,spots=new Float32Array(many*3),r=landscapeSeed(55);
+  for(let i=0;i<spots.length;i++) spots[i]=r();
+  const shape=new THREE.BufferGeometry();
+  shape.setAttribute("position",new THREE.BufferAttribute(spots,3));
+  dust=new THREE.Points(shape,new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms:{clock:shared.clock,hero:shared.hero,color:{value:new THREE.Color()},strength:{value:0},night:{value:0},size:{value:3}},
+    vertexShader:`uniform float clock,size,night; uniform vec3 hero; varying float vShow;
+      void main() {
+        vec3 room=vec3(40.,5.,34.), p=position*room;
+        p+=vec3(clock*(.5+position.y*.5),sin(clock*.6+position.x*40.)*.5,clock*.16);
+        p.xz=mod(p.xz-hero.xz+room.xz*.5,room.xz)-room.xz*.5;
+        vShow=smoothstep(20.,13.,length(p.xz))*mix(.6+.4*sin(clock+position.z*60.),max(0.,sin(clock*1.6+position.z*90.)),night);
+        gl_Position=projectionMatrix*viewMatrix*vec4(hero.x+p.x,hero.y-.6+p.y,hero.z+p.z,1.);
+        gl_PointSize=size;
+      }`,
+    fragmentShader:`uniform vec3 color; uniform float strength; varying float vShow;
+      void main() { float d=length(gl_PointCoord-.5); gl_FragColor=vec4(color,smoothstep(.5,.1,d)*vShow*strength); }`,
+  }));
+  dust.frustumCulled=false;
+  dust.renderOrder=4;
+  scene.add(dust);
+}
+function updateDust() {
+  const u=dust.material.uniforms;
+  dust.visible=look.level!=="Low";
+  u.night.value=night;
+  u.color.value.setRGB(.95,.9-.02*night,.72-.45*night);
+  u.strength.value=.34+.4*night;
+  u.size.value=renderer.getPixelRatio()*(2.4+night*1.6);
+}
+
+// ---------- Soft shade in corners (High only) ----------
+
+// The world is drawn into a picture first. A second, smaller pass looks at how deep each spot lies and
+// darkens corners and the foot of things. The last pass puts both on the screen with the film look.
+let deep=null, drawCount=0, triangleCount=0;
+function setUpDepthPass() {
+  const picture=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4});
+  picture.depthTexture=new THREE.DepthTexture(4,4);
+  const shade=new THREE.WebGLRenderTarget(2,2,{depthBuffer:false});
+  const wall=new THREE.PlaneGeometry(2,2), eye=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+  const vertexShader="varying vec2 at; void main() { at=uv; gl_Position=vec4(position.xy,0.,1.); }";
+  const pass=(uniforms,fragmentShader,toneMapped)=>{
+    const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false,toneMapped});
+    const stage=new THREE.Scene();
+    stage.add(new THREE.Mesh(wall,material));
+    return {stage,uniforms};
+  };
+  const depth={value:picture.depthTexture}, near={value:1}, far={value:1}, texel={value:new THREE.Vector2()}, lens={value:new THREE.Vector2()};
+  const DEPTH="uniform sampler2D depth; uniform float near,far; float deepAt(vec2 p) { float z=texture2D(depth,p).x; return near*far/(far-z*(far-near)); }";
+  deep={picture,shade,eye,near,far,texel,lens,
+    corners:pass({depth,near,far,texel,lens},`varying vec2 at; uniform vec2 texel,lens; ${DEPTH}
+      vec3 spot(vec2 p) { float d=deepAt(p); return vec3((p*2.-1.)*lens*d,-d); }
+      void main() {
+        vec3 here=spot(at), a=spot(at+vec2(texel.x,0.))-here, b=here-spot(at-vec2(texel.x,0.)), c=spot(at+vec2(0.,texel.y))-here, d=here-spot(at-vec2(0.,texel.y));
+        vec3 facing=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
+        vec2 cell=mod(floor(gl_FragCoord.xy),4.);
+        float turn=(cell.x+cell.y*4.)*2.3999, reach=.95/(-here.z), hidden=0.;
+        for(int i=0;i<12;i++) {
+          float t=(float(i)+.5)/12., angle=turn+float(i)*2.3999;
+          vec3 way=spot(at+vec2(cos(angle),sin(angle))/lens*.5*reach*sqrt(t))-here;
+          float far2=dot(way,way);
+          hidden+=max(0.,dot(way,facing)/sqrt(far2+.0004)-.12)*smoothstep(2.2,.2,far2);
+        }
+        gl_FragColor=vec4(vec3(1.-hidden/12.*1.9),1.);
+      }`,false),
+    last:pass({depth,near,far,texel,picture:{value:picture.texture},shade:{value:shade.texture}},`varying vec2 at; uniform sampler2D picture,shade; uniform vec2 texel; ${DEPTH}
+      void main() {
+        float here=deepAt(at), sum=0., all=0.;
+        for(int x=0;x<4;x++) for(int y=0;y<4;y++) {
+          vec2 p=at+(vec2(x,y)-1.5)*texel;
+          float w=.02+step(abs(deepAt(p)-here),.45);
+          sum+=texture2D(shade,p).r*w; all+=w;
+        }
+        vec3 color=texture2D(picture,at).rgb;
+        float dim=clamp(sum/all,0.,1.);
+        color*=mix(vec3(.24,.2,.17),vec3(1.),dim);
+        vec2 corner=at-.5;
+        color*=1.-.3*smoothstep(.2,.62,corner.x*corner.x+corner.y*corner.y);
+        gl_FragColor=vec4(color,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,true)};
+}
+function resizeDepthPass() {
+  if(!look.depth) return;
+  if(!deep) setUpDepthPass();
+  const size=renderer.getDrawingBufferSize(new THREE.Vector2());
+  if(deep.picture.width===size.x && deep.picture.height===size.y) return;
+  deep.picture.setSize(size.x,size.y);
+  deep.shade.setSize(Math.ceil(size.x/2),Math.ceil(size.y/2));
+  deep.texel.value.set(2/size.x,2/size.y);
+}
+let shadowTurn=0;
+function renderScene() {
+  // Phones redraw the shadows every second or third frame. Nobody can see that, and it saves a lot of work.
+  renderer.shadowMap.autoUpdate=look.shadowEvery===1;
+  if(shadowTurn++%look.shadowEvery===0) renderer.shadowMap.needsUpdate=true;
+  if(!look.depth) { renderer.render(scene,camera); drawCount=renderer.info.render.calls; triangleCount=renderer.info.render.triangles; return; }
+  const tall=Math.tan(camera.fov*Math.PI/360);
+  deep.lens.value.set(tall*camera.aspect,tall);
+  deep.near.value=camera.near; deep.far.value=camera.far;
+  renderer.setRenderTarget(deep.picture);
+  renderer.render(scene,camera);
+  drawCount=renderer.info.render.calls; triangleCount=renderer.info.render.triangles;
+  renderer.setRenderTarget(deep.shade);
+  renderer.render(deep.corners.stage,deep.eye);
+  renderer.setRenderTarget(null);
+  renderer.render(deep.last.stage,deep.eye);
+}

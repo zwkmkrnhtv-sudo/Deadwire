@@ -153,7 +153,7 @@ function renderMenu() {
   if (panel==="Storage") html=storageHTML();
   el("content").innerHTML = html;
   // Thumbnail rendering temporarily uses the game canvas. Restore the paused scene.
-  if (thumbChanged) { renderer.render(scene, camera); thumbChanged=false; }
+  if (thumbChanged) { renderScene(); thumbChanged=false; }
   el("supplies").textContent = materials(Object.fromEntries(Object.keys(SETTINGS.start).map(k=>[k,game.stock[k]])));
 }
 

@@ -69,7 +69,8 @@ function writeSave(key="auto") {
   } catch { statusSave("Save failed · check storage"); }
 }
 function restoreOptions(record) {
-  Object.assign(options,record.options);
+  // A save from before the graphics settings changed hasn't chosen one: pick what suits this device.
+  Object.assign(options,{auto:true},record.options);
   soundOn=record.soundOn;
   zoom=record.zoom;
   applyOptions();
@@ -88,28 +89,19 @@ function loadSlot(key) {
   say("Day "+game.day+" restored");
 }
 function applyOptions() {
-  const maximum={Low:1,Medium:1.5,High:2}[options.quality];
-  renderer.setPixelRatio(Math.min(devicePixelRatio,maximum));
-  sun.castShadow=options.shadows!=="Off";
-  const resolution=options.shadows==="High"?2048:1024;
-  if(sun.shadow.mapSize.x!==resolution) {
-    sun.shadow.mapSize.set(resolution,resolution);
-    sun.shadow.map?.dispose();
-    sun.shadow.map=null;
-  }
   setTouch(matchMedia("(pointer:coarse)").matches);
-  resizeView();
+  applyLook();
 }
 function settingsControls() {
   const fields={
-    quality:["Graphics","Low","Medium","High"], shadows:["Shadows","Off","Medium","High"],
+    quality:["Graphics","Auto","Low","Medium","High"], shadows:["Shadows","Off","Medium","High"],
     distance:["View distance",26,62,2], master:["Master volume",0,1,.05],
     effects:["Sound effects",0,1,.05], music:["Music · no soundtrack",0,1,.05],
     sensitivity:["Camera follow",3,14,1], touch:["Controls","Auto","Touch","Keyboard"],
     zoom:["Camera zoom",.6,1.7,.05],
   };
   el("preferences").innerHTML=Object.entries(fields).map(([key,[label,...values]])=>{
-    const v=key==="zoom"?zoom:options[key];
+    const v=key==="zoom"?zoom:key==="quality" && options.auto?"Auto":options[key];
     const control=typeof values[0]==="number"?
       `<input type="range" min="${values[0]}" max="${values[1]}" step="${values[2]}" value="${v}" id="opt-${key}">`:
       `<select id="opt-${key}">${values.map(value=>`<option ${v===value?"selected":""}>${value}</option>`).join("")}</select>`;
@@ -118,7 +110,14 @@ function settingsControls() {
   el("preferences").onchange=e=>{
     const key=e.target.id.slice(4);
     if(key==="zoom") zoom=Number(e.target.value);
-    else options[key]=e.target.type==="range"?Number(e.target.value):e.target.value;
+    else if(key==="quality") {
+      options.auto=e.target.value==="Auto";
+      if(!options.auto) options.quality=e.target.value;
+    }
+    else {
+      if(key==="shadows") options.auto=false;            // their own choice from now on
+      options[key]=e.target.type==="range"?Number(e.target.value):e.target.value;
+    }
     applyOptions();
     if(started) writeSave();
   };

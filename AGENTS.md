@@ -31,9 +31,14 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `index.html` | The page: bars, buttons, title screen, and their styles |
 | `settings.js` | Every number: costs, health, speeds, the list of nights |
 | `rules.js` | The rules. No drawing, no sound, no keyboard in here |
-| `models.js` | The 3D models, each one a list of simple shapes and colors |
+| `models.js` | Tools and items as lists of simple shapes, and the builder that joins the shapes |
 | `world.js` | Regions, house collision, local interactions, equipment, crafting and survival |
-| `actors.js`, `architecture.js`, `landscape.js` | Animated characters, buildings, terrain and instanced scenery |
+| `structures.js`, `architecture.js` | The pieces you build, crates and scrap; the house and the old places |
+| `surfaces.js` | Wood, rust, stone, brick: small pictures painted in code, and the materials that use them |
+| `flora.js` | Trees, bushes, grass and rocks, with the leaf pictures |
+| `landscape.js` | The ground, paths and small plants, and drawing many of one thing at once |
+| `atmosphere.js` | Sun, moon, mist and film look, and the Low, Medium and High graphics settings |
+| `actors.js` | Animated characters |
 | `saves.js` | Versioned IndexedDB saves and user settings |
 | `view.js` | The 3D view: camera, light, effects. It reads the game and never changes it |
 | `menus.js` | Building categories, technology, inventory, crafting and hotbar |
@@ -52,7 +57,15 @@ Keep these true:
 - The rules move in steps of 1/60 second. Things that happen are announced with `happened("name", x, z)`;
   `view.js` and `app.js` turn that into effects and sound.
 
-To add a piece to build: one line in `pieces` in `settings.js`, one model with the same name in `models.js`.
+How the graphics fit together:
+- A model part may end with a surface: `["box", color, size, spot, turn, "wood"]`. The makers in `structures.js`
+  (`timber`, `steel`, `masonry`, `cement`, `tin`, `bricks`, `canvas`) do that for you.
+- Everything repeated goes through `instance(...)` in `landscape.js`: one draw for all of one kind.
+- Plants, stones and dirt from `COVER` are only for the eye. They never block anyone. Keep it that way.
+- A new graphics idea needs a cheap version for Low and Medium. `LOOKS` in `atmosphere.js` holds those numbers.
+- Saves keep `options.quality` as Low, Medium or High. "Auto" is the separate `options.auto`.
+
+To add a piece to build: one line in `pieces` in `settings.js`, one model with the same name in `structures.js`.
 List it under BUILD in menus.js for its button and picture. Add what it does in `rules.js`, and a test.
 
 ## What makes it good
@@ -91,6 +104,7 @@ In this order, because each step can be played and helps the next one. Tick it o
 ## Decisions
 The owner's choices, newest first. Add a line when they decide something, so it isn't asked again.
 
+- v0.5 is a graphics overhaul: grounded, semi-realistic low-poly in an abandoned world. Muted forest greens, weathered browns, concrete greys, charcoal, and orange only for technology and warnings. Phones start on Medium, computers on High. The building grid shows only while building. No rules of the game changed. Better characters and animations come in later updates.
 - v0.4 prioritizes a grounded low-poly world, an accessible home and local saves. Preserve the manual checkpoint separately from the autosave.
 - v0.3 keeps three-day hordes and uses 24 backpack slots plus six hotbar slots. Keep mobile portrait and landscape controls usable.
 - v0.2 uses the house as home. Reserve the beacon for optional future research. No currency rewards for kills or dawn.

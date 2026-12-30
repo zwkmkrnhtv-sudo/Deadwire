@@ -1,0 +1,315 @@
+// Trees, bushes, grass and rocks. Leaves are cards with a painted picture; the painting is done here too.
+
+// ---------- The leaf pictures: twelve little paintings on one sheet ----------
+
+const LEAF={branch:0,broad:1,small:2,fern:3,reeds:4,weed:5,twigs:6,bark:7,litter:8,ivy:9,needles:10,sprig:11};
+let leafSheet=null;
+function leafPictures() {
+  if(leafSheet) return leafSheet;
+  const n=256,canvas=document.createElement("canvas"),r=landscapeSeed(911);
+  canvas.width=n*4; canvas.height=n*3;
+  const c=canvas.getContext("2d",{willReadFrequently:true});
+  const grey=(v,warm=0)=>`rgb(${Math.round(v*(1+warm*.12))},${Math.round(v)},${Math.round(v*(.8-warm*.12))})`;
+  const line=(x,y,x2,y2,w,color)=>{ c.strokeStyle=color; c.lineWidth=w; c.beginPath(); c.moveTo(x,y); c.lineTo(x2,y2); c.stroke(); };
+  const leaf=(x,y,long,wide,turn,color)=>{ c.fillStyle=color; c.beginPath(); c.ellipse(x,y,long,wide,turn,0,7); c.fill(); };
+  const cell=(i,paint)=>{ c.save(); c.translate(i%4*n,Math.floor(i/4)*n); c.beginPath(); c.rect(1,1,n-2,n-2); c.clip(); c.lineCap="round"; paint(); c.restore(); };
+  // A fir branch from above: base at the bottom, tip at the top, with gaps between the side twigs.
+  const branch=(wide,twigs)=>()=>{
+    const needles=(x,y,x2,y2,long,v)=>{
+      const far=Math.hypot(x2-x,y2-y),a=Math.atan2(y2-y,x2-x);
+      line(x,y,x2,y2,2.4,grey(74,2));
+      for(let k=0;k<far;k+=2.1) for(const s of [-1,1]) {
+        const t=k/far,l=long*(1-t*.55)*(.7+.5*r()),b=a+s*(.62+.3*r()),px=x+(x2-x)*t,py=y+(y2-y)*t;
+        line(px,py,px+Math.cos(b)*l,py+Math.sin(b)*l,1.9,grey(v*(.62+.62*r())*(.8+.35*t)));
+      }
+    };
+    line(128,255,128,14,5,grey(66,2));
+    for(let i=0;i<twigs;i++) for(const s of [-1,1]) {
+      const t=(i+.3*r())/twigs,y=246-t*214,reach=wide*Math.pow(1-t,.75)*(.78+.34*r())+9;
+      needles(128,y,128+s*reach,y-reach*(.42+.25*r()),13,150+40*r());
+    }
+    needles(128,120,128,6,14,190);
+  };
+  cell(0,branch(112,11));
+  cell(10,branch(80,14));
+  const cluster=(count,big,spread,stem)=>()=>{
+    for(let i=0;i<9;i++) { const a=r()*6.28; line(128,128,128+Math.cos(a)*spread*.8,128+Math.sin(a)*spread*.8,stem,grey(70,2)); }
+    for(let i=0;i<count;i++) {
+      const a=r()*6.283,far=Math.sqrt(r())*spread,edge=.8+.2*Math.sin(a*5+1)+.12*Math.sin(a*9);
+      const x=128+Math.cos(a)*far*edge,y=128+Math.sin(a)*far*edge,age=i/count,turn=r()*3.14,size=big*(.7+r()*.6);
+      const v=78+age*118+38*r();
+      leaf(x,y,size,size*.55,turn,grey(v,r()-.3));
+      line(x-Math.cos(turn)*size*.8,y-Math.sin(turn)*size*.8,x+Math.cos(turn)*size*.8,y+Math.sin(turn)*size*.8,1,grey(v*.8));
+    }
+  };
+  cell(1,cluster(760,7.6,112,4));
+  cell(2,cluster(620,5.4,114,3));
+  cell(3,()=>{                                              // a fern frond
+    line(128,255,128,8,4,grey(120));
+    for(let i=0;i<17;i++) for(const s of [-1,1]) {
+      const y=240-i*13.4,reach=Math.sin(Math.min(1,(i+3)/8)*1.57)*(1-i/18.5)*104+8,v=125+60*r();
+      for(let k=0;k<11;k++) for(const e of [-1,1]) { const t=(k+.6)/11; leaf(128+s*reach*t,y-reach*t*.4+e*3.4*(1-t*.6),reach/20+2.2,2.5,-s*.38+e*.5,grey(v+k*5)); }
+    }
+  });
+  const stalks=(count,heads)=>()=>{
+    for(let i=0;i<count;i++) {
+      const x=128+(r()-.5)*96,lean=(r()-.5)*120,tall=120+120*r(),v=100+130*r();
+      c.strokeStyle=grey(v,1); c.lineWidth=heads?2.6:3.6;
+      c.beginPath(); c.moveTo(x,255); c.quadraticCurveTo(x+lean*.2,255-tall*.6,x+lean,255-tall); c.stroke();
+      if(heads) for(let k=0;k<11;k++) leaf(x+lean+(r()-.5)*13,255-tall+k*4.4-12,5,3,r()*3,grey(150+90*r(),2.5));
+      if(heads && i%2) leaf(x+lean*.3,255-tall*.45,20,5,lean>0?-.7:.7,grey(v*.9));
+    }
+  };
+  cell(4,stalks(64,false));
+  cell(5,stalks(22,true));
+  cell(6,()=>{                                              // bare twigs
+    const grow=(x,y,a,long,w)=>{
+      const x2=x+Math.cos(a)*long,y2=y+Math.sin(a)*long;
+      line(x,y,x2,y2,w,grey(110+50*r(),1));
+      if(long>12) for(const s of [-1,1,0]) grow(x+(x2-x)*(s?.45+r()*.5:1),y+(y2-y)*(s?.45+r()*.5:1),a+s*(.4+r()*.5)+(r()-.5)*.2,long*(s?.62:.7),Math.max(1.8,w*.68));
+    };
+    grow(128,254,-1.57,72,8);
+  });
+  cell(7,()=>{                                              // bark: rough on the left, birch on the right
+    c.fillStyle=grey(120,1); c.fillRect(0,0,128,256);
+    for(let i=0;i<420;i++) { const x=r()*128,y=r()*256; line(x,y,x+(r()-.5)*7,y+16+r()*30,1.5+r()*3,grey(r()<.5?62+30*r():150+60*r(),1)); }
+    c.fillStyle="rgb(214,210,198)"; c.fillRect(128,0,128,256);
+    for(let i=0;i<90;i++) { const x=130+r()*126,y=r()*256; line(x,y,x+5+r()*22,y+(r()-.5)*3,1+r()*2.6,grey(55+100*r())); }
+  });
+  cell(8,()=>{                                              // fallen leaves
+    for(let i=0;i<150;i++) {
+      const a=r()*6.283,far=Math.pow(r(),.75)*120;
+      leaf(128+Math.cos(a)*far,128+Math.sin(a)*far,6+4*r(),3.2+1.6*r(),r()*3,grey(110+130*r(),r()*1.6-.5));
+    }
+  });
+  cell(9,()=>{                                              // ivy hanging from the top edge
+    for(let i=0;i<15;i++) {
+      let x=10+i*17,y=0; const end=70+r()*180;
+      while(y<end) { const x2=x+(r()-.5)*15,y2=y+9; line(x,y,x2,y2,2.5,grey(80,1)); for(let k=0;k<3;k++) leaf(x+(r()-.5)*22,y+(r()-.5)*11,7.5,5.5,r()*3,grey(85+130*r())); x=x2; y=y2; }
+    }
+  });
+  cell(11,cluster(260,6,104,2.5));
+  const pixels=c.getImageData(0,0,n*4,n*3).data, data=new Uint8Array(pixels.length);
+  // Give the empty parts a leaf color too, or a bright rim shows around every leaf from far away.
+  for(let i=0;i<pixels.length;i+=4) {
+    const a=pixels[i+3]/255;
+    for(let k=0;k<3;k++) data[i+k]=pixels[i+k]*a+[128,125,98][k]*(1-a);
+    data[i+3]=pixels[i+3];
+  }
+  leafSheet=new THREE.DataTexture(data,n*4,n*3);
+  leafSheet.colorSpace=THREE.SRGBColorSpace;
+  leafSheet.magFilter=THREE.LinearFilter;
+  leafSheet.minFilter=THREE.LinearMipmapLinearFilter;
+  leafSheet.generateMipmaps=true;
+  leafSheet.anisotropy=4;
+  leafSheet.needsUpdate=true;
+  return leafSheet;
+}
+
+// ---------- Growing a plant out of cards and tubes ----------
+
+const V=(x,y,z)=>new THREE.Vector3(x,y,z), UP=V(0,1,0);
+class Plant {
+  constructor(seed) { this.p=[]; this.n=[]; this.c=[]; this.u=[]; this.random=landscapeSeed(seed); }
+  corner(at,normal,color,shade,cell,u,v) {
+    this.p.push(at.x,at.y,at.z); this.n.push(normal.x,normal.y,normal.z);
+    this.c.push(color.r*shade,color.g*shade,color.b*shade);
+    this.u.push((cell%4+.012+u*.976)/4,(Math.floor(cell/4)+.012+v*.976)/3);
+  }
+  // Four corners in a circle: 0 and 1 are the far end, 2 and 3 the near end.
+  card(spots,normals,color,shades,cell,v0=0,v1=1) {
+    const uv=[[0,v0],[1,v0],[1,v1],[0,v1]];
+    for(const i of [0,2,1,0,3,2]) this.corner(spots[i],normals[i],color,shades[i],cell,...uv[i]);
+  }
+  tube(from,to,r0,r1,color,sides=6,birch=false) {
+    const along=to.clone().sub(from), tall=along.length();
+    along.normalize();
+    const a=Math.abs(along.y)>.9?V(1,0,0):UP.clone(), side=a.cross(along).normalize(), other=along.clone().cross(side);
+    const ring=i=>{ const t=i/sides*Math.PI*2; return side.clone().multiplyScalar(Math.cos(t)).addScaledVector(other,Math.sin(t)); };
+    for(let i=0;i<sides;i++) {
+      const d=ring(i),e=ring(i+1),half=birch?.5:0,ua=half+i/sides*.48,ub=half+(i+1)/sides*.48,v=Math.min(1,tall*.42);
+      const A=from.clone().addScaledVector(d,r0),B=from.clone().addScaledVector(e,r0),C=to.clone().addScaledVector(e,r1),D=to.clone().addScaledVector(d,r1);
+      for(const [at,normal,u,w] of [[A,d,ua,v],[C,e,ub,0],[B,e,ub,v],[A,d,ua,v],[D,d,ua,0],[C,e,ub,0]]) this.corner(at,normal,color,.78+.22*Math.min(1,at.y),LEAF.bark,u,w);
+    }
+  }
+  // A ball of leaves: a dark heart with cards standing around it. Light falls on it as on one soft shape.
+  tuft(middle,size,color,cell,cards,heart=true,flat=.8) {
+    const r=this.random;
+    if(heart) {
+      const core=new THREE.IcosahedronGeometry(size*.56,0).attributes.position;
+      for(let i=0;i<core.count;i++) {
+        const d=V(core.getX(i),core.getY(i)*flat,core.getZ(i)), normal=d.clone().normalize();
+        this.corner(d.add(middle),normal,color,.4,LEAF.broad,.44+.1*(i%3),.44+.1*(i%2));
+      }
+    }
+    for(let i=0;i<cards;i++) {
+      const y=1-(i+.5)/cards*1.55, around=i*2.4+r()*.6, w=Math.sqrt(Math.max(0,1-y*y));
+      const out=V(Math.cos(around)*w,y*flat,Math.sin(around)*w);
+      const face=out.clone().add(V((r()-.5)*.9,.35+(r()-.5)*.5,(r()-.5)*.9)).normalize();
+      const right=UP.clone().cross(face).normalize().applyAxisAngle(face,r()*6.28), up=face.clone().cross(right);
+      const half=size*(.62+.24*r()), at=middle.clone().addScaledVector(out,size*.55);
+      const spots=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,b])=>at.clone().addScaledVector(right,a*half).addScaledVector(up,b*half));
+      const normals=spots.map(s=>s.clone().sub(middle).normalize().add(V(0,.45,0)).normalize());
+      const shade=.74+.3*r();
+      this.card(spots,normals,color,spots.map(s=>shade*(.62+.42*clamp01((s.y-middle.y)/size*.6+.5))),cell);
+    }
+  }
+  geometry() {
+    const g=new THREE.BufferGeometry();
+    g.setAttribute("position",new THREE.Float32BufferAttribute(this.p,3));
+    g.setAttribute("normal",new THREE.Float32BufferAttribute(this.n,3));
+    g.setAttribute("color",new THREE.Float32BufferAttribute(this.c,3));
+    g.setAttribute("uv",new THREE.Float32BufferAttribute(this.u,2));
+    return g;
+  }
+}
+const tint=hex=>new THREE.Color(hex);
+
+function growFir(seed,{tall=7.4,wide=2.1,tiers=12,color=0x66794f,bare=0,arms=8}={}) {
+  const plant=new Plant(seed),r=plant.random,bark=tint(0x7d6a57),leaf=tint(color),brown=tint(0x8a6d4a);
+  plant.tube(V(0,-.2,0),V(.05,tall*.55,.03),.25,.14,bark,7);
+  plant.tube(V(.05,tall*.55,.03),V(0,tall*.97,0),.14,.03,bark,5);
+  for(let i=0;i<tiers;i++) {
+    const t=i/(tiers-1), y=.95+t*(tall-1.35), reach=(wide*Math.pow(1-t,.82)+.3)*(.86+.24*r());
+    const count=Math.max(4,Math.round(arms-t*2.4));
+    for(let k=0;k<count;k++) {
+      if(r()<bare) continue;
+      const a=k/count*6.283+i*.9+r()*.35, out=V(Math.cos(a),0,Math.sin(a)), side=V(-out.z,0,out.x);
+      const long=reach*(.8+.35*r()), w=long*(.4+.1*r())+.12, lift=.16-.5*(1-t)+(r()-.5)*.14, wood=r()<bare*.7;
+      const base=V(0,y,0).addScaledVector(out,.05), mid=base.clone().addScaledVector(out,long*.55).add(V(0,long*(lift*.4+.09),0));
+      const tip=base.clone().addScaledVector(out,long).add(V(0,long*(lift-.12),0));
+      const n1=out.clone().multiplyScalar(.35).add(UP).normalize(),n2=out.clone().multiplyScalar(.9).add(UP).normalize();
+      const c=wood?brown:leaf, dark=.5+.14*r(), lit=.82+.34*r();
+      const cell=wood?LEAF.twigs:k%2?LEAF.branch:LEAF.needles, m=.5;
+      const e=(at,s,drop)=>at.clone().addScaledVector(side,s*w).add(V(0,-drop*w,0));
+      plant.card([e(mid,-1,.22),e(mid,1,.22),e(base,1,.1),e(base,-1,.1)],[n1,n1,n1,n1],c,[lit*.86,lit*.86,dark,dark],cell,m,1);
+      plant.card([e(tip,-1,.3),e(tip,1,.3),e(mid,1,.22),e(mid,-1,.22)],[n2,n2,n1,n1],c,[lit,lit,lit*.86,lit*.86],cell,0,m);
+    }
+  }
+  if(bare<.5) for(let k=0;k<3;k++) {
+    const a=k*1.05,s=V(Math.cos(a)*.34,0,Math.sin(a)*.34),top=V(0,tall+.25,0),low=V(0,tall-1,0),n=UP;
+    plant.card([top.clone().sub(s),top.clone().add(s),low.clone().add(s),low.clone().sub(s)],[n,n,n,n],leaf,[1.1,1.1,.8,.8],LEAF.needles);
+  }
+  return plant.geometry();
+}
+function growBroad(seed,{tall=5.6,wide=1.75,color=0x6f7a45,second=0x5d6d3f,cell=LEAF.broad,birch=false,balls=7,cards=9,ball=1.25}={}) {
+  const plant=new Plant(seed),r=plant.random,bark=tint(birch?0xc9c4b4:0x7a6857),leaves=[tint(color),tint(second)];
+  const thick=birch?.17:.29, fork=V((r()-.5)*.3,tall*.42,(r()-.5)*.3);
+  plant.tube(V(0,-.2,0),fork,thick*1.25,thick*.8,bark,7,birch);
+  for(let k=0;k<4;k++) { const a=k*1.57+r(); plant.tube(V(Math.cos(a)*thick*2.1,-.12,Math.sin(a)*thick*2.1),V(0,.5,0),thick*.42,thick*.5,bark,4,birch); }
+  for(let i=0;i<balls;i++) {
+    const top=i===0, a=i*2.4+r()*.5, far=top?.15:wide*(.62+.42*r()), y=top?tall*.93:tall*(.56+.3*r());
+    const at=V(fork.x+Math.cos(a)*far,y,fork.z+Math.sin(a)*far);
+    if(i<5) plant.tube(fork,fork.clone().lerp(at,.86),thick*.55,.04,bark,5,birch);
+    plant.tuft(at,ball*(top?1.05:.8+.36*r()),leaves[i%2],cell,cards);
+  }
+  return plant.geometry();
+}
+function growDead(seed,tall=5.4) {
+  const plant=new Plant(seed),r=plant.random,bark=tint(0x8b7f70),grey=tint(0x9a8d7c);
+  const grow=(from,dir,long,w,level)=>{
+    const to=from.clone().addScaledVector(dir,long);
+    plant.tube(from,to,w,w*.62,bark,level?4:7);
+    if(level===2 || long<.6) {
+      const side=dir.clone().cross(V(r()-.5,1,r()-.5)).normalize().multiplyScalar(long*.62),tip=to.clone().addScaledVector(dir,long*1.1),n=dir.clone().add(UP).normalize();
+      plant.card([tip.clone().sub(side),tip.clone().add(side),from.clone().add(side),from.clone().sub(side)],[n,n,n,n],grey,[1,1,.7,.7],LEAF.twigs);
+      return;
+    }
+    const count=level?3:5;
+    for(let k=0;k<count;k++) {
+      const a=k/count*6.283+r(), next=dir.clone().multiplyScalar(level?.7:.55).add(V(Math.cos(a)*.75,.25+.25*r(),Math.sin(a)*.75)).normalize();
+      grow(from.clone().lerp(to,.55+.45*(k+1)/count),next,long*(.46+.16*r()),w*.55,level+1);
+    }
+  };
+  grow(V(0,-.2,0),V((r()-.5)*.14,1,(r()-.5)*.14).normalize(),tall*.6,.27,0);
+  return plant.geometry();
+}
+function growBush(seed,color,second,cell,size=.62,balls=5,cards=7) {
+  const plant=new Plant(seed),r=plant.random;
+  for(let i=0;i<balls;i++) {
+    const a=i*2.4,far=i?size*(.7+.4*r()):0;
+    plant.tuft(V(Math.cos(a)*far,size*(i?.5:.82),Math.sin(a)*far),size*(i?.7+.25*r():.95),tint(i%2?second:color),cell,cards,true,.85);
+  }
+  return plant.geometry();
+}
+// Fronds or grass standing in a ring.
+function growRing(seed,{cell,count=6,long=.9,wide=.3,rise=.75,color=0x6e7c48,bend=.35}) {
+  const plant=new Plant(seed),r=plant.random,c=tint(color);
+  for(let k=0;k<count;k++) {
+    const a=k/count*6.283+r()*.5,out=V(Math.cos(a),0,Math.sin(a)),side=V(-out.z,0,out.x),l=long*(.75+.4*r()),w=wide*(.8+.4*r());
+    const mid=out.clone().multiplyScalar(l*(1-rise)*.6).add(V(0,l*rise*.75,0)),tip=out.clone().multiplyScalar(l*(1-rise)*.6+l*bend).add(V(0,l*(rise*.75+.18-bend*.3),0));
+    const e=(at,s)=>at.clone().addScaledVector(side,s*w),n=out.clone().multiplyScalar(.4).add(UP).normalize(),zero=V(0,-.03,0);
+    plant.card([e(mid,-1),e(mid,1),e(zero,1),e(zero,-1)],[n,n,n,n],c,[.9,.9,.45,.45],cell,.5,1);
+    plant.card([e(tip,-1),e(tip,1),e(mid,1),e(mid,-1)],[n,n,n,n],c,[1.15,1.15,.9,.9],cell,0,.5);
+  }
+  return plant.geometry();
+}
+function growTuft(seed,blades,tall,wide) {               // grass made of single thin triangles
+  const r=landscapeSeed(seed),p=[],n=[],c=[];
+  for(let i=0;i<blades;i++) {
+    const a=r()*6.283,far=.05+.17*r(),x=Math.cos(a)*far,z=Math.sin(a)*far,h=tall*(.55+.6*r()),turn=a+1.57+(r()-.5),lean=.12+.22*r();
+    const dx=Math.cos(turn)*wide,dz=Math.sin(turn)*wide,v=.86+.3*r();
+    p.push(x-dx,-.02,z-dz, x+dx,-.02,z+dz, x+Math.cos(a)*lean,h,z+Math.sin(a)*lean);
+    for(let k=0;k<3;k++) { n.push(Math.cos(a)*.16,1,Math.sin(a)*.16); const s=k===2?1.05*v:.6*v; c.push(s,s,k===2?s*.88:s); }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+  g.setAttribute("normal",new THREE.Float32BufferAttribute(n,3));
+  g.setAttribute("color",new THREE.Float32BufferAttribute(c,3));
+  return g;
+}
+function flatCard(color=0xffffff) {                         // lies on the ground
+  const plant=new Plant(1),s=[V(-1,0,-1),V(1,0,-1),V(1,0,1),V(-1,0,1)];
+  plant.card([s[3],s[2],s[1],s[0]],[UP,UP,UP,UP],tint(color),[1,1,1,1],LEAF.litter);
+  return plant.geometry();
+}
+function growIvy() {
+  const plant=new Plant(5),n=V(0,.5,.85);
+  plant.card([V(-1,0,.05),V(1,0,.05),V(1,-2,.02),V(-1,-2,.02)],[n,n,n,n],tint(0x55653c),[1,1,.8,.8],LEAF.ivy);
+  return plant.geometry();
+}
+
+const FLORA={
+  fir:()=>growFir(3), fir2:()=>growFir(19,{tall:8.6,wide:1.8,tiers:13,color:0x576b52}),
+  fir3:()=>growFir(41,{tall:5.4,wide:1.75,tiers:9,color:0x6b7b4d}), firOld:()=>growFir(77,{tall:7.6,wide:1.7,tiers:10,color:0x74734a,bare:.45,arms:6}),
+  oak:()=>growBroad(5), oak2:()=>growBroad(23,{tall:6.4,wide:2,color:0x65723f,second:0x7b8049,balls:8}),
+  gold:()=>growBroad(61,{tall:5.3,color:0xa07a41,second:0x8b6a3a,balls:7}),
+  birch:()=>growBroad(9,{tall:6.6,wide:1.15,color:0x84874c,second:0x767d47,cell:LEAF.small,birch:true,balls:7,ball:.98}),
+  deadTree:()=>growDead(8), deadTree2:()=>growDead(31,6.4),
+  firFar:()=>growFir(3,{tiers:6,arms:5,wide:2.3}), oakFar:()=>growBroad(5,{balls:4,cards:6,ball:1.7}),
+  bush:()=>growBush(4,0x5f6e3f,0x717b46,LEAF.small), bushDry:()=>growBush(12,0x857748,0x6f6a40,LEAF.sprig,.5,4),
+  fern:()=>growRing(2,{cell:LEAF.fern,count:7,long:.95,wide:.27,rise:.42,color:0x7b8a4e,bend:.45}),
+  reeds:()=>growRing(6,{cell:LEAF.reeds,count:4,long:1.05,wide:.42,rise:.95,color:0x97905a,bend:.12}),
+  weed:()=>growRing(7,{cell:LEAF.weed,count:3,long:1.1,wide:.36,rise:.95,color:0x7f7d56,bend:.1}),
+  herbs:()=>growRing(13,{cell:LEAF.weed,count:7,long:1.25,wide:.36,rise:.85,color:0xc7a553,bend:.2}),
+  litter:()=>flatCard(), fallen:()=>flatCard(0x7d6647), ivy:growIvy,
+  grass:()=>growTuft(3,8,.34,.026), grassLow:()=>growTuft(3,5,.38,.045),
+};
+const BLADES=new Set(["grass","grassLow"]);
+const TREES=["fir","fir2","fir3","firOld","oak","oak2","gold","birch","deadTree","deadTree2"];
+
+// ---------- Rocks: a ball with slices taken off, so it has flat broken faces ----------
+
+function boulder(seed,squash,cuts,detail=2) {
+  const r=landscapeSeed(seed),shape=new THREE.IcosahedronGeometry(.5,detail),p=shape.attributes.position,at=V(0,0,0);
+  const planes=Array.from({length:cuts},()=>[V(r()-.5,(r()-.35)*.9,r()-.5).normalize(),.27+.17*r()]);
+  for(let i=0;i<p.count;i++) {
+    at.fromBufferAttribute(p,i);
+    at.multiplyScalar(1+.16*(worldNoise(at.x*3+seed,at.y*3+at.z*2.3)-.5));
+    for(const [n,d] of planes) { const over=at.dot(n)-d; if(over>0) at.addScaledVector(n,-over*.96); }
+    p.setXYZ(i,at.x,at.y*squash,at.z);
+  }
+  shape.computeVertexNormals();
+  return shape;
+}
+Object.assign(SHAPES,{ rockA:boulder(7,.92,9), rockB:boulder(15,.72,8), rockC:boulder(33,1.1,10), rockD:boulder(52,.5,7), rockS:boulder(24,.8,3,0) });
+const rockPart=(shape,c,w,h,d,x,y,z,rx=0,ry=0,rz=0)=>[shape,c,[w,h,d],[x,y,z],[rx,ry,rz],"stone"];
+Object.assign(MODELS,{
+  rock:[rockPart("rockA",0x74736a,2.5,2.1,2.2,0,.62,0),rockPart("rockB",0x68675f,1.15,1,1.1,1.05,.2,.55,0,60),rockPart("rockD",0x716f66,.85,.7,.8,-1.05,.12,.6,0,130)],
+  rock2:[rockPart("rockC",0x6b6b65,1.9,2.2,1.8,-.25,.72,-.1,6,40,8),rockPart("rockA",0x75736a,1.4,1.2,1.3,.75,.3,.45,0,200),rockPart("rockB",0x65635b,.7,.6,.7,-1,.12,.75)],
+  shale:[rockPart("rockD",0x7d776b,2.6,1.7,2.1,0,.2,0,4,10,-6),rockPart("rockD",0x8a8475,2.1,1.5,1.7,.25,.62,-.1,-5,75,7),rockPart("rockD",0x6f6c66,1.4,1.2,1.2,-.1,1,.1,3,140,-8),rockPart("rockB",0x807b6f,.8,.6,.7,1.15,.1,.6)],
+  rubble:[rockPart("rockB",0x7d7b72,1,.7,.9,.35,.14,.1),rockPart("rockA",0x88857a,.6,.45,.55,-.45,.1,.35),rockPart("rockD",0x74716a,.8,.5,.7,-.2,.08,-.45),rockPart("rockS",0x8b887d,.35,.3,.35,.2,.08,.75)],
+  ore:[rockPart("rockC",0x6c6863,2,1.9,1.9,0,.6,0,0,20),rockPart("rockA",0x77726a,1.1,1,1,.95,.25,.5),
+    ...Array.from({length:7},(_,i)=>["rockS",i%3?0xa0592c:0xc07a3c,[.6,.4,.5],[.74*Math.cos(i*.9+.4),.72+.42*Math.sin(i*2.1),.72*Math.sin(i*.9+.4)],[20*i,50*i,0],"metal"])],
+  pebbles:Array.from({length:6},(_,i)=>rockPart("rockS",[0x8d897c,0x76746c,0x9a917f][i%3],.13+.07*(i%4),.1+.03*(i%3),.13+.05*(i%2),.42*Math.cos(i*2.1),.02,.4*Math.sin(i*2.7),0,i*50)),
+});
