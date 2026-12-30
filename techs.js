@@ -15,6 +15,8 @@ const TECHS = {
   Construction:{ name:"Masonry", branch:"Construction", about:"New stone walls get 100 more health.", cost:{stone:10,scrap:5}, needs:["Survival"] },
   Carpentry:{ name:"Carpentry", branch:"Construction", about:"Storage sheds and watchtowers. You need it to build a bigger cabin.", cost:{plank:15,scrap:15}, needs:["Construction"] },
   Traps:{ name:"Trap making", branch:"Construction", about:"Jaw traps, swinging logs and fire trenches.", cost:{wood:25,scrap:10}, needs:["Survival"] },
+  Grid:{name:"Settlement power",branch:"Electricity",about:"Solar racks, wood generators and battery banks. Power links automatically within ten metres.",cost:{scrap:18,circuit:1},needs:["Machines"]},
+  Lines:{name:"Production lines",branch:"Automation",about:"Conveyors, powered fabrication and machine upgrades.",cost:{steel:2,scrap:12,circuit:1},needs:["Grid"]},
   Machines:{ name:"First machines", branch:"Processing", about:"A sawmill and a smelter. They work while you're out.", cost:{wood:40,stone:20,scrap:20}, needs:["Construction"] },
   Weapons:{ name:"Weapon making", branch:"Manufacturing", about:"Make a crossbow and a sledgehammer at a workbench, and build an armory.", cost:{wood:20,scrap:15}, needs:["Survival"] },
   Electronics:{ name:"Old electronics", branch:"Electricity", about:"Understand the circuit boards you find in the ruins.", cost:{circuit:2,scrap:25}, needs:["Weapons"] },

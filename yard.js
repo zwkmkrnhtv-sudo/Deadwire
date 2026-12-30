@@ -181,20 +181,68 @@ let smokeWait=0;
 // Draws a big building. Gives false for pieces that are drawn the plain way.
 function drawYard(piece,base,dt,time) {
   const {kind,x,z,rotation:yaw}=piece;
-  if (!SETTINGS.pieces[kind].size) return false;
+  const grid=SETTINGS.pieces[kind].grid;
+  if (!grid && !SETTINGS.pieces[kind].size) return false;
   const s=Math.sin(yaw), c=Math.cos(yaw), put=(name,dx,y,dz,turn=0,size=1,tilt=0)=>instance(name,x+dx*c+dz*s,base+y,z+dz*c-dx*s,yaw+turn,size,tilt);
   put(kind,0,0,0);
+  if(grid) {
+    if(kind==="press") put("pressHead",0,piece.job && piece.powered?1.27+.29*Math.sin(time*5):1.56,0);
+    if(kind==="conveyor" && piece.powered) put("parcel",0,.32,1-2*game.powerClock);
+    if(piece.powered && kind!=="conveyor") put("online",0,kind==="press"?.52:.83,kind==="press"?.93:.67);
+    return true;
+  }
   if (kind==="tower") { put("towerLadder",0,0,0); if (towerOf(game.hero)!==piece) put("towerRoof",0,0,0); }
-  if (kind==="sawmill") put("sawBlade",.25,.98,.1,0,1,piece.job?time*26:.4);
+  if (kind==="sawmill") put("sawBlade",.25,.98,.1,0,1,piece.job && !piece.paused?time*26:.4);
   if (kind==="greenhouse") {
     put("greenhouseGlass",0,0,0);
     if (piece.planted) for (let i=0;i<5;i++) for (const dz of [-1.05,1.05]) instance(piece.growth>=1?"ripe":"sprouts",x+(i-2)*1.0*c+dz*s,base+(piece.growth>=1?.05:.3),z+dz*c-(i-2)*1.0*s,yaw+i,piece.growth>=1?.55:.6,0,0,.3+piece.growth*1.2);
   }
   const at=YARD_SMOKE[kind];
-  if (piece.job && at) {
+  if (piece.job && !piece.paused && at) {
     if (kind==="smelter") { drawFire(x+YARD_FIRE.smelter[0]*c+YARD_FIRE.smelter[2]*s,base+YARD_FIRE.smelter[1],z+YARD_FIRE.smelter[2]*c-YARD_FIRE.smelter[0]*s,HEARTH_FIRE,1,dt,time,0); if (night>.1) glowAt(x-.35*c+1.4*s,base+1,z+1.4*c+.35*s,1.2); }
     piece.puff=(piece.puff||0)-dt;
     if (piece.puff<=0) { piece.puff=kind==="sawmill"?.5:.32; dustAt(x+at[0]*c+at[2]*s,at[1],z+at[2]*c-at[0]*s,kind==="sawmill"?0x5a5852:0x77746c,1,.7,1.9,.5); }
   }
   return true;
 }
+
+// Power and production. Stationary assemblies share the same weathered surfaces
+// as the mill. Only the ram, parcels and indicators move.
+MODELS.solarRack=[
+  ...sides.flatMap(s=>[cement(0x696963,.33,.23,1.24,.65*s,.1,0),steel(iron,.1,1.15,.12,.65*s,.6,0)]),
+  steel(0x92928a,1.96,.14,1.76,0,1.18,0,24),
+  ...repeat(24,i=>{
+    const d=(Math.floor(i/6)-1.5)*.406;
+    return plainBox(i%5?0x283845:0x344953,.293,.051,.385,(i%6-2.5)*.311,1.276-d*.407,d*.914,24);
+  }),steel(dark,.6,.51,.3,0,.49,.43),plainBox(amber,.39,.09,.04,0,.58,.59)
+];
+MODELS.dynamo=[
+  steel(dark,1.86,.24,1.51,0,.13,0),tin(army,1.53,.91,1.19,0,.66,0),
+  ...sides.flatMap(s=>[pipe(iron,.09,1.23,s*.86,.64,.65),pipe(iron,.09,1.23,s*.86,.64,-.65),pipe(iron,.09,1.36,s*.86,1.25,0,90)]),
+  ...repeat(7,i=>steel(dark,.65,.049,.1,-.34,.4+i*.089,.59)),
+  tin(rust,.64,.34,.86,.27,1.25,-.08),pipe(dark,.18,.77,-.55,1.3,-.25),
+  steel(iron,.54,.49,.14,.42,.71,.61),plainBox(amber,.34,.12,.05,.42,.77,.7)
+];
+MODELS.bank=[
+  steel(iron,1.8,.22,1.26,0,.13,0),
+  ...repeat(3,i=>[tin(dark,.51,1.14,1.04,(i-1)*.56,.79,0),
+    steel(army,.49,.23,1.13,(i-1)*.56,1.19,0),pipe(amber,.12,.15,(i-1)*.56,1.4,.28)]).flat(),
+  steel(rust,1.37,.06,.12,0,1.49,.28),...repeat(2,i=>steel(iron,1.77,.08,1.13,0,.38+i*.52,0))
+];
+MODELS.press=[
+  tin(army,1.73,.65,1.54,0,.36,0),steel(dark,1.85,.13,1.62,0,.75,0),
+  ...sides.flatMap(s=>[pipe(iron,.16,1.35,s*.71,1.39,.36),pipe(iron,.16,1.35,s*.71,1.39,-.44)]),
+  tin(rust,1.81,.41,1.41,0,2,0),pipe(dark,.46,.59,0,2.25,0),
+  ...repeat(6,i=>steel(i%2?dark:amber,.15,.22,.05,i*.23-.58,2,.72,0,0,-24)),
+  steel(iron,.68,.38,.16,-.35,.43,.81),...repeat(5,i=>steel(dark,.53,.024,.05,-.35,.31+i*.053,.91))
+];
+MODELS.pressHead=[pipe(iron,.32,.72,0,.39,0),steel(dark,1.05,.2,.9,0,0,0)];
+MODELS.conveyor=[
+  ...sides.map(s=>steel(iron,.16,.3,2,s*.64,.16,0)),
+  ...repeat(9,i=>pipe(i%2?0x424746:dark,.205,1.18,0,.17,i*.22-.88,0,0,90)),
+  ...sides.map(s=>plainBox(amber,.17,.04,.86,.24*s,.29,0,0,-s*39))
+];
+MODELS.parcel=[timber(old,.73,.45,.54,0,.23,0),steel(iron,.12,.49,.58,0,.23,0)];
+MODELS.gears=[pipe(iron,1.26,.31,0,.93,0,90),pipe(dark,.48,.36,0,.93,0,90),
+  ...repeat(10,i=>steel(iron,.24,.31,.26,.68*Math.sin(i*Math.PI/5),.93+.68*Math.cos(i*Math.PI/5),0,0,0,-36*i))];
+MODELS.online=[plainBox(0x9fe5b4,.31,.11,.08,0,0,0)];

@@ -20,8 +20,11 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.13 | Site Nine: a big bunker with the Ram, its power as a module, Seven, the cage trap | done |
 | 0.14 | Site Four: the Howler and its voice, armored guards, orders for the whole team | done |
 | 0.15 | Hordes that find the gap or the weakest spot, climbers, gas carriers | done |
-| 0.16 | Power, machines, belts and workers | next |
+| 0.16 | Local power, component presses, straight conveyors, worker storage and production management | done |
+| 0.16.1 | Player map markers, route guidance and exploration tracking | next |
 | 0.17 | More bunkers and labs, more roles for companions | planned |
-| Later | Vehicles, vehicle upgrades, second settlements, fast travel, robots, desktop package | planned |
+| 0.18 | Farm varieties and worker assignments, specialized storage, larger industrial sites | planned |
+| 0.19 | Power distribution controls, smarter transfers, worker robots and settlement maintenance | planned |
+| Later | Vehicles and upgrades, second settlements, fast travel, desktop package | planned |
 
 The order changed after the owner's first playtest on Dec 30: their list comes before the rest of the plan.

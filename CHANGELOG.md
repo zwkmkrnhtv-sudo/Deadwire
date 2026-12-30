@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16 — Settlement power and production lines
+
+- Learn First machines, then Settlement power and Production lines. Power equipment connects automatically within ten metres. Solar charges batteries by day. Backup generators use wood only when needed.
+- The component press recycles scrap into steel and makes mechanical parts or circuits. Two mechanical parts upgrade a machine to run 50% faster. Existing machines still work independently.
+- Line up conveyor arrows from a worker's component store to a sawmill, then from the mill to a shelf. Every powered line can deliver one item a second. Full shelves stop deliveries without destroying materials.
+- Open Tech → Production to inspect linked equipment, battery charge, worker assignments, stock, input shortages and rates. Pause machines or choose a recipe there. The world pauses while you look at the menu.
+- Machine choices, fuel, batteries and unfinished batches persist in the existing save slots.
+
+
 ## 0.15.1 — New home screen artwork
 
 - Red DW lettering over the horde for the title, Apple touch icon, favicon and installed web app.
