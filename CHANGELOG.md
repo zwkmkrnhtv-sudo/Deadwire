@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.1: New weapons and better traps (Dec 30)
+**Changed**
+- All 8 weapons, the axe and the pickaxe have new models. The spiked bat has short crooked nails near the thick end. The crossbow has curved steel limbs, a string that runs to the lock, a trigger and a bolt, and you see it unloaded while you reload.
+- You raise the crossbow to your shoulder to shoot and lower it when you walk.
+- Spikes are sharpened logs dug into the ground at a slant.
+- Barbed wire is thin dark wire in loose coils. Fires have soft, moving flames, a warm glow on the ground, sparks and smoke.
+- On a phone held upright the camera stands a little closer, and weapons show a bit bigger from far away.
+
 ## 0.8: Palisades, your own house and traps (Dec 30)
 **New**
 - Wooden and stone walls are palisades now: pointed logs that join up by themselves and turn corners. Walls you built before change with them.

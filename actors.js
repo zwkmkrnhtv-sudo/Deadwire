@@ -80,7 +80,7 @@ function stride(pose,{limp=0,crouch=0,wide=0,speed=pose.speed,size=1}={}) {
 const HOLD={
   shoulder:[-.2,1.2,.2, -.62,0,.16, 0,.05],
   low:[-.27,.98,.16, .5,.1,.1, .02,0],
-  gun:[-.1,1.24,.33, 0,.04,0, .03,-.16],
+  gun:[-.13,1.41,.38, 0,.05,0, .04,-.3], gunLow:[-.1,1.14,.32, .3,.25,0, .03,-.16],
   spear:[-.25,1.12,.08, .5,.12,.05, .02,-.1],
   one:[-.27,.95,.16, .55,.1,.1, .02,0],
   bow:[.1,1.34,.5, 0,-.15,-.12, .02,-.5], bowLow:[.27,.98,.18, .35,.2,-.3, .03,0],
@@ -99,26 +99,28 @@ const STROKES={                          // ready, struck
   build:[[-.2,1.42,.2,-.7,0,.1,-.02,-.2],[-.14,1.06,.46,1.35,0,0,.24,.1]],
 };
 const STROKE_FOR={tree:"chop",rock:"mine",ore:"mine",salvage:"pry",cache:"pry"};
-const GRIPS={axe:[.3,.95,.56],pick:[.3,1,.56],pry:[.4,.95,.5],repair:[.35,0,.42],hoe:[.3,1,.58],
-  club:[.1,.24,1.05],bat:[.08,.2,1.1],blade:[.1,0,1.1],hammer:[.18,.62,1],spear:[.62,1.18,1],can:[0,0,1.25]};
+const GRIPS={axe:[.13,.5,1.1],pick:[.13,.52,1.1],pry:[.18,.44,1.1],repair:[.1,0,1.15],hoe:[.2,.62,1.05],
+  club:[.1,.21,1.12],bat:[.1,.2,1.12],blade:[.08,0,1.2],hammer:[.18,.54,1.1],spear:[.62,1.18,1],can:[0,0,1.4]};
 const ONE_HAND=new Set(["blade","can","repair"]);
 // Slow back, quick strike, and the strike lands two thirds of the way in.
 const strokeCurve=u=>u<.46?-Math.sin(u/.46*1.571):u<.66?-1+2*((u-.46)/.2)**2:1-smoother((u-.66)/.34);
 
 const toolM=new THREE.Matrix4(), toolQ=new THREE.Quaternion(), toolP=new THREE.Vector3(), toolS=new THREE.Vector3(), handL=new THREE.Vector3();
 function holdTool(kind,[x,y,z,rx,ry,rz],oneHand,pose) {
-  const [right,left,scale]=GRIPS[kind]||[0,0,1];
+  // From far away a weapon is drawn a little bigger, so you can still tell which one you hold.
+  const grow=1+.35*clamp01((camera.position.distanceTo(shared.hero.value)-10)/14);
+  const [right,left,real]=GRIPS[kind]||[0,0,1], scale=real*grow;
   if (kind==="bow") {                    // the left hand holds it, the right one draws the string
     toolQ.setFromEuler(bendTurn.set(rx,ry,rz,"YXZ")); toolP.set(x,y,z);
     reachFor("L",toolP,.7);
-    if (pose.aim>.3) { handL.set(0,-.01,-.33-.36*(pose.draw||0)).applyQuaternion(toolQ).add(toolP); reachFor("R",handL,1.3); }
-    toolM.compose(toolP,toolQ,toolS.setScalar(1));
+    if (pose.aim>.3) { handL.set(0,-.01,-.33-.36*(pose.draw||0)).multiplyScalar(grow).applyQuaternion(toolQ).add(toolP); reachFor("R",handL,1.3); }
+    toolM.compose(toolP,toolQ,toolS.setScalar(grow));
     return;
   }
   toolQ.setFromEuler(bendTurn.set(rx,ry,rz,"YXZ"));
   toolP.set(x,y,z);
   reachFor("R",toolP,.6);
-  if (ITEMS[kind]?.gun) { handL.set(.05,.02,.36).applyQuaternion(toolQ).add(toolP); reachFor("L",handL,.7); }
+  if (ITEMS[kind]?.gun) { handL.set(.03,.0,.27).multiplyScalar(scale).applyQuaternion(toolQ).add(toolP); reachFor("L",handL,.7); }
   else if (!oneHand && left) { handL.set(0,(left-right)*scale,0).applyQuaternion(toolQ).add(toolP); reachFor("L",handL,.7); }
   toolM.compose(toolP,toolQ,toolS.setScalar(scale)).multiply(boneLocal.makeTranslation(0,-right,0));
 }
@@ -167,7 +169,7 @@ function animateHero(dt,time,input) {
     const up=smoother(Math.min(1,pose.aim*3));
     hold="bow"; shape=still(mixPose(HOLD.bowLow,HOLD.bow,up));
     pose.draw=up>.9 && ammoFor(item.gun)?1-Math.max(0,hero.wait)/item.gun.reload:0;
-  } else if (item?.gun) { hold=kind; shape=HOLD.gun.slice(); shape[2]-=recoil*1.1; shape[3]-=recoil*1.6; shape[1]+=breath*.006; }
+  } else if (item?.gun) { hold=kind; shape=mixPose(HOLD.gunLow,HOLD.gun,smoother(Math.min(1,pose.aim*3))).slice(); shape[2]-=recoil*1.1; shape[3]-=recoil*1.6; shape[1]+=breath*.006; }
   else if (GRIPS[kind]) {
     hold=kind;
     shape=still(kind==="spear"?HOLD.spear:kind==="blade"||kind==="can"?HOLD.one:mixPose(HOLD.shoulder,HOLD.low,smoother(run)));
@@ -209,7 +211,7 @@ function animateHero(dt,time,input) {
   drawFigure("survivor",root,{dyes:heroLook(),parts:heroParts(),flash:Math.max(0,pose.hit-=dt)*2.2});
   if (hold && !down) {
     boneLocal.multiplyMatrices(root,boneFrames[B.chest]).multiply(toolM);
-    addMatrix("hold_"+hold,boneLocal);
+    addMatrix("hold_"+hold+(hold==="crossbow" && (hero.wait>.25 || !ammoFor(item.gun))?"Spent":""),boneLocal);
     if (hold==="bow") drawBowString(boneLocal,pose.draw||0);
   }
 }

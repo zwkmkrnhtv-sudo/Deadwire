@@ -7,7 +7,7 @@ const GOALS=[
   ["Chop a tree with your axe",()=>have("wood")>=25 || game.pieces.size>2],
   ["Pick up loose stones",()=>have("stone")>=4 || game.pieces.size>2],
   ["Make a weapon: open Craft",()=>game.slots.some(s=>ITEMS[s?.key]?.kind==="Weapons")],
-  ["Build 6 palisades or spikes around the house",()=>[...game.pieces.values()].filter(p=>JOINS.has(p.kind)||SETTINGS.pieces[p.kind].trap).length>=6],
+  ["Build 6 palisades or stakes around the house",()=>[...game.pieces.values()].filter(p=>JOINS.has(p.kind)||SETTINGS.pieces[p.kind].trap).length>=6],
   ["Hunt a rabbit or a deer for meat",()=>holds("meat","steak","stew")],
   ["Build a campfire and grill the meat",()=>holds("steak","stew") || game.day>4],
   ["Build a workbench",()=>[...game.pieces.values()].some(p=>p.kind==="bench")],
