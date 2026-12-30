@@ -23,7 +23,7 @@ function start() {
   setUpScreens();
   el("run").onclick=()=>el("run").classList.toggle("active");
   el("rotate").onclick=turnPiece;
-  el("action").onclick=useNearby;
+  el("action").onclick=()=>useNearby();
   el("pause").onclick=pause;
   document.addEventListener("visibilitychange",()=>{ if (document.hidden) pause(); });
   equip(0);
@@ -90,11 +90,11 @@ function say(text) {
 }
 
 // What the action button and E do with the thing in reach.
-function useNearby() {
+function useNearby(target) {
   wakeSound();
   const hero=game.hero;
   if (!playing || panel || game.swing || hero.resting>0) return;
-  const item=localAction(), inHand=ITEMS[input.tool];
+  const item=target?.kind?target:localAction(), inHand=ITEMS[input.tool];
   if (inHand && (inHand.eat||inHand.heal) && !item) {
     if (!consume()) say(inHand.eat && hero.hunger>=100?"Not hungry":"Already healthy");
     if (!held()) equip(game.selected);
@@ -104,6 +104,7 @@ function useNearby() {
   if (item.slots && item.kind!=="pickup") return openMenu("Storage",item);
   if (item.kind==="bed") { hero.stamina=100; return say("Rested"); }
   if (item.kind==="bench") return openMenu("Crafting");
+  if (item.kind==="campfire") { craftGroup="Food"; return openMenu("Crafting"); }
   if (item.kind==="plot") {
     if (!item.planted) return say(interact(item)?"Seeds planted":"You need seeds. Herbs have them.");
     if (item.growth<1) return say("Growing "+Math.floor(item.growth*100)+"%");
@@ -114,8 +115,13 @@ function useNearby() {
   }
   const tool=SETTINGS.tools[item.kind];
   if (tool && held()?.key!==tool) {      // the right tool is on the belt: take it, and go on
-    const at=game.slots.slice(0,SETTINGS.belt).findIndex(s=>s?.key===tool);
-    if (at<0) return say("You need: "+itemName(tool).toLowerCase());
+    let at=game.slots.findIndex(s=>s?.key===tool);
+    if (at<0) return say("You need: "+itemName(tool).toLowerCase()+(RECIPES[tool]?". Make one under Craft.":""));
+    if (at>=SETTINGS.belt) {             // out of the backpack: into an empty hand slot, or swap
+      const free=game.slots.slice(0,SETTINGS.belt).indexOf(null), to=free<0?game.selected:free;
+      moveStack(at,to);
+      at=to;
+    }
     equip(at);
   }
   if (tool && held().life===0) return say("Worn out. Fix it with a repair kit.");
@@ -124,7 +130,21 @@ function useNearby() {
 
 // ---------- Building with the mouse or a finger ----------
 
-function toolStarted() { lastCell=""; }  // called by input.js
+let clicked=null;                        // a tree or rock you pressed on: work on it, don't swing at the air
+function toolStarted() {                 // called by input.js
+  lastCell="";
+  clicked=null;
+  if (!playing || building()) return;
+  readInput();
+  const cx=toCell(input.aimX), cz=toCell(input.aimZ), hero=game.hero;
+  if (nearestFoe(4.5)) return;
+  for (const [a,b] of [[0,0],[0,1],[1,0],[-1,0],[0,-1]]) {
+    const item=pieceAt(cx+a,cz+b) || game.nodes.get((cx+a)+","+(cz+b));
+    if (!item || item.returnDay || !usable(item.kind) || Math.hypot(item.x-input.aimX,item.z-input.aimZ)>1.7 || Math.hypot(item.x-hero.x,item.z-hero.z)>SETTINGS.reach) continue;
+    clicked=item;
+    return useNearby(item);
+  }
+}
 function useTool() {                     // while it is held, so you can draw a row of walls
   if (!input.using || game.hero.resting>0 || !building()) return;
   const cx=toCell(input.aimX), cz=toCell(input.aimZ), cell=cx+","+cz;
@@ -175,7 +195,9 @@ function frame(now) {
     leftOver+=dt;
     while (leftOver>=STEP) {
       leftOver-=STEP;
-      updateGame(STEP,{...input,shooting:input.using && !building() && !!ITEMS[input.tool]?.gun});
+      updateGame(STEP,{...input,shooting:!building() && (input.striking || (input.using && !clicked))});
+      // Keep going on the tree you hold the button on.
+      if (clicked && input.using && !game.swing && clicked.kind in SETTINGS.tools && !clicked.returnDay && game.hero.stamina>=SURVIVAL.swingCost) interact(clicked);
     }
     checkSpeed(dt);
     footsteps(dt);
@@ -185,6 +207,7 @@ function frame(now) {
   updateSound(clock);
   drawBars(dt);
 }
+let goalFlash=0;
 let walked=0, stepAt={x:0,z:0};
 function footsteps() {
   const h=game.hero, far=Math.hypot(h.x-stepAt.x,h.z-stepAt.z);
@@ -197,9 +220,12 @@ function footsteps() {
 function tellPlayer(event) {
   const {type,x,z,more}=event;
   playSound(type,x,z);
+  if (type==="strike") playSound({tree:"chop",rock:"mine",ore:"mine",herbs:"rustle",berries:"rustle",mushrooms:"rustle",stones:"mine"}[more]||"clank");
   if (type==="night" && hordeDay()) playSound("warning");
   showEvent(event);
-  if (SETTINGS.yields[type]) say("+"+materials(yieldOf(type)));
+  if (SETTINGS.yields[type]) say("+"+materials(more));
+  if (type==="empty") say("No arrows. Make some under Craft.");
+  if (type==="goal") goalFlash=2.5;
   if (type==="crafted") say("Made: "+itemName(more).toLowerCase());
   if (type==="learned") say("Learned: "+TECHS[more].name);
   if (type==="food") say("+2 food");
@@ -241,11 +267,16 @@ function drawBars(dt) {
   el("swing").hidden=!game.swing;
   const eats=!item && inHand && (inHand.eat||inHand.heal);
   const action=eats?(inHand.eat?"Eat":"Use"):["gate","door","entry"].includes(item?.kind)?(item.open?"Close":"Open"):
-    item?.slots && item.kind!=="pickup"?"Open":({tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",bench:"Craft"})[item?.kind]||(item?"Salvage":"");
+    item?.slots && item.kind!=="pickup"?"Open":({tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",bench:"Craft"})[item?.kind]||(item?"Salvage":"");
   el("action").hidden=!action;
   setText("actionKey",keyName(keyFor("use")));
   setText("actionName",action);
   syncBelt();
+  goalFlash=Math.max(0,goalFlash-dt);
+  setText("goal",options.hints===false?"":goalNow());
+  el("goal").classList.toggle("fresh",goalFlash>0);
+  const weapon=inHand && (inHand.gun||inHand.throw||inHand.melee);
+  setText("attack",inHand?.gun?"Shoot":inHand?.throw?"Throw":weapon?"Attack":"Punch");
   messageTimer-=dt;
   if (messageTimer<=0) el("message").classList.remove("on");
 }

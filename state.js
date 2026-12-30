@@ -1,7 +1,7 @@
 // Turns the running game into one line of text and back, for saves and for save files you can share.
 // Old saves are brought up to date here, one version at a time, so they keep working.
 
-const STATE_VERSION = 2;
+const STATE_VERSION = 3;
 
 const typeOf = value => Object.prototype.toString.call(value).slice(8, -1);
 const packValue = (key, value) => typeOf(value) === "Map" ? { $map: [...value] } : typeOf(value) === "Set" ? { $set: [...value] } : value;
@@ -9,8 +9,8 @@ const unpackValue = (key, value) => value?.$map ? new Map(value.$map) : value?.$
 
 function packGame(one = game) {
   // The land grows back by itself, and sounds, bolts and a half-finished swing don't need keeping.
-  const { nodes, events, bullets, target, swing, ...rest } = one;
-  return JSON.stringify({ ...rest, version: STATE_VERSION }, packValue);
+  const { nodes, events, bullets, target, swing, hero: { attack, ...hero }, ...rest } = one;
+  return JSON.stringify({ ...rest, hero, version: STATE_VERSION }, packValue);
 }
 function unpackGame(text) {
   return makeWhole(typeof text === "string" ? JSON.parse(text, unpackValue) : structuredClone(text));
@@ -47,6 +47,16 @@ const UPGRADES = {
     const { stock: a, worn, nodes, ruins, job, ...keep } = old;
     return { ...keep, version: 2, world: old.seed, slots, gear, chest, pieces, drops, jobs, taken: new Map(), visited: {} };
   },
+  // 0.6 still had the blaster. It becomes a bow with arrows, so nobody is left without a weapon.
+  2(old) {
+    const swap = slots => slots?.map(s => s?.key === "blaster" ? newStack("bow") : s);
+    const slots = swap(old.slots) || [];
+    if (slots.some(s => s?.key === "bow")) putIn(slots, { key: "arrow", n: 40 }, SETTINGS.belt);
+    const pieces = new Map(old.pieces);
+    for (const p of pieces.values()) if (p.slots) p.slots = swap(p.slots);
+    const { x, z } = old.hero;
+    return { ...old, version: 3, slots, pieces, chest: { slots: swap(old.chest?.slots || []) }, animals: [], hero: { ...old.hero, x, z } };
+  },
 };
 
 // Whatever a save doesn't have yet gets the value of a new game. Things this version doesn't know are left out.
@@ -76,6 +86,8 @@ function makeWhole(state) {
     if (spec.slots) piece.slots = known(piece.slots || emptySlots(spec.slots));
     piece.maxHp ||= spec.hp;
   }
+  whole.animals = (whole.animals || []).filter(a => SETTINGS.animals[a.kind]);
+  whole.drops = whole.drops.map(d => ({ ...d, slots: known(d.slots || []).filter(Boolean) })).filter(d => d.slots.length);
   whole.zombies = (whole.zombies || []).filter(z => SETTINGS.zombies[z.kind]);
   for (const z of whole.zombies) { z.maxHp ||= SETTINGS.zombies[z.kind].hp; z.look ||= Math.floor(Math.abs(z.x * 977 + z.z * 131)); }
   return whole;

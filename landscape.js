@@ -89,7 +89,7 @@ function groundMask() {
 function groundMaterial(level) {
   return patch(new THREE.MeshLambertMaterial(),"ground"+level,shader=>{
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>
-      uniform sampler2DArray groundMap; uniform sampler2D groundMask; uniform float building; uniform vec3 aimCell;
+      uniform sampler2DArray groundMap; uniform sampler2D groundMask; uniform float building,wet; uniform vec3 aimCell;
       float groundHeight;`)
     .replace("#include <color_fragment>",`
       vec2 g=vWorld.xz;
@@ -109,6 +109,7 @@ function groundMaterial(level) {
       mixed=mix(mixed,gravel,a);
       groundHeight=mixed.a;
       diffuseColor.rgb=mixed.rgb*(.8+.42*mask.a);
+      diffuseColor.rgb*=1.-wet*(.3+.18*smoothstep(.62,.35,groundHeight));
       if(building>.01) {
         vec2 line=abs(fract((g+1.)*.5+.5)-.5)*2., wide=fwidth(g);
         vec2 on=1.-smoothstep(vec2(.012),vec2(.012)+wide*1.1,line);
@@ -160,17 +161,17 @@ function slope(x,z) {
 // ---------- Drawing many of one thing at once ----------
 
 const batches=new Map(), transform=new THREE.Object3D();
-const NO_SHADOW=new Set(["contact","contactBox","halo","litter","fallen","pebbles","brickbits","twig","grass","grassLow","ivy","windowGlow","lampGlow","ripe"]);
+const NO_SHADOW=new Set(["contact","contactBox","halo","flash","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassLow","ivy","windowGlow","lampGlow","ripe"]);
 function batchFor(kind,room=128) {
   let batch=batches.get(kind);
   if(!batch) {
     batch=new THREE.InstancedMesh(geometryOf(kind),materialOf(paintFor(kind)),room);
     batch.paintName=paintFor(kind);
     batch.castShadow=!NO_SHADOW.has(kind);
-    batch.receiveShadow=!["halo","contact","contactBox","lampGlow"].includes(kind);
+    batch.receiveShadow=!["halo","flash","bullet","contact","contactBox","lampGlow"].includes(kind);
     batch.frustumCulled=false;
     batch.count=0;
-    batch.renderOrder=kind.startsWith("contact")?1:kind==="halo"?3:0;
+    batch.renderOrder=kind.startsWith("contact")?1:kind==="halo"||kind==="flash"?3:0;
     batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     batches.set(kind,batch);
     scene.add(batch);
@@ -318,6 +319,8 @@ function placementOf(item) {
     scale=.8+.42*size; wide=kind.startsWith("fir")?2.1:2.3;
   } else if(kind==="rock") { kind=["rock","rock2","shale"][Math.floor(luck*3)]; wide=1.75; }
   else if(kind==="herbs") { scale=.85+.3*size; wide=.8; }
+  else if(kind==="berries") { scale=.82+.2*size; wide=1.25; }
+  else if(kind==="mushrooms"||kind==="stones") { scale=.95+.25*size; wide=.7; }
   else if(kind==="ore") wide=1.6;
   else if(kind==="crate"||kind==="cache") { scale=1; wide=1.35; }
   const y=elevation(x,z), yaw=item.kind==="crate"||item.kind==="cache"?turn*.08:turn;
@@ -348,7 +351,8 @@ function scatterBlock(list,hero,far,back) {
     const spot=placementOf(item);
     if(item.returnDay) {
       if(topPiece(item.cx,item.cz)) continue;
-      if(item.kind==="tree") instance("stump",x,spot.y,z,spot.yaw);
+      if(item.kind==="berries") addMatrix("berries",spot.matrix);           // the bush stays, the berries grow back
+      else if(item.kind==="tree") instance("stump",x,spot.y,z,spot.yaw);
       else if(item.kind==="rock"||item.kind==="ore") instance("rubble",x,spot.y,z,spot.yaw);
       continue;
     }
@@ -356,6 +360,7 @@ function scatterBlock(list,hero,far,back) {
     const kind=tree&&away&&!spot.kind.startsWith("dead")?(spot.kind.startsWith("fir")?"firFar":"oakFar"):spot.kind;
     if(item===game.target && game.swing) instance(kind,x,spot.y,z,spot.yaw,spot.scale,0,Math.sin(game.swing*21)*(tree?.05:.09));
     else addMatrix(kind,spot.matrix);
+    if(kind==="berries") addMatrix("redBerries",spot.matrix);
     if(d<34*34) addMatrix("contact",spot.shadow);
     if(tree && d<look.cover*look.cover && !spot.kind.startsWith("fir")) addMatrix("fallen",spot.litter);
   }
@@ -371,8 +376,13 @@ function scatterRuins(hero,far) {
     }
   }
   for(const d of game.drops) {
-    instance("crate",d.x,elevation(d.x,d.z)+.04,d.z,.4,.42);
-    addMatrix("contact",flatMatrix(d.x,d.z,0,.7,.7));
+    const only=d.slots.length===1 && MODELS["hold_"+d.slots[0].key], hunted=d.slots.some(s=>s.key==="meat"), [tx,tz]=SETTINGS.table;
+    if(d.x===tx && d.z===tz) instance("hold_"+d.slots[0].key,d.x+.1,1.1,d.z-.55,.12,.62,1.57,0);
+    else if(only) instance("hold_"+d.slots[0].key,d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.32:.08),d.z-.3,.6,.6,1.5,0);
+    else {
+      instance(hunted?"bundle":"crate",d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.31:.04),d.z,.4,hunted?1.2:.42);
+      addMatrix("contact",flatMatrix(d.x,d.z,0,.7,.7));
+    }
   }
 }
 

@@ -56,7 +56,14 @@ function hiss(pitch,seconds,volume,sharp=1,kind="bandpass",delay=0,to=pitch) {
 }
 
 const SOUNDS={
-  shot:()=>{ tone(720,170,.1,.05); hiss(2400,.06,.05,.7); },
+  shot:()=>{ tone(190,120,.12,.14,"triangle"); hiss(1700,.14,.09,1.2,"bandpass",0,500); },
+  empty:()=>tone(240,190,.07,.06,"triangle"),
+  swing:()=>hiss(620,.17,.1,1.6,"bandpass",.05,1500),
+  throw:()=>hiss(700,.2,.07,1.4,"bandpass",0,1500),
+  clatter:()=>[0,.13,.22,.37,.55].forEach((d,i)=>{ tone(980-i*70,600,.07,.06,"square",d); hiss(3200,.05,.1,4,"bandpass",d); }),
+  hunted:()=>{ hiss(300,.25,.16,.8,"lowpass"); tone(520,660,.12,.03,"sine",.12); },
+  caw:()=>[0,.24].forEach(d=>{ tone(760,520,.17,.035,"sawtooth",d); hiss(1500,.15,.03,3,"bandpass",d); }),
+  goal:()=>[587,880].forEach((n,i)=>tone(n,n,.2,.04,"triangle",i*.1)),
   turret:()=>{ tone(420,140,.08,.03); hiss(1800,.05,.03,.7); },
   hit:()=>{ tone(210,130,.06,.05,"triangle"); hiss(700,.05,.05,1); },
   pop:()=>{ tone(180,48,.24,.12,"sawtooth"); hiss(420,.22,.13,.8); },
@@ -79,6 +86,7 @@ const SOUNDS={
   crate:()=>{ hiss(600,.25,.22,1); tone(240,110,.16,.1,"triangle"); },
   cache:()=>SOUNDS.crate(), debris:()=>SOUNDS.crate(),
   salvage:()=>{ SOUNDS.clank(); hiss(600,.25,.14,1); },
+  berries:()=>SOUNDS.herbs(), mushrooms:()=>SOUNDS.herbs(), stones:()=>{ hiss(1200,.12,.16,2); tone(900,700,.05,.03,"sine"); },
   herbs:()=>{ hiss(3200,.2,.1,.8); tone(520,660,.1,.03,"sine",.08); },
   food:()=>{ hiss(3000,.15,.1,.8); tone(440,660,.14,.05,"sine"); },
   eat:()=>[0,.12,.24].forEach(d=>hiss(1500,.05,.1,2,"bandpass",d)),
@@ -91,6 +99,7 @@ const SOUNDS={
   night:()=>{ tone(220,208,.6,.09,"sawtooth"); tone(165,156,.9,.09,"sawtooth",.35); },
   dawn:()=>[392,494,587,784].forEach((n,i)=>tone(n,n,.32,.07,"triangle",i*.14)),
   lost:()=>[330,277,233,165].forEach((n,i)=>tone(n,n*.97,.5,.1,"sawtooth",i*.28)),
+  thunder:()=>{ hiss(120,2.6,.5,.4,"lowpass",.5,50); hiss(900,.5,.12,.5,"bandpass",.45,200); },
   step:()=>{ const wood=homeInterior(game.hero.x,game.hero.z); hiss(wood?300:road(game.hero.x,game.hero.z)<2?900:2100,.06,wood?.07:.03,wood?2:.7); },
   groan:()=>{ const p=70+Math.random()*50; tone(p*1.3,p,.7,.05,"sawtooth"); hiss(p*5,.6,.06,2,"bandpass",.05,p*3); },
 };

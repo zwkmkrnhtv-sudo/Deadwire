@@ -9,7 +9,7 @@ let game;
 function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules = {} } = {}) {
   seed = Math.abs(Math.floor(seed)) % 2147483647 || 1;
   game = {
-    version: 2, name, difficulty,
+    version: 3, name, difficulty,
     rules: { ...DIFFICULTIES[difficulty], ...rules },
     phase: "day",            // "day", "night", "lost"
     day: 1, elapsed: 0, played: 0,
@@ -18,20 +18,22 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     gear: { head: null, torso: null, legs: null, feet: null, back: null, extra: null },
     learned: new Set(), jobs: [],
     houseHp: SETTINGS.houseHp, doorOpen: false,
-    hero: { hunger: 100, stamina: 100, x: 0, z: 4, angle: 0, hp: SETTINGS.hero.hp, wait: 0, resting: 0 },
+    hero: { hunger: 100, stamina: 100, x: -1.2, z: -.6, angle: -.7, hp: SETTINGS.hero.hp, wait: 0, resting: 0, calm: 0, attack: null },
     pieces: new Map(),       // "cx,cz" -> piece
     layers: new Map(),       // floors and roofs: "base:cx,cz" -> piece
     rotation: 0, builds: 0,
     chest: { slots: emptySlots(18) },
     drops: [], nodes: new Map(), taken: new Map(), visited: {},
     swing: 0, target: null,
-    zombies: [], bullets: [], toSpawn: [], spawnWait: 0,
+    zombies: [], animals: [], bullets: [], lures: [], goal: 0, toSpawn: [], spawnWait: 0,
     events: [],              // what just happened, for sounds and effects
   };
-  for (const [key, n] of Object.entries(SETTINGS.kit)) putIn(game.slots, newStack(key, n));
-  wear(game.slots.findIndex(s => s?.key === "jacket"));
-  receive(SETTINGS.start);
+  // You wake up in the house with the clothes you have on. One axe lies on the table; the trunk holds a little.
+  game.gear.torso = newStack("jacket");
+  dropAt(...SETTINGS.table, [newStack("axe")]);
+  for (const [key, n] of Object.entries(SETTINGS.trunk)) putIn(game.chest.slots, newStack(key, n));
   growLand();
+  firstAnimals();
 }
 
 // Random numbers from a seed: the same seed gives the same round, so a test never passes by luck.
@@ -139,6 +141,8 @@ function updateGame(dt, controls) {
   harvest(dt);
   updateJobs(dt);
   explore(dt);
+  updateAnimals(dt);
+  updateGoals(dt);
   updateStructures(dt);
   updateBullets(dt);
 
@@ -173,7 +177,8 @@ function updateHero(dt, controls) {
     if (hero.resting <= 0) hero.hp = spec.hp;
     return;
   }
-  hero.hp = Math.min(spec.hp, hero.hp + spec.heal * dt * (hero.hunger > 0 ? 1 : .2));
+  hero.calm -= dt;                       // you heal quickly once nothing has hit you for a while
+  hero.hp = Math.min(spec.hp, hero.hp + spec.heal * dt * (hero.calm > 0 ? .2 : 1) * (hero.hunger > 0 ? 1 : .2));
 
   let { moveX, moveZ } = controls;
   const length = Math.hypot(moveX, moveZ);
@@ -187,50 +192,7 @@ function updateHero(dt, controls) {
   if (!walkBlocked(hero.x, z, 0.5)) hero.z = z;
 
   hero.angle = Math.atan2(controls.aimX - hero.x, controls.aimZ - hero.z);
-  hero.wait -= dt;
-  const stack = held(), gun = ITEMS[stack?.key]?.gun;
-  if (!gun || game.swing || !controls.shooting || hero.wait > 0) return;
-  if (stack.life === 0) { hero.wait = .5; happened("broken", hero.x, hero.z); return; }
-  hero.wait = gun.reload;
-  const bolts = gun.bolts || 1;
-  for (let i = 0; i < bolts; i++)
-    shoot(hero.x, hero.z, hero.angle + (gun.spread || 0) * (i - (bolts - 1) / 2), gun.damage, gun.range, gun.pierce);
-  wearDown(stack);
-  happened("shot", hero.x, hero.z);
-}
-
-function shoot(x, z, angle, damage, range, pierce = 0) {
-  const dx = Math.sin(angle), dz = Math.cos(angle);
-  game.bullets.push({ x: x + dx, z: z + dz, dx, dz, angle, damage, left: range, pierce });
-}
-
-function updateBullets(dt) {
-  const step = SETTINGS.bulletSpeed * dt;
-  for (const bullet of game.bullets) {
-    bullet.x += bullet.dx * step;
-    bullet.z += bullet.dz * step;
-    bullet.left -= step;
-    for (const zombie of game.zombies) {
-      const size = 0.9 * SETTINGS.zombies[zombie.kind].size;
-      if (zombie.hp <= 0 || zombie === bullet.last || Math.hypot(zombie.x - bullet.x, zombie.z - bullet.z) > size) continue;
-      if (bullet.pierce > 0) { bullet.pierce--; bullet.last = zombie; } else bullet.left = 0;
-      const push = SURVIVAL.knockback / size;
-      const x = zombie.x + bullet.dx * push, z = zombie.z + bullet.dz * push;
-      if (!solidAt(x, z, .45) && !siteWall(x, z)) { zombie.x = x; zombie.z = z; }
-      zombie.flinch = .16;
-      zombie.pushX = bullet.dx; zombie.pushZ = bullet.dz;
-      hurtZombie(zombie, bullet.damage);
-      break;
-    }
-  }
-  game.bullets = game.bullets.filter((b) => b.left > 0);
-  game.zombies = game.zombies.filter((z) => z.hp > 0);
-}
-
-function hurtZombie(zombie, amount) {
-  zombie.hp -= amount;
-  if (zombie.hp > 0) return happened("hit", zombie.x, zombie.z);
-  happened("pop", zombie.x, zombie.z, zombie);
+  updateAttack(dt, controls);
 }
 
 function updateZombies(dt) {
@@ -240,14 +202,19 @@ function updateZombies(dt) {
     const spec = SETTINGS.zombies[zombie.kind];
     zombie.wait -= dt;
     zombie.flinch = Math.max(0, (zombie.flinch || 0) - dt);
+    zombie.mad = Math.max(0, (zombie.mad || 0) - dt);
+    if (zombie.stun > 0) { zombie.stun -= dt; continue; }
     if (zombie.roam && (hero.resting > 0 || Math.hypot(hero.x - zombie.x, hero.z - zombie.z) > SURVIVAL.wanderRange)) {
       wander(zombie, dt);
       continue;
     }
 
     // Go for the hero when close, or else for the house.
-    const heroNear = hero.resting <= 0 && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < (zombie.roam ? SURVIVAL.wanderRange : 5);
-    const toX = (heroNear ? hero.x : 0) - zombie.x, toZ = (heroNear ? hero.z : 0) - zombie.z;
+    const heroNear = hero.resting <= 0 && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < (zombie.roam ? SURVIVAL.wanderRange : zombie.mad > 0 ? 14 : 6);
+    // A noisy can draws them away, unless you stand right there.
+    const lure = !zombie.roam && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 2.6) && game.lures.find(l => Math.hypot(l.x - zombie.x, l.z - zombie.z) < 17);
+    const goal = lure || (heroNear ? hero : { x: 0, z: 0 });
+    const toX = goal.x - zombie.x, toZ = goal.z - zombie.z;
     const far = Math.hypot(toX, toZ) || 1;
     zombie.angle = Math.atan2(toX, toZ);
 
@@ -263,7 +230,8 @@ function updateZombies(dt) {
 
     const x = zombie.x + (toX / far) * speed * dt, z = zombie.z + (toZ / far) * speed * dt;
     const blocked = solidAt(x, z, 0.45);
-    if (heroNear && far < 1.4) hit(zombie, spec, "hero");
+    if (lure && far < 1.6) continue;
+    if (heroNear && !lure && far < 1.4) hit(zombie, spec, "hero");
     else if (blocked) {
       // Slide around corners when a diagonal route is open. Break closed defenses.
       if (blocked !== "house" && Math.abs(toX) > 1 && Math.abs(toZ) > 1 && !solidAt(x, zombie.z, .45)) zombie.x = x;
@@ -290,26 +258,28 @@ function aroundRuin(zombie, x, z, step) {
 function hit(zombie, spec, target) {
   if (zombie.wait > 0) return;
   zombie.wait = 1;
-  const damage = spec.damage * game.rules.enemies;
   if (target === "house") {
-    game.houseHp -= damage;
-    happened("house");
-  } else if (target === "hero") {
-    const hero = game.hero;
-    hero.hp -= damage * (1 - armor());
-    for (const s of Object.values(game.gear)) wearDown(s, damage / 6);
-    happened("ouch", hero.x, hero.z);
-    if (hero.hp <= 0) {
-      hero.hp = 0;
-      hero.resting = SETTINGS.hero.restTime;
-      for (const [x, z] of [[0, 4], [0, -4], [4, 0], [-4, 0], [0, 2], [2, 0], [0, -2], [-2, 0]])
-        if (!solidAt(x, z, 0.5)) { hero.x = x; hero.z = z; break; }
-      happened("down");
-    }
-  } else {
+    game.houseHp -= spec.breaks * SETTINGS.houseTough * game.rules.enemies;
+    happened("house", zombie.x * .85, zombie.z * .85);
+  } else if (target === "hero") hurtHero(spec.damage * game.rules.enemies);
+  else {
     happened("thump", target.x, target.z);
-    hurtPiece(target, damage);
+    hurtPiece(target, spec.breaks * game.rules.enemies);
   }
+}
+function hurtHero(damage) {
+  const hero = game.hero;
+  hero.hp -= damage * (1 - armor());
+  hero.calm = 5;
+  for (const s of Object.values(game.gear)) wearDown(s, damage / 6);
+  happened("ouch", hero.x, hero.z);
+  if (hero.hp > 0) return;
+  hero.hp = 0;
+  hero.attack = null;
+  hero.resting = SETTINGS.hero.restTime;
+  for (const [x, z] of [[0, 4], [0, -8], [4, 0], [-4, 0], [0, 2], [2, 0], [0, -2], [-2, 0]])
+    if (!solidAt(x, z, 0.5)) { hero.x = x; hero.z = z; break; }
+  happened("down");
 }
 
 // Zombies push each other apart, but never into a wall.

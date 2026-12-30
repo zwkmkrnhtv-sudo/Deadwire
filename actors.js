@@ -1,97 +1,304 @@
-// The same articulated rig drives the player and infected. Limb transforms are
-// batched by mesh so adding a crowd doesn't mean adding a draw call per limb.
-function outfit(name,coat,pants,skin,build,cap) {
-  const human=name==="survivor";
-  MODELS[name+"Body"]=[
-    plank(coat,.6*build,.69,.4,0,1.21,0),
-    plank(coat,.68*build,.21,.42,0,1.47,0),
-    plank(0x282a27,.64*build,.11,.44,0,.92,0),
-    plank(0x92805c,.15,.1,.05,0,.92,.238),
-    plank(skin,.21,.17,.22,0,1.61,0),
-    lump(skin,.45,.5,.42,0,1.85,.04),
-    plank(skin,.335,.18,.33,0,1.75,.074),
-    plank(0x423930,.38,.16,.37,0,2.01,.01),
-    ...sides.flatMap(s=>[
-      plank(0x262621,.088,.034,.052,s*.089,1.861,.226),
-      plank(0x625542,.18,.18,.15,s*.235*build,1,.25),
-      plank(0x3c3931,.081,.53,.06,s*.212,1.31,.2),
-    ]),
-  ];
-  if(cap) MODELS[name+"Body"].push(["tube",cap,[.48,.155,.48],[0,2.05,.01]],plank(cap,.42,.045,.31,0,2,.25));
-  if(human) MODELS[name+"Body"].push(
-    plank(0x272d2c,.4,.11,.08,0,1.86,.235),
-    plank(0x374846,.29,.07,.092,0,1.86,.24),
-    plank(0xb75620,.47,.14,.42,0,1.62,0),
-    plank(0x675337,.55,.69,.28,0,1.27,-.32),
-    plank(0x393e30,.59,.22,.33,0,1.51,-.34),
-    plank(0x907455,.35,.27,.11,0,1.18,-.51),
-    plank(amber,.19,.055,.14,0,1.24,-.51),
-    plank(iron,.08,.54,.08,-.28,1.76,-.38)
-  );
-  else MODELS[name+"Body"].push(plank(0x473d35,.15,.052,.04,0,1.74,.243),plank(0x463d34,.1,.7,.045,.01,1.24,.231,0,0,30));
-  MODELS[name+"Leg"]=[
-    plank(pants,.242*build,.41,.29,0,-.17,0),
-    plank(pants,.214*build,.37,.242,0,-.53,0,-8),
-    plank(0x423a30,.25,.23,.27,0,-.691,.043),
-    plank(0x2d2926,.26,.16,.39,0,-.8,.084),
-    plank(0x262623,.26,.047,.39,0,-.868,.084),
-    plank(0x565347,.23,.17,.09,0,-.395,.12),
-  ];
-  MODELS[name+"Arm"]=[
-    plank(coat,.211*build,.37,.25,0,-.122,0),
-    plank(human?0x464e3d:skin,.167,.33,.2,0,-.415,.074,-26),
-    plank(human?0x272a29:skin,.178,.183,.185,0,-.594,.17),
-    plank(human?amber:0x5c5144,.219*build,.058,.259,0,-.155,0),
-  ];
-}
-outfit("survivor",0x536043,0x414740,0xb38b6c,1,0x4b5143);
-outfit("walker",0x5f625d,0x4b4239,0x90936d,.93);
-outfit("worker",0x935736,0x393f44,0x969276,1.05,0x9f742e);
-outfit("runner",0x67413a,0x414345,0x948e65,.81);
-outfit("big",0x404c41,0x373636,0x7d8266,1.36);
-MODELS.armor=[plank(0x303734,.59,.48,.12,0,1.27,.295),plank(0x989170,.28,.05,.13,0,1.4,.3)];
-MODELS.roll=[["tube",0x76806a,[.3,.77,.3],[0,1.72,-.34],[0,0,90]]];
+// How people and infected move. Poses are worked out each frame from what they are doing, and blended,
+// so nobody slides: the legs turn over exactly as fast as the ground goes by.
+
+const FIGURE_SCALE=1.1;
+const hue=(...list)=>list.map(h=>new THREE.Color(h));
+const HERO_LOOKS={
+  skin:hue(0xc99a76,0x8a5a3c,0xe0b594,0xa9744f,0x5f3d2a), hair:hue(0x3a2a1e,0x16120f,0x8a5a2c,0xb99a5e,0x6e6a63),
+  coat:hue(0x50573f,0x5a4634,0x3f4a52,0x6b3a2a,0x3c3f3d), trim:hue(0x93532a,0xa58a4c,0x4f8796,0x8a8a80,0x7a2e22), legs:hue(0x6a5f47,0x3d4348,0x5c4d3a,0x2f3231),
+};
+const DEAD={
+  skin:hue(0x8d946c,0x7c8a74,0x9a9474,0x72806c,0x8f8c7a), hair:hue(0x2d2620,0x4a3a28,0x6b675e,0x1c1a18,0x7a5a38),
+  coat:hue(0x5a5f5c,0x6e4a3c,0x44525a,0x7a745c,0x4e5a40,0x5c5048,0x8a8272,0x3f4246), legs:hue(0x3c4148,0x4e4336,0x2c2e30,0x5a5444), trim:hue(0x4a3c30,0x55603f,0x33414c,0x7d5a34,0x5c2f28), boots:hue(0x2c2622,0x3d3228,0x1d1d1e),
+};
 let recoil=0;
+
+// ---------- Small tools for poses ----------
+
+const bends=JOINTS.map(()=>new THREE.Quaternion()), bendTurn=new THREE.Euler(), hipMove=new THREE.Vector3(), rootM=new THREE.Matrix4();
+const bend=(bone,x=0,y=0,z=0)=>bends[bone].setFromEuler(bendTurn.set(x,y,z,"YXZ"));
+const reachA=new THREE.Vector3(), reachB=new THREE.Vector3(), reachC=new THREE.Vector3(), reachQ=new THREE.Quaternion();
+// Bends an arm so the hand lands on a spot in front of the chest. out says which way the elbow points.
+function reachFor(side,target,out) {
+  const s=side==="L"?1:-1, upper=B["arm"+side], fore=B["fore"+side], root=JOINTS[upper], a=ARM.upper, b=.35;
+  reachA.set(target.x-root[0],target.y-root[1],target.z-root[2]);
+  const far=Math.min(a+b-.004,Math.max(.12,reachA.length()));
+  reachA.normalize();
+  const along=(a*a-b*b+far*far)/(2*far), up=Math.sqrt(Math.max(0,a*a-along*along));
+  reachB.set(s*(out??.55),-1,-.45); reachB.addScaledVector(reachA,-reachB.dot(reachA)).normalize();
+  reachC.copy(reachA).multiplyScalar(along).addScaledVector(reachB,up);                   // the elbow, from the shoulder
+  reachB.copy(reachA).multiplyScalar(far).sub(reachC).normalize();                          // from elbow to hand
+  bends[upper].setFromUnitVectors(reachA.set(s*.0596,-.998,0).normalize(),reachC.normalize());
+  bends[fore].setFromUnitVectors(reachA.set(s*.0167,-.998,.056).normalize(),reachB.applyQuaternion(reachQ.copy(bends[upper]).invert()));
+}
+const mixNumber=(a,b,t)=>a+(b-a)*t;
+const mixPose=(a,b,t)=>a.map((v,i)=>mixNumber(v,b[i],t));
+
 const poses=new WeakMap();
-function animateActor(actor,dt,time,input) {
-  const human=actor===game.hero;
-  const pose=poses.get(actor)||{x:actor.x,z:actor.z,phase:0,yaw:actor.angle,motion:0};
-  poses.set(actor,pose);
-  const x=actor.x,z=actor.z;
-  const distance=Math.hypot(x-pose.x,z-pose.z);
-  pose.x=x; pose.z=z;
-  if (dt) {
-    pose.motion+=(Math.min(1,distance/(dt*1.6))-pose.motion)*Math.min(1,dt*14);
-    pose.phase+=Math.min(.95,distance*(human?1.86:2.6));
-    const delta=actor.angle-pose.yaw;
-    pose.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*(human?22:9)));
+function poseOf(actor) {
+  let pose=poses.get(actor);
+  if (!pose) poses.set(actor,pose={x:actor.x,z:actor.z,phase:(actor.look||0)%7,yaw:actor.angle||0,speed:0,turn:0,busy:0,way:0,act:"",hit:0});
+  return pose;
+}
+function follow(pose,actor,dt,quick) {
+  const dx=actor.x-pose.x, dz=actor.z-pose.z, far=Math.hypot(dx,dz);
+  pose.x=actor.x; pose.z=actor.z;
+  if (!dt || far>3) return;
+  pose.speed+=(far/dt-pose.speed)*(1-Math.exp(-dt*14));
+  const off=Math.atan2(Math.sin(actor.angle-pose.yaw),Math.cos(actor.angle-pose.yaw)), step=off*(1-Math.exp(-dt*quick));
+  pose.yaw+=step;
+  pose.turn+=(step/dt*.06-pose.turn)*(1-Math.exp(-dt*8));
+  // Which way the feet go, seen from the body. Walking backward runs the same steps the other way round.
+  let way=far>.002?Math.atan2(Math.sin(Math.atan2(dx,dz)-pose.yaw),Math.cos(Math.atan2(dx,dz)-pose.yaw)):0, back=1;
+  if (Math.abs(way)>1.75) { way=Math.atan2(Math.sin(way-Math.PI),Math.cos(way-Math.PI)); back=-1; }
+  pose.way+=(way-pose.way)*(1-Math.exp(-dt*12));
+  pose.back=back;
+  const swing=Math.min(.86,.27+pose.speed*.068);
+  pose.swing=swing;
+  pose.phase+=back*6.283*far/(4*LEG*Math.sin(swing)*(1+Math.max(0,pose.speed-4)*.13));
+}
+// Hips, knees and feet. limp makes one leg lag. Returns how far the hips come down so a foot is on the ground.
+function stride(pose,{limp=0,crouch=0,wide=0,speed=pose.speed,size=1}={}) {
+  const go=Math.min(1,speed/(1.1*size)), a=(pose.swing||.3)*go, run=Math.max(0,Math.min(1,(speed-3)/4));
+  let lowest=0;
+  for (const s of sides) {
+    const side=s>0?"L":"R", at=pose.phase+(s>0?0:Math.PI), drag=s>0?1-limp:1;
+    const forward=a*Math.sin(at)*drag+crouch*.9, knee=crouch*1.75+go*(.1+run*.22)+a*(1.25+run*.75)*Math.max(0,Math.cos(at))*drag;
+    bend(B["thigh"+side],-forward,s*wide*.4,s*wide);
+    bend(B["shin"+side],knee);
+    const tilt=forward-knee;
+    bend(B["foot"+side],tilt*.8+.25*go*Math.max(0,-Math.sin(at)));
+    lowest=Math.max(lowest,.41*Math.cos(forward)+.39*Math.cos(tilt)+.1);
   }
-  const yaw=pose.yaw, sin=Math.sin(yaw),cos=Math.cos(yaw);
-  const name=human?"survivor":actor.kind==="walker" && actor.look%2?"worker":actor.kind;
-  const size=human?1:SETTINGS.zombies[actor.kind].size;
-  const width=name==="big"?.46:name==="runner"?.29:.35;
-  const walk=Math.sin(pose.phase)*pose.motion;
-  const breath=.017*Math.sin(time*2.7+x*.56);
-  const y=elevation(x,z)+(homeInterior(x,z)?.27:0)+(game.layers.has("base:"+toCell(x)+","+toCell(z))?.13:0)
-    +size*(.055*Math.abs(walk)-2*Math.max(0,actor.rising||0));
-  const progress=human && game.swing?1-game.swing/swingTime():0;
-  const swing=Math.sin(progress*Math.PI);
-  const lean=actor.resting>0?-1.42:human?.105*pose.motion+.19*swing:(name==="runner"?.25:.12)-2.4*(actor.flinch||0);
-  const sway=human?.035*walk:.085*Math.sin(pose.phase+x);
-  function part(id,side,height,forward,angle,roll=0,ratio=1) {
-    instance(id,x+size*(cos*side+sin*forward),y+size*height,z+size*(cos*forward-sin*side),yaw,size*ratio,angle,roll);
+  return lowest-.9+run*.05*Math.abs(Math.sin(pose.phase));
+}
+
+// ---------- What the hands do ----------
+
+// Where the right hand holds a tool, how it is turned, and what the back does:
+// hand x, y, z, turn x, y, z, bend forward, twist
+const HOLD={
+  shoulder:[-.2,1.2,.2, -.62,0,.16, 0,.05],
+  low:[-.27,.98,.16, .5,.1,.1, .02,0],
+  gun:[-.1,1.24,.33, 0,.04,0, .03,-.16],
+  spear:[-.25,1.12,.08, .5,.12,.05, .02,-.1],
+  one:[-.27,.95,.16, .55,.1,.1, .02,0],
+  bow:[.1,1.34,.5, 0,-.15,-.12, .02,-.5], bowLow:[.27,.98,.18, .35,.2,-.3, .03,0],
+};
+// Fighting: ready, struck. A tool points along the turn: forward is 1.5, to the right is a turn of -1.6.
+const BLOWS={
+  sweep:[[-.36,1.32,-.02,1.05,-2,0,-.02,-.8],[.14,1.06,.48,1.5,.85,0,.24,.62]],
+  thrust:[[-.27,1.16,-.16,1.42,.1,0,-.04,-.5],[-.12,1.22,.52,1.55,-.04,0,.3,.42]],
+  smash:[[-.1,1.72,.02,-1.15,0,.1,-.26,-.12],[-.02,.94,.46,1.95,0,0,.6,.08]],
+};
+const BLOW_FOR={axe:"sweep",pick:"smash",pry:"sweep",club:"sweep",bat:"sweep",blade:"sweep",spear:"thrust",hammer:"smash"};
+const STROKES={                          // ready, struck
+  chop:[[-.24,1.4,.12,-1.25,0,.55,-.12,-.62],[.0,1.08,.46,1.42,0,-.35,.32,.42]],
+  mine:[[-.1,1.62,.08,-1.0,0,.1,-.22,-.12],[-.02,.98,.45,1.85,0,0,.52,.06]],
+  pry:[[-.06,1.02,.42,.75,0,.1,.3,-.1],[-.06,.9,.36,1.5,0,.1,.5,.1]],
+  build:[[-.2,1.42,.2,-.7,0,.1,-.02,-.2],[-.14,1.06,.46,1.35,0,0,.24,.1]],
+};
+const STROKE_FOR={tree:"chop",rock:"mine",ore:"mine",salvage:"pry",cache:"pry"};
+const GRIPS={axe:[.3,.95,.56],pick:[.3,1,.56],pry:[.4,.95,.5],repair:[.35,0,.42],hoe:[.3,1,.58],
+  club:[.1,.24,1.05],bat:[.08,.2,1.1],blade:[.1,0,1.1],hammer:[.18,.62,1],spear:[.62,1.18,1],can:[0,0,1.25]};
+const ONE_HAND=new Set(["blade","can","repair"]);
+// Slow back, quick strike, and the strike lands two thirds of the way in.
+const strokeCurve=u=>u<.46?-Math.sin(u/.46*1.571):u<.66?-1+2*((u-.46)/.2)**2:1-smoother((u-.66)/.34);
+
+const toolM=new THREE.Matrix4(), toolQ=new THREE.Quaternion(), toolP=new THREE.Vector3(), toolS=new THREE.Vector3(), handL=new THREE.Vector3();
+function holdTool(kind,[x,y,z,rx,ry,rz],oneHand,pose) {
+  const [right,left,scale]=GRIPS[kind]||[0,0,1];
+  if (kind==="bow") {                    // the left hand holds it, the right one draws the string
+    toolQ.setFromEuler(bendTurn.set(rx,ry,rz,"YXZ")); toolP.set(x,y,z);
+    reachFor("L",toolP,.7);
+    if (pose.aim>.3) { handL.set(0,-.01,-.33-.36*(pose.draw||0)).applyQuaternion(toolQ).add(toolP); reachFor("R",handL,1.3); }
+    toolM.compose(toolP,toolQ,toolS.setScalar(1));
+    return;
   }
-  part(name+"Body",0,breath,0,lean,sway);
-  if(human && worn("torso")?.armor>.2) part("armor",0,breath,0,lean,sway);
-  if(human && worn("back")) part("roll",0,breath,0,lean,sway);
-  if(actor.resting>0) return;
-  const tool=input.tool==="blaster"?"weapon":input.tool;
-  const holding=human && ["weapon","axe","pick","pry","repair"].includes(tool);
-  const raise=swing*1.26-.84*Math.sin(progress*2*Math.PI);
-  for(const s of sides) {
-    part(name+"Leg",s*width*.48,.894,0,s*walk*(actor.running?.93:.63));
-    const arm=human?(holding?-1.23+raise*.55: -s*walk*.54):-.96-.26*s*walk-.24*Math.sin(time*4+x);
-    part(name+"Arm",s*width,1.45+breath,lean*1.41,arm,human?-.14*s:.07*s);
+  toolQ.setFromEuler(bendTurn.set(rx,ry,rz,"YXZ"));
+  toolP.set(x,y,z);
+  reachFor("R",toolP,.6);
+  if (ITEMS[kind]?.gun) { handL.set(.05,.02,.36).applyQuaternion(toolQ).add(toolP); reachFor("L",handL,.7); }
+  else if (!oneHand && left) { handL.set(0,(left-right)*scale,0).applyQuaternion(toolQ).add(toolP); reachFor("L",handL,.7); }
+  toolM.compose(toolP,toolQ,toolS.setScalar(scale)).multiply(boneLocal.makeTranslation(0,-right,0));
+}
+
+// ---------- The hero ----------
+
+const heroDyes=[], HERO_SIZE={[B.head]:[1.09,1.07,1.09],[B.chest]:[1.05,1,1.03]};
+const nothing=new THREE.Color(1,1,1);
+function heroLook(who=game.hero) {
+  const l=who.style||{}, pick=(list,i=0)=>list[i%list.length];
+  heroDyes[0]=pick(HERO_LOOKS.skin,l.skin); heroDyes[1]=pick(HERO_LOOKS.coat,l.coat); heroDyes[2]=pick(HERO_LOOKS.legs,l.legs);
+  heroDyes[3]=BOOT; heroDyes[4]=pick(HERO_LOOKS.hair,l.hair); heroDyes[5]=pick(HERO_LOOKS.trim,l.trim);
+  return heroDyes;
+}
+const BOOT=new THREE.Color(0x3a2e25);
+const bit=(...parts)=>parts.reduce((sum,p)=>sum+2**p,0);
+const WORN_PARTS={helmet:[PARTS.helmet],lampcap:[PARTS.lamp],jacket:[PARTS.jacket],vest:[PARTS.jacket,PARTS.vest],guards:[PARTS.guards],boots:[PARTS.trail],pack:[PARTS.pack],bigpack:[PARTS.bigPack]};
+function heroParts() {
+  const on=new Set([PARTS.scarf]);
+  for (const s of Object.values(game.gear)) for (const p of WORN_PARTS[s?.key]||[]) on.add(p);
+  if (!on.has(PARTS.helmet)) on.add(game.hero.style?.cap===false?PARTS.hair:PARTS.cap);
+  return bit(...on);
+}
+function rootAt(actor,yaw,scale,lift=0,tilt=0,roll=0) {
+  transform.position.set(actor.x,floorAt(actor.x,actor.z)+lift,actor.z);
+  transform.rotation.set(tilt,yaw,roll,"YXZ");
+  transform.scale.setScalar(scale);
+  transform.updateMatrix();
+  return rootM.copy(transform.matrix);
+}
+const floorAt=(x,z)=>elevation(x,z)+(homeInterior(x,z)?.27:0)+(game.layers.has("base:"+toCell(x)+","+toCell(z))?.13:0);
+
+function animateHero(dt,time,input) {
+  const hero=game.hero, pose=poseOf(hero), down=hero.resting>0, item=ITEMS[input.tool];
+  follow(pose,hero,dt,20);
+  const run=Math.min(1,pose.speed/8), breath=Math.sin(time*1.9)*(1-run);
+  let lift=stride(pose,{crouch:.05+(game.swing && SETTINGS.tools[game.target?.kind]===""?.55:0)});
+  // What the hands are doing: a stroke, a held tool, a meal, or nothing.
+  const kind=building()?"repair":input.tool, tapping=pose.tap>0;
+  pose.tap=Math.max(0,(pose.tap||0)-dt*2.6);
+  let hold=null, shape=null;
+  const blow=hero.attack, still=v=>v.map((n,i)=>n+(i===1?breath*.01+Math.abs(Math.sin(pose.phase))*.03*run:0));
+  pose.aim=Math.max(0,(pose.aim||0)-dt);
+  if (input.using || hero.wait>0 || recoil>0) pose.aim=1.6;
+  if (kind==="bow") {                    // up when you shoot, low when you walk
+    const up=smoother(Math.min(1,pose.aim*3));
+    hold="bow"; shape=still(mixPose(HOLD.bowLow,HOLD.bow,up));
+    pose.draw=up>.9 && ammoFor(item.gun)?1-Math.max(0,hero.wait)/item.gun.reload:0;
+  } else if (item?.gun) { hold=kind; shape=HOLD.gun.slice(); shape[2]-=recoil*1.1; shape[3]-=recoil*1.6; shape[1]+=breath*.006; }
+  else if (GRIPS[kind]) {
+    hold=kind;
+    shape=still(kind==="spear"?HOLD.spear:kind==="blade"||kind==="can"?HOLD.one:mixPose(HOLD.shoulder,HOLD.low,smoother(run)));
   }
-  if(holding) part(tool,.21,1.41+breath-raise*.28,.56+lean-recoil,tool==="weapon"?-recoil:.36+raise,0,tool==="weapon"?1:.74);
+  if (blow && BLOW_FOR[kind]) {
+    const share=blow.t/blow.whole, [ready,struck]=BLOWS[BLOW_FOR[kind]];
+    // A new blow starts where the last one ended.
+    shape=mixPose(shape,mixPose(ready,struck,(strokeCurve(share)+1)/2),Math.min(1,share*7,(1-share)*4+.1));
+  }
+  const stroke=game.swing?STROKE_FOR[game.target?.kind]:tapping?"build":null;
+  if (stroke) {
+    const share=game.swing?1-game.swing/swingTime():1-pose.tap, v=strokeCurve(game.swing?(share*2)%1:share), [ready,struck]=STROKES[stroke];
+    const mixed=mixPose(ready,struck,(v+1)/2), whole=Math.min(1,share*9,(1-share)*9+.25);
+    shape=mixPose(shape||HOLD.shoulder,mixed,whole);
+    hold||=game.swing?SETTINGS.tools[game.target?.kind]:"repair";
+  }
+  const lean=.05+run*.2*(pose.back||1)+(shape?.[6]||0), twist=shape?.[7]||0, picking=game.swing && !stroke;
+  bend(B.hips,run*.05,pose.way*.85,-pose.turn*.5);
+  bend(B.chest,lean+breath*.012+(picking?.6:0),-pose.way*.85+twist-.1*run*Math.sin(pose.phase),.03*Math.sin(pose.phase)*run-pose.turn*.4);
+  bend(B.head,-lean*.75-(picking?.1:0),-twist*.7,0);
+  // Free arms swing against the legs.
+  const swing=a=>{ const s=Math.sin(pose.phase+(a>0?Math.PI:0))*run; bend(B[a>0?"armL":"armR"],-s*.75+.04,0,a*.1); bend(B[a>0?"foreL":"foreR"],-.2-run*1.15-.25*Math.max(0,s)); };
+  swing(1); swing(-1);
+  if (picking) for (const side of ["L","R"]) reachFor(side,handL.set(side==="L"?.12:-.12,1.02+.07*Math.sin(time*16+(side==="L"?2:0)),.42),.6);
+  else if (item && (item.eat||item.heal) && pose.eat>0) reachFor("R",handL.set(-.03,1.56,.17),.8);
+  pose.eat=Math.max(0,(pose.eat||0)-dt);
+  if (blow && !BLOW_FOR[kind]) {         // bare hands, left and right in turn
+    const share=blow.t/blow.whole, out=Math.sin(Math.min(1,share*1.5)*Math.PI), left=Math.floor(game.played*1.3)%2;
+    for (const side of ["L","R"]) { const s=side==="L"?1:-1, hits=(side==="L")===!!left; reachFor(side,handL.set(s*(hits?.14-.12*out:.16),1.36,hits?.24+.4*out:.26),.8); }
+  }
+  if (hold && !down) holdTool(hold,shape,ONE_HAND.has(hold)||(!stroke && !blow && !item?.gun && hold!=="spear"),pose);
+  let root;
+  if (down) {
+    for (const s of sides) { bend(B[s>0?"armL":"armR"],-.3,0,s*1.1); bend(B[s>0?"foreL":"foreR"],-.5); }
+    bend(B.chest,.1); bend(B.head,.1,.5,0); bend(B.hips);
+    root=rootAt(hero,pose.yaw,FIGURE_SCALE,.16,-1.5); lift=0;
+  } else root=rootAt(hero,pose.yaw,FIGURE_SCALE);
+  placeBones(bends,HERO_SIZE,hipMove.set(0,lift,0));
+  drawFigure("survivor",root,{dyes:heroLook(),parts:heroParts(),flash:Math.max(0,pose.hit-=dt)*2.2});
+  if (hold && !down) {
+    boneLocal.multiplyMatrices(root,boneFrames[B.chest]).multiply(toolM);
+    addMatrix("hold_"+hold,boneLocal);
+    if (hold==="bow") drawBowString(boneLocal,pose.draw||0);
+  }
+}
+// The string runs from tip to tip through your fingers.
+const stringM=new THREE.Matrix4(), stringA=new THREE.Vector3(), stringB=new THREE.Vector3(), stringUp=new THREE.Vector3(0,1,0);
+function drawBowString(bow,draw) {
+  const back=-.33-.36*draw;
+  for (const s of sides) {
+    stringA.set(0,s*.63,-.33); stringB.set(0,0,back);
+    toolP.copy(stringA).add(stringB).multiplyScalar(.5); stringA.sub(stringB);
+    toolQ.setFromUnitVectors(stringUp,toolS.copy(stringA).normalize());
+    addMatrix("bowString",stringM.multiplyMatrices(bow,boneBack.compose(toolP,toolQ,toolS.set(1,stringA.length(),1))));
+  }
+  if (draw>.05) addMatrix("nocked",stringM.multiplyMatrices(bow,boneBack.makeTranslation(.02,0,back+.02)));
+}
+
+// ---------- The infected ----------
+
+const infectedModel=at=>Math.hypot(at.x-game.hero.x,at.z-game.hero.z)<look.fullBody?"infected":"infectedFar";
+const zombieLooks=new WeakMap();
+const KIND_PARTS={ big:[PARTS.bareArm,PARTS.growth], runner:[PARTS.sleeve,PARTS.hood] };
+function lookOf(actor) {
+  let l=zombieLooks.get(actor);
+  if (l) return l;
+  const n=actor.look||1, pick=(list,k)=>list[Math.floor(n/k)%list.length], parts=[];
+  if (KIND_PARTS[actor.kind]) parts.push(...KIND_PARTS[actor.kind]);
+  else {
+    parts.push([PARTS.sleeve,PARTS.bareArm,PARTS.jacket,PARTS.sleeve,PARTS.bareArm][n%5]);
+    const worker=n%4===0;
+    if (worker) parts.push(Math.floor(n/4)%2?PARTS.hiVis:PARTS.bib);
+    parts.push(...[[worker?PARTS.hardHat:PARTS.hair],[PARTS.hair],[PARTS.longHair],[],[PARTS.cap],[PARTS.hair]][Math.floor(n/7)%6]);
+  }
+  if (actor.kind==="big") parts.push(PARTS.hair);
+  const size=SETTINGS.zombies[actor.kind].size, bulk=.9+(n%13)/13*.3, tall=.94+(n%17)/17*.12;
+  let sizes=null;
+  if (actor.kind==="big") sizes={[B.chest]:[1.42,1.02,1.45],[B.hips]:[1.3,1,1.3],[B.head]:[.88,.88,.88],[B.armL]:[1.5,1.04,1.5],[B.armR]:[1.5,1.04,1.5],[B.foreL]:[1.6,1.05,1.6],[B.foreR]:[1.6,1.05,1.6],[B.thighL]:[1.35,1,1.35],[B.thighR]:[1.35,1,1.35]};
+  else if (actor.kind==="runner") sizes={[B.chest]:[.86,1,.84],[B.hips]:[.9,1,.9]};
+  else sizes={[B.chest]:[bulk,1,.92+(bulk-.9)*1.4],[B.hips]:[bulk*.99,1,bulk],[B.head]:[1.08,1.06,1.08]};
+  l={ parts:bit(...parts), sizes, scale:FIGURE_SCALE*size*(actor.kind==="walker"?tall:1), n,
+    dyes:[pick(DEAD.skin,1),pick(DEAD.coat,3),pick(DEAD.legs,5),pick(DEAD.boots,2),pick(DEAD.hair,11),pick(DEAD.trim,13)],
+    limp:actor.kind==="walker" && n%3===0?.55:0, arms:actor.kind==="runner"?"back":actor.kind==="big"?"heavy":["reach","hang","one","reach"][n%4], tilt:((n%9)-4)*.07 };
+  zombieLooks.set(actor,l);
+  return l;
+}
+function animateInfected(actor,dt,time) {
+  const pose=poseOf(actor), l=lookOf(actor), size=l.scale/FIGURE_SCALE, n=l.n;
+  follow(pose,actor,dt,7);
+  const run=Math.min(1,pose.speed/3.6), sway=Math.sin(pose.phase), rise=Math.max(0,actor.rising||0);
+  const lift=stride(pose,{limp:l.limp,crouch:l.arms==="back"?.16:.1,wide:l.arms==="heavy"?.1:.03,size});
+  // A blow: arms up and down again in the first part of the second between two hits.
+  const blow=actor.wait>.55?(1-actor.wait)/.45:0, lunge=Math.sin(Math.min(1,blow)*Math.PI), flinch=(actor.flinch||0)*4;
+  const stoop=l.arms==="back"?.6:l.arms==="heavy"?.32:.24+(n%5)*.05;
+  bend(B.hips,.05,.08*sway,.07*Math.cos(pose.phase)+l.limp*.14*sway);
+  bend(B.chest,stoop+.06*Math.sin(time*1.3+n)+lunge*.35-flinch*1.1,.14*sway+flinch*.5*(n%2?1:-1),.08*Math.sin(pose.phase+1)+l.tilt*.5);
+  bend(B.head,-stoop*.5+.1*Math.sin(time*.9+n)-flinch*.4,.22*Math.sin(time*.6+n*2),l.tilt*2+.08*Math.sin(time*1.7+n));
+  for (const s of sides) {
+    const a=B[s>0?"armL":"armR"], f=B[s>0?"foreL":"foreR"], w=Math.sin(time*2.1+n+s);
+    if (rise>.05) { bend(a,-2.7+.3*w,0,s*.25); bend(f,-.5); continue; }
+    if (l.arms==="back") { bend(a,.55+.35*s*sway*run-lunge*2.6,0,s*.35); bend(f,-.5-lunge*.4); }
+    else if (l.arms==="heavy") { bend(a,-.35-.35*s*sway-lunge*1.9,0,s*.32); bend(f,-.45-lunge*.3); }
+    else if (l.arms==="reach" || (l.arms==="one" && s>0)) { bend(a,-1.18+.12*w-lunge*.75,-s*.12,s*.06); bend(f,-.35-.12*w); }
+    else { bend(a,-.12-.4*s*sway*run-lunge*1.9,0,s*.12); bend(f,-.3-.1*w); }
+  }
+  placeBones(bends,l.sizes,hipMove.set(0,lift,0));
+  drawFigure(infectedModel(actor),rootAt(actor,pose.yaw,l.scale,-2*rise*size),{dyes:l.dyes,parts:l.parts,flash:(actor.flinch||0)*2.4});
+}
+
+// ---------- Falling down ----------
+
+const fallen=[];                         // those who just went down: they topple, lie still and turn to dust
+function dropBody(actor) {
+  if (fallen.length>40) fallen.shift();
+  const pose=poseOf(actor);
+  fallen.push({actor,t:0,yaw:pose.yaw,x:actor.x,z:actor.z,back:Math.cos((actor.pushX||0)||(actor.pushZ||0)?Math.atan2(actor.pushX||0,actor.pushZ||0)-pose.yaw:Math.PI)<0?-1:1,roll:((actor.look||0)%7-3)*.13});
+}
+function animateFallen(dt) {
+  for (let i=fallen.length-1;i>=0;i--) {
+    const f=fallen[i], l=lookOf(f.actor);
+    f.t+=dt;
+    if (f.t>2.4) { fallen.splice(i,1); continue; }
+    const t=Math.min(1,f.t/.62), over=t*t*(1+.12*Math.sin(Math.max(0,f.t-.62)*18)*Math.exp(-Math.max(0,f.t-.62)*9)), soft=Math.sin(Math.min(1,f.t/.4)*1.57);
+    const slide=soft*.75;
+    bend(B.hips); bend(B.chest,-.25*f.back*soft,.2*f.roll); bend(B.head,-.5*f.back*soft,f.roll*3,f.roll*2);
+    for (const s of sides) { const side=s>0?"L":"R";
+      bend(B["arm"+side],(f.back>0?-2.1:-.9)*soft*(s>0?1:.8),0,s*(.3+.5*soft)); bend(B["fore"+side],-.7*soft);
+      bend(B["thigh"+side],-.35*soft*(s>0?1:.4),0,s*.12*soft); bend(B["shin"+side],.8*soft*(s>0?.9:.35)); bend(B["foot"+side],.4*soft); }
+    placeBones(bends,l.sizes,hipMove.set(0,-.12*soft*(1-t),0));
+    const lie={x:f.x+Math.sin(f.yaw)*slide*f.back*.3,z:f.z+Math.cos(f.yaw)*slide*f.back*.3};
+    rootAt(lie,f.yaw+f.roll,l.scale,.13*over*l.scale,f.back*1.5*Math.min(1,over),f.roll*over);
+    drawFigure(infectedModel(lie),rootM,{dyes:l.dyes,parts:l.parts,flash:Math.max(0,.3-f.t)*1.4,fade:clamp01((f.t-1.25)/1.1)});
+  }
 }

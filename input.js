@@ -6,7 +6,8 @@ const input={
   using:false,                           // mouse button or finger is down
   pointing:false,                        // the mouse is over the yard
   sprint:false,
-  tool:"blaster",                        // what is in your hand, or the piece you are placing
+  attack:false,                          // the attack button or the space bar is down
+  tool:"",                              // what is in your hand, or the piece you are placing
 };
 const keys=new Set(), mouse={x:0,y:0}, stick={id:null,x:0,z:0}, fingers=new Map();
 let viewFinger=null, turning=null, pinch=null;
@@ -15,7 +16,7 @@ let viewFinger=null, turning=null, pinch=null;
 // e.code is the place of the key, so W A S D also sits right on a French or German keyboard.
 const ACTIONS={
   up:["Move up","KeyW"], left:["Move left","KeyA"], down:["Move down","KeyS"], right:["Move right","KeyD"],
-  sprint:["Sprint","ShiftLeft"], use:["Use, gather, open","KeyE"], turnPiece:["Rotate a piece","KeyR"],
+  sprint:["Sprint","ShiftLeft"], use:["Use, gather, open","KeyE"], attack:["Attack","Space"], turnPiece:["Rotate a piece","KeyR"],
   Building:["Build menu","KeyB"], Inventory:["Backpack","KeyI"], Crafting:["Crafting","KeyC"], Technology:["Technology","KeyT"],
   lookLeft:["Turn camera left","KeyQ"], lookRight:["Turn camera right","KeyX"],
   pause:["Pause","KeyP"], sound:["Sound on or off","KeyM"], speed:["Show speed","KeyF"],
@@ -126,6 +127,9 @@ function setUpInput(canvas) {
     stick.x=stick.z=0;
     knob.style.transform="";
   });
+  const fist=el("attack");
+  fist.addEventListener("pointerdown",e=>{ e.preventDefault(); wakeSound(); input.attack=true; fist.classList.add("active"); fist.setPointerCapture?.(e.pointerId); });
+  for (const end of ["pointerup","pointercancel","lostpointercapture"]) fist.addEventListener(end,()=>{ input.attack=false; fist.classList.remove("active"); });
   setTouch(matchMedia("(pointer: coarse)").matches);
 }
 function pinchNow() {
@@ -146,7 +150,8 @@ function letGo() {
   stick.x=stick.z=0;
   document.getElementById("stick").firstElementChild.style.transform="";
   input.pointing=false;
-  input.using=false;
+  input.using=input.attack=false;
+  el("attack").classList.remove("active");
 }
 
 // Once a frame: turn keys, stick and mouse into numbers for the game.
@@ -155,8 +160,12 @@ function readInput() {
   const push=Math.hypot(stick.x,stick.z);
   input.sprint=!!on("sprint") || el("run").classList.contains("active");
   [input.moveX,input.moveZ]=screenToWorld(on("right")-on("left")+stick.x*(push<.15?0:1),on("down")-on("up")+stick.z*(push<.15?0:1));
-  // The blaster aims at chest height, building tools at the ground.
-  const at=groundUnder(mouse.x,mouse.y,ITEMS[input.tool]?.gun?1:0);
+  input.striking=input.attack || !!on("attack");
+  // Weapons aim at chest height, building tools at the ground.
+  const at=groundUnder(mouse.x,mouse.y,building()?0:1);
+  // The button and the space bar turn you to whoever is closest. On a phone a tap does too.
+  const foe=(input.striking || (input.using && !input.pointing)) && !building() && (nearestFoe(reachNow()+1.2) || (input.attack && nearestFoe(7)));
+  if (foe) { input.aimX=foe.x; input.aimZ=foe.z; return; }
   if (!input.pointing && !input.using) {
     const moving=input.moveX || input.moveZ;
     input.aimX=game.hero.x+(moving?input.moveX:Math.sin(game.hero.angle));

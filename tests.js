@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","pieces","techs","world","inventory","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","pieces","techs","world","inventory","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -10,9 +10,20 @@ if (!inBrowser) for (const file of RULE_FILES)
 const still = { moveX: 0, moveZ: 0, aimX: 0, aimZ: 5, shooting: false };
 let crosses = 0;
 
+// A yard to test in: outside, no animals, and a player who already has the tools.
+function freshGame() {
+  newGame(1);
+  game.animals=[]; game.drops=[]; game.herdWait=1e9; game.goal=99;
+  game.chest.slots=emptySlots(18);
+  Object.assign(game.hero,{x:0,z:4,angle:0});
+  ["bow","axe","pick","pry"].forEach((key,i)=>game.slots[i]=newStack(key));
+  game.slots[4]={key:"food",n:2}; game.slots[5]={key:"seed",n:2};
+  receive({wood:40,stone:20,scrap:10,arrow:240});
+  game.learned.add("Turrets");
+}
 function test(name, check) {
   let problem = "";
-  try { newGame(1); receive({ wood:1960, stone:1980, scrap:1990 }); check(); } catch (error) { problem = error.message || String(error); crosses++; }
+  try { freshGame(); receive({ wood:1960, stone:1980, scrap:1990 }); check(); } catch (error) { problem = error.message || String(error); crosses++; }
   const text = problem ? name + ": " + problem : name;
   if (!inBrowser) return console.log(problem ? "BAD  " : "good ", text);
   const line = document.createElement("div");
@@ -43,7 +54,19 @@ function player() {
   for (const z of zombies) { const far = Math.hypot(z.x - hero.x, z.z - hero.z); if (far < best) { best = far; near = z; } }
   return near ? { ...still, aimX: near.x, aimZ: near.z, shooting: true } : still;
 }
+// A player with a spear or a club: goes to the closest one, hits it, and backs off when hurt.
+function fighter() {
+  const h=game.hero, foe=nearestFoe(60);
+  if (!foe) return { ...still, moveX:-h.x/9, moveZ:(5-h.z)/9 };
+  let dx=foe.x-h.x, dz=foe.z-h.z;
+  const far=Math.hypot(dx,dz)||1, go=h.hp<38?-1:far>reachNow()-.35?1:far<reachNow()-1?-.8:0;
+  // Around the house, not into it.
+  const behind=go>0 && [.25,.5,.75].some(t=>Math.abs(h.x+dx*t)<3.7 && h.z+dz*t<3.7 && h.z+dz*t>-7.7);
+  if (behind) { const side=Math.sign(h.x||foe.x||1); if (Math.abs(h.x)<4.2) { dx=side*far; dz=h.z>-2?.4:-.4; } else { dx=0; dz=Math.sign(foe.z-h.z)*far; } }
+  return { ...still, moveX:dx/far*go, moveZ:dz/far*go, aimX:foe.x, aimZ:foe.z, shooting:far<reachNow()+.4 };
+}
 function buildBase() {
+  receive({ore:200,circuit:20});
   for (const [x, z] of [[2, 2], [-2, -2], [2, -2], [-2, 2], [0, -3], [0, 3], [3, 0], [-3, 0]]) placePiece("turret", x, z);
   for (let i = -4; i <= 4; i++) for (const [x, z] of [[i, -4], [i, 4], [-4, i], [4, i]]) placePiece("wall", x, z);
 }
@@ -67,18 +90,24 @@ test("The hero moves, and stops at a wall", () => {
   expect(game.hero.x > 4, "did not move");
   expect(game.hero.x < 7, "went through the wall, to x " + game.hero.x);
 });
-test("The blaster stops a zombie", () => {
+test("Arrows stop a zombie, and are used up", () => {
   oneZombie("walker", 0, 14);
   run(4, { ...still, aimX: 0, aimZ: 14, shooting: true });
-  expect(!game.zombies.length, "it is still there");
+  expect(!game.zombies.length && carried("arrow") < 240, "it is still there");
+  setStock("arrow", 0);
+  oneZombie("walker", 0, 14);
+  run(2, { ...still, aimX: 0, aimZ: 14, shooting: true });
+  expect(!game.bullets.length && game.zombies[0].hp === 60, "shot without arrows");
 });
 test("A turret stops a zombie by itself", () => {
+  receive({ore:20,circuit:2});
   placePiece("turret", 3, 0);
   oneZombie("walker", 16, 0);
   run(12);
   expect(!game.zombies.length, "it is still there");
 });
 test("Spikes hurt and wear out", () => {
+  game.hero.z = 40;
   placePiece("spikes", 5, 0);
   const zombie = oneZombie("walker", 13, 0);
   run(3);
@@ -102,17 +131,19 @@ test("A knocked-out hero comes back", () => {
   expect(game.hero.hp > 0 && game.hero.resting <= 0, "still out");
 });
 test("Harvest requires proximity and pays once per node", () => {
-  newGame(1);
+  freshGame();
   expect(!interact(), "harvested from home");
   for (const [x,z,key,total] of [[-5,4,"wood",65],[5,4,"stone",40],[4,-5,"scrap",25]]) {
     Object.assign(game.hero,{x,z});
-    expect(!interact(), "wrong tool worked");
+    game.selected = 0;
+    expect(key==="scrap" || !interact(), "wrong tool worked");
     game.selected = {wood:1,stone:2,scrap:3}[key];
     expect(interact() && !interact(), "overlapping swings");
     run(1);
     expect(carried(key) === total && !interact(), key);
   }
-  expect(placePiece("turret", 4, 4) && carried("scrap") === 5 && carried("stone") === 30, "mixed payment");
+  receive({ore:8,circuit:1});
+  expect(placePiece("turret", 4, 4) && carried("scrap") === 5 && !carried("ore"), "mixed payment");
 });
 test("Open gates allow passage and cannot close on someone", () => {
   expect(placePiece("gate",0,3) && solidAt(0,6,.5), "missing gate");
@@ -155,17 +186,17 @@ test("An undefended house can fall", () => {
 });
 
 test("24 backpack slots and six belt slots share stacks", () => {
-  newGame(1);
+  freshGame();
   const at = game.slots.findIndex(s=>s?.key==="wood");
   expect(game.slots.length === 30 && at>=6 && moveStack(at,0), "move");
   receive({wood:5});
-  expect(game.slots[0].key === "wood" && game.slots[at].key === "blaster" && carried("wood") === 45, "swap");
+  expect(game.slots[0].key === "wood" && game.slots[at].key === "bow" && carried("wood") === 45, "swap");
   expect(pay({wood:45}) && !game.slots[0], "empty stack");
   receive({wood:25});
   expect(game.slots.filter(s=>s?.key==="wood").length === 1, "duplicate");
 });
 test("Technology respects costs, locks and prerequisites", () => {
-  newGame(1);
+  freshGame();
   expect(!research("Construction") && research("Survival") && !research("Survival"), "requirements");
   expect(research("Construction") && !research("Manufacturing") && carried("scrap")===0, "locked");
   receive({stone:2});
@@ -176,7 +207,8 @@ test("Farm, craft at a bench and use a medkit", () => {
   expect(!beginRecipe("kit") && placePiece("plot",0,3) && interact() && !interact(), "early harvest or crafting");
   updateStructures(SURVIVAL.cropDays*(SETTINGS.daySeconds+SETTINGS.nightSeconds));
   expect(interact() && carried("food")===4 && !pieceAt(0,3).planted, "crop");
-  expect(placePiece("bench",1,2) && beginRecipe("kit") && carried("food")===3, "craft");
+  receive({fiber:4,berry:5});
+  expect(placePiece("bench",1,2) && beginRecipe("kit") && carried("berry")===1, "craft");
   run(2.1);
   game.hero.hp=20;
   const kit=game.slots.findIndex(s=>s?.key==="kit");
@@ -184,7 +216,7 @@ test("Farm, craft at a bench and use a medkit", () => {
 });
 
 test("Rations and medkits use the same inventory as the hotbar", () => {
-  newGame(1);
+  freshGame();
   placePiece("bench",1,2);
   expect(beginRecipe("ration") && !game.slots[4] && !beginRecipe("kit"), "food spent twice");
   run(1.1);
@@ -317,16 +349,16 @@ test("Storage close by is used for building and crafting, but not from far away"
   expect(have("wood")===0 && !affordable({wood:1}),"used from far away");
 });
 test("Stacks split, sort and stop at their limit",()=>{
-  newGame(1);
+  freshGame();
   const at=game.slots.findIndex(s=>s?.key==="wood");
   expect(splitStack(at) && game.slots.filter(s=>s?.key==="wood").length===2 && carried("wood")===40,"split");
   sortSlots(game.slots,SETTINGS.belt);
-  expect(game.slots.filter(s=>s?.key==="wood").length===1 && carried("wood")===40 && game.slots[0].key==="blaster","sort");
+  expect(game.slots.filter(s=>s?.key==="wood").length===1 && carried("wood")===40 && game.slots[0].key==="bow","sort");
   receive({wood:2000});
   expect(carried("wood")===2040 && game.slots.every(s=>!s || s.n<=stackMax(s.key)),"stack limit");
 });
 test("Tools wear out, stop working and can be fixed",()=>{
-  newGame(1);
+  freshGame();
   Object.assign(game.hero,{x:-5,z:4}); game.selected=1;
   held().life=1;
   expect(interact(),"last swing"); run(1);
@@ -390,6 +422,119 @@ test("The land is the same after walking away and back",()=>{
   Object.assign(game.hero,{x:0,z:4}); growLand();
   expect(list()===before,"different land");
 });
+// ---------- Added in 0.7 ----------
+
+test("You start in the house with one axe on the table, and no weapon",()=>{
+  newGame(5);
+  expect(homeInterior(game.hero.x,game.hero.z) && !game.slots.some(Boolean),"hands not empty");
+  expect(game.drops.length===1 && game.drops[0].slots[0].key==="axe" && game.gear.torso.key==="jacket","axe");
+  expect(countIn(game.chest.slots,"food")===2 && !("blaster" in ITEMS) && !placePiece("turret",4,5),"trunk or turret");
+  Object.assign(game.hero,{x:-1.4,z:.6});
+  expect(localAction()===game.drops[0] && interact(localAction()) && carried("axe")===1,"take it");
+});
+test("From one axe you can reach every tool with what lies near the house",()=>{
+  newGame(5); game.animals=[]; game.herdWait=1e9;
+  receive({axe:1});
+  const close=kind=>[...game.nodes.values()].filter(n=>n.kind===kind && Math.max(Math.abs(n.cx),Math.abs(n.cz))<9);
+  const gather=kind=>{
+    const node=close(kind).find(n=>!n.returnDay), tool=SETTINGS.tools[kind];
+    expect(node,"no "+kind+" near the house");
+    Object.assign(game.hero,{x:node.x+1.5,z:node.z,stamina:100});
+    if (tool) moveStack(game.slots.findIndex(s=>s?.key===tool),game.selected);
+    expect(interact(node),"can't gather "+kind); run(1.2);
+  };
+  gather("tree"); gather("stones"); gather("stones"); gather("debris"); gather("herbs");
+  for (const key of ["pick","pry","spear","club"]) { expect(beginRecipe(key),"recipe "+key+": "+whyNotCraft(key)); run(4); expect(carried(key)===1,key); }
+  gather("rock"); gather("berries");
+  expect(close("berries").length>=4 && carried("berry")===6,"berries");
+});
+test("A club hits what is in front of you, not behind you or through a wall",()=>{
+  game.slots[0]=newStack("club");
+  Object.assign(game.hero,{x:20,z:20});
+  const front=oneZombie("walker",20,21.6), behind=oneZombie("walker",20,18.2);
+  front.stun=behind.stun=1;
+  run(.5,{...still,aimX:20,aimZ:30,shooting:true});
+  expect(front.hp<60 && behind.hp===60 && front.z>21.6,"wrong one");
+  game.zombies=[]; game.hero.attack=null;
+  Object.assign(game.hero,{x:20,z:20});
+  game.pieces.set("10,11",{kind:"wall",cx:10,cz:11,x:20,z:22,hp:99,maxHp:99});
+  const hidden=oneZombie("walker",20,23.4); hidden.stun=9;
+  game.slots[0]=newStack("bat"); run(1.2,{...still,aimX:20,aimZ:30,shooting:true});
+  expect(hidden.hp===60,"through a wall");
+  game.slots[0]=newStack("spear"); run(1.4,{...still,aimX:20,aimZ:30,shooting:true});
+  expect(hidden.hp<60,"a spear reaches over");
+});
+test("Bare hands still work, and a worn weapon hits half as hard",()=>{
+  game.selected=6; game.slots[6]=null;
+  oneZombie("walker",0,5.6).stun=2;
+  run(.5,{...still,aimX:0,aimZ:9,shooting:true});
+  expect(game.zombies[0].hp===60-FISTS.damage,"fists "+game.zombies[0].hp);
+  expect(dull({life:0})===.5 && dull({life:3})===1,"worn");
+});
+test("Deer run away, can be hunted, and give meat and hide",()=>{
+  Object.assign(game.hero,{x:30,z:20});
+  const deer=addAnimal("deer",30,26);
+  run(1.5);
+  expect(Math.hypot(deer.x-30,deer.z-20)>8,"did not run");
+  hurtAnimal(deer,99); updateAnimals(.1);
+  expect(!game.animals.length && game.drops.length===1 && countIn(game.drops[0].slots,"meat")===4 && countIn(game.drops[0].slots,"hide")===3,"catch");
+});
+test("A boar leaves you alone until you hurt it",()=>{
+  Object.assign(game.hero,{x:30,z:20});
+  const boar=addAnimal("boar",30,24);
+  run(2);
+  expect(game.hero.hp===100,"attacked first");
+  hurtAnimal(boar,10); run(3);
+  expect(game.hero.hp<100,"did not fight back");
+});
+test("Animals keep to the land and never stand in the house or a wall",()=>{
+  newGame(3); game.phase="day";
+  for (let i=0;i<150*60;i++) {
+    updateAnimals(1/60);
+    if (i%30===0) for (const a of game.animals) expect(!walkBlocked(a.x,a.z,.3),a.kind+" in a wall at "+a.x+","+a.z);
+  }
+  expect(game.animals.length>=4 && game.animals.length<=WILDLIFE.most+4,"count "+game.animals.length);
+});
+test("Meat needs a campfire",()=>{
+  receive({meat:2});
+  expect(!beginRecipe("steak") && placePiece("campfire",1,3) && beginRecipe("steak"),"fire");
+  run(2.1); game.hero.hunger=20;
+  expect(consume(game.slots.findIndex(s=>s?.key==="steak")) && game.hero.hunger>55,"meal");
+});
+test("A clatter can draws the infected away from the house",()=>{
+  Object.assign(game.hero,{x:0,z:40});
+  game.slots[0]={key:"can",n:1}; game.selected=0;
+  const z=oneZombie("walker",0,47); z.stun=.6;
+  run(.1,{...still,aimX:14,aimZ:40,shooting:true});
+  z.x=10; z.z=30; run(2);
+  expect(!game.slots[0] && game.lures.length===1 && z.x>10 && z.z>31,"not drawn "+z.x+","+z.z);
+});
+test("Turrets need research in the ruins first",()=>{
+  game.learned=new Set(); receive({ore:200,circuit:20});
+  expect(whyNot("turret",4,5)==="Not learned yet" && !research("Turrets"),"open too early");
+  for (const key of ["Survival","Construction","Weapons","Electronics","Turrets"]) expect(research(key),key);
+  expect(placePiece("turret",4,5),"still locked");
+});
+test("A new player with a spear, a few walls and spikes gets through the first horde",()=>{
+  let held=0;
+  for (const seed of [11,22,33]) {
+    newGame(seed); game.animals=[]; game.day=3; game.elapsed=SETTINGS.daySeconds-1;
+    Object.assign(game.hero,{x:0,z:6}); game.slots[0]=newStack("spear"); receive({wood:200,stone:60});
+    for (const [x,z] of [[4,0],[-4,0],[0,6],[3,5],[-3,5]]) placePiece("spikes",x,z);
+    for (const [x,z] of [[4,2],[-4,2],[4,-2],[-4,-2]]) placePiece("wall",x,z);
+    for (let i=0;i<61*60 && game.phase!=="lost";i++) updateGame(1/60,fighter());
+    if (game.phase!=="lost" && game.houseHp>0) held++;
+  }
+  expect(held>=2,"only "+held+" of 3");
+});
+test("A 0.6 save opens: the blaster became a bow with arrows",()=>{
+  const old=unpackValueDeep(packGame(game));
+  old.version=2; old.slots[0]={key:"blaster",n:1,life:900};
+  delete old.animals; delete old.lures; delete old.goal;
+  game=makeWhole(old); growLand(); run(2);
+  expect(game.slots[0].key==="bow" && carried("arrow")>=40 && Array.isArray(game.animals) && game.goal>=0,"bow");
+});
+
 if (!inBrowser) test("A save from 0.5 opens with everything in it",()=>{
   const old=unpackValueDeep(require("fs").readFileSync(__dirname+"/old-save.json","utf8"));
   game=makeWhole(old); growLand();

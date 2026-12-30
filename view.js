@@ -8,10 +8,10 @@ let night = 0;                           // 0 is day, 1 is night, and it fades b
 let flat = false;                        // true when only the menus are being checked, without 3D
 
 const geometries = {};                   // name -> shape, built once and used by everything
-const soft = { contact:1, contactBox:1, halo:1 };
+const soft = { contact:1, contactBox:1, halo:1, flash:1 };
 
 function geometryOf(name) {
-  if (soft[name]) return (geometries[name] ||= name==="halo" ? new THREE.PlaneGeometry(2,2) : new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2));
+  if (soft[name]) return (geometries[name] ||= name==="halo" || name==="flash" ? new THREE.PlaneGeometry(2,2) : new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2));
   return (geometries[name] ||= FLORA[name] ? FLORA[name]() : buildModel(MODELS[name]));
 }
 
@@ -63,6 +63,7 @@ function setUpView(canvas) {
   houseGlow.position.set(0,2.5,4.2);
   scene.add(houseGlow);
   setUpDust();
+  setUpEffects();
 
   // The see-through copy that shows where a piece will go, and a ring for how far a turret reaches.
   ghost = new THREE.Group();
@@ -73,7 +74,9 @@ function setUpView(canvas) {
   addEventListener("resize", resizeView);
   applyLook();
   // Get the drawing programs ready now, or the game would hitch at the first dusk.
-  for (const kind of ["halo","lampGlow","contact","contactBox","crate","fir","pole"]) batchFor(kind);
+  for (const kind of Object.keys(FIGURES)) crowdOf(kind);
+  crowdOf("survivor"); crowdOf("infected"); crowdOf("infectedFar"); dressCrowds();
+  for (const kind of ["halo","flash","arrow","lampGlow","contact","contactBox","crate","fir","pole"]) batchFor(kind);
   renderer.compile(scene, camera);
   return true;
 }
@@ -86,84 +89,33 @@ function resizeView() {
   resizeDepthPass();
 }
 
-const shown = new Map();                 // a thing in the game -> its meshes
-const spare = {};                        // meshes to use again, so nothing new is made mid-fight
+// ---------- What an event looks like ----------
 
-function meshesFor(thing, names) {
-  let entry = shown.get(thing);
-  if (!entry) {
-    const meshes = names.map((name) => {
-      const mesh = spare[name]?.pop() || makeMesh(name);
-      mesh.visible = true;
-      if (!mesh.parent) scene.add(mesh);
-      return mesh;
-    });
-    shown.set(thing, (entry = { names, meshes }));
-  }
-  entry.seen = true;
-  return entry.meshes;
-}
-
-function hideTheRest() {
-  for (const [thing, entry] of shown) {
-    if (!entry.seen) {
-      entry.meshes.forEach((mesh, i) => {
-        mesh.visible = false;
-        (spare[entry.names[i]] ||= []).push(mesh);
-      });
-      shown.delete(thing);
-    }
-    entry.seen = false;
-  }
-}
-
-// ---------- Little cubes that fly around when something happens ----------
-
-const puffs = [], puffShape = new THREE.BoxGeometry(.24,.24,.24);
-const puffPaints = {};
-
-function puff(x, y, z, color, count, speed) {
-  for (let i = 0; i < count; i++) {
-    let p = puffs.find((one) => one.life <= 0);
-    if (!p) {
-      if (puffs.length >= 120) return;
-      p = { mesh: new THREE.Mesh(puffShape) };
-      puffs.push(p);
-      scene.add(p.mesh);
-    }
-    p.mesh.material = puffPaints[color] ||= new THREE.MeshLambertMaterial({ color });
-    p.mesh.position.set(x, y+elevation(x,z), z);
-    p.life = 0.4 + Math.random() * 0.4;
-    p.vx = (Math.random() - 0.5) * speed;
-    p.vy = Math.random() * speed;
-    p.vz = (Math.random() - 0.5) * speed;
-  }
-}
-
-function updatePuffs(dt) {
-  for (const p of puffs) {
-    p.life -= dt;
-    p.mesh.visible = p.life > 0;
-    if (p.life <= 0) continue;
-    p.vy -= 18 * dt;
-    p.mesh.position.x += p.vx * dt;
-    p.mesh.position.y = Math.max(elevation(p.mesh.position.x,p.mesh.position.z)+0.1, p.mesh.position.y + p.vy * dt);
-    p.mesh.position.z += p.vz * dt;
-    p.mesh.scale.setScalar(Math.min(1, p.life * 3));
-  }
-}
-
-function showEvent({ type, x, z }) {
+const NODE_CHIPS={tree:0x8a6a45,rock:0x8f8d86,ore:0x9a7a5c,crate:0x7d6b57,cache:0x7d6b57,debris:0x7a6a58,salvage:0x8a5630,herbs:0x6f8040,berries:0x7a9446,mushrooms:0xa87a50,stones:0x8f8d86};
+const SOFT_NODES=new Set(["herbs","berries","mushrooms"]);
+function showEvent({ type, x, z, more }) {
   if (flat) return;
-  if (type === "pop") puff(x, 1, z, 0x839263, 12, 9);
-  if (type === "hit") puff(x, 1.2, z, 0xd7f0a8, 2, 6);
-  if (type === "build") puff(x, 0.3, z, 0xd9c39a, 8, 6);
-  if (type === "remove" || type === "break") puff(x, 0.8, z, 0x9a6b3f, 14, 9);
-  if (type === "thump") puff(x, 0.9, z, 0xc99a63, 3, 6);
-  if (type === "ouch") puff(x, 1.2, z, 0xe8762c, 5, 6);
-  if (SETTINGS.yields[type]) puff(x, 1, z, type === "tree" ? 0xbb8642 : 0xcacccd, 14, 6);
-  if (type === "house") { puff(0, 1.5, 0, 0xffc94a, 8, 9); lens.shake = 0.35; }
+  if (type==="pop") { dropBody(more); dustAt(x,.4,z,0x9a937a,5,1.1,1.1,.3); }
+  if (type==="hunted") { layDown(more); dustAt(x,.2,z,0xa8977a,5,1.2,1,.3); }
+  if (type==="hit") puff(x,1.2,z,0xd9c48a,3,5,.07);
+  if (type==="build") { dustAt(x,.1,z,0xa8977a,7,2.2,1.3,.38); puff(x,.4,z,0xb39a72,7,4,.09); poseOf(game.hero).tap=1; }
+  if (type==="remove" || type==="break") { dustAt(x,.4,z,0x94866e,9,2.2,1.5,.42); puff(x,.9,z,0x7d6348,18,7,.17); }
+  if (type==="thump") puff(x,.9,z,0xa58a62,4,5,.08);
+  if (type==="ouch") { poseOf(game.hero).hit=.22; if (options.shake) lens.shake=Math.max(lens.shake,.12); }
+  if (type==="eat") poseOf(game.hero).eat=.5;
+  if (type==="strike" && more) { puff(x,SOFT_NODES.has(more)||more==="stones"?.35:1.1,z,NODE_CHIPS[more],SOFT_NODES.has(more)?4:8,5,.09); if (more==="rock"||more==="ore") sparkAt(x,1,z,.5); }
+  if (SETTINGS.yields[type]) {
+    puff(x,SOFT_NODES.has(type)?.5:.8,z,NODE_CHIPS[type],SOFT_NODES.has(type)?7:14,SOFT_NODES.has(type)?3.5:6,SOFT_NODES.has(type)?.08:.14);
+    if (type==="tree") fellTree(game.nodes.get(toCell(x)+","+toCell(z)) || {kind:"tree",x,z,cx:toCell(x),cz:toCell(z)});
+    else if (!SOFT_NODES.has(type)) dustAt(x,.3,z,type==="rock"||type==="ore"?0xa8a59b:0x9a8a6c,6,1.4,1.2,.36);
+  }
+  if (type==="house") { puff(x||0,1.5,z||3,0xa58a62,8,6,.12); dustAt(x||0,1,z||3,0x94866e,5,2,1.3,.35); if (options.shake) lens.shake=.35; }
+  if (type==="shot") recoil=.12;
+  if (type==="clatter") { puff(x,.3,z,0xb9beb8,7,6,.08); dustAt(x,.1,z,0xa8977a,4,1.2,1,.3); }
+  if (type==="turret") { const q=pieceAt(toCell(x),toCell(z)); if (q) sparkAt(x+Math.sin(q.angle)*1.4,1.55,z+Math.cos(q.angle)*1.4,.9); }
 }
+const sparks=[];                         // bright flashes that last a blink
+function sparkAt(x,y,z,size) { if (sparks.length<24) sparks.push({x,y:y+elevation(x,z),z,size,t:.07}); }
 
 // ---------- Drawing one frame ----------
 
@@ -184,15 +136,31 @@ function drawGame(dt, time, input) {
   home.homeGlow.visible&&=night>.12;
   home.homeDoor.rotation.y+=(Number(game.doorOpen)*1.57-home.homeDoor.rotation.y)*Math.min(1,dt*11);
   recoil=Math.max(0,recoil-dt);
+  clearCrowds();
   scatter(hero);
   addMatrix("contactBox",homeShadow());
-  animateActor(hero,dt,time,input);
+  animateHero(dt,time,input);
   if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
   for (const z of game.zombies) if(Math.hypot(z.x-hero.x,z.z-hero.z)<options.distance) {
-    animateActor(z,dt,time,input);
+    animateInfected(z,dt,time);
     const wide=.62*SETTINGS.zombies[z.kind].size;
     if (!(z.rising>.4)) addMatrix("contact",flatMatrix(z.x,z.z,0,wide,wide,.05));
   }
+  for (const a of game.animals) if (Math.hypot(a.x-hero.x,a.z-hero.z)<options.distance) {
+    animateAnimal(a,dt,time);
+    const wide=.95*ANIMAL_SCALE[a.kind]*PLANS[a.kind].long+.12;
+    addMatrix("contact",flatMatrix(a.x,a.z,0,wide,wide,.05));
+  }
+  animateResting(dt,time);
+  updateCrows(dt,time);
+  animateFallen(dt);
+  updateEffects(dt,time);
+  for (let i=sparks.length-1;i>=0;i--) { const f=sparks[i]; instance("flash",f.x,f.y,f.z,lens.yaw,f.size*(.6+f.t*9),-lens.tilt); if ((f.t-=dt)<=0) sparks.splice(i,1); }
+  for (const b of game.bullets) {
+    if (b.kind==="can") { const t=1-b.left/b.whole; instance("hold_can",b.x,elevation(b.x,b.z)+1.4*(1-t)+4*2.1*t*(1-t),b.z,time*9,1.5,time*13); }
+    else instance(b.kind==="arrow"?"arrow":"bullet",b.x,elevation(b.x,b.z),b.z,b.angle);
+  }
+  for (const l of game.lures) instance("hold_can",l.x,elevation(l.x,l.z)+.12+.12*Math.abs(Math.sin(time*17)),l.z,time*5,1.5,.8*Math.sin(time*23),.5*Math.cos(time*19));
   let lights=0;
   for (const piece of game.layers.values()) {
     if (piece.kind==="roof" && Math.hypot(piece.x-hero.x-lens.toEyeX*1.5,piece.z-hero.z-lens.toEyeZ*1.5)<3.4) continue;
@@ -206,6 +174,15 @@ function drawGame(dt, time, input) {
     if (health<.75) instance("damage",piece.x,base,piece.z,piece.rotation);
     if (piece.kind==="plot" && piece.growth>=1) instance("ripe",piece.x,base,piece.z,0);
     if (!indoors) addMatrix("contactBox",flatMatrix(piece.x,piece.z,0,1.5,1.5,.045));
+    if (piece.kind==="campfire") {
+      instance("flame",piece.x,base,piece.z,time*1.7,.9+.1*Math.sin(time*11+piece.x),.06*Math.sin(time*7),.06*Math.cos(time*9),.9+.22*Math.sin(time*13+piece.z));
+      if (night>.1) glowAt(piece.x,base+.6,piece.z,1.7+.15*Math.sin(time*9));
+      if (Math.random()<dt*3) dustAt(piece.x,1.1,piece.z,0x8a8782,1,.3,.9,.16);
+      if (lights<lampPool.length && night>.05 && Math.hypot(piece.x-hero.x,piece.z-hero.z)<18) {
+        const lamp=lampPool[lights++];
+        lamp.position.set(piece.x,base+1.3,piece.z); lamp.color.setHex(0xff9a4a); lamp.intensity=night*(24+4*Math.sin(time*9)+3*Math.sin(time*23));
+      }
+    }
     if (piece.kind==="lamp") {
       if (night>.1) { instance("lampGlow",piece.x,base,piece.z,piece.rotation); glowAt(piece.x,base+3,piece.z,1.5); }
       if (lights<lampPool.length && Math.hypot(piece.x-hero.x,piece.z-hero.z)<18) {
@@ -237,15 +214,15 @@ function drawGame(dt, time, input) {
     }
   }
   if (!inside && night>.12) glowAt(0,2.7,3.2,1.6);
+  if (night>.2 && lights<lampPool.length && !inside) {          // you always see a little around you; a lamp on your cap shows more
+    const lamp=lampPool[lights++], strong=ITEMS[game.gear.extra?.key]?.light?1:0, ahead=.4+strong*2.6;
+    lamp.position.set(hero.x+Math.sin(hero.angle)*ahead,elevation(hero.x,hero.z)+3.4,hero.z+Math.cos(hero.angle)*ahead);
+    lamp.color.setHex(strong?0xfff0d0:0xc8d0e0);
+    lamp.intensity=night*(strong?38:11);
+  }
   for (;lights<lampPool.length;lights++) lampPool[lights].intensity=0;
   flushInstances();
-  for (const bullet of game.bullets) {
-    const mesh = meshesFor(bullet, ["bullet"])[0];
-    mesh.position.set(bullet.x, 0, bullet.z);
-    mesh.rotation.y = bullet.angle;
-  }
-  hideTheRest();
-  updatePuffs(dt);
+  sendCrowds();
   drawGhost(input);
   drawLight(dt, time);
   renderScene();
@@ -285,6 +262,7 @@ function takePicture(names) {
   const size3 = new THREE.Box3();
   for (const name of names) {
     const model = new THREE.Mesh(geometryOf(name), materialOf(paintFor(name)));
+    if (name.startsWith("hold_") && !name.endsWith("can")) { model.rotation.set(.1,name.includes("bow")?-1.1:1.1,-.72,"ZXY"); model.updateMatrixWorld(); }      // long things lie across the picture
     size3.expandByObject(model);
     studio.add(model);
   }
@@ -293,7 +271,7 @@ function takePicture(names) {
   shared.mist.value.w = 0;
   // Stand far enough back that tall things fit in the picture too.
   const ball = size3.getBoundingSphere(new THREE.Sphere());
-  eye.position.set(3.4, 2.5, 4.2).normalize().multiplyScalar(Math.max(1.05, ball.radius) * 3.75).add(ball.center);
+  eye.position.set(3.4, 2.5, 4.2).normalize().multiplyScalar((names[0].startsWith("hold_") ? ball.radius * 3.1 : Math.max(1.05, ball.radius) * 3.75)).add(ball.center);
   eye.lookAt(ball.center);
   renderer.setPixelRatio(1);
   renderer.setSize(size, size, false);

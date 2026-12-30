@@ -129,5 +129,10 @@ MODELS.cache=[...MODELS.crate,canvas(army,1.7,.06,1.05,0,1.43,-.3,0,3),canvas(ar
 // Clothes and packs, for the buttons.
 MODELS.jacket=[canvas(0x5f6748,1.44,1.62,.75,0,1,0),...sides.map(s=>canvas(0x4e5639,.44,1.35,.67,s*.89,1.06,0,0,0,s*13)),canvas(amber,.1,1.53,.1,0,1,.39)];
 MODELS.vest=[steel(iron,1.65,1.45,.81,0,.92,0),...sides.map(s=>canvas(0x716950,.39,.45,.8,s*.55,1.83,0))];
+MODELS.helmet=[["ball",0x4d5444,[1.7,1.5,1.9],[0,.8,0],[0,0,0],"metal"],steel(0x3a3f35,1.8,.14,2.05,0,.55,.05),canvas(0x2b2723,.12,.6,.12,.7,.15,.1,0,0,10)];
+MODELS.guards=[...sides.flatMap(s=>[canvas(0x4b4a3a,.62,1.7,.6,s*.42,.85,0),steel(0x3b403d,.6,.5,.2,s*.42,.85,.32),steel(0x4a4f49,.52,.4,.16,s*.42,.4,.32)]),canvas(0x3a352b,1.46,.22,.66,0,1.68,0)];
+MODELS.boots=sides.flatMap(s=>[plainBox(0x5a4330,.55,1,.62,s*.42,.75,-.2),plainBox(0x5a4330,.55,.42,1.25,s*.42,.3,.12),plainBox(0x7a3d1d,.6,.14,1.35,s*.42,.08,.12),canvas(amber,.57,.1,.64,s*.42,1.12,-.2)]);
+MODELS.lampcap=[["tube",0x2b2f31,[1.5,.3,1.5],[0,.7,0],[0,0,0],"cloth"],steel(0x3a4043,.6,.5,.4,0,.75,.8),["tube",0xfff0c8,[.36,.12,.36],[0,.75,1.04],[90,0,0],"glow"]];
+MODELS.bigpack=[canvas(0x4e5640,1.5,2.2,1.05,0,1.1,0),canvas(0x3f4634,1.6,.5,1.15,0,2.15,0,-6),canvas(0x5c6449,.4,1.1,.7,.9,.75,0),canvas(0x5c6449,.4,1.1,.7,-.9,.75,0),["tube",0x8a7c58,[.5,1.8,.5],[0,.1,.5],[0,0,90],"cloth"],canvas(amber,.2,1.2,.1,.3,1.2,.56)];
 MODELS.pack=[canvas(0x7b6549,1.47,1.77,.97,0,.92,0),canvas(0x514b30,1.29,.83,.4,0,.62,.56),canvas(amber,.23,1,.2,0,1.29,.51)];
 Object.assign(PIECE_MODELS,{locker:["crate"],box:["crate"],plank:["boards"],block:["stone"],patch:["repair"],hoe:["pick"],seed:["sprouts"],fiber:["sprouts"],pickup:["crate"],cache:["crate"]});

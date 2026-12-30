@@ -5,10 +5,10 @@
 
 // sharp: most pixels for each point of the screen. cover: how far plants are drawn. farTrees: from here on, simpler trees.
 const LOOKS={
-  Low:   {sharp:1,   cover:15, grass:.3, plants:.6, grassRoom:1500,  farTrees:16, shadowEvery:3, depth:false},
-  Medium:{sharp:1.5, cover:22, grass:.62,plants:1,  grassRoom:5200,  farTrees:30, shadowEvery:2, depth:false},
-  High:  {sharp:2,   cover:30, grass:1,  plants:1,  grassRoom:14000, farTrees:46, shadowEvery:1, depth:true},
-  Ultra: {sharp:2.5, cover:42, grass:1.3,plants:1.3,grassRoom:30000, farTrees:80, shadowEvery:1, depth:true},
+  Low:   {sharp:1,   cover:15, grass:.3, plants:.6, grassRoom:1500,  farTrees:16, shadowEvery:3, fullBody:0, depth:false},
+  Medium:{sharp:1.5, cover:22, grass:.62,plants:1,  grassRoom:5200,  farTrees:30, shadowEvery:2, fullBody:9, depth:false},
+  High:  {sharp:2,   cover:30, grass:1,  plants:1,  grassRoom:14000, farTrees:46, shadowEvery:1, fullBody:20, depth:true},
+  Ultra: {sharp:2.5, cover:42, grass:1.3,plants:1.3,grassRoom:30000, farTrees:80, shadowEvery:1, fullBody:40, depth:true},
 };
 const look={level:"Medium",...LOOKS.Medium};
 let saving=0;                            // steps taken to save work on a slow device
@@ -35,6 +35,7 @@ function applyLook() {
     sun.shadow.map=null;
   }
   scene.traverse(one=>{ if(one.paintName) one.material=materialOf(one.paintName); });
+  dressCrowds();
   resizeView();
 }
 // Slow for a few seconds: give up a little beauty at a time, so the game stays smooth.
@@ -69,10 +70,11 @@ const HOURS={
   day:    {sun:0xffedcf, power:4.7, sky:0xb4c3cc, ground:0x6f6350, fill:1.35, air:0x9fa798, mist:.05, wind:1},
   dawn:   {sun:0xffc793, power:4.0, sky:0xb9b2b6, ground:0x64533f, fill:1.2,  air:0xc9b194, mist:.45, wind:.7},
   sunset: {sun:0xffb070, power:5.4, sky:0xb3a7ab, ground:0x6b5a45, fill:1.4, air:0xc39a70, mist:.2,  wind:1.1},
-  night:  {sun:0x8fabe0, power:1.7, sky:0x5570a2, ground:0x2c3338, fill:1.85, air:0x1c2942, mist:.4,  wind:.8},
+  night:  {sun:0x8fabe0, power:1.7, sky:0x6480b2, ground:0x363e44, fill:2.35, air:0x223150, mist:.4,  wind:.8},
 };
 for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);
 const air={sun:new THREE.Color(),sky:new THREE.Color(),ground:new THREE.Color(),air:new THREE.Color(),power:0,fill:0,mist:0,wind:0};
+const greyAir=new THREE.Color();
 const sunWay=new THREE.Vector3(), sideWay=new THREE.Vector3(), upWay=new THREE.Vector3(), spotAt=new THREE.Vector3();
 
 function blendHours(shares) {
@@ -95,6 +97,12 @@ function drawLight(dt, time) {
   const alert=!day && hordeDay();
   blendHours(day?{dawn,sunset:dusk*(1-dark),night:dark,day:1-dawn-dusk*(1-dark)-dark}:
     {sunset:step01(.07,0,fraction)*.5,dawn:step01(.93,1,fraction)*.8,night:1-step01(.07,0,fraction)*.5-step01(.93,1,fraction)*.8});
+  // Clouds take the sun and turn everything a little grey; lightning lights it all up for a moment.
+  updateWeather(dt);
+  const {cloud,fog,rain,flash}=weather, dull=Math.max(cloud,fog*.7);
+  air.power*=1-.72*dull; air.fill*=1+.22*dull*(1-night)+flash*1.6;
+  for(const key of ["sky","ground","air"]) { const c=air[key], g=c.r*.3+c.g*.55+c.b*.15; c.lerp(greyAir.setRGB(g*.97,g,g*1.05),dull*.6); }
+  air.air.multiplyScalar(1-.16*rain); air.mist=Math.min(.95,air.mist+fog*.7+rain*.18); air.wind*=1+rain*.7+weather.storm*.8;
   // The sun crosses the sky from east to west. At the change to moonlight it is faint, so the jump doesn't show.
   if(day) { const a=.35+fraction*2.45; sunWay.set(Math.cos(a)*.95-.42,Math.sin(a)*.95+.26,.6); }
   else sunWay.set(.85-fraction*.4,1.15,.3);
@@ -115,7 +123,7 @@ function drawLight(dt, time) {
   sun.target.position.copy(spotAt);
   sun.position.copy(spotAt).addScaledVector(sunWay,62);
   // Haze starts behind the player, however far the camera stands.
-  const eye=camera.position.distanceTo(shared.hero.value), reach=options.distance;
+  const eye=camera.position.distanceTo(shared.hero.value), reach=options.distance*(1-.42*fog-.12*rain);
   shared.hazeSpan.value.set(eye+4-night*4,eye+reach*1.02-night*8);
   shared.mist.value.set(air.air.r,air.air.g,air.air.b,air.mist);
   shared.clock.value=time;
@@ -129,6 +137,7 @@ function drawLight(dt, time) {
   materialOf("halo").opacity=night*.6*flame;
   materialOf("glow").color.setScalar(.75+.5*night);
   updateDust(time);
+  drawRain();
 }
 
 // A glow that always faces the camera.
@@ -167,7 +176,7 @@ function setUpDust() {
 }
 function updateDust() {
   const u=dust.material.uniforms;
-  dust.visible=look.level!=="Low";
+  dust.visible=look.level!=="Low" && weather.rain<.2;
   u.night.value=night;
   u.color.value.setRGB(.95,.9-.02*night,.72-.45*night);
   u.strength.value=.34+.4*night;

@@ -277,6 +277,7 @@ const FLORA={
   birch:()=>growBroad(9,{tall:6.6,wide:1.15,color:0x84874c,second:0x767d47,cell:LEAF.small,birch:true,balls:7,ball:.98}),
   deadTree:()=>growDead(8), deadTree2:()=>growDead(31,6.4),
   firFar:()=>growFir(3,{tiers:6,arms:5,wide:2.3}), oakFar:()=>growBroad(5,{balls:4,cards:6,ball:1.7}),
+  berries:()=>growBush(31,0x5d7f38,0x79954a,LEAF.small,.62,6),
   bush:()=>growBush(4,0x5f6e3f,0x717b46,LEAF.small), bushDry:()=>growBush(12,0x857748,0x6f6a40,LEAF.sprig,.5,4),
   fern:()=>growRing(2,{cell:LEAF.fern,count:7,long:.95,wide:.27,rise:.42,color:0x7b8a4e,bend:.45}),
   reeds:()=>growRing(6,{cell:LEAF.reeds,count:4,long:1.05,wide:.42,rise:.95,color:0x97905a,bend:.12}),

@@ -36,15 +36,22 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `world.js` | The land: hills, roads, old places, what grows where, walls you bump into |
 | `inventory.js` | Backpack, clothes, storage, wear |
 | `rules.js` | The day, the hordes, the hero, the zombies |
+| `combat.js` | Blows, arrows, thrown things, what a hit does |
+| `animals.js` | Deer, rabbits, boar: where they live, how they flee and fight |
+| `goals.js` | The next thing to do, one line at a time |
 | `build.js` | Building, gathering, farming, crafting, research |
 | `state.js` | A game as text and back, and bringing old saves up to date |
 | `models.js` | Tools and items as lists of simple shapes, and the builder that joins the shapes |
 | `structures.js`, `architecture.js` | The pieces you build, crates and scrap; the house and the old places |
+| `gear.js` | Weapons and tools in the hand, food and small finds |
 | `surfaces.js` | Wood, rust, stone, brick: small pictures painted in code, and the materials that use them |
 | `flora.js` | Trees, bushes, grass and rocks, with the leaf pictures |
 | `landscape.js` | The ground, paths and small plants, and drawing many of one thing at once |
 | `atmosphere.js` | Sun, moon, mist and film look, and the graphics settings |
-| `actors.js` | Animated characters |
+| `body.js` | Smooth figures bent by bones, drawn as one crowd |
+| `actors.js` | How the hero and the infected move, hold things and fall |
+| `creatures.js` | The bodies and movement of the animals, and crows |
+| `effects.js` | Chips, dust, falling trees, rain and weather |
 | `camera.js`, `view.js` | The camera; the 3D view. They read the game and never change it |
 | `sound.js` | All sound and music |
 | `saves.js`, `title.js` | Keeping saves and settings; main menu, settings, pause |

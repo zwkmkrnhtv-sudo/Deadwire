@@ -131,7 +131,7 @@ function beginNew(settings) {
   place=free;
   newGame(Date.now(),settings);
   enterGame();
-  say("Chop, mine, build. The first horde comes on day "+hordeEvery()+".");
+  say("The first horde comes on day "+hordeEvery()+".");
   writeSave();
   return true;
 }

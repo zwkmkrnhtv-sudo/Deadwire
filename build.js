@@ -131,8 +131,15 @@ function nearby(kind) {
   return target;
 }
 
-const swingTime = () => SETTINGS.harvestTime * (game.learned.has("Survival") ? BONUS.harvest : 1);
+const swingTime = () => SETTINGS.harvestTime * (SETTINGS.tools[game.target?.kind] === "" ? .7 : 1) * (game.learned.has("Survival") ? BONUS.harvest : 1);
 const yieldOf = kind => scaled(SETTINGS.yields[kind], game.rules.resources);
+// What was in it: always the same basics, and sometimes a lucky find.
+function lootOf(kind) {
+  const goods = yieldOf(kind);
+  for (const [key, chance] of Object.entries(SETTINGS.finds[kind] || {}))
+    if (random() < chance * game.rules.loot) goods[key] = (goods[key] || 0) + ({ arrow: 6, fiber: 3, ore: 4 }[key] || 1);
+  return goods;
+}
 
 function interact(item = nearby()) {
   const hero = game.hero;
@@ -161,8 +168,9 @@ function interact(item = nearby()) {
     if (tool && (held()?.key !== tool || held().life === 0)) return false;
     if (hero.stamina < SURVIVAL.swingCost) return false;
     hero.stamina -= SURVIVAL.swingCost;
-    game.swing = swingTime();
     game.target = item;
+    game.swing = swingTime();
+    hero.attack = null;
   }
   return true;
 }
@@ -176,12 +184,17 @@ function harvest(dt) {
     return;
   }
   game.hero.angle = Math.atan2(dx, dz);
+  // Two blows: chips fly at each, and the second one brings it down.
+  const whole = swingTime(), before = 1 - game.swing / whole;
   game.swing = Math.max(0, game.swing - dt);
+  const now = 1 - game.swing / whole;
+  if (SETTINGS.strikes.some(at => before < at && now >= at)) happened("strike", item.x, item.z, item.kind);
   if (game.swing) return;
-  if (!receive(yieldOf(item.kind))) { happened("full"); return; }
+  const goods = lootOf(item.kind);
+  if (!receive(goods)) { happened("full"); return; }
   if (SETTINGS.tools[item.kind]) wearDown(held());
   takeNode(item);
-  happened(item.kind, item.x, item.z);
+  happened(item.kind, item.x, item.z, goods);
 }
 
 // ---------- Things that work on their own ----------
@@ -190,7 +203,7 @@ function updateStructures(dt) {
   for (const piece of game.pieces.values()) {
     const spec = SETTINGS.pieces[piece.kind];
     if (piece.kind === "plot" && piece.planted) {
-      const rate = (game.learned.has("Agriculture") ? BONUS.crops : 1) * (carried("hoe") ? BONUS.hoe : 1);
+      const rate = (game.learned.has("Agriculture") ? BONUS.crops : 1) * (carried("hoe") ? BONUS.hoe : 1) * (weatherNow().rain ? BONUS.rain : 1);
       piece.growth = Math.min(1, piece.growth + dt * rate / (SURVIVAL.cropDays * (SETTINGS.daySeconds + SETTINGS.nightSeconds)));
     }
     if (!spec.reload) continue;          // only pieces that shoot have a reload time
