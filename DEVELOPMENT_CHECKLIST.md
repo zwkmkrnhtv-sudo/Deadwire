@@ -43,7 +43,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 30 Interiors: rooms, doors, stairs, 40 pieces of furniture, 15 kinds of things to search. A card door in Site Four. Missing: locked doors elsewhere
 - [~] 31 Loot tables: crates, junk and caches sometimes hold extra. Missing: tables for each kind of place
 - [~] 32 Wandering infected near old places. Missing: survivors, events, signals
-- [~] 33 World map that fills in, with leads and home. Missing: your own markers
+- [x] 33 Explored surface, coverage percentage, radio leads, home, companions, eight named pins and optional tracking
 
 ## Infected and hordes (34 to 38)
 - [~] 34 Roam, notice, group, attack walls. They find a gap or the weakest spot. Missing: hearing

@@ -327,7 +327,7 @@ function drawBars(dt) {
   setText("actionName",action);
   syncBelt();
   goalFlash=Math.max(0,goalFlash-dt);
-  const goal=options.hints===false?{text:""}:goalNow();
+  const goal=fieldGoal(options.hints!==false);
   setText("goalText",goal.text);
   setText("goalWay",goalWay(goal.at));
   el("goal").hidden=!goal.text;

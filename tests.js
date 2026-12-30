@@ -34,6 +34,25 @@ test("Solid trunks and rocks block walking until harvested",()=>{
   }
 });
 
+if(!inBrowser) test("Loading another save with the same seed and discovery count redraws the map",()=>{
+  const vm=require("vm"), context=vm.createContext({game,SETTINGS,placeAt:()=>null});
+  vm.runInContext(require("fs").readFileSync(__dirname+"/radio.js","utf8"),context);
+  game.seen=new Set(["0,0"]);
+  const first=vm.runInContext("landSVG()",context);
+  context.game=unpackGame(packGame());
+  context.game.seen=new Set(["4,4"]);
+  expect(first!==vm.runInContext("landSVG()",context),"previous map still visible");
+});
+
+if(!inBrowser) test("The radio lead and the discovered garage share one map label",()=>{
+  const vm=require("vm"), context=vm.createContext({game,SETTINGS,placeAt,PLACES,HOUSES,SITES,leads,flatX,
+    hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,MAP_PINS,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1});
+  vm.runInContext(require("fs").readFileSync(__dirname+"/radio.js","utf8"),context);
+  game.seen.add("-3,0");
+  const map=vm.runInContext("mapHTML()",context).split("</svg>")[0];
+  expect(map.split(">West Garage</text>").length===2,"duplicate or missing label");
+});
+
 function test(name, check) {
   let problem = "";
   try { freshGame(); receive({ wood:1960, stone:1980, scrap:1990 }); check(); } catch (error) { problem = error.message || String(error); crosses++; }
@@ -1211,6 +1230,23 @@ test("A worker bin feeds a press that sends only finished parts to a shelf",()=>
   expect(press.motor && !countBox(shelf.slots,"gears"),"upgrade");
   const old=unpackGame(packGame());
   expect(old.pieces.get("1,5").motor && old.pieces.get("1,5").recipe===2,"machine save");
+});
+
+test("Tracking a saved pin leaves the horde alarm in charge",()=>{
+  expect(markSpot(52,-80) && !markSpot(Infinity,0),"coordinates");
+  changePin(1,"name","Water tower");
+  game=unpackGame(packGame());
+  expect(fieldGoal().at.name==="Water tower","lost marker");
+  game.day=hordeEvery(); game.phase="night";
+  expect(fieldGoal().hot && fieldGoal().at===HOME,"warning hidden");
+  changePin(1,"remove");
+  expect(!trackedPin() && !game.pins.length,"remove");
+});
+test("A full map can reuse a removed pin number",()=>{
+  for(let i=0;i<MAP_PINS;i++) expect(markSpot(i*10,8),"pin");
+  expect(!markSpot(-44,13) && markSpot(10,8) && game.tracking===2,"limit");
+  changePin(2,"remove");
+  expect(markSpot(-44,13) && game.tracking===2,"reuse");
 });
 
 const result = crosses ? crosses + " not working" : "All good";

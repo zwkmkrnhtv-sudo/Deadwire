@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.1 — Field map
+
+- Press M or tap Map. Tap the map to add a numbered pin, rename it and track it. Up to eight pins are saved with each world. You can also mark your position or track home.
+- The dashed line shows direction, with distance and an estimated walking time. Horde warnings still take priority. The map shows how much you have explored.
+- Loading a different save now refreshes explored areas even when the seed and explored tile count match. Discovered locations with a radio lead get one label.
+
+
 ## 0.16 — Settlement power and production lines
 
 - Learn First machines, then Settlement power and Production lines. Power equipment connects automatically within ten metres. Solar charges batteries by day. Backup generators use wood only when needed.
