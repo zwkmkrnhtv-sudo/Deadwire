@@ -46,7 +46,7 @@ const GOALS=[
   ["Beat the Ram. Get it to run into a pillar",()=>below().boss==="dead",()=>underSpot("b")],
   ["Take the helmet and the coil",()=>found("helmet") && found("ramcoil"),()=>underSpot("b")],
   ["Put the helmet on the one in the glass cell",()=>below().cell==="open",()=>underSpot("g")],
-  ["Bring Seven home",()=>game.crew.some(c=>c.special && Math.hypot(c.x,c.z)<25),()=>HOME],
+  ["Bring Seven home",()=>game.crew.some(c=>c.special && Math.min(Math.hypot(c.x,c.z),fromBase(c.x,c.z))<25),()=>HOME],
   ["Give a companion the Ram's power",()=>game.crew.some(c=>c.modules.includes("ram")),()=>HOME],
   ["Learn the cage trap, bait it and catch one",()=>game.trapped>0,()=>HOME],
   ["Research turrets",()=>game.learned.has("Turrets")],

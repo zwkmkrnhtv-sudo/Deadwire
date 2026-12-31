@@ -6,7 +6,7 @@
 - [x] Playtest of Dec 31 (0.19.1): title without the icon, solid furniture, visible doors, one room at a time, walking and sneaking. Bunkers still show the whole floor
 - [x] Priority 3 (0.19): zombie control after the first horde, first companion, modification with visible modules, companions menu, teams, and the roles guard, gatherer, farmer, carrier and scout
 - [ ] Still open from sections 15 to 17: direct control of one companion, companions that repair, more than five at once
-- [ ] Priority 4: moving the headquarters, claiming buildings, building anywhere, a radio that moves
+- [x] Priority 4: moving the headquarters, claiming buildings, building anywhere, a radio that moves (0.20; not tried on a real device yet)
 - [~] Priority 5: power, conveyors and a press exist. Missing: powered lights and research, more machines, larger groups
 - [ ] Priority 6: more places, vehicles, several settlements
 
