@@ -37,7 +37,6 @@ function radioHTML() {
   return `<div class="radio">${signal?`<div class="signal"><small>Signal from</small><b>${signal.from}</b>${signal.text.map(t=>`<p>${t}</p>`).join("")}</div>`:`<p class="static">Only static right now.</p>`}
     ${["log12","memo12","neural","tape"].filter(found).map(key=>`<div class="signal"><b>${FINDS[key].name}</b><p>${FINDS[key].about}</p></div>`).join("")}
     ${game.decoded?'<div class="row"><button data-go="Technology">Zombie research</button></div>':""}
-    ${signal?.id==="twelve" && !heard("echo12")?`<p class="static">The signal is too weak to find. You need to hear it again.</p>`:""}
     ${found("amp") && !amp?`<div class="row big"><button data-radio="mend">Fit the amplifier</button></div>`:""}
     ${lines.length?`<h3>Leads<span class="row"><button data-go="Map">Open the map</button></span></h3><div class="list">${lines.map(leadHTML).join("")}</div>`:""}
     ${old.length?`<h3>Heard before</h3><div class="row">${old.map(s=>`<button data-radio="${s.id}">${s.from}</button>`).join("")}</div>`:""}</div>`;

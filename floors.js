@@ -165,7 +165,7 @@ const doorAction=()=>doorsNear(game.hero.x,game.hero.z,1.75)[0]||null;
 function useSiteDoor({house,door,x,z}) {
   const key=doorKey(house,door.n);
   if (game.openDoors.has(key)) {         // not while someone stands in it
-    for (const who of [game.hero,...game.zombies,...game.crew]) if (Math.abs(who.x-x)<(door.flat?1.4:.7) && Math.abs(who.z-z)<(door.flat?.7:1.4)) return false;
+    for (const who of [game.hero,...game.zombies,...game.crew.filter(c=>!c.away)]) if (Math.abs(who.x-x)<(door.flat?1.4:.7) && Math.abs(who.z-z)<(door.flat?.7:1.4)) return false;
     game.openDoors.delete(key);
   } else game.openDoors.add(key);
   happened("door",x,z,game.openDoors.has(key));

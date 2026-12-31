@@ -3,7 +3,8 @@
 ## The new direction (DIRECTION.md, section 30)
 - [x] Priority 1: changes since 0.15 checked, one-axe start locked by tests, new icon
 - [x] Priority 2: everyday supplies, loot by place and container, working tools, wider recipes, what a thing is good for. Missing: a filter for big stores
-- [ ] Priority 3: zombie control after the first horde, first companion, modification, management, roles. Parts exist from 0.13 to 0.16, but still behind the town's amplifier
+- [x] Priority 3 (0.19): zombie control after the first horde, first companion, modification with visible modules, companions menu, teams, and the roles guard, gatherer, farmer, carrier and scout
+- [ ] Still open from sections 15 to 17: direct control of one companion, companions that repair, more than five at once
 - [ ] Priority 4: moving the headquarters, claiming buildings, building anywhere, a radio that moves
 - [~] Priority 5: power, conveyors and a press exist. Missing: powered lights and research, more machines, larger groups
 - [ ] Priority 6: more places, vehicles, several settlements
@@ -65,7 +66,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 ## Modified infected (39 to 45)
 - [x] Site Twelve, follow-up signal, two documents, Warden, blueprint and return to the cabin radio
 - [x] Workstation, containment modules, modification station and linked component storage
-- [~] Walker and runner capture, eight modules, up to three named companions, escort, guard, gathering, condition, XP and persistent orders. One order for the whole team. Missing advanced roles
+- [~] Walker and runner capture, eleven modules, up to five named companions by research, escort, guard, gathering, farming, carrying, scouting, condition, XP, persistent orders, three teams. Missing direct control and larger groups
 - [~] Wood and stone deliveries pause at full storage. Long-distance work outside loaded terrain remains limited
 
 ## Research, machines, power, automation (46 to 53)
@@ -111,7 +112,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] The first military bunker with a boss whose power you take home (Site Nine and the Ram), after the Warden at Site Twelve
 - [~] More bunkers and labs, each with its own boss and power: Site Nine and Site Four. More to come
 - [x] A cage trap that catches the infected alive, unlocked by bunker research
-- [~] Zombie control: link, modification station, eight modules, wood, stone and farm workers, one order for everybody. Missing: more roles
+- [~] Zombie control: link, modification station, eleven modules, wood, stone and farm workers, carriers, scouts, teams. Missing: repair crews
 
 ## Known issues
 - Not measured on a real phone. On a computer without a graphics chip, Medium draws about three times slower than version 0.4 did.

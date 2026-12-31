@@ -11,6 +11,7 @@ function freeSeven(x,z) {
   return seven;
 }
 function hurtCrew(c,damage) {
+  if (c.away) return;
   const was=c.condition;
   c.condition=Math.max(0,c.condition-damage*(c.modules.includes("frame")?.3:.6));
   c.flinch=.16;

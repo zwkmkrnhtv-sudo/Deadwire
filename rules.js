@@ -412,7 +412,7 @@ function issueOrder(c,order,resource,store) {
 function orderAll(order,team=0) {
   let n=0;
   for(const c of inTeam(team)) if((!["Gather","Haul","Scout"].includes(c.order) || order==="Follow") && issueOrder(c,order)) n++;
-  if(n) happened("orders",game.hero.x,game.hero.z,order);
+  if(n) happened("orders",game.hero.x,game.hero.z,[team,order]);
   return n;
 }
 const nextOrder=()=>game.crew.some(c=>c.order==="Follow")?"Hold":"Follow";

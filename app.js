@@ -285,7 +285,8 @@ function tellPlayer(event) {
   if (type==="bossdown") say(SETTINGS.zombies[more.kind].name+" is down");
   if (type==="speaker") say(more?"Cable cut. "+more+" to go":"All cut. Now it feels your blows");
   if (type==="choked") say("You broke its shout. Hit it now");
-  if (type==="orders") say("Everyone: "+({Home:"return home",Hold:"hold here"}[more]||more.toLowerCase()));
+  if (type==="scouted") say(more);
+  if (type==="orders") say((more[0]?"Team "+more[0]:"Everyone")+": "+({Home:"return home",Hold:"wait here"}[more[1]]||more[1].toLowerCase()));
   if (type==="roar" && more==="call") say("It calls for help");
   if (type==="full") say(more==="spill"?"Pack full. The rest lies at your feet":"Pack full");
   if (type==="worn") say("Something wore out. Check your gear.");
