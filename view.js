@@ -59,7 +59,7 @@ function setUpView(canvas) {
     lampPool.push(lamp);
     scene.add(lamp);
   }
-  houseGlow = new THREE.PointLight(0xffb545, 0, 24, 1.5);
+  houseGlow = new THREE.PointLight(0xffc078, 0, 17, 1.5);
   houseGlow.position.set(0,2.5,4.2);
   scene.add(houseGlow);
   setUpDust();

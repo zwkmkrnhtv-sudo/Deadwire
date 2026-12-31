@@ -116,7 +116,7 @@ const SEE_THROUGH=`
   if(near>.9 && fromHero.y>-.5) {
     float aside=length(fromHero-toEye/eyeFar*near);
     float grain=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
-    if(smoothstep(1.,2.5,aside)<grain*.98+.01) discard;
+    if(smoothstep(.8,1.8,aside)<grain*.98+.01) discard;
   }`;
 // Years of rain: dark runs down the walls, and patches of dirt and moss. Only on things that never move.
 const GRIME=`
@@ -135,6 +135,9 @@ const HAZE=`#include <opaque_fragment>
       gl_FragColor.rgb=mix(dim,gl_FragColor.rgb,clear);
     }
   }
+  // By moonlight eyes see little color; near a lamp it comes back.
+  float lit=dot(gl_FragColor.rgb,vec3(.3,.55,.15));
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(lit)*vec3(.76,.97,1.34),dark*.6*(1.-smoothstep(.06,.5,lit)));
   float hazeDepth=smoothstep(hazeSpan.x,hazeSpan.y,length(vViewPosition));
   float low=mist.a*exp(-max(0.,vWorld.y+1.6)*.42)*smoothstep(7.,34.,length(vWorld.xz-hero.xz));
   gl_FragColor.rgb=mix(gl_FragColor.rgb,mist.rgb,1.-(1.-low)*(1.-hazeDepth*hazeDepth*.94));`;
@@ -145,7 +148,7 @@ function patch(material,key,change) {
     Object.assign(shader.uniforms,shared);
     shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vWorld;");
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>",
-      "#include <common>\nvarying vec3 vWorld;\nuniform vec3 hero;\nuniform vec4 mist;\nuniform vec2 hazeSpan;\nuniform sampler2D sightMap;\nuniform vec4 sightBox;\nuniform vec2 sightSpan;");
+      "#include <common>\nvarying vec3 vWorld;\nuniform vec3 hero;\nuniform vec4 mist;\nuniform vec2 hazeSpan;\nuniform sampler2D sightMap;\nuniform vec4 sightBox;\nuniform vec2 sightSpan;\nuniform float dark;");
     change(shader);
     shader.vertexShader=shader.vertexShader.replace("#include <project_vertex>","#include <project_vertex>"+WORLD_VERTEX);
     shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",HAZE);

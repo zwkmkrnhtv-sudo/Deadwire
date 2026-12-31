@@ -71,7 +71,7 @@ const HOURS={
   day:    {sun:0xffedd0, power:5.0, sky:0xb6cbe2, ground:0x8c7c60, fill:2.35, air:0xa3b0b4, mist:.08, wind:1.1},
   dawn:   {sun:0xffc890, power:4.4, sky:0xb2b2c0, ground:0x7a684f, fill:2.0,  air:0xb8a892, mist:.32, wind:.7},
   sunset: {sun:0xffa866, power:5.2, sky:0xaba2b0, ground:0x7a6450, fill:2.0,  air:0xb08c6a, mist:.14, wind:1.1},
-  night:  {sun:0x9dbcf0, power:3.0, sky:0x7f9ccc, ground:0x4c5866, fill:3.6,  air:0x2a3b58, mist:.22, wind:.8},
+  night:  {sun:0x8fb2f2, power:3.1, sky:0x6f92d2, ground:0x44546c, fill:3.9,  air:0x2a3b58, mist:.22, wind:.8},
 };
 for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);
 const air={sun:new THREE.Color(),sky:new THREE.Color(),ground:new THREE.Color(),air:new THREE.Color(),power:0,fill:0,mist:0,wind:0};
@@ -135,10 +135,10 @@ function drawLight(dt, time) {
   scene.fog.color.copy(air.air);
   scene.fog.near=eye+8; scene.fog.far=eye+reach+14;
   const flame=1+.05*Math.sin(time*9)+.04*Math.sin(time*23.7);
-  houseGlow.color.set(alert?0xff6a35:0xffb066);
-  houseGlow.intensity=night*(alert?74:62)*flame*(game.houseHp>0?1:0);
-  materialOf("halo").opacity=night*.6*flame;
-  materialOf("warmth").opacity=.13+night*.3;
+  houseGlow.color.set(alert?0xff6a35:0xffc48a);
+  houseGlow.intensity=night*(alert?34:26)*flame*(game.houseHp>0?1:0);
+  materialOf("halo").opacity=night*.34*flame;
+  materialOf("warmth").opacity=.13+night*.2;
   materialOf("glow").color.setScalar(.75+.5*night);
   if(isUnder(game.hero.x)) underLight(); else materialOf("halo").color.setHex(0xffa551);
   updateDust(time); if(cellar) dust.visible=false;
