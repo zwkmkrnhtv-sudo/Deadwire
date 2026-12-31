@@ -12,6 +12,8 @@ const DOOR_HALF=.93, WALL_HALF=.13;
 // ---------- Reading a blueprint ----------
 
 const HOUSES=[], layouts={};
+// Things to search that are furniture: solid, and still there when they are empty.
+const STANDS=new Set(["cupboard","footlocker","wardrobe","desk","safe","crate","cache"]);
 function readPlan(kind) {
   if (layouts[kind]) return layouts[kind];
   const plan=BLUEPRINTS[kind], low=plan.low||0, w=plan.floors[0].rooms[0].length, d=Math.max(...plan.floors.map(f=>f.rooms.length));
@@ -45,7 +47,7 @@ function readPlan(kind) {
       up.hole=step;
     }
   });
-  floors.forEach(floor=>{ for (const [model,i,j,side] of floor.plan.stuff) { const s=standAt(model,i,j,side); if (s.wide) floor.blocks.push([s.x,s.z,s.wide,s.deep]); } });
+  floors.forEach(floor=>{ for (const [model,i,j,side] of [...floor.plan.stuff,...floor.plan.loot.filter(([kind])=>STANDS.has(kind))]) { const s=standAt(model,i,j,side); if (s.wide) floor.blocks.push([s.x,s.z,s.wide,s.deep]); } });
   return layouts[kind]=layout;
 }
 const FLIP_TO={ N:"S", S:"N", E:"W", W:"E" };
@@ -286,11 +288,14 @@ function roomFor(place) {
   const x=house.ox+i*2+floor.level*PAGE, z=house.oz+j*2;
   return floor.room(i,j) && !houseWall(house,x,z,.45)?{x,z}:null;
 }
-// An old save can put you inside a new wall. Then you stand on the nearest free spot.
-function stepClear(who) {
-  if (!siteWall(who.x,who.z,.5)) return;
-  for (let r=.5;r<14;r+=.5) for (let k=0;k<16;k++) {
+// Inside something solid, from an old save or because something new stands there? Then you get the nearest
+// free spot in the same room, or else one outside.
+function stepClear(who,size=.5) {
+  if (!walkBlocked(who.x,who.z,size)) return;
+  const house=siteInside(who.x,who.z), home=homeInterior(who.x,who.z);
+  for (const near of [true,false]) for (let r=.25;r<(near?4:14);r+=.25) for (let k=0;k<16;k++) {
     const x=who.x+Math.sin(k*.3927)*r, z=who.z+Math.cos(k*.3927)*r;
-    if (!walkBlocked(x,z,.5) && !siteInside(x,z)) { who.x=x; who.z=z; return; }
+    if (walkBlocked(x,z,size) || (near?siteInside(x,z)!==house || homeInterior(x,z)!==home:siteInside(x,z))) continue;
+    who.x=x; who.z=z; return;
   }
 }

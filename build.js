@@ -13,6 +13,11 @@ function occupied(cx, cz) {
   const close = who => Math.abs(who.x - cx * SETTINGS.cell) < 1.5 && Math.abs(who.z - cz * SETTINGS.cell) < 1.5;
   return close(game.hero) || game.zombies.some(close) || game.crew.some(c=>!c.away && close(c));
 }
+// Furniture may stand close to you, just not on you.
+function underFoot([w, d], cx, cz) {
+  const turned = Math.abs(Math.sin(game.rotation)) > .7, on = who => Math.abs(who.x - cx * 2) < (turned ? d : w) + .32 && Math.abs(who.z - cz * 2) < (turned ? w : d) + .32;
+  return on(game.hero) || game.zombies.some(on) || game.crew.some(c => !c.away && on(c));
+}
 // Why this can't stand here, in two or three words. Empty when it can.
 function whyNot(kind, cx, cz, side, turn = game.rotation) {
   const spec = SETTINGS.pieces[kind];
@@ -32,7 +37,7 @@ function whyNotHere(spec, cx, cz) {      // the same for one square
   if (!upstairs && Math.max(Math.abs(cx), Math.abs(cz)) > SETTINGS.gridHalf) return "Too far out";
   if (atHome(cx, cz) && !(spec.indoors && cz === -1 && Math.abs(cx) === 1)) return "House in the way";
   if (spec.layer ? game.layers.has(spec.layer + ":" + cx + "," + cz) : pieceAt(cx, cz)) return "Already built";
-  if (spec.solid && occupied(cx, cz)) return "Someone is there";
+  if (spec.foot ? underFoot(spec.foot, cx, cz) : spec.solid && occupied(cx, cz)) return "Someone is there";
   if (upstairs) return "";
   const node = game.nodes.get(cx + "," + cz);
   if (node && !node.returnDay) return "Clear it first";

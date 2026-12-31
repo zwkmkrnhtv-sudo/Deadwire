@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="cover-32-v3.png">
   <link rel="manifest" href="manifest.webmanifest?v=017">
   <title>DEADWIRE: HORDE PROTOCOL</title>
-  <link rel="stylesheet" href="style.css?v=019">
+  <link rel="stylesheet" href="style.css?v=0191">
 </head>
 <body class="away">
   <canvas id="view"></canvas>
@@ -31,6 +31,7 @@
     <button id="crew" data-panel="Companions" title="Companions" hidden><span id="crewText"></span></button>
     <div id="boss" hidden><b id="bossName"></b><div class="health"><i id="bossBar"></i></div></div>
     </div>
+    <div id="stance" hidden></div>
     <button id="goal" data-panel="Map" title="Open the map"><b id="goalText"></b><span id="goalWay"></span></button>
     <div id="message" role="status"></div>
     <div id="fps" hidden></div>
@@ -42,7 +43,7 @@
 
     <!-- Touch controls, equipment and menus -->
     <div id="stick" class="fingers"><i></i></div>
-    <div id="thumb"><div id="fight" class="fingers"><button id="run">Run</button><button id="attack">Attack</button></div><button id="action"><span class="keys" id="actionKey"></span><span id="actionName"></span></button></div>
+    <div id="thumb"><div id="fight" class="fingers"><button id="sneak">Sneak</button><button id="run">Run</button><button id="attack">Attack</button></div><button id="action"><span class="keys" id="actionKey"></span><span id="actionName"></span></button></div>
     <div id="dock">
       <div id="tools"></div>
       <nav>
@@ -69,32 +70,34 @@
 
   <!-- The order matters: each file uses the ones above it. -->
   <script src="three.min.js"></script>
-  <script src="settings.js?v=019"></script>
+  <script src="settings.js?v=0191"></script>
   <script src="items.js?v=018"></script>
   <script src="supplies.js?v=018"></script>
-  <script src="pieces.js?v=018"></script>
+  <script src="pieces.js?v=0191"></script>
   <script src="techs.js?v=019"></script>
-  <script src="places.js?v=019"></script>
-  <script src="blueprints.js?v=016"></script>
-  <script src="world.js?v=018"></script>
-  <script src="floors.js?v=019"></script>
-  <script src="bunker.js?v=019"></script>
+  <script src="places.js?v=0191"></script>
+  <script src="blueprints.js?v=0191"></script>
+  <script src="world.js?v=0191"></script>
+  <script src="floors.js?v=0191"></script>
+  <script src="bunker.js?v=0191"></script>
   <script src="loot.js?v=018"></script>
   <script src="boss.js?v=016"></script>
-  <script src="howler.js?v=016"></script>
+  <script src="howler.js?v=0191"></script>
   <script src="horde.js?v=016"></script>
   <script src="friends.js?v=019"></script>
   <script src="teams.js?v=019"></script>
+  <script src="stance.js?v=0191"></script>
+  <script src="sight.js?v=0191"></script>
   <script src="inventory.js?v=018"></script>
   <script src="base.js?v=018"></script>
-  <script src="cabin.js?v=018"></script>
-  <script src="walls.js?v=018"></script>
+  <script src="cabin.js?v=0191"></script>
+  <script src="walls.js?v=0191"></script>
   <script src="traps.js?v=016"></script>
-  <script src="animals.js?v=016"></script>
-  <script src="combat.js?v=016"></script>
+  <script src="animals.js?v=0191"></script>
+  <script src="combat.js?v=0191"></script>
   <script src="goals.js?v=019"></script>
-  <script src="rules.js?v=019"></script>
-  <script src="build.js?v=019"></script>
+  <script src="rules.js?v=0191"></script>
+  <script src="build.js?v=0191"></script>
   <script src="state.js?v=019"></script>
   <script src="models.js?v=016"></script>
   <script src="structures.js?v=016"></script>
@@ -105,19 +108,19 @@
   <script src="fort.js?v=016"></script>
   <script src="yard.js?v=016"></script>
   <script src="furniture.js?v=016"></script>
-  <script src="buildings.js?v=016"></script>
+  <script src="buildings.js?v=0191"></script>
   <script src="cabinlook.js?v=016"></script>
   <script src="settlements.js?v=016"></script>
   <script src="pictures.js?v=016"></script>
   <script src="surfaces.js?v=016"></script>
   <script src="fire.js?v=016"></script>
   <script src="flora.js?v=016"></script>
-  <script src="landscape.js?v=016"></script>
+  <script src="landscape.js?v=0191"></script>
   <script src="people.js?v=016"></script>
   <script src="body.js?v=016"></script>
-  <script src="actors.js?v=016"></script>
+  <script src="actors.js?v=0191"></script>
   <script src="pit.js?v=016"></script>
-  <script src="under.js?v=016"></script>
+  <script src="under.js?v=0191"></script>
   <script src="companions.js?v=019"></script>
   <script src="howlerlook.js?v=016"></script>
   <script src="hordelook.js?v=016"></script>
@@ -128,13 +131,13 @@
   <script src="atmosphere.js?v=016"></script>
   <script src="camera.js?v=016"></script>
   <script src="view.js?v=016"></script>
-  <script src="input.js?v=016"></script>
-  <script src="radio.js?v=019"></script>
+  <script src="input.js?v=0191"></script>
+  <script src="radio.js?v=0191"></script>
   <script src="crewgear.js?v=019"></script>
   <script src="teammenu.js?v=019"></script>
   <script src="crew.js?v=019"></script>
   <script src="menus.js?v=019"></script>
-  <script src="title.js?v=019"></script>
-  <script src="app.js?v=019"></script>
+  <script src="title.js?v=0191"></script>
+  <script src="app.js?v=0191"></script>
 </body>
 </html>

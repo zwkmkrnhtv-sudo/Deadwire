@@ -3,6 +3,7 @@
 ## The new direction (DIRECTION.md, section 30)
 - [x] Priority 1: changes since 0.15 checked, one-axe start locked by tests, new icon
 - [x] Priority 2: everyday supplies, loot by place and container, working tools, wider recipes, what a thing is good for. Missing: a filter for big stores
+- [x] Playtest of Dec 31 (0.19.1): title without the icon, solid furniture, visible doors, one room at a time, walking and sneaking. Bunkers still show the whole floor
 - [x] Priority 3 (0.19): zombie control after the first horde, first companion, modification with visible modules, companions menu, teams, and the roles guard, gatherer, farmer, carrier and scout
 - [ ] Still open from sections 15 to 17: direct control of one companion, companions that repair, more than five at once
 - [ ] Priority 4: moving the headquarters, claiming buildings, building anywhere, a radio that moves

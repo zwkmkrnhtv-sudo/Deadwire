@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.19.1: Closed doors (Dec 31)
+From the owner's playtest.
+
+**Fixed**
+- The doors of every building had been invisible since 0.13: two files used the same name for drawing a door, and the later one won. They are back, and a test now stops two files from sharing a name.
+- You can't walk through furniture any more: the bed, tables and trunk in your cabin, everything in the buildings, the farm and the camps, and the tables, beds and chairs you place. Cupboards and desks stay standing when they are empty. If something solid stands where you are, also in an old save, you get the nearest free spot.
+
+**New**
+- Inside a building you see only the room you are in. What is behind a closed door stays dark, the infected included, and shows when the door is open. The same goes for upstairs, cellars and the big cabin.
+- Every building has a painted front door with a light frame. When a door is on the far side, an arrow over the roof shows where it is.
+- Walk, run and sneak. Normal speed used to be as fast as a sprint, on phone and computer. Now you walk, Shift or the Run button runs, and Z or the Sneak button sneaks. The infected and animals notice you from much closer when you sneak and from further away when you run. The first blow from hiding counts three times.
+
+**Changed**
+- Running takes less stamina and stamina comes back faster. Travel times on the map count walking and running mixed.
+- The kitchen of the family houses has a door. A few boxes moved so every room can still be reached.
+
 ## 0.19: They listen (Dec 31)
 **New**
 - The signal that leads to zombie control now comes right after the first horde you survive. No amplifier is needed any more. It leads to Site Twelve, the Warden and the control plans.

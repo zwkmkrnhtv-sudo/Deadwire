@@ -102,7 +102,7 @@ function drawUnder(hero,dt,time,lights) {
     }
     for (const [a,d] of [[0,-1],[1,0],[-1,0],[0,1]]) if (!open(i+a,j+d)) addMatrix("contactBox",flatMatrix(x+a*.75,z+d*.75,0,a?.9:1.7,d?.9:1.7,.012));
     if (!arena && n>.93) instance("uCable",x,0,z,Math.floor(n*90)%2*1.571);
-    if ("DLC".includes(c)) drawDoor(b,i,j,x,z,!closedAt(b,c),dt);
+    if ("DLC".includes(c)) drawBlastDoor(b,i,j,x,z,!closedAt(b,c),dt);
     if (c==="p") { const k=i+","+j; instance(s.broken?.includes(k)?"uPillarGone":s.cracks?.[k]?"uPillarCracked":"uPillar",x,0,z,0); }
     if (c==="v") instance("uVent",x,0,z-2,0);
     if (c==="E") instance("uStairs",x,0,z+.4,0);
@@ -131,7 +131,7 @@ function drawUnder(hero,dt,time,lights) {
   });
   return lights;
 }
-function drawDoor(b,i,j,x,z,isOpen,dt) {
+function drawBlastDoor(b,i,j,x,z,isOpen,dt) {
   const key=b.key+i+","+j, now=doorsSlid[key]=(doorsSlid[key]??(isOpen?1:0))+((isOpen?1:0)-(doorsSlid[key]??0))*Math.min(1,dt*3.2);
   const across=letterAt(b,i-1,j)==="#", yaw=across?0:1.571;
   instance("uFrame",x,0,z,yaw);

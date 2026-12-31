@@ -198,7 +198,7 @@ function visitPlaces() {
 
 // ---------- Getting home in time ----------
 
-const walkHome = () => { const { x, z } = surfaceSpot(); return Math.hypot(x, z) / SETTINGS.hero.speed + (bunkerNow() ? 6 : 0); };
+const walkHome = () => { const { x, z } = surfaceSpot(); return Math.hypot(x, z) / STANCE.travel + (bunkerNow() ? 6 : 0); };
 function homeWarning() {
   if (!game.radio.fixed || game.warnedDay === game.day || game.phase !== "day" || !hordeDay() || walkHome() < 6) return;
   if (SETTINGS.daySeconds - game.elapsed > walkHome() * 1.5 + 35) return;

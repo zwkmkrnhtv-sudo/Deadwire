@@ -269,7 +269,7 @@ function useBunker(item) {
 // ---------- The infected down here ----------
 
 function updateUnder(zombie,spec,dt) {
-  const b=bunkerAt(zombie.x), hero=game.hero, who=hero.resting<=0 && Math.hypot(hero.x-zombie.x,hero.z-zombie.z)<(zombie.heard>0?60:11)?hero:null;
+  const b=bunkerAt(zombie.x), hero=game.hero, who=hero.resting<=0 && Math.hypot(hero.x-zombie.x,hero.z-zombie.z)<(zombie.heard>0?60:11*noticeNow())?hero:null;
   zombie.heard=Math.max(0,(zombie.heard||0)-dt);
   if (who && (zombie.mad>0 || clearLine(b,zombie.x,zombie.z,who.x,who.z,.2))) zombie.heard=Math.max(zombie.heard,4);
   if (!who || !(zombie.heard>0) || stepsTo(b,zombie,who)<0) return wander(zombie,dt);

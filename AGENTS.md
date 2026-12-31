@@ -54,6 +54,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `under.js`, `companions.js` | What bunkers, bosses, friends and the cage look like |
 | `crew.js` | The companions sign and the boss bar. The menu is `labHTML` in `teammenu.js` |
 | `teams.js` | How many companions you can lead (`LEAD`), teams, carriers (`haulStep`) and scouts (`sendScout`) |
+| `stance.js` | Walking, running, sneaking and how far you are noticed (`noticeNow`) |
+| `sight.js` | What you can see inside a building (`inView`, `seenIn`): your room, and others through open doors |
 | `crewgear.js` | What each module looks like on a body (`CREW_GEAR`) and the photos for the menu. A new module needs a line in `RIGS` and one here |
 | `teammenu.js` | The companions menu and what its buttons do |
 | `traps.js` | What each trap does |

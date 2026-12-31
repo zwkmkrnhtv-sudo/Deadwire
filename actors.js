@@ -58,8 +58,8 @@ function follow(pose,actor,dt,quick) {
   pose.phase+=back*6.283*far/(4*LEG*Math.sin(swing)*(1+Math.max(0,pose.speed-4)*.13));
 }
 // Hips, knees and feet. limp makes one leg lag. Returns how far the hips come down so a foot is on the ground.
-function stride(pose,{limp=0,crouch=0,wide=0,speed=pose.speed,size=1}={}) {
-  const go=Math.min(1,speed/(1.1*size)), a=(pose.swing||.3)*go, run=Math.max(0,Math.min(1,(speed-3)/4));
+function stride(pose,{limp=0,crouch=0,wide=0,speed=pose.speed,size=1,runs=3}={}) {
+  const go=Math.min(1,speed/(1.1*size)), a=(pose.swing||.3)*go, run=Math.max(0,Math.min(1,(speed-runs)/4));
   let lowest=0;
   for (const s of sides) {
     const side=s>0?"L":"R", at=pose.phase+(s>0?0:Math.PI), drag=s>0?1-limp:1;
@@ -158,8 +158,9 @@ const floorAt=(x,z)=>elevation(x,z)+(homeInterior(x,z)?.27:0)+(game.layers.has("
 function animateHero(dt,time,input) {
   const hero=game.hero, pose=poseOf(hero), down=hero.resting>0, item=ITEMS[input.tool];
   follow(pose,hero,dt,20);
+  pose.sneak=(pose.sneak||0)+((hero.sneaking?1:0)-(pose.sneak||0))*Math.min(1,dt*9);
   const run=Math.min(1,pose.speed/8), breath=Math.sin(time*1.9)*(1-run);
-  let lift=stride(pose,{crouch:.05+(game.swing && SETTINGS.tools[game.target?.kind]===""?.55:0)});
+  let lift=stride(pose,{runs:4.3,crouch:.05+pose.sneak*.42+(game.swing && SETTINGS.tools[game.target?.kind]===""?.55:0)});
   // What the hands are doing: a stroke, a held tool, a meal, or nothing.
   const kind=building()?"repair":input.tool, tapping=pose.tap>0;
   pose.tap=Math.max(0,(pose.tap||0)-dt*2.6);

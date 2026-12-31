@@ -53,7 +53,8 @@ function landBlow() {
     near.push([far,foe,dx/(far||1),dz/(far||1)]);
   }
   near.sort((a,b)=>a[0]-b[0]);
-  for (const [,foe,dx,dz] of near.slice(0,spec.hits)) strikeFoe(foe,spec.damage*dull(stack),dx,dz,spec.push,spec.stun);
+  if (near.length && ambush(near[0][1])>1) happened("ambush",hero.x,hero.z);
+  for (const [,foe,dx,dz] of near.slice(0,spec.hits)) strikeFoe(foe,spec.damage*dull(stack)*ambush(foe),dx,dz,spec.push,spec.stun);
   if (near.length && stack && ITEMS[stack.key].melee) wearDown(stack);
 }
 function strikeFoe(foe,damage,dx,dz,push,stun=0) {

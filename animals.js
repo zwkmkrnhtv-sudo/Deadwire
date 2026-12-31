@@ -53,7 +53,7 @@ function updateAnimals(dt) {
     a.look2=(a.look2||0)-dt;
     if (a.look2<=0) {                    // a glance around, a few times a second
       a.look2=.2;
-      const far=Math.hypot(hero.x-a.x,hero.z-a.z), sight=spec.sight*(hero.running?1.5:1);
+      const far=Math.hypot(hero.x-a.x,hero.z-a.z), sight=spec.sight*noticeNow();
       if (!hidden && far<sight) frighten(a,hero);
       for (const z of game.zombies) if (Math.abs(z.x-a.x)<6 && Math.abs(z.z-a.z)<6) { frighten(a,z); break; }
       if (hidden || far>16) a.angry=0;
