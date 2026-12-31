@@ -5,7 +5,7 @@ const placeName=key=>{ if (!key) return "your old cabin"; const p=game.pieces.ge
 const stationHere=()=>nearPost(game.hero.x,game.hero.z);
 function hqHTML() {
   const post=stationHere(), cabin=!post && homeInterior(game.hero.x,game.hero.z);
-  if (!post && !(cabin && game.base)) return knows("Settling") || !game.decoded?"":`<h3>Headquarters</h3><p class="facts">You live here. Learn Settling to move somewhere else.</p>`;
+  if (!post && !(cabin && game.base)) return knows("Relocation") || !game.decoded?"":`<h3>Headquarters</h3><p class="facts">You live here. With the settlement technologies you can move somewhere else.</p>`;
   const key=post?post.cx+","+post.cz:"", no=whyNotMove(post);
   if (no==="You live here") return `<h3>Headquarters</h3><p class="static">This is your headquarters. Hordes come here, and you wake up here.</p>`;
   if (askMove===key) return `<h3>Headquarters</h3><div class="signal"><b>Move to ${clean(placeName(key))}?</b><p>From now on the hordes come here, and you wake up here. Everything you built and stored at the old place stays, but nothing protects it for you.</p>

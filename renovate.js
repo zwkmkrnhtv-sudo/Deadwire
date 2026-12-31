@@ -11,20 +11,20 @@ const WALLS={
   wood:{ name:"Wooden wall", cost:{wood:6}, hp:130 },
   plank:{ name:"Plank wall", cost:{plank:3,nails:3}, hp:180 },
   brick:{ name:"Brick wall", cost:{block:4}, hp:300 },
-  concrete:{ name:"Concrete wall", cost:{block:4,stone:8}, hp:420, tech:"Construction" },
-  metal:{ name:"Metal wall", cost:{sheet:3,bolts:3}, hp:520, tech:"Machines" },
+  concrete:{ name:"Concrete wall", cost:{block:4,stone:8}, hp:420, tech:"Renovation" },
+  metal:{ name:"Metal wall", cost:{sheet:3,bolts:3}, hp:520, tech:"Renovation" },
 };
 const PANES={
   standard:{ name:"Window", cost:{glass:1,plank:1} },
   wide:{ name:"Large window", cost:{glass:2,plank:1} },
   boarded:{ name:"Boarded window", cost:{plank:2,nails:3}, more:40 },
-  barred:{ name:"Reinforced window", cost:{glass:1,sheet:1,bolts:2}, more:90 },
+  barred:{ name:"Reinforced window", cost:{glass:1,sheet:1,bolts:2}, more:90, tech:"Renovation" },
 };
 const DOORS={
   wooden:{ name:"Wooden door", cost:{plank:3,nails:4}, blows:10 },
-  metal:{ name:"Metal door", cost:{sheet:3,bolts:3}, blows:18, leaf:"metal" },
-  heavy:{ name:"Industrial door", cost:{steel:2,sheet:2,bolts:4}, blows:28, leaf:"lab", tech:"Machines" },
-  gate:{ name:"Garage door", cost:{sheet:5,bolts:4,motor:1}, blows:22, ground:true },
+  metal:{ name:"Metal door", cost:{sheet:3,bolts:3}, blows:18, leaf:"metal", tech:"Renovation" },
+  heavy:{ name:"Industrial door", cost:{steel:2,sheet:2,bolts:4}, blows:28, leaf:"lab", tech:"Renovation" },
+  gate:{ name:"Garage door", cost:{sheet:5,bolts:4,motor:1}, blows:22, ground:true, tech:"Renovation" },
   way:{ name:"Opening without a door", cost:{plank:2}, blows:0 },
 };
 const FLOORING={
@@ -189,7 +189,7 @@ function partOptions(p) {
     if (stairs) return [{id:"",name:"The stairs need this side as it is",cost:{},tools:[],no:"Stairs"}];
     if (wornPart(p) || e?.hurt>0 || e?.hole) add("fix",e.hole?"Close the hole":"Restore",e.hole?{plank:4,nails:4}:RESTORE);
     for (const [k,w] of Object.entries(WALLS)) if (e?.type!=="wall" || styleOf(p.house,e)!==k) add("wall:"+k,w.name,w.cost,{about:p.house.home && outer?"":"Strength "+w.hp,no:knows(w.tech)?"":"Learn "+TECHS[w.tech].name.toLowerCase()});
-    if (outer && e.type==="wall" && !cellar) { for (const [k,w] of Object.entries(PANES)) if (e.window!==k) add("window:"+k,w.name,w.cost); if (e.window!=="none" && (e.window || e.seenWindow!==false)) add("window:none","Close the window",{plank:2,nails:2}); }
+    if (outer && e.type==="wall" && !cellar) { for (const [k,w] of Object.entries(PANES)) if (e.window!==k) add("window:"+k,w.name,w.cost,{no:knows(w.tech)?"":"Learn "+TECHS[w.tech].name.toLowerCase()}); if (e.window!=="none" && (e.window || e.seenWindow!==false)) add("window:none","Close the window",{plank:2,nails:2}); }
     if (!(outer && (up || cellar || p.house.home))) for (const [k,d] of Object.entries(DOORS)) if (!d.ground || p.level===0 && !p.house.home) add((k==="gate"?"gate:":k==="way"?"way:":"door:")+k,d.name,d.cost,{about:d.blows?"Holds "+d.blows+" blows":"",no:knows(d.tech)?"":"Learn "+TECHS[d.tech].name.toLowerCase()});
     if (e && !(outer && (up || cellar || p.house.home)) && !e.bare) add("remove",e.type==="door"?"Remove the door and its wall":"Remove",{},{gives:e.style?scaled(WALLS[e.style].cost,.5):{wood:2}});
   }
@@ -264,6 +264,7 @@ function whyNotChange(p,id) {
 function whyNotRoomHere(p) {
   const {house,i,j,x,z}=p, {plan}=house, cx=x/2, cz=z/2, [w,d]=[Math.max(plan.w,i+1)-Math.min(plan.i0,i),Math.max(plan.d,j+1)-Math.min(plan.j0,j)];
   if (!inLand(landOf(house.name),x-.9,z-.9) || !inLand(landOf(house.name),x+.9,z+.9)) return "Beyond your land";
+  if (!knows("Expansion")) return "Learn "+TECHS.Expansion.name.toLowerCase();
   if (i< -ADDING.reach || j< -ADDING.reach || i>=plan.baseW+ADDING.reach || j>=plan.baseD+ADDING.reach || Math.max(w,d)>ADDING.most) return "Too far from the building";
   const front=(house.basePlan||house.plan).doors.find(d=>d.type!=="door"), [a,b]=SIDE_WAY[front.side];
   if (Math.abs(front.x+a-i*2)<(b?3:1) && Math.abs(front.z+b-j*2)<(a?3:1)) return "Keep the front door free";

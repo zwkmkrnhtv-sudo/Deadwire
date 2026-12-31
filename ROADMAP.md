@@ -30,7 +30,9 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.21 | **Second playtest:** line of sight, real doors, beating on doors, rooms with their own loot and furniture | live |
 | 0.22 | **Buildings of your own 1 and 2** (PROPERTIES.md): property details, boundaries, claiming; remove, restore and replace walls, doors, windows, floors and furniture | live |
 | 0.23 | **3:** rooms onto a claimed building, more land, the starter cabin from inside | live |
-| 0.24 | **4 and 5:** settlement technologies, headquarters through them, settlement menu | next |
+| 0.24 | **4 and 5:** settlement technologies, headquarters through them, a menu for your places | live |
+| 0.25 | **Priority 5** (DIRECTION.md): electricity you can see and use, more machines, larger companion groups | next |
+| later | From PROPERTIES.md: more floors on top, companions that carry goods between places, several places at work at once | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
 | Later | **Priority 6:** more places, vehicles, several settlements, robots, desktop package | planned |
 

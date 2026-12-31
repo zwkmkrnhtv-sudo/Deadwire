@@ -63,7 +63,7 @@ const GOALS=[
   ["Beat the Howler. Cut the loudspeakers, hide behind pillars",()=>below("four").boss==="dead",()=>underSpot("b","four")],
   ["Take its voice",()=>found("voicebox"),()=>underSpot("b","four")],
   ["Give a companion the Howler's voice",()=>game.crew.some(c=>c.modules.includes("howl")),()=>HOME],
-  ["Learn Settling. Then claim a building you like, or mark land of your own",()=>!!game.visitedBases || Object.keys(game.homes).length>0 || [...game.pieces.values()].some(p=>p.kind==="radioPost")],
+  ["Learn Property management. Then claim a building you like, or mark land of your own",()=>!!game.visitedBases || Object.keys(game.homes).length>0 || [...game.pieces.values()].some(p=>p.kind==="radioPost")],
   ["Build a radio station there and move your headquarters",()=>!!game.visitedBases],
 ];
 function goalNow() {

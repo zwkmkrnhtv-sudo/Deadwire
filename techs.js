@@ -1,5 +1,5 @@
 // What you can learn, what it costs and what it changes. needs: what you have to know first.
-const BRANCHES = ["Zombie research","Survival","Construction","Agriculture","Processing","Manufacturing","Electricity","Automation","Signal","Transport","Advanced"];
+const BRANCHES = ["Zombie research","Survival","Construction","Settlement","Agriculture","Processing","Manufacturing","Electricity","Automation","Signal","Transport","Advanced"];
 const TECHS = {
   Analysis:{name:"Infection Analysis",branch:"Zombie research",about:"Build a research workstation and component storage.",cost:{phaseCore:1,scrap:8,papers:2}},
   Interface:{name:"Neural Interface",branch:"Zombie research",about:"Build a modification station. Requires a research workstation.",needs:["Analysis"],cost:{circuit:1,scrap:8,cable:2}},
@@ -15,7 +15,11 @@ const TECHS = {
   Survival:{ name:"Field training", branch:"Survival", about:"Harvest 30% faster.", cost:{scrap:5} },
   Construction:{ name:"Masonry", branch:"Construction", about:"New stone walls get 100 more health.", cost:{stone:10,scrap:5}, needs:["Survival"] },
   Carpentry:{ name:"Carpentry", branch:"Construction", about:"Storage sheds and watchtowers. You need it to build a bigger cabin.", cost:{plank:15,scrap:15}, needs:["Construction"] },
-  Settling:{ name:"Settling", branch:"Construction", about:"Claim old buildings, build a radio station, and move your headquarters there.", cost:{plank:20,cable:4,papers:1}, needs:["Carpentry","Control"] },
+  Settling:{ name:"Property management", branch:"Settlement", about:"Claim old buildings and open land, and change them any way you like.", cost:{plank:20,rope:2,papers:1}, needs:["Carpentry"] },
+  Expansion:{ name:"Property expansion", branch:"Settlement", about:"Build new rooms onto a building, and make its land bigger.", cost:{plank:25,nails:30,papers:1}, needs:["Settling"] },
+  Renovation:{ name:"Advanced renovation", branch:"Settlement", about:"Concrete and metal walls, metal and industrial doors, garage doors and reinforced windows.", cost:{block:12,sheet:6,bolts:12,manual:1}, needs:["Settling","Machines"] },
+  Portable:{ name:"Portable communications", branch:"Settlement", about:"Build a radio station on your own land. It works like the radio in your cabin.", cost:{cable:4,circuit:1,papers:1}, needs:["Settling"] },
+  Relocation:{ name:"Settlement relocation", branch:"Settlement", about:"Make another property your headquarters. The hordes follow you there.", cost:{plank:20,cable:2,papers:2}, needs:["Portable","Control"] },
   Traps:{ name:"Trap making", branch:"Construction", about:"Jaw traps, swinging logs and fire trenches.", cost:{wood:25,scrap:10}, needs:["Survival"] },
   Grid:{name:"Settlement power",branch:"Electricity",about:"Solar racks, wood generators and battery banks. Power links automatically within ten metres.",cost:{scrap:18,circuit:1,manual:1},needs:["Machines"]},
   Lines:{name:"Production lines",branch:"Automation",about:"Conveyors, powered fabrication and machine upgrades.",cost:{steel:2,circuit:1,manual:1,drive:1},needs:["Grid"]},
