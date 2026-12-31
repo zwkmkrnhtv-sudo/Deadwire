@@ -13,7 +13,7 @@ function darkenHouse(house,level,base) {
   if (!eye || eye.level!==level) return;
   darkHouse={house,eye};
   const {size,step}=DARK;
-  shared.sightBox.value.set(house.ox-3,house.oz-3,1/(size*step),1/(size*step));
+  shared.sightBox.value.set(house.box.x0-2,house.box.z0-2,1/(size*step),1/(size*step));
   shared.sightSpan.value.set(base-.12,base+STOREY-.1);
 }
 // Once a frame, after the buildings: what changed fades in or out within a quarter of a second.
@@ -23,9 +23,9 @@ function updateDarkness(dt) {
   darkHouse=null;
   const place=house.name+house.kind+eye.level+eye.mine, key=place+Math.round(eye.x*7)+","+Math.round(eye.z*7)+house.plan.doors.map(d=>doorOpenAt(house,d.n)?1:0).join("");
   if (key!==DARK.key) {
-    const far=lookAroundIn(house,eye), w=Math.min(size,(house.wide*2+4)/step), d=Math.min(size,(house.deep*2+4)/step), room=(x,z)=>floor.room(Math.round(x/2),Math.round(z/2));
+    const far=lookAroundIn(house,eye), {box}=house, left=box.x0-2-house.ox, top=box.z0-2-house.oz, w=Math.min(size,(box.x1-box.x0+4)/step), d=Math.min(size,(box.z1-box.z0+4)/step), room=(x,z)=>floor.room(Math.round(x/2),Math.round(z/2));
     for (let j=0;j<size;j++) for (let i=0;i<size;i++) {
-      const x=(i+.5)*step-3, z=(j+.5)*step-3;
+      const x=(i+.5)*step+left, z=(j+.5)*step+top;
       let seen=1;
       if (i<w && j<d && (room(x,z) || eye.mine && (room(x+.4,z) || room(x-.4,z) || room(x,z+.4) || room(x,z-.4)))) {
         const dx=x-eye.x, dz=z-eye.z;

@@ -10,7 +10,7 @@
 - [x] Playtest of Dec 31, 22:11 (0.21): line of sight in rooms, narrow doors for each kind of room, hinges, beating on doors, furniture and loot for every room. Not tried on a real device yet; the sounds were only checked in code, nobody has listened to them
 - [x] PROPERTIES.md 1 (0.22): property details, boundaries, claiming, boundary posts for open land
 - [x] PROPERTIES.md 2 (0.22): walls, doors, windows, floors and furniture of a claimed building can be removed, restored and replaced; paths, sight and saves follow. Not in it: the starter cabin, roofs, moving old furniture around (it can only be taken apart). Not tried on a real device
-- [ ] PROPERTIES.md 3: building around it, a bigger area, renovation menus
+- [x] PROPERTIES.md 3 (0.23): rooms onto a claimed building, more land in three steps, open land with boundary posts, the starter cabin in Renovate. Not in it: more floors, opening the cabin's outer walls. Not tried on a real device
 - [ ] PROPERTIES.md 4: settlement technologies, headquarters through them
 - [ ] PROPERTIES.md 5: settlement menu, groundwork for moving goods, old saves
 - [~] Priority 5: power, conveyors and a press exist. Missing: powered lights and research, more machines, larger groups

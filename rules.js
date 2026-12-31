@@ -18,7 +18,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     gear: { head: null, torso: null, legs: null, feet: null, back: null, extra: null },
     learned: new Set(), jobs: [],
     base: "", homes: {}, visitedBases: 0,         // where you live: headquarters.js. Land and buildings that are yours: properties.js
-    houseHp: HOUSE_LEVELS[0].hp, houseLevel: 0, doorOpen: false,
+    houseHp: HOUSE_LEVELS[0].hp, houseLevel: 0, cabin: {}, doorOpen: false,
     hero: { hunger: 100, stamina: 100, x: -1.2, z: -.6, angle: -.7, hp: SETTINGS.hero.hp, wait: 0, resting: 0, calm: 0, attack: null },
     pieces: new Map(),       // "cx,cz" -> piece
     layers: new Map(),       // floors and roofs: "base:cx,cz" -> piece

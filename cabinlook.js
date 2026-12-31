@@ -3,6 +3,7 @@
 
 const PINE=0x6f5b45, CREAM=0xa89f88, SLATE=0x434b48;
 HOUSE_LOOKS.cabin2={ home:true, wall:timber, c:0x957a58, trim:CREAM, inner:0x9a8a70, roof:SLATE, leaf:"home", planks:0x86705a, boarded:0, tops:[{level:0,i:0,j:0,w:3,d:5,along:"z",rise:1.9}] };
+HOUSE_LOOKS.cabin0={ ...HOUSE_LOOKS.cabin2, inner:0x7d6c54, planks:0x6d5a48, own:true };      // own: only what you put in. The cabin itself is in architecture.js
 HOUSE_LOOKS.cabin3={ ...HOUSE_LOOKS.cabin2, c:0x66806c, balcony:true, tops:[{level:1,i:0,j:0,w:3,d:5,along:"z",rise:1.9}] };
 
 function dressHome(layout,look,high,shellOf) {
@@ -70,11 +71,12 @@ function drawHome(inside,dt) {
     for (const name of ["houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor"]) home[name].geometry=geometryOf(step===1?name+"1":name);
     home.homeStuff.geometry=geometryOf(HOME_STUFF[step]);
   }
-  const built=homeHouse(), near=Math.hypot(flatX(game.hero.x),game.hero.z+2)<options.distance+14;
+  const built=step>1 && homeHouse(), near=Math.hypot(flatX(game.hero.x),game.hero.z+2)<options.distance+14;
   home.bulb.visible=!inside; home.homeGlow.visible=!inside && night>.12 && !built;
   home.homeStuff.visible=near && (inside || !built || game.doorOpen);
   for (const name of own) home[name].visible=!built;
   if (built) { if (near && up>=0) drawHouse(built,game.hero,dt); return; }
+  if (homeHouse() && near && up>=0) drawHouse(homeHouse(),game.hero,dt);
   // Step inside and the roof goes away, with the walls that face the camera.
   const facing=(x,z)=>inside && towardEye(x,z)>.35;
   home.houseRoof.visible=!inside;

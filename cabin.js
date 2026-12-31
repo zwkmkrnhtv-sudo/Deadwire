@@ -28,6 +28,7 @@ function upgradeHouse() {
   game.houseLevel=(game.houseLevel||0)+1;
   game.houseHp+=houseMost()-before;
   roomyTrunk();
+  HOMES.forEach(planHouse);
   if (!fitsHome(game.hero)) Object.assign(game.hero,{x:0,z:-.4});        // the new stairs stand where you stood
   for (const d of game.drops) if (homeInterior(d.x,d.z) && !fitsHome(d)) Object.assign(d,{x:.1,z:-.4});
   happened("build",0,3);
@@ -42,25 +43,29 @@ function roomyTrunk() {
 
 // ---------- The rebuilt cabin is a real building ----------
 
+// The first two have a plan as well, for the walls and floors you put in yourself.
 Object.assign(BLUEPRINTS,{
+  cabin0:{ look:"cabin0", floors:[{ rooms:["LLL","LLL","LLL","LLL","LLL"], doors:["1,4,S main"], loot:[], stuff:[] }] },
   cabin2:{ look:"cabin2", floors:[{ rooms:["LLL","LLL","LLL","LLL","LLL"], doors:["1,4,S main"], loot:[], stuff:[] }] },
   cabin3:{ look:"cabin3", floors:[
     { rooms:["LLL","LLL","LLL","LLL","LLL"], doors:["1,4,S main"], stairs:"0,4,N", loot:[], stuff:[] },
     { rooms:["BBB","BBB","HWW","HWW","HWW"], doors:["0,2,N","0,2,E"], loot:[],
       stuff:[["doubleBed",1,0,"N"],["nightstand",.2,0,"N"],["wardrobe",2,1,"E"],["dresser",0,.6,"W"],["braidedRug",1,.9,"n"]] } ] },
 });
-const HOMES=[null,null,"cabin2","cabin3"].map(kind=>{
-  if (!kind) return null;
+const HOMES=["cabin0","cabin0","cabin2","cabin3"].map(kind=>{
   const plan=readPlan(kind);
   // You step on the stairs from the side, on a small landing by the door.
   for (const step of plan.stairs) {
     step.landing=.2;
     plan.floors[0].edges.delete("0,4,E");
-    plan.floors[0].blocks.push([1,6.75,.05,.85]);
+    plan.floors[0].blocks.push(...plan.floors[0].fixedBlocks=[[1,6.75,.05,.85]]);
   }
-  return {name:"Cabin",kind,home:true,plan,ox:-2,oz:-6,x:0,z:-2,wide:3,deep:5,ways:new Map()};
+  const house={name:"Cabin",kind,home:true,plan,ox:-2,oz:-6,x:0,z:-2,wide:3,deep:5,ways:new Map()};
+  measure(house);
+  return house;
 });
-const homeHouse=()=>HOMES[game?.houseLevel||0];
+const homeNow=()=>HOMES[game?.houseLevel||0];
+const homeHouse=()=>game && (game.houseLevel>1 || isChanged(HOMES[0],game.cabin))?homeNow():null;
 const nearHome=(x,z)=>Math.abs(x)<9 && Math.abs(z+2)<11;
 // Every building with rooms around a spot, your own included.
 function housesNear(x,z) {

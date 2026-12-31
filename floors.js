@@ -24,9 +24,9 @@ function readPlan(kind) {
       const here=room(i,j), there=room(i+a,j+b);
       if (here!==there) edges.set(i+","+j+","+side,{type:"wall",outer:!here||!there,face:here?side:{E:"W",S:"N"}[side]});
     }
-    return {level,room,edges,rooms:f.rooms,plan:f,blocks:[]};
+    return {level,room,edges,squares:f.rooms.flatMap((row,j)=>[...row].flatMap((c,i)=>c===" "?[]:[[i,j,c]])),plan:f,blocks:[]};
   });
-  const layout={kind,plan,low,w,d,floors,doors,stairs};
+  const layout={kind,plan,low,i0:0,j0:0,w,d,baseW:w,baseD:d,floors,doors,stairs};      // squares go from i0,j0 up to w,d
   const edgeKey=(i,j,side)=>side==="N"?i+","+(j-1)+",S":side==="W"?(i-1)+","+j+",E":i+","+j+","+side;
   layout.edgeAt=(level,i,j,side)=>floors[level-low]?.edges.get(edgeKey(i,j,side));
   floors.forEach(floor=>{
@@ -70,6 +70,12 @@ function keepDoorsFree(layout,floor) {
     if (best) { item[4]=i; item[5]=j; item[1]=best[1]; item[2]=best[2]; }      // it keeps its old square, saves know it by that else (layout.tight||=[]).push(layout.kind+" "+floor.level+" "+item.join());
   }
 }
+// Where a building stands in the world. Rooms you added count.
+function measure(house) {
+  const {i0,j0,w,d}=house.plan;
+  house.box={x0:house.ox+i0*2-1,x1:house.ox+w*2-1,z0:house.oz+j0*2-1,z1:house.oz+d*2-1};
+}
+const inBox=(house,x,z,more=0)=>x>house.box.x0-more && x<house.box.x1+more && z>house.box.z0-more && z<house.box.z1+more;
 const FLIP_TO={ N:"S", S:"N", E:"W", W:"E" };
 // Where a piece of furniture stands: its back against the wall it is given, or free when the letter is small.
 function standAt(model,i,j,side) {
@@ -79,6 +85,7 @@ function standAt(model,i,j,side) {
 for (const site of SITES) if (BLUEPRINTS[site[1]]) {
   const [name,kind,x,z]=site, plan=readPlan(kind), ox=2*Math.round((x-plan.w+1)/2), oz=2*Math.round((z-plan.d+1)/2);
   const house={name,kind,site,plan,ox,oz,x:ox+plan.w-1,z:oz+plan.d-1,wide:plan.w,deep:plan.d,ways:new Map()};
+  measure(house);
   site.house=house; site.pad=Math.max(plan.w,plan.d)+2;
   site[2]=house.x; site[3]=house.z;
   HOUSES.push(house);
@@ -107,7 +114,7 @@ function siteInside(x,z) {
 // The building whose walls you stand at: inside it, or up to three metres away.
 function houseAround(x,z,more=3) {
   for (const h of housesNear(flatX(x),z)) {
-    if (Math.abs(flatX(x)-h.x)<h.wide+more && Math.abs(z-h.z)<h.deep+more) return h;
+    if (inBox(h,flatX(x),z,more)) return h;
   }
   return null;
 }
@@ -216,7 +223,7 @@ function beatDoor(zombie) {
 
 // Squares of the building on every floor, and one ring of squares around it. The way to a goal is worked
 // out once for a building and kept: how many steps each square is away from it.
-const wayKey=(house,level,i,j)=>(level-house.plan.low)*4096+(j+1)*64+i+1;
+const wayKey=(house,level,i,j)=>(level-house.plan.low)*4096+(j+8)*64+i+8;
 function openStep(house,level,i,j,side) {
   const edge=house.plan.edgeAt(level,i,j,side), type=edge?.type;
   if (type==="wall" && !house.trial && !house.home && claimed(house) && !(edge.outer && level)) return 24;      // yours: they can break through
@@ -225,11 +232,11 @@ function openStep(house,level,i,j,side) {
 // Furniture in the middle of a square: better go round it.
 const cluttered=(floor,i,j)=>(floor.clutter||=new Map()).get(i+","+j)??(floor.clutter.set(i+","+j,floor.blocks.some(([a,b,w,d])=>Math.abs(i*2-a)<w+.25 && Math.abs(j*2-b)<d+.25)),floor.clutter.get(i+","+j));
 function neighbours(house,level,i,j) {
-  const list=[], {w,d,low,floors}=house.plan, floor=floors[level-low];
+  const list=[], {i0,j0,w,d,low,floors}=house.plan, floor=floors[level-low];
   const up=floor.plan.stairs && house.plan.stairs.find(s=>s.level===level), down=floor.hole;
   for (const side of "NESW") {
     const [a,b]=SIDE_WAY[side], x=i+a, y=j+b;
-    if (level===0?x<-1||y<-1||x>w||y>d:!floor.room(x,y)) continue;
+    if (level===0?x<i0-1||y<j0-1||x>w||y>d:!floor.room(x,y)) continue;
     const cost=openStep(house,level,i,j,side);
     if (cost) list.push([level,x,y,cost+(cluttered(floor,x,y)?6:0)]);
   }
@@ -263,13 +270,13 @@ function wayCell(house,x,z) {
   else if (down && i===down.i && j===down.j) level--;
   return [level,i,j];
 }
-const inRing=(house,x,z)=>{ const [i,j]=houseCell(house,x,z); return i>=-1 && j>=-1 && i<=house.plan.w && j<=house.plan.d; };
+const inRing=(house,x,z)=>{ const [i,j]=houseCell(house,x,z); const {i0,j0,w,d}=house.plan; return i>=i0-1 && j>=j0-1 && i<=w && j<=d; };
 // The next spot to walk to on the way to a goal: around the building, through a door, over the stairs.
 function wayTo(who,goal) {
   let house=null;
-  for (const h of housesNear(flatX(who.x),who.z)) if (!h.home && inRing(h,who.x,who.z)) { house=h; break; }
+  for (const h of housesNear(flatX(who.x),who.z)) if ((!h.home || h.plan.changed && homeInterior(who.x,who.z) && homeInterior(goal.x,goal.z)) && inRing(h,who.x,who.z)) { house=h; break; }
   if (!house) return levelOf(goal.x)?{x:flatX(goal.x),z:goal.z}:goal;
-  const {w,d}=house.plan, inside=siteInside(who.x,who.z);
+  const {i0,j0,w,d}=house.plan, inside=siteInside(who.x,who.z);
   let to;
   if (inRing(house,goal.x,goal.z)) {
     if (sameRoom(who,goal)) return goal;
@@ -277,7 +284,7 @@ function wayTo(who,goal) {
   } else {                               // leave on the side that is nearest to it
     if (!inside && sameWayOut(house,who,goal)) return goal;
     const [i,j]=houseCell(house,goal.x,goal.z);
-    to=[0,Math.max(-1,Math.min(w,i)),Math.max(-1,Math.min(d,j))];
+    to=[0,Math.max(i0-1,Math.min(w,i)),Math.max(j0-1,Math.min(d,j))];
   }
   const field=wayField(house,...to), [level,i,j]=wayCell(house,who.x,who.z), so=field.get(wayKey(house,level,i,j));
   if (so===undefined || so===0) return goal;
@@ -291,7 +298,7 @@ function wayTo(who,goal) {
 }
 // Outside: is the straight line to the goal clear of the building?
 function sameWayOut(house,who,goal) {
-  const dx=flatX(goal.x)-who.x, dz=goal.z-who.z, far=Math.hypot(dx,dz)||1, reach=Math.min(far,2*Math.max(house.wide,house.deep)+6);
+  const dx=flatX(goal.x)-who.x, dz=goal.z-who.z, far=Math.hypot(dx,dz)||1, reach=Math.min(far,house.box.x1-house.box.x0+house.box.z1-house.box.z0);
   for (let s=1;s<reach;s+=1) if (houseWall(house,who.x+dx/far*s,who.z+dz/far*s,.35)) return false;
   return true;
 }

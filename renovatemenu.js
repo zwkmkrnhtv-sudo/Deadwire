@@ -16,7 +16,7 @@ function pickPart() {                    // a click or a tap while renovating
   pickedPart=part;
   showRenovate();
 }
-const GROUPS=[["Mend",/^(fix)$/],["Windows",/^window/],["Doors and openings",/^(door|gate|way)/],["Walls",/^wall/],["Floor",/^floor/],["Take away",/^remove$/]];
+const GROUPS=[["Mend",/^(fix)$/],["Build on",/^room$/],["Windows",/^window/],["Doors and openings",/^(door|gate|way)/],["Walls",/^wall/],["Floor",/^floor/],["Take away",/^remove$/]];
 function showRenovate() {
   const box=el("renovate"), p=pickedPart;
   box.hidden=!renovating() || !p;
@@ -58,4 +58,4 @@ function lightPart(box) {
   else { box.scale.set(1.94,.05,1.94); box.position.set(flatX(p.x),floor+.03,p.z); }
   return true;
 }
-const floorHeight=(house,level)=>landHeight(house.x,house.z)+SILL+level*STOREY;
+const floorHeight=(house,level)=>(house.home?HOME_FLOOR:landHeight(house.x,house.z)+SILL)+level*STOREY;

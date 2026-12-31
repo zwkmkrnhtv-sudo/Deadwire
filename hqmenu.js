@@ -23,13 +23,28 @@ function hqPressed(what) {
 let shownLand=null;                      // {id, left}: a boundary you asked to see
 function claimHTML() {
   const house=buildingHere();
-  if (!house) return "";
+  if (!house) return openLandHTML();
   if (PROTECTED.has(house.plan.kind)) return `<div class="entry off"><span><b>${clean(house.name)}</b><small>Nobody can live here. Too much happened in it.</small></span><i></i></div>`;
   const a=aboutHouse(house), mine=claimed(house), no=whyNotClaim(house), {land}=a;
   const facts=[["Type",a.kind],["Where",a.region.name+", "+a.region.type.toLowerCase()],["Floors",a.floors-(a.cellar?1:0)+(a.cellar?" and a cellar":"")],["Rooms",a.rooms.map(([n,k])=>k>1?k+" × "+n.toLowerCase():n.toLowerCase()).join(", ")],["Condition",a.condition+"%"],["Land",`${Math.round(land.x1-land.x0)} by ${Math.round(land.z1-land.z0)} m`]];
   return `<div class="property ${mine?"mine":""}"><h3>${clean(a.name)}<em>${mine?"Yours":"Nobody's"}</em></h3><dl>${facts.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><p class="facts">${a.region.good}</p>
     ${mine?"":`<p class="needs">${a.needs.map(([text,done])=>`<span class="${done?"done":""}">${done?"✓":"○"} ${text}</span>`).join("")}</p><small>${needsHTML(claimCost())} · With ${toolsHTML(CLAIM.tools)}</small>${no==="Need more"?lookFor(claimCost()):""}`}
+    ${mine?moreLandHTML(house.name):""}
     <div class="row big">${mine?"":`<button data-act="claim" ${no?"disabled":""}>${no && no!=="Need more"?no:"Claim it"}</button>`}<button data-act="land">Show its land</button></div></div>`;
+}
+// Open land you marked with a post.
+function openLandHTML() {
+  const id=levelOf(game.hero.x)?null:ownLandAt(game.hero.x,game.hero.z);
+  if (!id) return "";
+  const l=landOf(id), region=regionAt((l.x0+l.x1)/2,(l.z0+l.z1)/2);
+  return `<div class="property mine"><h3>${clean(homeName(id))}<em>Yours</em></h3><dl><dt>Type</dt><dd>${kindOfHome(id)}</dd><dt>Where</dt><dd>${region.name}${region.type?", "+region.type.toLowerCase():""}</dd><dt>Land</dt><dd>${Math.round(l.x1-l.x0)} by ${Math.round(l.z1-l.z0)} m</dd></dl><p class="facts">${region.good||""}</p>
+    ${moreLandHTML(id)}<div class="row big"><button data-act="land">Show its land</button></div></div>`;
+}
+function moreLandHTML(id) {
+  const cost=moreLandCost(id), no=whyNotMoreLand(id);
+  if (!cost) return `<p class="facts">Its land is as big as it gets.</p>`;
+  const l=landOf(id,game.homes[id].reach+1);
+  return `<button class="entry" data-act="moreLand" ${no?"disabled":""}><span><b>More land: ${Math.round(l.x1-l.x0)} by ${Math.round(l.z1-l.z0)} m</b><small>${no && no!=="Need more"?no:needsHTML(cost)}</small></span></button>`;
 }
 // What a finished room needs, and what it gives. Shown above the furniture in the build menu.
 function roomsHTML() {

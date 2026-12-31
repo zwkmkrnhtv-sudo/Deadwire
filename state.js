@@ -108,6 +108,7 @@ function makeWhole(state) {
   whole.drops = whole.drops.map(d => ({ ...d, slots: known(d.slots || []).filter(Boolean) })).filter(d => d.slots.length);
   whole.zombies = (whole.zombies || []).filter(z => SETTINGS.zombies[z.kind]);
   for (const z of whole.zombies) { z.maxHp ||= SETTINGS.zombies[z.kind].hp; z.look ||= Math.floor(Math.abs(z.x * 977 + z.z * 131)); }
+  if (!whole.cabin || typeof whole.cabin !== "object") whole.cabin = {};
   whole.homes = Object.fromEntries(Object.entries(whole.homes || {}).filter(([id, h]) => h && (houseOf(id) || Number.isFinite(h.x) && Number.isFinite(h.z))).map(([id, h]) => [id, { ...h, name: String(h.name || id).slice(0, 24), reach: Math.max(0, Math.min(LAND.steps, h.reach | 0)) }]));
   if (whole.landDue) {
     delete whole.landDue; delete whole.claimed;

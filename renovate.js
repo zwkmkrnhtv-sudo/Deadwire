@@ -5,6 +5,7 @@
 //   walls["0:3,2,E"]  the east edge of square 3,2 on floor 0: { kind, style, window, leaf, fixed, hurt }
 //   gone["0:s4"]      furniture number 4 of that floor (l for things to search)
 //   floors["0:3,2"]   what lies on that square
+//   added["0:5,2"]    a square you built onto the ground floor. Squares can be left of 0 or above it
 
 const WALLS={
   wood:{ name:"Wooden wall", cost:{wood:6}, hp:130 },
@@ -30,6 +31,8 @@ const FLOORING={
   wood:{ name:"Wood floor", cost:{plank:1} }, tile:{ name:"Tiles", cost:{block:1} },
   concrete:{ name:"Concrete floor", cost:{stone:2} }, metal:{ name:"Metal floor", cost:{sheet:1} },
 };
+// A square of a new room: a floor, plank walls on the open sides and a flat roof.
+const ADDING={ cost:{plank:10,nails:10,stone:4}, reach:3, most:14 };
 const RESTORE={plank:2,nails:2}, WALL_TOOLS=["mallet"];
 // What you get out of old furniture. Everything else gives a little wood.
 const TAKEN_APART={ sofa:{cloth:2,plank:1}, bed:{cloth:2,plank:2}, stove:{sheet:1,tube:1}, sink:{tube:1}, toilet:{tube:1}, bath:{tube:1,scrap:4}, tv:{glass:1,cable:1}, radios:{circuit:1,cable:2}, fridges:{sheet:2,motor:1}, shelves:{plank:2}, bookcase:{plank:2,papers:1},
@@ -38,18 +41,35 @@ const TAKEN_APART={ sofa:{cloth:2,plank:1}, bed:{cloth:2,plank:2}, stove:{sheet:
 
 // ---------- The building's own plan ----------
 
-const changesOf=house=>game.homes[house.name];
-const isChanged=home=>!!home;             // a building of yours has its own plan from the start: you see what is damaged
+const changesOf=house=>house.home?game.cabin:game.homes[house.name];
+const NEW_ROOM="+";                      // the letter of squares you added
+// A building you claimed has its own plan from the start: you see what is damaged. Your cabin once you changed something.
+const isChanged=(house,home)=>!!home && (!house.home || ["walls","floors","gone"].some(k=>home[k] && Object.keys(home[k]).length>0));
 let planCount=0;
 function ownPlan(house,home) {
-  const base=house.basePlan, edgeKey=(i,j,side)=>side==="N"?i+","+(j-1)+",S":side==="W"?(i-1)+","+j+",E":i+","+j+","+side;
+  const base=house.basePlan||house.plan, edgeKey=(i,j,side)=>side==="N"?i+","+(j-1)+",S":side==="W"?(i-1)+","+j+",E":i+","+j+","+side;
   const doors=base.doors.map(d=>({...d})), plan={...base,doors,changed:true,front:base.doors.find(d=>d.type!=="door")};
   plan.floors=base.floors.map(f=>({...f,edges:new Map([...f.edges].map(([k,e])=>[k,{...e}])),clutter:undefined,covers:new Map(),plan:{...f.plan,
     stuff:f.plan.stuff.map((s,n)=>Object.assign([...s],{id:partId(f.level,"s"+n)})).filter(s=>!home.gone?.[s.id]),loot:f.plan.loot.map((s,n)=>Object.assign([...s],{id:partId(f.level,"l"+n)})).filter(s=>!home.gone?.[s.id])}}));
+  const more=Object.keys(home.added||{}).map(id=>id.slice(id.indexOf(":")+1).split(",").map(Number));
+  if (more.length) {
+    const f=plan.floors[-plan.low], old=f.room, extra=new Set(more.map(String));
+    f.squares=[...f.squares,...more.map(([i,j])=>[i,j,NEW_ROOM])];
+    f.room=(i,j)=>old(i,j)||(extra.has(i+","+j)?NEW_ROOM:"");
+    plan.i0=Math.min(0,...more.map(s=>s[0])); plan.j0=Math.min(0,...more.map(s=>s[1]));
+    plan.w=Math.max(base.w,...more.map(s=>s[0]+1)); plan.d=Math.max(base.d,...more.map(s=>s[1]+1));
+    for (const [i,j] of more) for (const side of "NESW") {
+      const [a,b]=SIDE_WAY[side], key=edgeKey(i,j,side), there=f.room(i+a,j+b), now=f.edges.get(key);
+      if (there===NEW_ROOM) f.edges.delete(key);
+      else if (there) { if (now) { now.outer=false; const d=now.door!==undefined && doors.find(d=>d.n===now.door); if (d) { d.outer=false; if (d.type==="main") d.type="door"; } } }
+      else f.edges.set(key,{type:"wall",outer:true,face:side,style:"plank",window:"none",fixed:true});
+    }
+  }
   plan.edgeAt=(level,i,j,side)=>plan.floors[level-plan.low]?.edges.get(edgeKey(i,j,side));
   for (const [id,c] of Object.entries(home.walls||{})) {
     const at=id.indexOf(":"), level=+id.slice(0,at), key=id.slice(at+1), f=plan.floors[level-plan.low], [i,j,side]=key.split(","), old=f?.edges.get(key);
-    if (!f || old?.type==="rail") continue;
+    if (!f || old?.type==="rail" || !f.room(+i,+j) && !f.room(+i+SIDE_WAY[side][0],+j+SIDE_WAY[side][1])) continue;
+    if (house.home && (touchesStairs({plan:base},level,+i,+j) || touchesStairs({plan:base},level,+i+SIDE_WAY[side][0],+j+SIDE_WAY[side][1]))) continue;      // the big cabin's stairs came later
     const [a,b]=SIDE_WAY[side], edge={...(old||{outer:false,face:side}),style:c.style||old?.style,window:c.window,fixed:!!c.fixed,hurt:c.hurt||0};
     if (["none","wall","door","gate","way","hole"].includes(c.kind) && old?.door!==undefined) { doors.splice(doors.findIndex(d=>d.n===old.door),1); delete edge.door; }
     if (c.kind==="none" && !edge.outer) { f.edges.delete(key); continue; }
@@ -67,7 +87,7 @@ function ownPlan(house,home) {
   plan.open=[...plan.floors[-plan.low].edges.values()].some(e=>e.outer && e.type==="way");
   for (const [id,style] of Object.entries(home.floors||{})) { const at=id.indexOf(":"); plan.floors[+id.slice(0,at)-plan.low]?.covers.set(id.slice(at+1),style); }
   for (const f of plan.floors) {
-    f.blocks=[];
+    f.blocks=[...(f.fixedBlocks||[])];
     for (const [model,i,j,side] of [...f.plan.stuff,...f.plan.loot.filter(([kind])=>STANDS.has(kind))]) { const s=standAt(model,i,j,side); if (s.wide) f.blocks.push([s.x,s.z,s.wide,s.deep]); }
   }
   return plan;
@@ -76,25 +96,30 @@ function ownPlan(house,home) {
 function planHouse(house) {
   house.basePlan||=house.plan; house.baseKind||=house.kind;
   const home=changesOf(house);
-  house.plan=isChanged(home)?ownPlan(house,home):house.basePlan;
+  house.plan=isChanged(house,home)?ownPlan(house,home):house.basePlan;
   const before=house.kind;
-  house.kind=isChanged(home)?house.baseKind+"@"+(++planCount):house.baseKind;
+  house.kind=isChanged(house,home)?house.baseKind+"@"+(++planCount):house.baseKind;
   if (house.kind!==house.baseKind) layouts[house.kind]=house.plan;
   if (before!==house.baseKind && before!==house.kind) delete layouts[before];
   if (before!==house.kind) house.oldKind||=before;
+  measure(house);
   house.ways=new Map(); house.ivy=null; house.marks=null;
 }
 let plannedFor=null;
 function planHouses() {                  // another world was opened
   if (plannedFor===game) return;
   plannedFor=game;
-  for (const house of HOUSES) if (house.basePlan && house.plan!==house.basePlan || isChanged(changesOf(house))) planHouse(house);
+  for (const house of [...HOUSES,...HOMES]) if (house.basePlan && house.plan!==house.basePlan || isChanged(house,changesOf(house))) planHouse(house);
 }
 
 // ---------- Picking a part ----------
 
 const edgeName=(house,level,key)=>partId(level,key);
-const yourHouse=()=>{ const h=buildingHere(); return h && claimed(h)?h:null; };
+const yourHouse=()=>{                    // the one you are in, or stand next to
+  const {x,z}=game.hero, h=buildingHere() || !levelOf(x) && houseAround(x,z,7);
+  if (h && !h.home) return claimed(h)?h:null;
+  return Math.abs(flatX(x))<6 && Math.abs(z+2)<8 && levelOf(x)>=0?homeNow():null;
+};
 function touchesStairs(house,level,i,j) {
   const f=floorOf(house,level), on=s=>s && [0,1].some(k=>i===s.i+s.a*k && j===s.j+s.b*k);
   return on(f?.hole) || !!f?.plan.stairs && on(house.plan.stairs.find(s=>s.level===level));
@@ -119,6 +144,7 @@ function partAt(house,x,z) {
   }
   const line=off>.52 && edgeHere();
   if (line) return line;
+  if (!level && !house.home && !f.room(i,j) && Object.values(SIDE_WAY).some(([a,b])=>f.room(i+a,j+b))) return {type:"lot",house,level,id:partId(0,i+","+j),i,j,x:house.ox+i*2,z:house.oz+j*2};
   return f.room(i,j)?{type:"floor",house,level,id:partId(level,i+","+j),i,j,x:house.ox+i*2+level*PAGE,z:house.oz+j*2}:null;
 }
 
@@ -130,6 +156,7 @@ const wallHp=(house,level,key,edge)=>(WALLS[styleOf(house,edge)].hp+(PANES[edge.
 const wornPart=p=>p.type==="edge" && p.edge?.type==="wall" && isWorn(p.house,p.level,p.key) && !p.edge.fixed;
 function partInfo(p) {                   // its name, and how it is
   if (p.type==="stuff") return {name:THING_NAMES[p.item[0]]||p.item[0].replace(/([A-Z])/g," $1").toLowerCase().replace(/^./,c=>c.toUpperCase()),state:"Old furniture"};
+  if (p.type==="lot") return {name:"Free ground",state:"Next to your building"};
   if (p.type==="floor") return {name:FLOORING[floorOf(p.house,p.level).covers?.get(p.i+","+p.j)]?.name||"Old floor",state:roomAt(p.house,p.level,p.i,p.j)?.name||""};
   const e=p.edge;
   if (!e) return {name:"Nothing here yet",state:"A wall or a door fits between these squares"};
@@ -145,18 +172,26 @@ function partOptions(p) {
   const list=[], add=(id,name,cost={},more={})=>list.push({id,name,cost:scaled(cost,game.rules.buildCost),tools:WALL_TOOLS,...more});
   if (p.type==="stuff") {
     const full=p.item && isLoot(p) && !lootTaken(p);
+    if (p.item[0]==="doubleBed") return [{id:"",name:"You sleep here",cost:{},tools:[],no:"Yours"}];
     add("remove","Take it apart",{},{gives:TAKEN_APART[p.item[0]]||{wood:3},no:full?"Search it first":""});
-  } else if (p.type==="floor") for (const [k,f] of Object.entries(FLOORING)) {
+  } else if (p.type==="lot") {
+    add("room","Add to the building",ADDING.cost,{about:"A floor, walls and a flat roof. Then open the wall between with a door"});
+  } else if (p.type==="floor") {
+    if (changesOf(p.house).added?.[p.id]) add("remove","Take this part down",{},{gives:scaled(ADDING.cost,.5)});
+    for (const [k,f] of Object.entries(FLOORING)) {
     const squares=roomSquares(p), covers=floorOf(p.house,p.level).covers, left=squares.filter(([i,j])=>covers?.get(i+","+j)!==k).length;
     add("floor:"+k,f.name+" in this room",scaled(f.cost,left/2),{no:left?"":"Is there already"});
+    }
   } else {
     const e=p.edge, outer=!!e?.outer, up=p.level>0, cellar=p.level<0, stairs=touchesStairs(p.house,p.level,p.i,p.j) || touchesStairs(p.house,p.level,p.i+SIDE_WAY[p.side][0],p.j+SIDE_WAY[p.side][1]);
+    if (p.house.home && outer && (game.houseLevel||0)<2) return [{id:"",name:"The outer walls get better with the next steps of your cabin, in the build menu",cost:{},tools:[],no:"Later"}];
+    if (p.house.home && outer && e.type==="door") return [{id:"",name:"Your front door stays where it is",cost:{},tools:[],no:"Stays"}];
     if (stairs) return [{id:"",name:"The stairs need this side as it is",cost:{},tools:[],no:"Stairs"}];
     if (wornPart(p) || e?.hurt>0 || e?.hole) add("fix",e.hole?"Close the hole":"Restore",e.hole?{plank:4,nails:4}:RESTORE);
-    for (const [k,w] of Object.entries(WALLS)) if (e?.type!=="wall" || styleOf(p.house,e)!==k) add("wall:"+k,w.name,w.cost,{about:"Strength "+w.hp,no:knows(w.tech)?"":"Learn "+TECHS[w.tech].name.toLowerCase()});
+    for (const [k,w] of Object.entries(WALLS)) if (e?.type!=="wall" || styleOf(p.house,e)!==k) add("wall:"+k,w.name,w.cost,{about:p.house.home && outer?"":"Strength "+w.hp,no:knows(w.tech)?"":"Learn "+TECHS[w.tech].name.toLowerCase()});
     if (outer && e.type==="wall" && !cellar) { for (const [k,w] of Object.entries(PANES)) if (e.window!==k) add("window:"+k,w.name,w.cost); if (e.window!=="none" && (e.window || e.seenWindow!==false)) add("window:none","Close the window",{plank:2,nails:2}); }
-    if (!(outer && (up || cellar))) for (const [k,d] of Object.entries(DOORS)) if (!d.ground || p.level===0) add((k==="gate"?"gate:":k==="way"?"way:":"door:")+k,d.name,d.cost,{about:d.blows?"Holds "+d.blows+" blows":"",no:knows(d.tech)?"":"Learn "+TECHS[d.tech].name.toLowerCase()});
-    if (e && !(outer && (up || cellar)) && !e.bare) add("remove",e.type==="door"?"Remove the door and its wall":"Remove",{},{gives:e.style?scaled(WALLS[e.style].cost,.5):{wood:2}});
+    if (!(outer && (up || cellar || p.house.home))) for (const [k,d] of Object.entries(DOORS)) if (!d.ground || p.level===0 && !p.house.home) add((k==="gate"?"gate:":k==="way"?"way:":"door:")+k,d.name,d.cost,{about:d.blows?"Holds "+d.blows+" blows":"",no:knows(d.tech)?"":"Learn "+TECHS[d.tech].name.toLowerCase()});
+    if (e && !(outer && (up || cellar || p.house.home)) && !e.bare) add("remove",e.type==="door"?"Remove the door and its wall":"Remove",{},{gives:e.style?scaled(WALLS[e.style].cost,.5):{wood:2}});
   }
   for (const o of list) o.no||=whyNotChange(p,o.id) || (!affordable(o.cost)?"Need more":missingTool(o.tools)?needTool(o.tools):"");
   return list;
@@ -182,6 +217,8 @@ function roomSquares(p) {
 function withChange(p,id) {
   const home=changesOf(p.house), [what,how]=id.split(":"), old=home.walls?.[p.id]||{}, walls={...home.walls}, next={...home,walls};
   const e=p.edge;
+  if (what==="room") return {...home,added:{...home.added,[p.id]:1}};
+  if (p.type==="floor" && what==="remove") { const added={...home.added}; delete added[p.id]; return {...home,added}; }
   if (p.type==="stuff") return {...home,gone:{...home.gone,[p.id]:1}};
   if (what==="floor") return {...home,floors:{...home.floors,...Object.fromEntries(roomSquares(p).map(([i,j])=>[partId(p.level,i+","+j),how]))}};
   if (what==="fix") walls[p.id]=e.hole?{kind:"wall",style:old.style,window:"none",fixed:true}:{...old,fixed:true,hurt:0};
@@ -197,17 +234,25 @@ function withChange(p,id) {
 function squaresReached(house,plan) {
   const field=wayField({...house,plan,ways:new Map(),trial:true},0,-1,-1);
   let n=0;
-  for (const f of plan.floors) f.rooms.forEach((row,j)=>[...row].forEach((c,i)=>{ if (c!==" " && field.has(wayKey({plan},f.level,i,j))) n++; }));
+  for (const f of plan.floors) for (const [i,j] of f.squares) if (field.has(wayKey({plan},f.level,i,j))) n++;
   return n;
 }
 function whyNotChange(p,id) {
+  if (id==="room") return whyNotRoomHere(p);
+  if (p.type==="floor" && id==="remove") {
+    const cx=p.house.ox/2+p.i, cz=p.house.oz/2+p.j, on=who=>!levelOf(who.x) && Math.abs(who.x-p.x)<1.4 && Math.abs(who.z-p.z)<1.4;
+    if (game.pieces.has(cx+","+cz)) return "Something stands on it";
+    if (on(game.hero) || game.zombies.some(on) || game.crew.some(c=>!c.away && on(c))) return "Someone is there";
+    return squaresReached(p.house,ownPlan(p.house,withChange(p,id)))<squaresReached(p.house,p.house.plan)-1?"The rest would be cut off":"";
+  }
   if (!id || p.type!=="edge") return "";
   const what=id.split(":")[0];
-  if (!["wall","door","gate","fix"].includes(what)) return "";
+  if (!["wall","door","gate","fix"].includes(what) && !(what==="way" && !p.edge)) return "";
   if (p.edge?.type==="wall" && what!=="door" && what!=="gate") return "";
   const [a,b]=SIDE_WAY[p.side], on=who=>levelOf(who.x)===p.level && Math.abs(who.x-p.x)<(a?.55:1.1) && Math.abs(who.z-p.z)<(b?.55:1.1);
+  if (p.house.home && !p.edge?.outer && !p.level && HOME_BLOCKS.some(([x,z,w,d],n)=>!(n===3 && game.houseLevel===3) && Math.abs(x-p.x)<w+(a?.12:.95) && Math.abs(z-p.z)<d+(a?.95:.12))) return "Furniture in the way";
   if (what!=="fix" && (on(game.hero) || game.zombies.some(on) || game.crew.some(c=>!c.away && on(c)))) return "Someone is there";
-  if (what==="door" || what==="gate") {
+  if (what==="door" || what==="gate" || what==="way") {
     const lx=flatX(p.x)-p.house.ox, lz=p.z-p.house.oz;
     if (floorOf(p.house,p.level).blocks.some(([x,z,w,d])=>Math.abs(x-lx)<w+(a?.9:.35) && Math.abs(z-lz)<d+(a?.35:.9))) return "Furniture in the way";
     if ([[0,0],[a,b]].some(([s,t])=>game.pieces.has(((p.house.ox/2+p.i+s)+p.level*PAGE/2)+","+(p.house.oz/2+p.j+t)))) return "Something you built is in the way";
@@ -215,15 +260,33 @@ function whyNotChange(p,id) {
   }
   return squaresReached(p.house,ownPlan(p.house,withChange(p,id)))<squaresReached(p.house,p.house.plan)?"That closes off a room. Use a door":"";
 }
+// Can the building grow onto this square?
+function whyNotRoomHere(p) {
+  const {house,i,j,x,z}=p, {plan}=house, cx=x/2, cz=z/2, [w,d]=[Math.max(plan.w,i+1)-Math.min(plan.i0,i),Math.max(plan.d,j+1)-Math.min(plan.j0,j)];
+  if (!inLand(landOf(house.name),x-.9,z-.9) || !inLand(landOf(house.name),x+.9,z+.9)) return "Beyond your land";
+  if (i< -ADDING.reach || j< -ADDING.reach || i>=plan.baseW+ADDING.reach || j>=plan.baseD+ADDING.reach || Math.max(w,d)>ADDING.most) return "Too far from the building";
+  const front=(house.basePlan||house.plan).doors.find(d=>d.type!=="door"), [a,b]=SIDE_WAY[front.side];
+  if (Math.abs(front.x+a-i*2)<(b?3:1) && Math.abs(front.z+b-j*2)<(a?3:1)) return "Keep the front door free";
+  if (game.pieces.has(cx+","+cz) || ["base","roof"].some(l=>game.layers.has(l+":"+cx+","+cz)) || [[cx,cz,"x"],[cx,cz,"z"],[cx-1,cz,"x"],[cx,cz-1,"z"]].some(([a,b,s])=>game.edges.has(a+","+b+","+s))) return "Something you built is in the way";
+  const node=game.nodes.get(cx+","+cz);
+  if (node && !node.returnDay && NODE_RADIUS[node.kind]) return "Clear it first";
+  const flat=landHeight(house.x,house.z);
+  if ([[1,1],[1,-1],[-1,1],[-1,-1]].some(([a,b])=>Math.abs(landHeight(x+a,z+b)-flat)>.14)) return "The ground is too steep";
+  if (solidAt(x,z,.9) || placeWall(x,z)) return "Something is in the way";
+  const on=who=>!levelOf(who.x) && Math.abs(who.x-x)<1.4 && Math.abs(who.z-z)<1.4;
+  return on(game.hero) || game.zombies.some(on) || game.crew.some(c=>!c.away && on(c))?"Someone is there":"";
+}
+// Wrecks, silos and other things of the big places.
+const placeWall=(x,z)=>!!PLACES[placeAt(x,z)]?.blocks.some(([bx,bz,w,d])=>Math.abs(x-bx)<w+1 && Math.abs(z-bz)<d+1);
 function changePart(p,id) {
   const option=partOptions(p).find(o=>o.id===id);
   if (!option || option.no) return false;
   if (option.gives && !receive(option.gives)) return false;
   pay(option.cost); useTools(option.tools);
   if (p.type==="stuff" && isLoot(p)) dropNode(lootNode(p));
+  if (id==="room") dropNode(game.nodes.get(p.x/2+","+p.z/2));
   const home=withChange(p,id);
-  game.homes[p.house.name]=home;
-  planHouse(p.house);
+  if (p.house.home) { game.cabin=home; HOMES.forEach(planHouse); } else { game.homes[p.house.name]=home; planHouse(p.house); }
   game.builds++;
   stepClear(game.hero);
   happened(id==="remove"?"remove":"build",p.x,p.z);
