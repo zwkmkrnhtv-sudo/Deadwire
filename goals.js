@@ -10,7 +10,7 @@ const underSpot=(letter,key="nine")=>{ const b=BUNKERS[key]; if (bunkerNow()!==b
 const GOALS=[
   ["Take the axe from the table",()=>holds("axe") || game.day>1],
   ["Open the door and go outside",()=>!homeInterior(game.hero.x,game.hero.z)],
-  ["Pick strawberries from a bush",()=>holds("berry") || game.day>2],
+  ["Pick berries from a bush",()=>holds("berry") || game.day>2],
   ["Chop a tree with your axe",()=>have("wood")>=25 || game.pieces.size>2],
   ["Pick up loose stones",()=>have("stone")>=4 || game.pieces.size>2],
   ["Make a weapon: open Craft",()=>game.slots.some(s=>ITEMS[s?.key]?.kind==="Weapons")],

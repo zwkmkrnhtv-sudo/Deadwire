@@ -55,6 +55,8 @@ Wake at home → check supplies and the horde countdown → explore, gather, sea
 ## The look
 Grounded, dark, dirty and realistic: mud, wet ground, rust, rot, dead leaves, a cold heavy sky. Clothes are stained and torn. Orange only for technology and warnings. No gore. The infected, loot, doors and traps must stay easy to spot from the playing height, by day and by night, also on a dim phone. Outside work is CC0 (the lettering: Open Font License) and listed in CREDITS.md.
 
+Since 0.26 (OVERNIGHT.md): seen from above through a long lens, so buildings stand straight. Natural daylight, blue nights, warm light only near lamps. Every kind of room has its own paint, floor and furniture, about 20 things on each floor. People differ in body, clothes and gait. Menus are dark and industrial, with one narrow typeface, amber for headings, orange for what you can press and red only for the title and danger.
+
 ## The story so far (still open)
 A private research group tried to restore damaged nerves with a signal. It failed, and spread. The infected still answer to signals: that is why hordes gather, and why you can learn to steer them. You were a field technician. Someone is still transmitting.
 

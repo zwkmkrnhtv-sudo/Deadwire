@@ -32,7 +32,13 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.23 | **3:** rooms onto a claimed building, more land, the starter cabin from inside | live |
 | 0.24 | **4 and 5:** settlement technologies, headquarters through them, a menu for your places | live |
 | 0.25 | **Priority 5, first part** (DIRECTION.md): poles, cables, lights, four machines, control masts for up to 29 companions | live |
-| 0.26 on | **The overnight overhaul** (OVERNIGHT.md): graphics first, then feel, progression and polish | in progress |
+| 0.26 | **Overnight overhaul** (OVERNIGHT.md) 1: light, color, materials, furnished rooms, player, infected, companions' gear, camera | live |
+| 0.27 | 2: Millbrook's streets and gardens, a real farmhouse and barn, forest floor, roofs | live |
+| 0.28 | 3: movement with weight, five gaits, new menus, sound around you, what you gain, the morning after a horde | live |
+| 0.29 | 4: companions that move like a group, clearer horde nights | live |
+| 0.30 | 5: searched containers stand open, 27 items drawn anew, fuller trees | live |
+| 0.31 | 6: crops, evenings, small fixes, a little speed | live |
+| Next | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: more floors on top, companions that carry goods between places, several places at work at once | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
 | Later | **Priority 6:** more places, vehicles, several settlements, robots, desktop package | planned |

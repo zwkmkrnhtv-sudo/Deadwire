@@ -40,7 +40,7 @@ items({
   gears:["Mechanical parts","Fit these at a machine to increase its speed.","Parts",{rare:2}],
   circuit:["Circuit board","From old machines. Supply caches in the ruins have them.","Parts",{ rare:1 }],
   seed:["Seeds","Plant them in an empty crop plot.","Supplies"],
-  berry:["Strawberries","Sweet and everywhere. They grow back in a day.","Food",{ eat:9, heal:4 }],
+  berry:["Berries","Sweet, and everywhere. They grow back in a day.","Food",{ eat:9, heal:4 }],
   mushroom:["Mushrooms","Fine as they are, better in a stew.","Food",{ eat:8, heal:2 }],
   meat:["Raw meat","Grill it over a campfire first.","Food",{ eat:7 }],
   steak:["Grilled meat","A proper meal.","Food",{ eat:38, heal:25 }],

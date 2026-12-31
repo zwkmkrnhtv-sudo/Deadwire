@@ -18,6 +18,16 @@
 - [~] Priority 5: power, conveyors and a press exist. Missing: powered lights and research, more machines, larger groups
 - [ ] Priority 6: more places, vehicles, several settlements
 
+## The overnight overhaul (OVERNIGHT.md, 0.26 to 0.31)
+
+- [x] Graphics: light, materials, interiors, player, infected, companions' gear, outdoors, buildings, camera
+- [x] Feel: weight in movement, gaits, doors, searching, what you gain, companions as a group
+- [x] Horde: siren, own night light, voices, a report the morning after
+- [x] Menus, title screen and bars in one look; icon checked (180, 192, 512, 48, 32, manifest)
+- [x] Sound by place, ground, pace and weather, checked by numbers
+- [ ] Played on a real phone and a real computer
+- [ ] Sounds heard by a person
+
 ## The first plan, section by section
 
 Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` not started. Updated with every version.
@@ -110,7 +120,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [ ] 70 Desktop package (much later)
 
 ## Playtest of Dec 30
-- [x] Food: strawberries, mushrooms, deer, rabbits, boar, campfire
+- [x] Food: berries, mushrooms, deer, rabbits, boar, campfire
 - [x] Better player and zombie models
 - [x] Start with one tool, found in the house
 - [x] No blaster; you make your own weapons

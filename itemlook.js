@@ -79,3 +79,9 @@ Object.assign(MODELS,{
   cable:[...repeat(5,i=>part(lathe(repeat(9,k=>{ const a=k/8*6.2832; return [Math.sin(a)*.1,.72+Math.cos(a)*.1]; }),{n:26,sharp:80}),[0x26292a,0x303435][i%2],"plain",[wobble(i,.05),.1+i*.17,wobble(i+4,.05)],[wobble(i,3),0,wobble(i+2,3)])),...sides.map(s=>part(lathe(repeat(9,k=>{ const a=k/8*6.2832; return [Math.sin(a)*.12,.17+Math.cos(a)*.05]; }),{n:14,sharp:80}),0x9c6a3a,"cloth",[s*.72,.45,0],[90,0,0],[1,1,2.6])),part(cord([[.7,.8,.2],[1,.7,.5],[1.05,.2,.7],[.8,.06,.95]],.17,14),0x26292a,"plain"),steel(0xb08a4a,.08,.08,.3,.68,.07,1.08,0,-40)],
 });
 for (const key of ["pry","wrench","glue","plastic","cable"]) delete PIECE_MODELS[key];
+
+// ---------- The crops in your plots: young plants with real leaves ----------
+
+const cropLeaf=slab([[0,-.03,.03,.012],[.3,-.1,.1,.02],[.62,-.15,.15,.016],[.88,-.09,.09,.01],[1,-.01,.01,.003]]);
+MODELS.sprouts=[-.55,0,.55].flatMap((x,a)=>[-.55,0,.55].flatMap((z,b)=>{ const k=.8+.3*(((a*5+b*3)%4)/3); return repeat(7,i=>part(cropLeaf,[0x55683a,0x64763f,0x495c35][i%3],"plain",[x+wobble(a+b*3,.06),.02,z+wobble(b+a*2,.06)],[0,i*51+a*30+b*17,18+(i%3)*17],[k,k,k])); }));
+const POT_LEAF=slab([[0,-.05,.05,.02],[.5,-.16,.16,.03],[1,-.2,.2,.02],[1.5,-.1,.1,.012],[1.75,-.01,.01,.004]]);

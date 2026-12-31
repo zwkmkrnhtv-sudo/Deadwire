@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.31: Looking twice (Jan 1)
+
+**New**
+- Crops in your plots are young plants with real leaves, not green spikes. House plants and floor lamps are drawn anew.
+- Evenings are brighter and less brown. Storms are greyer.
+- The bush at the cabin now says berries, which is what it shows.
+
+**Fixed**
+- The build menu showed tall walls, shelves and lamps with a hole at the top.
+- The Sneak, Run and Attack buttons have a fixed width, so a longer word can't push them over the edge.
+
+**Speed**
+- Asking which building is near costs less. In the middle of Millbrook a frame takes about 6.1 ms of script on Medium on the test computer (6.5 before).
+
 ## 0.30: A second round on looks (Jan 1)
 
 **New**

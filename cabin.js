@@ -69,8 +69,9 @@ const homeHouse=()=>game && (game.houseLevel>1 || isChanged(HOMES[0],game.cabin)
 const nearHome=(x,z)=>Math.abs(x)<9 && Math.abs(z+2)<11;
 // Every building with rooms around a spot, your own included.
 function housesNear(x,z) {
-  const mine=game && nearHome(x,z) && homeHouse();
-  return mine?[mine]:sitesNear(x,z).flatMap(site=>site.house||[]);
+  if (game && nearHome(x,z)) { const mine=homeHouse(); if (mine) return mine.alone||=[mine]; }
+  const list=sitesNear(x,z);             // asked for thousands of times a frame, so the answer is kept with the list
+  return list.houses||=list.flatMap(site=>site.house||[]);
 }
 const homeUpstairs=(x,z)=>levelOf(x)===1 && nearHome(flatX(x),z) && !!siteInside(x,z);
 // Squares upstairs where you can put your own things: the workroom, except right behind its door.
