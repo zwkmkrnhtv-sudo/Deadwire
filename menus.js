@@ -233,7 +233,7 @@ function buildingHTML() {
   const cards=all.filter(([,s])=>s.cat===category).map(([kind,s])=>{
     const lacks=s.find && !found(s.find), locked=!knows(s.tech) || lacks, ok=!locked && affordable(priceOf(kind)) && !missingTool(s.tools);
     return `<button class="entry ${ok?"":"off"}" data-place="${kind}" ${locked?"disabled":""}>${pieceIcon(kind)}<span><b>${s.name}</b><small>${needsHTML(priceOf(kind))}${s.tools?" · With "+toolsHTML(s.tools):""}</small>${locked?"":lookFor(priceOf(kind))}
-      <small>${s.about}</small><small>${pieceFacts(kind)}</small></span>${locked?`<i>${lacks?"Find "+FINDS[s.find].name.toLowerCase():"Learn "+TECHS[s.tech].name}</i>`:""}</button>`;
+      <small>${s.about}</small><small>${pieceFacts(kind)}</small>${locked?`<small class="lock">${lacks?"Find "+FINDS[s.find].name.toLowerCase():"Learn "+TECHS[s.tech].name}</small>`:""}</span></button>`;
   }).join("");
   return `<div class="tabs"><button data-place="repair">Repair</button><button data-place="upgrade">Upgrade</button><button data-place="remove">Remove</button><button data-place="renovate" ${yourHouse()?"":"disabled"}>Renovate</button>${settlementOpen()?'<button data-go="Settlement">Your places</button>':""}</div>
     <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${category==="Structures"?claimHTML()+cabinHTML():category==="Furniture"?roomsHTML():""}${cards}</div>`;

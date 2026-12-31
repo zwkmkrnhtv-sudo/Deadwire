@@ -203,7 +203,7 @@ function interact(item = nearby()) {
   if (item.kind === "entry") {
     if (game.doorOpen && (Math.abs(hero.z - 2.85) < .7 || game.crew.some(c=>!c.away && Math.abs(c.x)<1.4 && Math.abs(c.z-2.85)<.7))) return false;
     game.doorOpen = !game.doorOpen;
-    happened("build", 0, 3);
+    happened("build", 0, 3); happened("homedoor", 0, 2.9);
   } else if (item.kind === "pickup") return takeDrop(item);
   else if (SETTINGS.pieces[item.kind]?.climbs) return climbTower(item);
   else if (SETTINGS.pieces[item.kind]?.crop) {

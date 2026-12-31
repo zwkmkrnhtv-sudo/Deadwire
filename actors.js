@@ -45,10 +45,14 @@ function follow(pose,actor,dt,quick) {
   const dx=actor.x-pose.x, dz=actor.z-pose.z, far=Math.hypot(dx,dz);
   pose.x=actor.x; pose.z=actor.z;
   if (!dt || far>3) return;
+  const before=pose.speed;
   pose.speed+=(far/dt-pose.speed)*(1-Math.exp(-dt*14));
+  // Weight: the body leans into a start and back when it stops.
+  pose.push=(pose.push||0)+(Math.max(-1,Math.min(1,(pose.speed-before)/dt*.03))-(pose.push||0))*(1-Math.exp(-dt*7));
+  pose.calm=pose.speed>.25?0:(pose.calm||0)+dt;          // how long it has stood still
   const off=Math.atan2(Math.sin(actor.angle-pose.yaw),Math.cos(actor.angle-pose.yaw)), step=off*(1-Math.exp(-dt*quick));
   pose.yaw+=step;
-  pose.turn+=(step/dt*.06-pose.turn)*(1-Math.exp(-dt*8));
+  pose.turn+=(Math.max(-.32,Math.min(.32,step/dt*.06))-pose.turn)*(1-Math.exp(-dt*8));
   // Which way the feet go, seen from the body. Walking backward runs the same steps the other way round.
   let way=far>.002?Math.atan2(Math.sin(Math.atan2(dx,dz)-pose.yaw),Math.cos(Math.atan2(dx,dz)-pose.yaw)):0, back=1;
   if (Math.abs(way)>1.75) { way=Math.atan2(Math.sin(way-Math.PI),Math.cos(way-Math.PI)); back=-1; }
@@ -158,7 +162,7 @@ const floorAt=(x,z)=>elevation(x,z)+(homeInterior(x,z)?.27:0)+(game.layers.has("
 
 function animateHero(dt,time,input) {
   const hero=game.hero, pose=poseOf(hero), down=hero.resting>0, item=ITEMS[input.tool];
-  follow(pose,hero,dt,20);
+  follow(pose,hero,dt,15);
   pose.sneak=(pose.sneak||0)+((hero.sneaking?1:0)-(pose.sneak||0))*Math.min(1,dt*9);
   const run=Math.min(1,pose.speed/8), breath=Math.sin(time*1.9)*(1-run);
   let lift=stride(pose,{runs:4.3,crouch:.05+pose.sneak*.42+(game.swing && SETTINGS.tools[game.target?.kind]===""?.55:0)});
@@ -190,10 +194,14 @@ function animateHero(dt,time,input) {
     shape=mixPose(shape||HOLD.shoulder,mixed,whole);
     hold||=game.swing?SETTINGS.tools[game.target?.kind]:"repair";
   }
-  const lean=.05+run*.2*(pose.back||1)+(shape?.[6]||0), twist=shape?.[7]||0, picking=game.swing && !stroke;
-  bend(B.hips,run*.05,pose.way*.85,-pose.turn*.5);
-  bend(B.chest,lean+breath*.012+(picking?.6:0),-pose.way*.85+twist-.1*run*Math.sin(pose.phase),.03*Math.sin(pose.phase)*run-pose.turn*.4);
-  bend(B.head,-lean*.75-(picking?.1:0),-twist*.7,0);
+  // Standing for a while: look around, shift the weight from one leg to the other.
+  const rest=smoother(clamp01(((pose.calm||0)-1.5)/1.5))*(stroke||blow||pose.aim>0||down?0:1), glance=rest*(.75*Math.sin(time*.37)*Math.max(0,Math.sin(time*.61+1))+.35*Math.sin(time*.9)*Math.max(0,Math.sin(time*.23))), shift=rest*Math.sin(time*.55);
+  pose.open=Math.max(0,(pose.open||0)-dt*1.7);
+  const lean=.05+run*.2*(pose.back||1)+pose.push*.16+(shape?.[6]||0), twist=shape?.[7]||0, picking=game.swing && !stroke;
+  const step=Math.min(1,pose.speed/2)*(1-run*.5);
+  bend(B.hips,run*.05,pose.way*.85+.07*step*Math.sin(pose.phase),-pose.turn*.5+.045*step*Math.cos(pose.phase)+shift*.045);
+  bend(B.chest,lean+breath*.012+(picking?.6:0)+(pose.open?.12*Math.sin(pose.open*Math.PI):0),-pose.way*.85+twist-(.1*run+.09*step)*Math.sin(pose.phase)+glance*.25,.03*Math.sin(pose.phase)*run-pose.turn*.4-.04*step*Math.cos(pose.phase)-shift*.05);
+  bend(B.head,-lean*.75-(picking?.1:0)+rest*.05*Math.sin(time*.8),-twist*.7+glance*.8,-shift*.03);
   // Free arms swing against the legs.
   const swing=a=>{ const s=Math.sin(pose.phase+(a>0?Math.PI:0))*run; bend(B[a>0?"armL":"armR"],-s*.75+.04,0,a*.1); bend(B[a>0?"foreL":"foreR"],-.2-run*1.15-.25*Math.max(0,s)); };
   swing(1); swing(-1);
@@ -204,7 +212,8 @@ function animateHero(dt,time,input) {
     const share=blow.t/blow.whole, out=Math.sin(Math.min(1,share*1.5)*Math.PI), left=Math.floor(game.played*1.3)%2;
     for (const side of ["L","R"]) { const s=side==="L"?1:-1, hits=(side==="L")===!!left; reachFor(side,handL.set(s*(hits?.14-.12*out:.16),1.36,hits?.24+.4*out:.26),.8); }
   }
-  if (hold && !down) holdTool(hold,shape,ONE_HAND.has(hold)||(!stroke && !blow && !item?.gun),pose);
+  if (pose.open>0 && !stroke && !blow) { const out=Math.sin(Math.min(1,pose.open*1.15)*Math.PI); reachFor("L",handL.set(.1,1.02+.06*out,.2+.34*out),.7); }
+  if (hold && !down) holdTool(hold,shape,ONE_HAND.has(hold)||(!stroke && !blow && !item?.gun)||pose.open>0,pose);
   let root;
   if (down) {
     for (const s of sides) { bend(B[s>0?"armL":"armR"],-.3,0,s*1.1); bend(B[s>0?"foreL":"foreR"],-.5); }
@@ -252,20 +261,28 @@ function lookOf(actor) {
   if (actor.kind==="guard") { l.dyes[1]=GUARD_CLOTH[n%2]; l.dyes[2]=GUARD_CLOTH[2]; l.arms=["reach","one","reach"][n%3]; }
   if (actor.kind==="climber") { l.dyes[1]=CLIMB_CLOTH[n%2]; l.dyes[2]=CLIMB_CLOTH[2]; l.arms="back"; l.sizes={[B.armL]:[1,1.08,1],[B.armR]:[1,1.08,1],[B.foreL]:[1,1.1,1],[B.foreR]:[1,1.1,1]}; }
   if (actor.kind==="gas") { l.dyes[1]=GAS_CLOTH[0]; l.dyes[2]=GAS_CLOTH[1]; l.arms="hang"; l.limp=.4; }
+  // How this one walks. drag: one leg trails. stagger: it sways from side to side. hunch: bent far over. stiff: upright, head on one side. halting: it stops for a moment, then goes on.
+  if (actor.kind==="walker") {
+    const gait=["drag","stagger","halting","hunch","stiff","stagger","halting"][Math.floor(n/3)%7];
+    l.gait=gait; if (gait==="drag") l.limp=.72; else if (gait!=="halting") l.limp*=.5;
+    if (gait==="hunch") l.arms="hang"; if (gait==="stiff") l.arms=n%2?"hang":"one";
+  }
   zombieLooks.set(actor,l);
   return l;
 }
 function animateInfected(actor,dt,time) {
   const pose=poseOf(actor), l=lookOf(actor), size=l.scale/FIGURE_SCALE, n=l.n;
   follow(pose,actor,dt,7);
+  const g=l.gait, reel=g==="stagger"?1:g==="halting"?.5:0, reeling=reel*(.6*Math.sin(pose.phase*.5+n)+.4*Math.sin(time*1.1+n*3))*Math.min(1,pose.speed*1.5+.25);
   const run=Math.min(1,pose.speed/3.6), sway=Math.sin(pose.phase), rise=Math.max(0,actor.rising||0);
-  const lift=stride(pose,{limp:l.limp,crouch:l.arms==="back"?.16:.1,wide:l.arms==="heavy"?.1:.03,size});
+  const lift=stride(pose,{limp:l.limp,crouch:l.arms==="back"?.16:.1,wide:l.arms==="heavy"?.1:.03+reel*.05,size});
   // A blow: arms up and down again in the first part of the second between two hits.
   const blow=actor.wait>.55?(1-actor.wait)/.45:0, lunge=Math.sin(Math.min(1,blow)*Math.PI), flinch=(actor.flinch||0)*4;
-  const stoop=l.arms==="back"?.6:l.arms==="heavy"?.32:.24+(n%5)*.05;
-  bend(B.hips,.05,.08*sway,.07*Math.cos(pose.phase)+l.limp*.14*sway);
-  bend(B.chest,stoop+.06*Math.sin(time*1.3+n)+lunge*.35-flinch*1.1,.14*sway+flinch*.5*(n%2?1:-1),.08*Math.sin(pose.phase+1)+l.tilt*.5);
-  bend(B.head,-stoop*.5+.1*Math.sin(time*.9+n)-flinch*.4,.22*Math.sin(time*.6+n*2),l.tilt*2+.08*Math.sin(time*1.7+n));
+  const stoop=l.arms==="back"?.6:l.arms==="heavy"?.32:(g==="hunch"?.58:g==="stiff"?.05:.24+(n%5)*.05);
+  const jerk=Math.max(0,Math.sin(time*.83+n*2.1)-.93)*14*(actor.kind==="big"?0:1);        // now and then the head snaps to one side
+  bend(B.hips,.05+pose.push*.1,.1*sway,.08*Math.cos(pose.phase)+l.limp*.16*sway+reeling*.11);
+  bend(B.chest,stoop+.06*Math.sin(time*1.3+n)+lunge*.35-flinch*1.1,.14*sway+flinch*.5*(n%2?1:-1),.08*Math.sin(pose.phase+1)+l.tilt*.5+reeling*.14);
+  bend(B.head,-stoop*.5+.1*Math.sin(time*.9+n)-flinch*.4,.22*Math.sin(time*.6+n*2)+jerk*.5*(n%2?1:-1),l.tilt*2+(g==="stiff"?.42*(n%2?1:-1):0)+.08*Math.sin(time*1.7+n)-reeling*.12+jerk*.3);
   for (const s of sides) {
     const a=B[s>0?"armL":"armR"], f=B[s>0?"foreL":"foreR"], w=Math.sin(time*2.1+n+s);
     if (rise>.05 || actor.over) { bend(a,-2.7+.3*w,0,s*.25); bend(f,-.5); continue; }

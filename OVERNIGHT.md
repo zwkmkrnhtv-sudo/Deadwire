@@ -20,7 +20,7 @@ What the owner asked for on the evening of Dec 31, shortened. It adds to `DIRECT
 - [x] Building outsides: roofs, gutters, trim, foundations
 - [x] Outdoors: trees, undergrowth, ground, roads, a different mix for forest, town, farm and industry
 - [x] Camera: distance, angle, walls and trees that fade, stairs
-- [ ] Animation: blending, turning, no sliding feet
-- [ ] Interactions, searching, building feedback
+- [x] Animation: blending, turning, no sliding feet
+- [x] Interactions, searching, building feedback
 - [ ] Companions, hordes
 - [ ] Menus, sound, icon, speed
