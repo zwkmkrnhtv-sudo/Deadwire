@@ -76,7 +76,7 @@ function buildModel(parts) {
   });
   const positions=new Float32Array(total*3),normals=new Float32Array(total*3),colors=new Float32Array(total*3);
   const surf=new Float32Array(total*3),edge=new Float32Array(total*4).fill(9);
-  const color=new THREE.Color(),moss=new THREE.Color(0x4f5a33),p=new THREE.Vector3(),n=new THREE.Vector3(),place=new THREE.Matrix4(),turned=new THREE.Quaternion();
+  const color=new THREE.Color(),moss=new THREE.Color(0x5d6a38),p=new THREE.Vector3(),n=new THREE.Vector3(),place=new THREE.Matrix4(),turned=new THREE.Quaternion();
   let o=0;
   list.forEach(({shape,hex,size,at,turn,source,kind,made,joined,fate},index)=>{
     const where=source.attributes.position,facing=source.attributes.normal,flat=shape!=="tube" && !made,rock=shape.startsWith("rock");
@@ -117,7 +117,8 @@ function buildModel(parts) {
       if(joined==='flat') { const up=Math.abs(n.y)>.7; surf[o*3]=(up?p.x:p.x+p.z)/tile; surf[o*3+1]=(up?p.z:p.y)/tile; }       // one picture across all squares
       positions.set([p.x,p.y,p.z],o*3); normals.set([n.x,n.y,n.z],o*3);
       let shade=n.y< -.5?.6:1, green=0;
-      if(rock && kind===3) green=clamp01((n.y-.45)*1.9)*step01(.35,.65,worldNoise(p.x*1.7+hex%13,p.z*1.7+index*3))*(shape==="rockS"?.25:.7);
+      if(rock && kind===3) green=clamp01((n.y-.45)*1.9)*step01(.35,.65,worldNoise(p.x*1.7+hex%13,p.z*1.7+index*3))*(shape==="rockS"?.25:.9);
+      if(rock && kind===3) shade*=shape==="rockS"?.72:.7*(.5+.5*step01(-.05,.75,p.y+.25*worldNoise(p.x*2.3,p.z*2.3+index)));      // darker where it comes out of the wet ground
       colors.set([(color.r+(moss.r-color.r)*green)*shade,(color.g+(moss.g-color.g)*green)*shade,(color.b+(moss.b-color.b)*green)*shade],o*3);
     }
   });

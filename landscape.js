@@ -127,7 +127,7 @@ function slope(x,z) {
 // ---------- Drawing many of one thing at once ----------
 
 const batches=new Map(), transform=new THREE.Object3D();
-const NO_SHADOW=new Set(["streetPapers","pathStone","kerbWeed","kerbGrass","cones","gardenBed","pumpkins","heath","bikeDown","cartDown","luggage","picketDown","tyres","contact","contactBox","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassMid","grassLow","ivy","windowGlow","lampGlow","ripe","pitMouth","pitWalls","pitCover","pitRim"]);
+const NO_SHADOW=new Set(["rockWeeds","streetPapers","pathStone","kerbWeed","kerbGrass","cones","gardenBed","pumpkins","heath","bikeDown","cartDown","luggage","picketDown","tyres","contact","contactBox","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassMid","grassLow","ivy","windowGlow","lampGlow","ripe","pitMouth","pitWalls","pitCover","pitRim"]);
 function batchFor(kind,room=128) {
   let batch=batches.get(kind);
   if(!batch) {
@@ -344,6 +344,7 @@ function scatterBlock(list,hero,far,back) {
     if(item===game.target && game.swing) instance(kind,x,spot.y,z,spot.yaw,spot.scale,0,Math.sin(game.swing*21)*(tree?.05:.09));
     else addMatrix(kind,spot.matrix);
     if(kind==="berries") addMatrix("redBerries",spot.matrix);
+    if((item.kind==="rock"||item.kind==="ore") && d<look.cover*look.cover && look.level!=="Low") addMatrix("rockWeeds",spot.matrix);
     if(d<30) glintOver(item,spot,x,z,d);
     if(d<34*34) addMatrix("contact",spot.shadow);
     if(tree && d<look.cover*look.cover && !spot.kind.startsWith("fir")) addMatrix("fallen",spot.litter);

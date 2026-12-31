@@ -2,11 +2,11 @@
 
 // ---------- Food and finds ----------
 
-const mushroomAt=(x,z,tall,c=0x9a6238)=>[["tube",0xd9cdb2,[tall*.32,tall,tall*.32],[x,tall/2,z],[0,0,wobble(x*9,6)],"plain"],["ball",c,[tall*1.25,tall*.72,tall*1.25],[x,tall*1.02,z],[wobble(z*7,10),0,wobble(x*5,8)],"plain"],["tube",0xc9b893,[tall*1.05,tall*.08,tall*1.05],[x,tall*.86,z],[0,0,0],"plain"]];
+const mushroomAt=(x,z,tall,c=0x6b4a31)=>[["tube",0xb9ad92,[tall*.32,tall,tall*.32],[x,tall/2,z],[0,0,wobble(x*9,6)],"plain"],["ball",c,[tall*1.25,tall*.72,tall*1.25],[x,tall*1.02,z],[wobble(z*7,10),0,wobble(x*5,8)],"plain"],["tube",0xc9b893,[tall*1.05,tall*.08,tall*1.05],[x,tall*.86,z],[0,0,0],"plain"]];
 Object.assign(MODELS,{
   // The berries sit on the outside of the bush, so you see them from above.
   redBerries:repeat(34,i=>{ const a=i*2.4, up=.28+.66*((i*7)%34)/34, r=.74*Math.sqrt(Math.max(.1,1-(up-.35)**2*1.5)); const s=.075+wobble(i,.012); return [["ball",i%5?0x8e2420:0xa8552e,[s,s,s],[Math.sin(a)*r,up,Math.cos(a)*r],[0,0,0],"plain"],["ball",0x7d1f1c,[s*.8,s*.8,s*.8],[Math.sin(a+.12)*r,up-.05,Math.cos(a+.12)*r],[0,0,0],"plain"]]; }).flat(),
-  mushrooms:[...mushroomAt(0,0,.34),...mushroomAt(.3,.12,.24,0xa87042),...mushroomAt(-.24,.2,.27,0x8f5a34),...mushroomAt(.08,-.3,.2,0xa87042),...mushroomAt(-.2,-.2,.16),...mushroomAt(.34,-.2,.15,0x8f5a34)],
+  mushrooms:[...mushroomAt(0,0,.34),...mushroomAt(.3,.12,.24,0x7a5638),...mushroomAt(-.24,.2,.27,0x5c402b),...mushroomAt(.08,-.3,.2,0x7a5638),...mushroomAt(-.2,-.2,.16),...mushroomAt(.34,-.2,.15,0x5c402b)],
   stones:[["rockS",0x8a887f,[.62,.4,.5],[0,.14,0],[0,20,0],"stone"],["rockS",0x7b7a72,[.4,.3,.36],[.42,.1,.2],[0,80,0],"stone"],["rockS",0x949187,[.34,.26,.32],[-.36,.09,.28],[0,140,0],"stone"],["rockS",0x7f7d74,[.28,.2,.26],[.1,.07,-.4],[0,200,0],"stone"],["rockS",0x8a887f,[.2,.15,.2],[-.32,.05,-.24],[0,250,0],"stone"]],
   stew:[["tube",0x3a3f40,[1.9,.95,1.9],[0,.5,0],[0,0,0],"metal"],["tube",0x4c5355,[2.02,.12,2.02],[0,.98,0],[0,0,0],"metal"],["tube",0x7a4422,[1.76,.08,1.76],[0,1.01,0],[0,0,0],"plain"],["ball",0x5a2f1c,[.5,.3,.42],[-.35,1.07,.25],[0,20,0],"plain"],["ball",0xb3261e,[.3,.24,.3],[.4,1.08,.3],[0,0,0],"plain"],["ball",0xd9cdb2,[.4,.22,.4],[.1,1.08,-.4],[0,0,0],"plain"],["ball",0x5f7a3a,[.26,.14,.2],[.45,1.08,-.15],[0,0,0],"plain"],timber(0x8a6b48,.12,1.3,.1,-.75,1.4,-.35,0,0,24)],
   circuit:[plainBox(0x2f5a3a,1.8,.1,1.4,0,.8,0,58),...repeat(4,i=>steel(0x1d2224,.34,.12,.34,(i%2)*.7-.35,.86+(i>1?-.22:.22),.06+(i>1?.36:-.0),58)),...repeat(7,i=>steel(0xc9a03c,.1,.05,.18,i*.22-.66,.34,.84,58)),plainBox(0xd9782c,.2,.16,.2,.62,1.24,-.24,58),plainBox(0xb9beb8,.24,.14,.14,-.62,1.28,-.28,58)],

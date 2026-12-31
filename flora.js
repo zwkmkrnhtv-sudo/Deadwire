@@ -261,12 +261,12 @@ function growBush(seed,color,second,cell,size=.62,balls=5,cards=7) {
   return plant.geometry();
 }
 // Fronds or grass standing in a ring.
-function growRing(seed,{cell,count=6,long=.9,wide=.3,rise=.75,color=0x6e7c48,bend=.35}) {
+function growRing(seed,{cell,count=6,long=.9,wide=.3,rise=.75,color=0x6e7c48,bend=.35,from=0}) {
   const plant=new Plant(seed),r=plant.random,c=tint(color);
   for(let k=0;k<count;k++) {
     const a=k/count*6.283+r()*.5,out=V(Math.cos(a),0,Math.sin(a)),side=V(-out.z,0,out.x),l=long*(.75+.4*r()),w=wide*(.8+.4*r());
     const mid=out.clone().multiplyScalar(l*(1-rise)*.6).add(V(0,l*rise*.75,0)),tip=out.clone().multiplyScalar(l*(1-rise)*.6+l*bend).add(V(0,l*(rise*.75+.18-bend*.3),0));
-    const e=(at,s)=>at.clone().addScaledVector(side,s*w),n=out.clone().multiplyScalar(.4).add(UP).normalize(),zero=V(0,-.03,0);
+    const start=out.clone().multiplyScalar(from), e=(at,s)=>at.clone().add(start).addScaledVector(side,s*w),n=out.clone().multiplyScalar(.4).add(UP).normalize(),zero=V(0,-.03,0);
     plant.card([e(mid,-1),e(mid,1),e(zero,1),e(zero,-1)],[n,n,n,n],c,[.9,.9,.45,.45],cell,.5,1);
     plant.card([e(tip,-1),e(tip,1),e(mid,1),e(mid,-1)],[n,n,n,n],c,[1.15,1.15,.9,.9],cell,0,.5);
   }
@@ -316,6 +316,7 @@ const FLORA={
   reeds:()=>growRing(6,{cell:LEAF.reeds,count:4,long:1,wide:.5,rise:.88,color:0x8f8d66,bend:.2}),
   weed:()=>growRing(7,{cell:LEAF.weed,count:3,long:1.1,wide:.36,rise:.95,color:0x78785f,bend:.1}),
   herbs:()=>growRing(13,{cell:LEAF.weed,count:7,long:1.25,wide:.36,rise:.85,color:0x8c8260,bend:.2}),
+  rockWeeds:()=>growRing(21,{cell:LEAF.weed,count:11,long:.8,wide:.3,rise:.95,color:0x6f7450,bend:.25,from:1.2}),
   litter:()=>flatCard(), fallen:()=>flatCard(0x7d6647), ivy:growIvy,
   grass:()=>growTuft(3,13,.36,.0085), grassMid:()=>growTuft(3,11,.36,.013,false), grassLow:()=>growTuft(3,6,.38,.03,false),
 };
@@ -326,22 +327,27 @@ const TREES=["fir","fir2","fir3","firOld","oak","oak2","gold","birch","deadTree"
 
 function boulder(seed,squash,cuts,detail=4) {
   const r=landscapeSeed(seed),shape=new THREE.IcosahedronGeometry(.5,detail),p=shape.attributes.position,at=V(0,0,0);
-  const planes=Array.from({length:cuts},()=>[V(r()-.5,(r()-.35)*.9,r()-.5).normalize(),.27+.17*r()]);
+  const planes=Array.from({length:cuts},()=>[V(r()-.5,(r()-.35)*.9,r()-.5).normalize(),.2+.17*r()]);
   for(let i=0;i<p.count;i++) {
     at.fromBufferAttribute(p,i);
     at.multiplyScalar(1+.16*(worldNoise(at.x*3+seed,at.y*3+at.z*2.3)-.5));
-    for(const [n,d] of planes) { const over=at.dot(n)-d; if(over>0) at.addScaledVector(n,-over*.9); }
+    for(const [n,d] of planes) { const over=at.dot(n)-d; if(over>0) at.addScaledVector(n,-over*.96); }
     if(detail>1) at.multiplyScalar(1+.07*(worldNoise(at.x*9+seed,at.y*9+at.z*7)-.5)+.035*(worldNoise(at.x*23+at.y*11,at.z*23-at.y*15+seed)-.5));       // broken edges and small dents
     p.setXYZ(i,at.x,at.y*squash,at.z);
   }
   shape.computeVertexNormals();
   if(detail>1) {                                             // round off the light between neighbours, but keep the breaks
-    const n=shape.attributes.normal, sums=new Map(), keys=[];
+    const n=shape.attributes.normal, around=new Map(), keys=[], own=V(0,0,0);
     for(let i=0;i<p.count;i++) {
-      const key=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*2000)).join(), sum=sums.get(key)||V(0,0,0);
-      sums.set(key,sum.add(at.fromBufferAttribute(n,i))); keys.push(key);
+      const key=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*2000)).join();
+      if(!around.has(key)) around.set(key,[]);
+      around.get(key).push(V(n.getX(i),n.getY(i),n.getZ(i))); keys.push(key);
     }
-    keys.forEach((key,i)=>{ at.copy(sums.get(key)).normalize(); n.setXYZ(i,at.x,at.y,at.z); });
+    keys.forEach((key,i)=>{
+      own.fromBufferAttribute(n,i); at.set(0,0,0);
+      for(const other of around.get(key)) if(other.dot(own)>.86) at.add(other);
+      at.normalize(); n.setXYZ(i,at.x,at.y,at.z);
+    });
   }
   return shape;
 }
@@ -353,6 +359,6 @@ Object.assign(MODELS,{
   shale:[rockPart("rockD",0x7d776b,2.6,1.7,2.1,0,.2,0,4,10,-6),rockPart("rockD",0x8a8475,2.1,1.5,1.7,.25,.62,-.1,-5,75,7),rockPart("rockD",0x6f6c66,1.4,1.2,1.2,-.1,1,.1,3,140,-8),rockPart("rockB",0x807b6f,.8,.6,.7,1.15,.1,.6)],
   rubble:[rockPart("rockB",0x7d7b72,1,.7,.9,.35,.14,.1),rockPart("rockA",0x88857a,.6,.45,.55,-.45,.1,.35),rockPart("rockD",0x74716a,.8,.5,.7,-.2,.08,-.45),rockPart("rockS",0x8b887d,.35,.3,.35,.2,.08,.75)],
   ore:[rockPart("rockC",0x6c6863,2,1.9,1.9,0,.6,0,0,20),rockPart("rockA",0x77726a,1.1,1,1,.95,.25,.5),
-    ...Array.from({length:7},(_,i)=>["rockS",i%3?0xa0592c:0xc07a3c,[.6,.4,.5],[.74*Math.cos(i*.9+.4),.72+.42*Math.sin(i*2.1),.72*Math.sin(i*.9+.4)],[20*i,50*i,0],"metal"])],
+    ...Array.from({length:8},(_,i)=>["rockB",i%3?0x7d4a2b:0x986538,[.5+.2*(i%3),.42,.4],[.6*Math.cos(i*.8+.4),.62+.34*Math.sin(i*2.1),.58*Math.sin(i*.8+.4)],[25*i,50*i,0],"stone"])],      // rusty ore in the stone
   pebbles:Array.from({length:6},(_,i)=>rockPart("rockS",[0x8d897c,0x76746c,0x9a917f][i%3],.13+.07*(i%4),.1+.03*(i%3),.13+.05*(i%2),.42*Math.cos(i*2.1),.02,.4*Math.sin(i*2.7),0,i*50)),
 });

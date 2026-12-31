@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.32: What the dark hides (Jan 1)
+
+**New**
+- In a bunker you only see what is in your line of sight, like in every other building. Walls and shut blast doors hide who stands behind them.
+- Rocks have broken edges, moss on top and dark feet in the wet ground. Ore shows as rusty veins, not as orange lumps.
+- Mushrooms are brown.
+
 ## 0.31: Looking twice (Jan 1)
 
 **New**

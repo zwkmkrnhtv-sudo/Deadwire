@@ -12,26 +12,26 @@ function darkenHouse(house,level,base) {
   const eye=eyeIn(house);
   if (!eye || eye.level!==level) return;
   darkHouse={house,eye};
-  const {size,step}=DARK;
+  const {size}=DARK, step=DARK.step=house.under?.5:.25;      // a bunker is bigger, so its picture is coarser
   shared.sightBox.value.set(house.box.x0-2,house.box.z0-2,1/(size*step),1/(size*step));
-  shared.sightSpan.value.set(base-.12,base+STOREY-.1);
+  shared.sightSpan.value.set(base-(house.under?.7:.12),base+STOREY-.1+(house.under?2:0));
 }
 // Once a frame, after the buildings: what changed fades in or out within a quarter of a second.
 function updateDarkness(dt) {
   if (!darkHouse) { shared.sightSpan.value.set(999,-999); DARK.key=""; return; }
-  const {house,eye}=darkHouse, {size,step,goal,now,data}=DARK, floor=floorOf(house,eye.level);
+  const {house,eye}=darkHouse, {size,step,goal,now,data}=DARK, floor=house.under?null:floorOf(house,eye.level);
   darkHouse=null;
-  const place=house.name+house.kind+eye.level+eye.mine, key=place+Math.round(eye.x*7)+","+Math.round(eye.z*7)+house.plan.doors.map(d=>doorOpenAt(house,d.n)?1:0).join("");
+  const place=house.name+house.kind+eye.level+eye.mine, key=place+Math.round(eye.x*7)+","+Math.round(eye.z*7)+doorsKey(house);
   if (key!==DARK.key) {
-    const far=lookAroundIn(house,eye), {box}=house, left=box.x0-2-house.ox, top=box.z0-2-house.oz, w=Math.min(size,(box.x1-box.x0+4)/step), d=Math.min(size,(box.z1-box.z0+4)/step), room=(x,z)=>floor.room(Math.round(x/2),Math.round(z/2));
+    const far=lookAroundIn(house,eye), {box}=house, left=box.x0-2-house.ox, top=box.z0-2-house.oz, w=Math.min(size,(box.x1-box.x0+4)/step), d=Math.min(size,(box.z1-box.z0+4)/step), under=house.under, room=(x,z)=>under?!shutsView(under,Math.round(x/2),Math.round(z/2)):floor.room(Math.round(x/2),Math.round(z/2));
     for (let j=0;j<size;j++) for (let i=0;i<size;i++) {
       const x=(i+.5)*step+left, z=(j+.5)*step+top;
       let seen=1;
-      if (i<w && j<d && (room(x,z) || eye.mine && (room(x+.4,z) || room(x-.4,z) || room(x,z+.4) || room(x,z-.4)))) {
+      if (i<w && j<d && (under || room(x,z) || eye.mine && (room(x+.4,z) || room(x-.4,z) || room(x,z+.4) || room(x,z-.4)))) {
         const dx=x-eye.x, dz=z-eye.z;
         let turn=Math.atan2(dz,dx)*RAYS/(Math.PI*2); if (turn<0) turn+=RAYS;
         // Five looks side by side, a hand's width apart: that makes the edge soft.
-        const off=Math.hypot(dx,dz)-.2, by=Math.min(20,.16/(off+.3)*RAYS/6.283); seen=0;
+        const off=Math.hypot(dx,dz)-(under && !room(x,z)?2.3:.2), by=Math.min(20,.16/(off+.3)*RAYS/6.283); seen=0;
         for (let k=-2;k<=2;k++) if (off<far[(Math.round(turn+k*by)+RAYS)%RAYS]) seen+=.2;
       }
       goal[j*size+i]=seen;

@@ -26,10 +26,9 @@ What the owner asked for on the evening of Dec 31, shortened. It adds to `DIRECT
 - [x] Menus, sound, icon, speed
 
 ## What is still weak (Jan 1)
-- Nobody has played 0.26 to 0.31 on a real phone or computer. Speed was measured on a test computer, and the sounds were checked by numbers only, never by ear.
+- Nobody has played 0.26 to 0.32 on a real phone or computer. Speed was measured on a test computer, and the sounds were checked by numbers only, never by ear.
 - Hands don't close around tools, and faces don't move.
 - Animals are simpler than the people.
-- In the bunkers you still see all rooms at once.
 - The first start loads about 6 MB. On a slow connection that takes a while.
 
 ## Decisions

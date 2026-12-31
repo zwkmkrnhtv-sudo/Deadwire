@@ -6,6 +6,7 @@ const cellOf=(i,j)=>i+","+j;
 // Everything that blocks the view on one floor, as lines [x1,z1,x2,z2] in the building's own metres.
 const sightLines=new Map();
 function linesOf(house,level) {
+  if (house.under) return underLines(house);
   const doors=house.plan.doors.filter(d=>d.level===level), key=house.name+level+house.kind+doors.map(d=>doorOpenAt(house,d.n)?1:0).join("");
   let lines=sightLines.get(key);
   if (lines) return lines;
@@ -18,12 +19,41 @@ function linesOf(house,level) {
   }
   return lines;
 }
+// A bunker is one big building without upper floors. Walls and shut blast doors block the view there.
+const underHouses=new Map();
+function underHouse(b) {
+  let house=underHouses.get(b);
+  if (!house) {
+    const x0=b.door[0]-b.wide, z0=b.top;
+    underHouses.set(b,house={under:b,name:b.name,kind:"under",ox:x0+1,oz:z0+1,wide:b.wide,plan:{doors:[]},box:{x0,z0,x1:x0+b.wide*2,z1:z0+b.deep*2}});
+  }
+  return house;
+}
+const shutsView=(b,i,j)=>{ const c=letterAt(b,i,j); return c==="#" || "DLC".includes(c) && closedAt(b,c); };
+const doorsKey=house=>house.under?["D","L","C"].map(c=>closedAt(house.under,c)?0:1).join(""):house.plan.doors.map(d=>doorOpenAt(house,d.n)?1:0).join("");
+function underLines(house) {
+  const b=house.under, key=doorsKey(house);
+  if (house.lines && house.key===key) return house.lines;
+  const lines=[];
+  // Every edge between open floor and something solid. Edges in a row become one line.
+  const walk=(outer,inner,edge,line)=>{
+    for (let p=0;p<=outer;p++) for (let q=0,from=-1;q<=inner;q++) {
+      const is=q<inner && edge(p,q);
+      if (is && from<0) from=q;
+      if (!is && from>=0) { lines.push(line(p*2-1,from*2-1,q*2-1)); from=-1; }
+    }
+  };
+  walk(b.wide,b.deep,(i,j)=>shutsView(b,i-1,j)!==shutsView(b,i,j),(x,z1,z2)=>[x,z1,x,z2]);
+  walk(b.deep,b.wide,(j,i)=>shutsView(b,i,j-1)!==shutsView(b,i,j),(z,x1,x2)=>[x1,z,x2,z]);
+  return Object.assign(house,{key,lines}).lines;
+}
 const crosses=([a,b,c,d],x1,z1,x2,z2)=>a===c?(x1<a)!==(x2<a) && within(z1+(z2-z1)*(a-x1)/(x2-x1),b,d):(z1<b)!==(z2<b) && within(x1+(x2-x1)*(b-z1)/(z2-z1),a,c);
 const within=(v,from,to)=>v>=from && v<=to;
 const clearSight=(lines,x1,z1,x2,z2)=>!lines.some(l=>crosses(l,x1,z1,x2,z2));
 
 // Where you look from, in the building's metres: null when nothing of that floor can be seen.
 function eyeIn(house) {
+  if (house.under) return bunkerNow()===house.under?{x:flatX(game.hero.x)-house.ox,z:game.hero.z-house.oz,level:levelOf(game.hero.x),mine:true}:null;
   const h=game.hero, mine=siteInside(h.x,h.z)===house;
   if (!mine && (levelOf(h.x) || !houseOpen(house) || Math.hypot(house.x-h.x,house.z-h.z)>18+house.wide)) return null;
   return {x:flatX(h.x)-house.ox,z:h.z-house.oz,level:mine?levelOf(h.x):0,mine};
@@ -55,7 +85,7 @@ function seenIn(house) {
 // Can you see what is at this spot? Not through walls, floors and closed doors.
 function inView(x,z) {
   const house=siteInside(x,z), hero=game.hero, mine=siteInside(hero.x,hero.z), level=levelOf(hero.x);
-  if (level< -10) return levelOf(x)===level;
+  if (level< -10) return spotSeen(underHouse(bunkerNow()),x,z,.8);
   if (!house) return level>=0;
   if (house===mine && levelOf(x)!==level) { const hole=floorOf(house,level)?.hole; return !!hole && levelOf(x)===level-1 && alongStairs(house,hole,x,z)>.15; }
   return (house===mine || !mine) && spotSeen(house,x,z,.35);
