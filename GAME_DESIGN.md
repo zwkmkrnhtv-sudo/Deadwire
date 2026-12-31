@@ -1,6 +1,19 @@
 # DEADWIRE: HORDE PROTOCOL — game design
 
-The short version of the owner's master plan (Dec 30). Where the two differ, the owner's words win.
+**[DIRECTION.md](DIRECTION.md) is the source of truth** (the owner's words, Dec 31). This file is the short version plus how things work now. Where they differ, DIRECTION.md wins.
+
+## Final decisions (Dec 31)
+- A serious survival sandbox seen from above: grounded and dark, never silly or futuristic. You feel weak away from home, most of all early.
+- Every game starts in the cabin with one axe on the table and a little food. No weapon is given. The rest is found, made or learned.
+- A major horde comes every three days. The first one targets the cabin.
+- Surviving the first horde opens the way to controlling the infected: a new signal, a research site, a blueprint, then your first companion. It has to feel earned.
+- Later you can lead more than 20 companions, a few at a time, with research and buildings.
+- Later the headquarters can move, and the radio with it. Hordes go to the active headquarters. The old place stays.
+- Ordinary supplies matter (nails, tape, bulbs, tools). What you find depends on the place.
+- Technology is industrial machines and mechanical frames. Blueprints and finds unlock it, not only heaps of scrap.
+- The game has no end.
+
+**Changed by this:** zombie control now comes after the first horde (before, it needed the town's amplifier first). That is Priority 3 and not done yet.
 
 ## Project REANIMATION — first playable loop
 
@@ -60,7 +73,7 @@ Generation and demand are local. Equipment within ten metres shares a grid. Sola
 
 ## App identity
 
-The home screen, browser tab and main menu use matching artwork. The four icon concepts are the horde, survivor, circuit skull and modified infected.
+The home screen, browser tab and main menu share one cover: DEADWIRE in red, with the game's own infected around it. `tools/icon` makes it from the game's models. Give the files a new name when the picture changes, or phones keep the old one.
 
 ### Farm crews
 

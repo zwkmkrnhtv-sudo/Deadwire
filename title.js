@@ -1,6 +1,6 @@
 // The screens around the game: main menu, new game, saves, settings, credits, pause and the end.
 
-const GAME_VERSION="0.16.2";
+const GAME_VERSION="0.17.0";
 let screenName="title", screenBefore="title", newChoice={difficulty:"Survivor",rules:{}}, settingsTab="Graphics", waitingForKey="", sureOf="";
 
 const timeText=s=>s<3600?Math.max(1,Math.round(s/60))+" min":(s/3600).toFixed(1)+" h";
@@ -27,8 +27,8 @@ const SCREENS={
   title() {
     const last=newest();
     return logo()+`<div class="choices">
-      ${last?`<button class="main" data-do="continue">Continue<small>${clean(last[1].name||"Survivor")} · Day ${last[1].day}</small></button>`:""}
-      <button class="${last?"":"main"}" data-do="new">New game</button>
+      ${last?`<button class="main" data-do="continue">Continue<small>${clean(last[1].name||"Survivor")} · Day ${last[1].day}${fromOldStart(last[1].state)?" · Older world, keeps its tools":""}</small></button>`:""}
+      <button class="${last?"":"main"}" data-do="new">New game${last && fromOldStart(last[1].state)?"<small>One axe, a little food</small>":""}</button>
       ${last?`<button data-do="load">Load game</button>`:`<button data-do="load">Saves</button>`}
       <button data-do="settings">Settings</button><button data-do="credits">Credits</button></div>
       <p class="fine">Version ${GAME_VERSION}</p>`;
@@ -36,7 +36,7 @@ const SCREENS={
   new() {
     const about={Relaxed:"Smaller hordes, cheap building, more loot.",Survivor:"The way it's meant to be played.",Hardened:"Bigger, stronger hordes and little loot."};
     const rules={...DIFFICULTIES[newChoice.difficulty],...newChoice.rules};
-    return `<h2>New game</h2>
+    return `<h2>New game</h2><p>You wake up in a small cabin. There's an axe on the table and a little food in the trunk. Everything else you find, make or learn.</p>
       <label class="line">Name of this game<input id="newName" maxlength="24" value="${clean(newChoice.name||"")}" placeholder="Homestead"></label>
       <div class="cards">${Object.keys(DIFFICULTIES).map(d=>`<button data-difficulty="${d}" aria-pressed="${newChoice.difficulty===d}"><b>${d}</b><small>${about[d]}</small></button>`).join("")}</div>
       <details ${newChoice.open?"open":""}><summary>Change the rules</summary>${rulesHTML(rules)}</details>
@@ -48,8 +48,8 @@ const SCREENS={
       const all=inPlace(n);
       if (!all.length) continue;
       const top=all.map(([,r])=>r).sort((a,b)=>b.date-a.date)[0];
-      list+=`<article>${top.picture?`<img alt="" src="${top.picture}">`:`<img alt="" src="deadwire-192.png?v=0151">`}
-        <div><b>${clean(top.name||"Survivor")}</b><small>Day ${top.day} · ${top.difficulty||"Survivor"} · ${timeText(top.played||0)}</small>
+      list+=`<article>${top.picture?`<img alt="" src="${top.picture}">`:`<img alt="" src="cover-192-v3.png">`}
+        <div><b>${clean(top.name||"Survivor")}</b><small>Day ${top.day} · ${top.difficulty||"Survivor"} · ${timeText(top.played||0)}${fromOldStart(top.state)?" · Older world, keeps its tools":""}</small>
         ${all.map(([kind,r])=>`<button data-load="${n}/${kind}">${{manual:"Your save",auto:"Autosave",prev:"Older autosave"}[kind]}<small>Day ${r.day} · ${dateText(r.date)}</small></button>`).join("")}
         <span class="tools"><button data-file="${n}/${all.sort((a,b)=>b[1].date-a[1].date)[0][0]}">Save to a file</button>
         <button data-delete="${n}">${sureOf===String(n)?"Really delete?":"Delete"}</button></span></div></article>`;
@@ -74,7 +74,7 @@ const SCREENS={
   lost:()=>`<h2>The house fell</h2><p>You held out until day ${game.day}. The horde has moved on, and what you built and stored is still here.</p>
     <div class="choices"><button class="main" data-do="rebuild">Dig out and rebuild</button><button data-do="load">Load game</button><button data-do="quit">Main menu</button></div>`,
 };
-const logo=()=>`<h1><img alt="" src="deadwire-180.png?v=0151">DEADWIRE<span>HORDE PROTOCOL</span></h1><p class="tag">Build. Survive. Adapt. Control.</p>`;
+const logo=()=>`<h1><img alt="" src="cover-180-v3.png">DEADWIRE<span>HORDE PROTOCOL</span></h1><p class="tag">Build. Survive. Adapt. Control.</p>`;
 function helpHTML() {
   const k=action=>`<b>${keyName(keyFor(action))}</b>`;
   return `<ul id="help">

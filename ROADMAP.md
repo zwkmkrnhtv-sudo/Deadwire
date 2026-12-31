@@ -23,9 +23,13 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.16 | Local power, component presses, straight conveyors, worker storage and production management | done |
 | 0.16.1 | Player map markers, route guidance and exploration tracking | done |
 | 0.16.2 | Companion planting, harvesting and food delivery | done |
-| 0.17 | More bunkers and labs, more roles for companions | next |
-| 0.18 | Farm varieties and worker assignments, specialized storage, larger industrial sites | planned |
-| 0.19 | Power distribution controls, smarter transfers, worker robots and settlement maintenance | planned |
-| Later | Vehicles and upgrades, second settlements, fast travel, desktop package | planned |
+| 0.17 | **Priority 1, restoration:** check of all changes since 0.15, axe-only start locked by tests, new cover and Home Screen icon | done |
+| 0.18 | **Priority 2, exploration and survival:** everyday supplies, loot by place and container, tools with a use, recipes that need them, better backpack | next |
+| 0.19 | **Priority 3, signature:** zombie control after the first horde, first companion, modification, management, worker roles | planned |
+| 0.20 | **Priority 4, settlement freedom:** move the headquarters, claim buildings, build anywhere, move the radio | planned |
+| 0.21 | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
+| Later | **Priority 6:** more places, vehicles, several settlements, robots, desktop package | planned |
+
+The order comes from section 30 of DIRECTION.md (Dec 31). It replaces every earlier order.
 
 The order changed after the owner's first playtest on Dec 30: their list comes before the rest of the plan.

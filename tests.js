@@ -465,6 +465,24 @@ test("You start in the house with one axe on the table, and no weapon",()=>{
   Object.assign(game.hero,{x:-1.4,z:.6});
   expect(localAction()===game.drops[0] && interact(localAction()) && carried("axe")===1,"take it");
 });
+test("Every difficulty starts with nothing but one axe, clothes and a little food",()=>{
+  for(const difficulty of Object.keys(DIFFICULTIES)) {
+    newGame(31,{difficulty});
+    const all=[...game.slots,...Object.values(game.gear),...game.chest.slots,...game.drops.flatMap(d=>d.slots),...[...game.pieces.values()].flatMap(p=>p.slots||[])].filter(Boolean);
+    const list=all.map(s=>s.key).sort().join();
+    expect(list==="axe,food,jacket,patch,seed,wood",difficulty+" has "+list);
+    expect(all.find(s=>s.key==="food").n<=2 && all.find(s=>s.key==="wood").n<=12 && !all.some(s=>ITEMS[s.key].kind==="Weapons"),"too much");
+    expect(!game.learned.size && !game.crew.length && !game.found.size && !game.decoded && game.houseLevel===0,"something is unlocked");
+    expect(game.day===1 && daysToHorde()===2 && homeInterior(game.hero.x,game.hero.z),"day, horde or place");
+  }
+});
+if(!inBrowser) test("The menu can tell a world that began with every tool",()=>{
+  newGame(5); expect(!fromOldStart(packGame()),"a new world");
+  const again=packGame(unpackGame(packGame())); expect(!fromOldStart(again),"a new world, loaded and saved");
+  const old=require("fs").readFileSync(__dirname+"/old-save.json","utf8");
+  expect(fromOldStart(old),"a 0.5 world");
+  const kept=unpackGame(old); expect(countIn(kept.slots,"axe") && countIn(kept.slots,"pick"),"tools taken away"); expect(fromOldStart(packGame(kept)),"a 0.5 world, saved again");
+});
 test("From one axe you can reach every tool with what lies near the house",()=>{
   newGame(5); game.animals=[]; game.herdWait=1e9;
   receive({axe:1});
