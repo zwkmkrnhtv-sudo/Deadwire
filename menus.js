@@ -8,7 +8,7 @@ const TABS={
   Technology:["Tech",'<path d="M8 3H16 M10 3V10L4 20H20L14 10V3 M8 14H16"/>'],
   Map:["Map",'<path d="M3 6 9 3 15 6 21 3V18L15 21 9 18 3 21Z M9 3V18 M15 6V21"/>'],
 };
-const itemName=key=>ITEMS[key]?.name||SETTINGS.pieces[key]?.name||({repair:"Repair",remove:"Remove",upgrade:"Upgrade"})[key]||key;
+const itemName=key=>ITEMS[key]?.name||SETTINGS.pieces[key]?.name||({repair:"Repair",remove:"Remove",upgrade:"Upgrade",renovate:"Renovate"})[key]||key;
 const materials=cost=>Object.entries(cost).map(([key,n])=>n+" "+itemName(key).toLowerCase()).join(" + ");
 const needsHTML=cost=>Object.entries(cost).map(([key,n])=>`<span class="${have(key)>=n?"":"short"}">${itemName(key)} ${have(key)}/${n}</span>`).join(" ");
 const toolsHTML=tools=>(tools||[]).map(key=>`<span class="${toolFor(key)?"":"short"}">${itemName(key)}</span>`).join(" ");
@@ -56,10 +56,11 @@ function syncBelt() {
   if (placing) {
     const spec=SETTINGS.pieces[input.tool];
     el("placeName").textContent=itemName(input.tool);
-    el("placeCost").innerHTML=spec?needsHTML(priceOf(input.tool)):{repair:"Tap something damaged",remove:"Gives half back",upgrade:"Tap a wall or your house to improve it"}[input.tool];
+    el("placeCost").innerHTML=spec?needsHTML(priceOf(input.tool)):{repair:"Tap something damaged",remove:"Gives half back",upgrade:"Tap a wall or your house to improve it",renovate:"Tap a wall, a door, the floor or furniture"}[input.tool];
     el("rotate").hidden=!spec;
   }
   if (pictureTaken) { pictureTaken=false; redraw=true; }
+  if (!renovating()) { pickedPart=null; el("renovate").hidden=true; document.body.classList.remove("partOpen"); }
 }
 let placingPiece=false;                  // "stone" is both a thing and a wall, so remember which is meant
 const building=()=>placingPiece;
@@ -234,7 +235,7 @@ function buildingHTML() {
     return `<button class="entry ${ok?"":"off"}" data-place="${kind}" ${locked?"disabled":""}>${pieceIcon(kind)}<span><b>${s.name}</b><small>${needsHTML(priceOf(kind))}${s.tools?" · With "+toolsHTML(s.tools):""}</small>${locked?"":lookFor(priceOf(kind))}
       <small>${s.about}</small><small>${pieceFacts(kind)}</small></span>${locked?`<i>${lacks?"Find "+FINDS[s.find].name.toLowerCase():"Learn "+TECHS[s.tech].name}</i>`:""}</button>`;
   }).join("");
-  return `<div class="tabs"><button data-place="repair">Repair</button><button data-place="upgrade">Upgrade</button><button data-place="remove">Remove</button></div>
+  return `<div class="tabs"><button data-place="repair">Repair</button><button data-place="upgrade">Upgrade</button><button data-place="remove">Remove</button><button data-place="renovate" ${yourHouse()?"":"disabled"}>Renovate</button></div>
     <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${category==="Structures"?claimHTML()+cabinHTML():category==="Furniture"?roomsHTML():""}${cards}</div>`;
 }
 function techHTML() {
@@ -266,7 +267,8 @@ const ACT={
   sortBox:()=>{ sortSlots(openBox.slots); chosen=null; },
   takeAll:()=>{ openBox.slots.forEach((_,i)=>sendStack(i,openBox.slots,game.slots)); chosen=null; },
   feed:()=>{ const wants=SETTINGS.pieces[openBox.kind].makes.flatMap(m=>Object.keys(m.needs)); let any=false; game.slots.forEach((s,i)=>{ if (s && wants.includes(s.key)) any=sendStack(i,game.slots,openBox.slots)||any; }); if (!any) note="You have nothing it can use."; chosen=null; },
-  claim:()=>{ const no=whyNotClaim(buildingHere()); if (no) note=no; else claimHouse(); },
+  claim:()=>{ const house=buildingHere(), no=whyNotClaim(house); if (no) note=no; else if (claimHouse()) shownLand={id:house.name,left:14}; },
+  land:()=>{ const house=buildingHere(); if (house) { shownLand={id:house.name,left:14}; closeMenu(); say("Its land ends at the orange line"); } },
   cabin:()=>{ const no=whyNotHouse(); if (no) note=no; else if (upgradeHouse()) { closeMenu(); say(HOUSE_LEVELS[game.houseLevel].name+". "+HOUSE_LEVELS[game.houseLevel].gives); } },
   match:()=>{ stashMatching(openBox.slots); chosen=null; },
 };

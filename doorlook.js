@@ -72,7 +72,7 @@ function drawDoor(house,door,y,dt) {
     const to=open?1:0, now=gateUp.get(key)??to, next=now+Math.max(-dt/.9,Math.min(dt/.9,to-now)); gateUp.set(key,next);
     return instance("leafGate",cx-Math.cos(yaw)*.93,y+2.1*smoother(next),cz+Math.sin(yaw)*.93,yaw,1,0,0,1-.9*smoother(next));
   }
-  const turn=swingOf(key,open,pushWay(cx,cz,a,b),dt), name=door.outer?leafOf(HOUSE_LOOKS[house.plan.plan.look]):"door_"+doorStyle(house,door);
+  const turn=swingOf(key,open,pushWay(cx,cz,a,b),dt), name=door.leaf?"door_"+door.leaf:door.own && door.outer?"door_plank":door.outer?leafOf(HOUSE_LOOKS[house.plan.plan.look]):"door_"+doorStyle(house,door);
   instance(name,cx-Math.cos(yaw)*HALF_W,y+.01,cz+Math.sin(yaw)*HALF_W,yaw+turn);
 }
 // Somebody beats on it from the other side: it jumps in its frame.

@@ -1,7 +1,7 @@
 // Turns the running game into one line of text and back, for saves and for save files you can share.
 // Old saves are brought up to date here, one version at a time, so they keep working.
 
-const STATE_VERSION = 7;
+const STATE_VERSION = 8;
 
 const typeOf = value => Object.prototype.toString.call(value).slice(8, -1);
 const packValue = (key, value) => typeOf(value) === "Map" ? { $map: [...value] } : typeOf(value) === "Set" ? { $set: [...value] } : value;
@@ -67,6 +67,8 @@ const UPGRADES = {
   // 0.13 has new goals between the old ones. Go past everything that is done already.
   5(old) { return { ...old, version: 6, goal: Math.min(old.goal || 0, 22), goalSkip: old.goalSkip || old.goal > 21 }; },
   // 0.19 puts the research site right after the first horde, and has the goals in a new order.
+  // 0.22 gives every building and piece of land you own an entry of its own.
+  7(old) { return { ...old, version: 8, landDue: true, claimed: undefined, homes: { ...old.homes, ...Object.fromEntries((old.claimed || []).map(name => [name, { name, day: old.day || 1, reach: 0 }])) } }; },
   6(old) { return { ...old, version: 7, older: fromOldStart(old), goal: Math.min(old.goal || 0, 6), goalSkip: (old.goal || 0) > 5 || !!old.goalSkip, searched: (old.goal || 0) > 5 || old.goalSkip ? 3 : 0 }; },
 };
 
@@ -106,6 +108,14 @@ function makeWhole(state) {
   whole.drops = whole.drops.map(d => ({ ...d, slots: known(d.slots || []).filter(Boolean) })).filter(d => d.slots.length);
   whole.zombies = (whole.zombies || []).filter(z => SETTINGS.zombies[z.kind]);
   for (const z of whole.zombies) { z.maxHp ||= SETTINGS.zombies[z.kind].hp; z.look ||= Math.floor(Math.abs(z.x * 977 + z.z * 131)); }
+  whole.homes = Object.fromEntries(Object.entries(whole.homes || {}).filter(([id, h]) => h && (houseOf(id) || Number.isFinite(h.x) && Number.isFinite(h.z))).map(([id, h]) => [id, { ...h, name: String(h.name || id).slice(0, 24), reach: Math.max(0, Math.min(LAND.steps, h.reach | 0)) }]));
+  if (whole.landDue) {
+    delete whole.landDue; delete whole.claimed;
+    const other = game;
+    game = whole;
+    adoptLand();
+    game = other;
+  }
   if (whole.coopDue) {
     delete whole.coopDue;
     const other = game;

@@ -153,6 +153,7 @@ function drawGame(dt, time, input) {
   if (!below) addMatrix("contactBox",homeShadow());
   drawHome(inside,dt);
   updateDarkness(dt);
+  drawLand(dt);
   animateHero(dt,time,input);
   if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
   for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z)) {
@@ -192,7 +193,7 @@ function drawGame(dt, time, input) {
     if (piece.kind==="roof" && Math.hypot(piece.x-hero.x-lens.toEyeX*1.5,piece.z-hero.z-lens.toEyeZ*1.5)<3.4) continue;
     instance(piece.kind,piece.x,elevation(piece.x,piece.z),piece.z,piece.rotation);
   }
-  const far=options.distance+8, floorNow=levelOf(hero.x), hiddenIn=p=>game.claimed.length>0 && !!siteInside(p.x,p.z) && !inView(p.x,p.z), onView=p=>below?false:levelOf(p.x)===floorNow || floorNow>0 && !levelOf(p.x) && !homeInterior(p.x,p.z);
+  const far=options.distance+8, floorNow=levelOf(hero.x), hiddenIn=p=> !!siteInside(p.x,p.z) && !inView(p.x,p.z), onView=p=>below?false:levelOf(p.x)===floorNow || floorNow>0 && !levelOf(p.x) && !homeInterior(p.x,p.z);
   for (const piece of game.pieces.values()) {
     if (Math.abs(flatX(piece.x)-here.x)>far || Math.abs(piece.z-hero.z)>far || !onView(piece) || hiddenIn(piece)) continue;
     const health = piece.hp / piece.maxHp;
@@ -289,6 +290,13 @@ function drawGhost(input) {
   shared.aimCell.value.set(2*toCell(input.pointing?input.aimX:game.hero.x),0,2*toCell(input.pointing?input.aimZ:game.hero.z));
   ghost.visible = placing && input.pointing;
   ghostRange.visible = ghost.visible && Boolean(spec?.range);
+  if (input.tool==="renovate" && placing) {
+    if (ghost.kind!=="renovate") { ghost.kind="renovate"; ghost.clear(); ghost.add(new THREE.Mesh(geometryOf("partBox"),ghost.paint)); }
+    ghost.rotation.y=0; ghost.paint.color.set(pickedPart?0xffb25e:0x8dff9a);
+    ghost.visible=lightPart(ghost);
+    return;
+  }
+  ghost.scale.set(1,1,1);
   if (!ghost.visible) return;
   const { cx, cz, side } = aimTarget(), [gx, gz] = side ? edgeMiddle(cx, cz, side) : middleOf(input.tool, cx, cz, game.rotation);
   if (ghost.kind !== input.tool) {

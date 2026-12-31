@@ -17,7 +17,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     slots: emptySlots(SETTINGS.belt + SETTINGS.pockets), selected: 0,
     gear: { head: null, torso: null, legs: null, feet: null, back: null, extra: null },
     learned: new Set(), jobs: [],
-    base: "", claimed: [], visitedBases: 0,       // where you live and which buildings are yours: headquarters.js
+    base: "", homes: {}, visitedBases: 0,         // where you live: headquarters.js. Land and buildings that are yours: properties.js
     houseHp: HOUSE_LEVELS[0].hp, houseLevel: 0, doorOpen: false,
     hero: { hunger: 100, stamina: 100, x: -1.2, z: -.6, angle: -.7, hp: SETTINGS.hero.hp, wait: 0, resting: 0, calm: 0, attack: null },
     pieces: new Map(),       // "cx,cz" -> piece
@@ -320,7 +320,7 @@ function updateZombies(dt) {
       if(!walkBlocked(tx,tz,.4) && !solidAt(tx,tz,.4)) { zombie.x=tx; zombie.z=tz; }
       else if(solidNode(zombie.x,zombie.z,.4)) clearNode(zombie);
     }
-    else if (siteWall(x, z, .3)) beatDoor(zombie) || (houseAround(zombie.x, zombie.z) ? slip : aroundRuin)(zombie, x, z, speed * dt);
+    else if (siteWall(x, z, .3)) beatDoor(zombie) || beatWall(zombie) || (houseAround(zombie.x, zombie.z) ? slip : aroundRuin)(zombie, x, z, speed * dt);
     else { zombie.x = x; zombie.z = z; }
     climb(zombie);
   }

@@ -28,10 +28,9 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.19 | **Priority 3, signature:** zombie control after the first horde, first companion, modification, management, worker roles | done |
 | 0.20 | **Priority 4, settlement freedom:** move the headquarters, claim buildings, build anywhere, move the radio | live |
 | 0.21 | **Second playtest:** line of sight, real doors, beating on doors, rooms with their own loot and furniture | live |
-| 0.22 | **Buildings of your own 1** (PROPERTIES.md): property details, boundaries, claiming | next |
-| 0.23 | **2:** remove, restore and replace walls, doors, windows and furniture in a claimed building | planned |
-| 0.24 | **3:** build around a claimed building, make its area bigger, renovation menus | planned |
-| 0.25 | **4 and 5:** settlement technologies, headquarters through them, settlement menu | planned |
+| 0.22 | **Buildings of your own 1 and 2** (PROPERTIES.md): property details, boundaries, claiming; remove, restore and replace walls, doors, windows, floors and furniture | live |
+| 0.23 | **3:** build around a claimed building, rooms onto it, make its area bigger, the starter cabin wall by wall | next |
+| 0.24 | **4 and 5:** settlement technologies, headquarters through them, settlement menu | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
 | Later | **Priority 6:** more places, vehicles, several settlements, robots, desktop package | planned |
 

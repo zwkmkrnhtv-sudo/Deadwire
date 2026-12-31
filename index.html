@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="cover-32-v3.png">
   <link rel="manifest" href="manifest.webmanifest?v=017">
   <title>DEADWIRE: HORDE PROTOCOL</title>
-  <link rel="stylesheet" href="style.css?v=0191">
+  <link rel="stylesheet" href="style.css?v=022">
 </head>
 <body class="away">
   <canvas id="view"></canvas>
@@ -40,6 +40,8 @@
 
     <!-- What you are placing -->
     <div id="placing"><b id="placeName"></b><small id="placeCost"></small><button id="rotate">Rotate</button><button id="cancel">Done</button></div>
+
+    <div id="renovate" hidden></div>
 
     <!-- Touch controls, equipment and menus -->
     <div id="stick" class="fingers"><i></i></div>
@@ -73,12 +75,12 @@
   <script src="settings.js?v=0191"></script>
   <script src="items.js?v=018"></script>
   <script src="supplies.js?v=021"></script>
-  <script src="pieces.js?v=020"></script>
+  <script src="pieces.js?v=022"></script>
   <script src="techs.js?v=020"></script>
   <script src="places.js?v=020"></script>
   <script src="blueprints.js?v=021"></script>
-  <script src="world.js?v=021"></script>
-  <script src="floors.js?v=021"></script>
+  <script src="world.js?v=022"></script>
+  <script src="floors.js?v=022"></script>
   <script src="bunker.js?v=0191"></script>
   <script src="loot.js?v=021"></script>
   <script src="boss.js?v=016"></script>
@@ -87,10 +89,12 @@
   <script src="friends.js?v=019"></script>
   <script src="teams.js?v=019"></script>
   <script src="stance.js?v=0191"></script>
-  <script src="sight.js?v=021"></script>
+  <script src="sight.js?v=022"></script>
   <script src="rooms.js?v=021"></script>
   <script src="furnishings.js?v=021"></script>
-  <script src="headquarters.js?v=020"></script>
+  <script src="headquarters.js?v=022"></script>
+  <script src="properties.js?v=022"></script>
+  <script src="renovate.js?v=022"></script>
   <script src="inventory.js?v=021"></script>
   <script src="base.js?v=021"></script>
   <script src="cabin.js?v=0191"></script>
@@ -98,10 +102,10 @@
   <script src="traps.js?v=016"></script>
   <script src="animals.js?v=0191"></script>
   <script src="combat.js?v=0191"></script>
-  <script src="goals.js?v=020"></script>
-  <script src="rules.js?v=021"></script>
-  <script src="build.js?v=021"></script>
-  <script src="state.js?v=019"></script>
+  <script src="goals.js?v=022"></script>
+  <script src="rules.js?v=022"></script>
+  <script src="build.js?v=022"></script>
+  <script src="state.js?v=022"></script>
   <script src="models.js?v=016"></script>
   <script src="structures.js?v=016"></script>
   <script src="supplylook.js?v=018"></script>
@@ -111,11 +115,13 @@
   <script src="fort.js?v=021"></script>
   <script src="yard.js?v=016"></script>
   <script src="furniture.js?v=016"></script>
-  <script src="doorlook.js?v=021"></script>
-  <script src="buildings.js?v=021"></script>
+  <script src="doorlook.js?v=022"></script>
+  <script src="buildings.js?v=022"></script>
   <script src="cabinlook.js?v=021"></script>
   <script src="settlements.js?v=020"></script>
   <script src="homelook.js?v=021"></script>
+  <script src="landlook.js?v=022"></script>
+  <script src="renovatemenu.js?v=022"></script>
   <script src="pictures.js?v=016"></script>
   <script src="surfaces.js?v=021"></script>
   <script src="darkness.js?v=021"></script>
@@ -136,15 +142,15 @@
   <script src="sound.js?v=021"></script>
   <script src="atmosphere.js?v=016"></script>
   <script src="camera.js?v=016"></script>
-  <script src="view.js?v=021"></script>
+  <script src="view.js?v=022"></script>
   <script src="input.js?v=0191"></script>
-  <script src="radio.js?v=020"></script>
+  <script src="radio.js?v=022"></script>
   <script src="crewgear.js?v=019"></script>
   <script src="teammenu.js?v=019"></script>
-  <script src="hqmenu.js?v=021"></script>
+  <script src="hqmenu.js?v=022"></script>
   <script src="crew.js?v=019"></script>
-  <script src="menus.js?v=021"></script>
-  <script src="title.js?v=021"></script>
-  <script src="app.js?v=021"></script>
+  <script src="menus.js?v=022"></script>
+  <script src="title.js?v=022"></script>
+  <script src="app.js?v=022"></script>
 </body>
 </html>
