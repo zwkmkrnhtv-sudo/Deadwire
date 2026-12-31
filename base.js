@@ -128,13 +128,37 @@ const heroReach=()=>towerOf(game.hero)?SETTINGS.pieces.tower.reach:1;
 // Power islands are derived from building positions. Never serialize references
 // to the same building twice. Rebuild only when a building changes or a save loads.
 let wiring;
+const linkReach=(a,b)=>a.kind==="powerPole" && b.kind==="powerPole"?POWER.pole:a.kind==="powerPole" || b.kind==="powerPole"?POWER.drop:POWER.reach;
+const linkFar=(a,b)=>Math.hypot(flatX(a.x)-flatX(b.x),a.z-b.z);
+const linked2=(a,b)=>linkFar(a,b)<=linkReach(a,b);
+// The cables you see: the shortest way to join everything of one network, poles first.
+function cables() {
+  const islands=powerIslands();
+  if(wiring.cables) return wiring.cables;
+  wiring.cables=[];
+  for(const group of islands) {
+    const open=new Set(group.slice(1)), joined=[group[0]];
+    while(open.size) {
+      let best=null, least=Infinity;
+      for(const a of joined) for(const b of open) {
+        if(!linked2(a,b)) continue;
+        const far=linkFar(a,b)-(a.kind==="powerPole" || b.kind==="powerPole"?6:0);
+        if(far<least) { least=far; best=[a,b]; }
+      }
+      if(!best) break;
+      open.delete(best[1]); joined.push(best[1]);
+      if(linkFar(...best)>2.9) wiring.cables.push(best);        // neighbours touch, they need no cable
+    }
+  }
+  return wiring.cables;
+}
 function powerIslands() {
   if(wiring?.pieces===game.pieces && wiring.version===game.builds && wiring.count===game.pieces.size) return wiring.islands;
   const islands=[], remaining=new Set([...game.pieces.values()].filter(p=>SETTINGS.pieces[p.kind].grid));
   for(const first of remaining) {
     const group=[first];
     remaining.delete(first);
-    for(const a of group) for(const b of remaining) if(Math.hypot(a.x-b.x,a.z-b.z)<=POWER.reach) {
+    for(const a of group) for(const b of remaining) if(linked2(a,b)) {
       group.push(b);
       remaining.delete(b);
     }
@@ -177,6 +201,8 @@ function shipment(route) {
   }
   return best;
 }
+// Lights go on at dusk.
+const darkNow=()=>game.phase==="night" || game.elapsed>SETTINGS.daySeconds*.86 || game.elapsed<SETTINGS.daySeconds*.04;
 function powerStep(group) {
   const banks=[], engines=[], loads=[];
   let solar=0;
@@ -187,7 +213,7 @@ function powerStep(group) {
     if(p.kind==="solarRack" && game.phase==="day") { solar+=POWER.solar; p.powered=true; }
     if(p.kind==="bank") banks.push(p);
     if(p.kind==="dynamo" && (p.fuel>0 || countBox(p.slots,"wood"))) engines.push(p);
-    if(spec.makes && (p.job || nextJob(p))) loads.push({cost:spec.kw,p});
+    if(spec.makes && (p.job || nextJob(p)) || spec.always || spec.shines && darkNow()) loads.push({cost:spec.kw,p});
   }
   for(const p of group) if(p.kind==="conveyor") {
     const route=conveyorRoute(p);

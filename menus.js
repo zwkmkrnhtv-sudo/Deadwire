@@ -373,6 +373,9 @@ function plantStatus(p) {
     if(!p.powered && !shipment(route)) return "Check input or free space";
     return (p.powered?"Moving":"Needs power")+" · "+pieceName(route.from.kind)+" → "+pieceName(route.to.kind);
   }
+  if(p.kind==="powerPole") return "Carries power";
+  if(p.kind==="gridLight") return darkNow()?p.powered?"On":"No power":"Off until dusk";
+  if(p.kind==="controlMast") return p.powered?"Sending · "+MAST.each+" more companions":"No power";
   const spec=SETTINGS.pieces[p.kind], job=p.job && spec.makes[p.job-1];
   if(!job && !nextJob(p)) {
     const missing=Object.entries(activeRecipes(p)[0].needs).filter(([k,n])=>countBox(p.slots,k)<n);
@@ -384,7 +387,7 @@ function plantStatus(p) {
 function plantControls(p) {
   const spec=SETTINGS.pieces[p.kind], recipes=spec.makes||[];
   const control=(key,label,off=false)=>`<button data-machine="${key}" data-at="${p.cx},${p.cz}" ${off?"disabled":""}>${label}</button>`;
-  const modes=recipes.length>1?control(0,"Auto",!p.recipe)+recipes.map((r,i)=>control(i+1,itemName(Object.keys(r.gives)[0]),p.recipe===i+1)).join(""):"";
+  const modes=recipes.length>1?(spec.picks?"":control(0,"Auto",!p.recipe))+recipes.map((r,i)=>control(i+1,spec.name==="Recycling machine"?itemName(Object.keys(r.needs)[0]):itemName(Object.keys(r.gives)[0]),p.recipe===i+1)).join(""):"";
   const upgrade=recipes.length && knows("Lines") && !p.motor?control("upgrade","Upgrade · "+materials(POWER.upgrade),!affordable(POWER.upgrade)):"";
   return `<div class="row lab">${control("pause",p.paused?"Resume":"Pause")}${modes}${upgrade}${panel==="Storage"?'<button data-go="Production">Production</button>':""}</div>`;
 }

@@ -89,6 +89,6 @@ const NODE_RADIUS={tree:.3,rock:.49,ore:.49};
 
 const WARDEN={period:7,warn:4.7,rush:5.7,boost:2.6};
 
-const POWER={reach:10,solar:6,generator:8,woodSeconds:15,capacity:360,step:1,upgrade:{gears:2},boost:1.5};
+const POWER={reach:10,pole:24,drop:12,solar:6,generator:8,woodSeconds:15,capacity:360,step:1,upgrade:{gears:2},boost:1.5};
 
 const MAP_PINS=8, PIN_DISTANCE=6;

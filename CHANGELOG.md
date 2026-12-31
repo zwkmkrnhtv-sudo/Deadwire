@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.25: Power you can see (Dec 31)
+The first part of Priority 5 in `DIRECTION.md`.
+
+**New**
+- Power poles and cables. A pole carries power up to 24 m to the next one, so a yard far away can use the same solar panels and batteries. You see every cable.
+- Electric lights that come on by themselves at dusk.
+- Four machines: a stone crusher, a recycler, a parts fabricator and an assembly station. They make blocks, scrap, screws, cable, lights, tools and medkits from what you find.
+- Control masts. Each one with power lets you lead three more companions, up to 29 in all. Without power the last ones stand still until it is back.
+- Three technologies: Recycling, Fabrication and Control network.
+
+**Speed**
+- One step of the rules with 40 companions, a horde and 60 pieces of base takes 0.4 ms on the test computer.
+
 ## 0.24: Settlements (Dec 31)
 Parts 4 and 5 of `PROPERTIES.md`.
 

@@ -154,6 +154,7 @@ function drawGame(dt, time, input) {
   drawHome(inside,dt);
   updateDarkness(dt);
   drawLand(dt);
+  drawCables({x:flatX(game.hero.x),z:game.hero.z},options.distance+12);
   animateHero(dt,time,input);
   if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
   for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z)) {
@@ -211,6 +212,11 @@ function drawGame(dt, time, input) {
       const turn=piece.rotation, back=SETTINGS.pieces.floorlamp.foot[2], lx=piece.x-Math.sin(turn)*back, lz=piece.z-Math.cos(turn)*back;
       glowAt(lx,base+1.5,lz,.55);
       if (lights<lampPool.length && Math.hypot(piece.x-hero.x,piece.z-hero.z)<16) { const lamp=lampPool[lights++]; lamp.position.set(flatX(lx)+Math.sin(turn)*.4,base+1.7,lz+Math.cos(turn)*.4); lamp.color.setHex(0xffb870); lamp.intensity=5+night*9; }
+    }
+    if (piece.kind==="gridLight" && piece.powered) {
+      const turn=piece.rotation, lx=piece.x+Math.sin(turn)*.3, lz=piece.z+Math.cos(turn)*.3;
+      glowAt(lx,base+2.25,lz,.8);
+      if (lights<lampPool.length && Math.hypot(piece.x-hero.x,piece.z-hero.z)<18) { const lamp=lampPool[lights++]; lamp.position.set(flatX(lx)+Math.sin(turn)*.6,base+2.5,lz+Math.cos(turn)*.6); lamp.color.setHex(0xffe0b0); lamp.intensity=4+night*16; }
     }
     if (piece.kind==="lamp") {
       if (night>.1) { instance("lampGlow",piece.x,base,piece.z,piece.rotation); glowAt(piece.x,base+3,piece.z,1.5); }

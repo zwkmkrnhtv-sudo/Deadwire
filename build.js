@@ -63,7 +63,7 @@ function placePiece(kind, cx, cz, side) {
   const piece = { kind, cx, cz, x, z, angle: 0, wait: 0, rotation: side ? (side === "x" ? Math.PI / 2 : 0) : game.rotation };
   if (side) piece.side = side;
   piece.hp = piece.maxHp = healthOf(kind);
-  if (kind==="press") piece.recipe=1;
+  if (kind==="press" || spec.picks) piece.recipe=1;
   if (spec.slots) piece.slots = emptySlots(spec.slots);
   if (spec.crop) piece.growth = 0;
   if (kind === "fire") piece.fuel = 1;
