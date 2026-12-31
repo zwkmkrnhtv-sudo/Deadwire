@@ -471,7 +471,7 @@ test("The land is the same after walking away and back",()=>{
 function ownHouse(name) {                 // stand in it, everything learned, a full pack
   for (const h of HOUSES) if (h.basePlan) { h.plan=h.basePlan; h.kind=h.baseKind; h.ways=new Map(); }
   for (const t of Object.keys(TECHS)) game.learned.add(t);
-  const house=HOUSES.find(h=>h.name===name); game.zombies=[]; game.animals=[]; game.homes[name]={name,day:1,reach:0}; planHouse(house);
+  const house=HOUSES.find(h=>h.name===name); game.zombies=[]; game.animals=[]; game.homes[name]={name,day:1,reach:0,dressed:true}; planHouse(house);
   Object.assign(game.hero,{x:house.x,z:house.z+90}); growLand(house.x,house.z);
   game.slots=emptySlots(300); receive({plank:900,nails:900,block:900,stone:900,wood:900,sheet:300,bolts:300,glass:90,steel:90,motor:5,rope:9,mallet:1});
   return house;

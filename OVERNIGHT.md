@@ -11,12 +11,12 @@ What the owner asked for on the evening of Dec 31, shortened. It adds to `DIRECT
 **Wanted in pictures, before and after:** player, infected, forest, Millbrook, a home inside, an industrial inside, the starter cabin, night, a developed settlement.
 
 ## Checklist
-- [ ] Light and color: readable rooms, natural daylight, nights you can play
-- [ ] Materials without stretched or repeated textures
-- [ ] Interiors: bedrooms, living rooms, kitchens, bathrooms, garages, shops, clinic, warehouse, lab, diner, factory
-- [ ] Player: proportions, layered clothes, gear that sits right
-- [ ] Infected: different people, not one with other colors
-- [ ] Companions: gear that shows their job
+- [x] Light and color: readable rooms, natural daylight, nights you can play
+- [x] Materials without stretched or repeated textures
+- [x] Interiors: bedrooms, living rooms, kitchens, bathrooms, garages, shops, clinic, warehouse, lab, diner, factory
+- [x] Player: proportions, layered clothes, gear that sits right
+- [x] Infected: different people, not one with other colors
+- [x] Companions: gear that shows their job
 - [ ] Building outsides: roofs, gutters, trim, foundations
 - [ ] Outdoors: trees, undergrowth, ground, roads, a different mix for forest, town, farm and industry
 - [ ] Camera: distance, angle, walls and trees that fade, stairs
