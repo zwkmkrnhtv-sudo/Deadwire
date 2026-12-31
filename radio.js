@@ -64,7 +64,6 @@ function openRadio() {
 
 // ---------- The map ----------
 
-const SEEN=20, MAP=SETTINGS.gridHalf*2;                    // the map is made of squares this wide
 function lookAround() {                  // remembers where you have been
   if (isUnder(game.hero.x)) return;
   const a=Math.floor(flatX(game.hero.x)/SEEN), b=Math.floor(game.hero.z/SEEN);

@@ -181,7 +181,7 @@ function stepUnder(b,who,goal,step,radius=.42) {
 
 function enterBunker(key) {
   const b=BUNKERS[key], s=bunkerState(key), [x,z]=b.spots.E[0];
-  game.crew.filter(comesAlong).forEach((c,i)=>moveCrew(c,x-1.4+i*1.4,z-1.2));
+  game.crew.filter(c=>!c.away && comesAlong(c)).forEach((c,i)=>moveCrew(c,x-1.4+i*1.4,z-1.2));
   Object.assign(game.hero,{x,z:z-1.6,angle:Math.PI});
   if (s.boss==="awake") { s.boss="asleep"; s.cut=[]; }
   game.zombies=game.zombies.filter(q=>!isUnder(q.x));

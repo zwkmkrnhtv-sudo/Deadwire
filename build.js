@@ -11,7 +11,7 @@ const priceOf = kind => scaled(SETTINGS.pieces[kind].cost, game.rules.buildCost)
 
 function occupied(cx, cz) {
   const close = who => Math.abs(who.x - cx * SETTINGS.cell) < 1.5 && Math.abs(who.z - cz * SETTINGS.cell) < 1.5;
-  return close(game.hero) || game.zombies.some(close) || game.crew.some(close);
+  return close(game.hero) || game.zombies.some(close) || game.crew.some(c=>!c.away && close(c));
 }
 // Why this can't stand here, in two or three words. Empty when it can.
 function whyNot(kind, cx, cz, side, turn = game.rotation) {
@@ -261,6 +261,7 @@ function harvest(dt) {
     game.spilled = true;
   }
   if (SETTINGS.tools[item.kind]) wearDown(held());
+  if (BOXES[item.kind]) game.searched = (game.searched || 0) + 1;
   takeNode(item);
   happened(item.kind, item.x, item.z, goods);
   if (game.spilled) happened("full", game.hero.x, game.hero.z, "spill");
@@ -365,6 +366,7 @@ function contain() {
 }
 const subjects=()=>[...pods().filter(p=>p.subject).map(p=>p.subject),...game.crew];
 const paceOf=c=>c.modules.includes("drive")?CREW.fast:CREW.pace;
+const workTime=c=>CREW.workTime*(c.modules.includes("grip")?.6:1);
 const loadOf=c=>Object.values(c.cargo).reduce((a,b)=>a+b,0);
 const limitOf=c=>c.modules.includes("cargo")?CREW.expanded:CREW.capacity;
 function fitRig(c,key) {

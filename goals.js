@@ -15,26 +15,30 @@ const GOALS=[
   ["Chop a tree with your axe",()=>have("wood")>=25 || game.pieces.size>2],
   ["Pick up loose stones",()=>have("stone")>=4 || game.pieces.size>2],
   ["Make a weapon: open Craft",()=>game.slots.some(s=>ITEMS[s?.key]?.kind==="Weapons")],
+  ["Search old buildings. Cupboards, desks and crates hold useful things",()=>(game.searched||0)>=3 || game.day>3],
   ["The radio needs a battery. Try West Garage",()=>found("battery"),()=>findSpot("battery")],
   ["The radio needs copper wire. Try Relay Camp",()=>found("wire"),()=>findSpot("wire")],
   ["Fix the radio in your cabin",()=>game.radio.fixed,()=>HOME],
   ["Listen to the radio",()=>heard("farm"),()=>HOME],
+  ["Build a workbench",()=>built("bench"),()=>HOME],
   ["Build 6 palisades or stakes around the house",()=>game.day>hordeEvery()*2 || [...game.pieces.values()].filter(p=>JOINS.has(p.kind)||SETTINGS.pieces[p.kind].trap).length>=6,()=>HOME],
+  ["Get a hammer, nails and glass, and patch up your cabin",()=>game.houseLevel>0 || game.day>hordeEvery(),()=>HOME],
+  ["Learn something: open Tech",()=>game.learned.size>0],
+  ["Get through the first horde",()=>game.day>hordeEvery(),()=>HOME],
+  ["Something new on the radio. Listen",()=>heard("echo12") || game.decoded,()=>HOME],
+  ["Find out how they made them listen",()=>game.decoded],
+  ["Learn Infection Analysis: open Tech",()=>game.learned.has("Analysis")],
+  ["Build the workstation, a containment module and the modification station",()=>anyBuilt("scopeDesk") && anyBuilt("cell12") && anyBuilt("rigBench"),()=>HOME],
+  ["Make your first companion at the modification station",()=>game.crew.length>0,()=>HOME],
+  ["Patch up your cabin: open Build",()=>game.houseLevel>0,()=>HOME],
   ["Follow the signal to Hollow Farm",()=>found("hens"),()=>placeSpot("farm")],
   ["Bring the hens home to their coop",()=>Math.hypot(flatX(game.hero.x),game.hero.z)<18,()=>HOME],
   ["Build a campfire and cook a meal",()=>holds("steak","stew","friedegg") || game.day>6,()=>HOME],
-  ["Build a workbench",()=>built("bench"),()=>HOME],
-  ["Learn something: open Tech",()=>game.learned.size>0],
-  ["Get through the first horde",()=>game.day>hordeEvery(),()=>HOME],
+  ["Learn Basic Companion Management. Then lead a second one",()=>game.crew.filter(c=>!c.special).length>1,()=>HOME],
   ["A new signal. Listen to the radio",()=>heard("town"),()=>HOME],
   ["Go to Millbrook. Find the amplifier",()=>found("amp"),()=>placeSpot("town")],
   ["Find the police drone's targeting board",()=>found("board"),()=>placeSpot("town")],
   ["Fit the amplifier to the radio",()=>game.radio.amp,()=>HOME],
-  ["Someone is calling. Listen to the radio",()=>heard("twelve"),()=>HOME],
-  ["Patch up your cabin: open Build",()=>game.houseLevel>0,()=>HOME],
-  ["Learn Infection Analysis: open Tech",()=>game.learned.has("Analysis")],
-  ["Build the workstation, a containment module and the modification station",()=>anyBuilt("scopeDesk") && anyBuilt("cell12") && anyBuilt("rigBench"),()=>HOME],
-  ["Make your first companion at the modification station",()=>game.crew.length>0,()=>HOME],
   ["A new signal. Listen to the radio",()=>heard("nine"),()=>HOME],
   ["Find Site Nine, far in the north",()=>!!game.visited["Site Nine below"],()=>placeSpot("nine")],
   ["Turn the power on",()=>below().power,()=>underSpot("k")],
@@ -64,12 +68,11 @@ const GOALS=[
 function goalNow() {
   if (game.phase==="night" && hordeDay()) return {text:"Defend the cabin",at:HOME,hot:true};
   if (game.phase==="day" && hordeDay() && SETTINGS.daySeconds-game.elapsed<Math.max(50,walkHome()*1.5+30)) return {text:"The horde comes tonight. Be home in time",at:HOME,hot:true};
-  if(heard("twelve") && !heard("echo12")) return {text:"The signal repeats. Listen again",at:HOME};
   if(heard("echo12") && !game.decoded) {
     if(found("neural")) return {text:"Decode the plans at your cabin radio",at:HOME};
     if(siteInside(game.hero.x,game.hero.z)?.kind==="relayVault")
       return {text:levelOf(game.hero.x)===0?"Look for stairs to isolation":game.wardenDown?"Search the southeast server room":"Silence the Warden"};
-    return {text:"Trace the repeated signal",at:leads().find(l=>l.id==="echo12")};
+    return {text:"Follow the signal to the southwest",at:leads().find(l=>l.id==="echo12")};
   }
   const step=GOALS[game.goal];
   return step?{text:step[0],at:step[2]?.()}:{text:""};
@@ -79,7 +82,7 @@ function updateGoals(dt) {
   if (game.goalWait>0) return;
   game.goalWait=.5;
   if (game.goalSkip) {                   // an older save: go past everything that is done already
-    if (game.day>2) game.goal=Math.max(game.goal,GOALS.findIndex(step=>/radio needs/.test(step[0])));   // knows the first steps by now
+    if (game.day>2) game.goal=Math.max(game.goal,GOALS.findIndex(step=>/needs a battery/.test(step[0])));   // knows the first steps by now
     while (GOALS[game.goal]?.[1]()) game.goal++;
     game.goalSkip=false;
     return;

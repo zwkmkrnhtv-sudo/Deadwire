@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -44,7 +44,7 @@ test("Solid trunks and rocks block walking until harvested",()=>{
 });
 
 if(!inBrowser) test("Loading another save with the same seed and discovery count redraws the map",()=>{
-  const vm=require("vm"), context=vm.createContext({game,SETTINGS,placeAt:()=>null});
+  const vm=require("vm"), context=vm.createContext({game,SETTINGS,SEEN,MAP,placeAt:()=>null});
   vm.runInContext(require("fs").readFileSync(__dirname+"/radio.js","utf8"),context);
   game.seen=new Set(["0,0"]);
   const first=vm.runInContext("landSVG()",context);
@@ -54,7 +54,7 @@ if(!inBrowser) test("Loading another save with the same seed and discovery count
 });
 
 if(!inBrowser) test("The radio lead and the discovered garage share one map label",()=>{
-  const vm=require("vm"), context=vm.createContext({game,SETTINGS,placeAt,PLACES,HOUSES,SITES,leads,flatX,
+  const vm=require("vm"), context=vm.createContext({game,SETTINGS,SEEN,MAP,placeAt,PLACES,HOUSES,SITES,leads,flatX,
     hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,MAP_PINS,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1});
   vm.runInContext(require("fs").readFileSync(__dirname+"/radio.js","utf8"),context);
   game.seen.add("-3,0");
@@ -465,6 +465,46 @@ test("The land is the same after walking away and back",()=>{
   Object.assign(game.hero,{x:0,z:4}); growLand();
   expect(list()===before,"different land");
 });
+// ---------- Added in 0.19: control after the first horde, teams, carriers and scouts ----------
+
+const friend=(modules=[],more={})=>{ const c={...newSubject("walker",5,100),modules:["link",...modules],x:game.hero.x+2,z:game.hero.z,angle:0,wait:0,scan:0,path:[],order:"Hold",anchor:{x:game.hero.x+2,z:game.hero.z},...more}; game.crew.push(c); return c; };
+test("Surviving the first horde brings the signal, and no amplifier is needed",()=>{
+  newGame(5); game.radio.fixed=true; listen(); expect(waitingSignal()===null || waitingSignal()?.id!=="echo12","too early");
+  game.day=hordeEvery(); expect(waitingSignal()?.id!=="echo12","before the horde"); game.day=hordeEvery()+1;
+  expect(waitingSignal().id==="echo12" && listen().id==="echo12" && !game.radio.amp && leads().some(l=>l.id==="echo12"),"after the horde");
+  game.wardenDown=true; expect(takeFind("neural"),"blueprint"); Object.assign(game.hero,{x:0,z:0}); expect(decodePlans() && game.decoded,"decode");
+  expect(waitingSignal()?.id!=="nine","Site Nine needs the amplifier"); friend(); game.radio.amp=true; game.found.add("hens"); while(waitingSignal() && waitingSignal().id!=="nine") listen(); expect(waitingSignal()?.id==="nine","then Site Nine");
+});
+test("You lead one companion at first, and more with each step of research",()=>{
+  expect(crewLimit()===0,"without control"); const seen=[]; for(const t of ["Control","Command","Augment","Teams"]) { game.learned.add(t); seen.push(crewLimit()); }
+  expect(seen.join()==="1,2,3,5",seen.join()); for(const t of Object.keys(LEAD)) expect(TECHS[t],t);
+  game.learned.delete("Teams"); game.learned.delete("Augment"); game.learned.delete("Command"); friend(); expect(crewFull(),"one is enough"); game.crew[0].special=true; expect(!crewFull(),"special ones are extra");
+});
+test("A carrier feeds a machine and brings back what it made",()=>{
+  Object.assign(game.hero,{x:0,z:12}); game.nodes.clear(); for(const t of ["Machines","Analysis","Command"]) game.learned.add(t); carryStock(); receive({wood:200,scrap:90,stone:90,block:40});
+  expect(placePiece("sawmill",4,8) && placePiece("partsBin",-3,8),"build: "+whyNot("sawmill",4,8)); const mill=pieceAt(4,8), bin=pieceAt(-3,8), key=p=>p.cx+","+p.cz; bin.slots[0]={key:"wood",n:60};
+  const c=friend(["hauler"]); expect(!issueOrder(friend([]),"Haul",key(mill),key(bin)),"without a harness"); expect(issueOrder(c,"Haul",key(mill),key(bin)) && c.role==="Carrier","order");
+  run(90); expect(countBox(bin.slots,"plank")>=10 && countBox(bin.slots,"wood")<30,"planks "+countBox(bin.slots,"plank")+" wood "+countBox(bin.slots,"wood")+" "+c.task);
+  const total=()=>countBox(bin.slots,"wood")+countBox(mill.slots,"wood")+(c.cargo.wood||0)+2*(countBox(bin.slots,"plank")+countBox(mill.slots,"plank")+(c.cargo.plank||0)); expect(Math.abs(total()-60)<=2,"goods lost: "+total());
+  game=unpackGame(packGame(game)); const again=game.crew[0]; expect(again.job.target===key(mill),"saved"); run(5); game.pieces.delete(key(mill)); run(2); expect(/new place/.test(again.task),again.task); expect(orderAll("Hold")===1 && again.order==="Haul" && issueOrder(again,"Hold") && !again.job,"stop");
+});
+test("A carrier moves goods from one store to another and stops when it is full",()=>{
+  Object.assign(game.hero,{x:0,z:12}); game.nodes.clear(); game.learned.add("Analysis"); carryStock(); receive({wood:90,scrap:20}); placePiece("partsBin",-3,8); placePiece("shelf",4,8);
+  const bin=pieceAt(-3,8), shelf=pieceAt(4,8); bin.slots[0]={key:"nails",n:50}; shelf.slots=shelf.slots.map((s,i)=>i?newStack("axe"):null); const c=friend(["hauler"]); issueOrder(c,"Haul","4,8","-3,8"); run(40);
+  expect(countBox(shelf.slots,"nails")===50 && !loadOf(c),"moved "+countBox(shelf.slots,"nails")); bin.slots[1]={key:"glue",n:9}; run(10); expect(countBox(bin.slots,"glue")===9,"took what has no room");
+});
+test("A scout is gone for a while, fills in the map, brings news, and hears you call",()=>{
+  newGame(9); game.animals=[]; Object.assign(game.hero,{x:0,z:9}); const c=friend(["scout"]), before=game.seen.size;
+  expect(!issueOrder(friend([]),"Scout"),"without the set"); expect(issueOrder(c,"Scout") && c.away,"go"); const away={...c.away}; run(1); expect(c.away && gap(c,game.hero)<9,"where it left from");
+  game=unpackGame(packGame(game)); const d=game.crew[0]; expect(d.away.left>20,"saved"); d.away.left=.05; run(.2);
+  expect(!d.away && d.order==="Hold" && d.news && game.seen.size>before+5 && seenAt(away.x,away.z) && d.condition===88,"news: "+d.news+" "+d.condition);
+  issueOrder(d,"Scout"); expect(d.away.x!==away.x || d.away.z!==away.z,"the same place again"); issueOrder(d,"Follow"); expect(d.away.left<=SCOUT.back,"doesn't hear"); run(SCOUT.back+.2); expect(!d.away && d.order==="Follow","comes back to you");
+  d.condition=10; expect(!issueOrder(d,"Scout"),"too worn");
+});
+test("Teams take orders on their own, and a tool arm works faster",()=>{
+  const a=friend(), b=friend(), c=friend(["grip"]); a.team=1; b.team=2; expect(orderAll("Follow",1)===1 && a.order==="Follow" && b.order==="Hold","team 1"); expect(orderAll("Follow")===3,"everyone"); expect(workTime(c)<workTime(a),"tool arm");
+});
+
 // ---------- Added in 0.18: everyday supplies and tools ----------
 
 const SMALL=Object.keys(ITEMS).filter(k=>["Parts","Materials","Supplies","Research","Medical"].includes(ITEMS[k].kind) || ITEMS[k].job);
@@ -984,7 +1024,7 @@ test("Companions under the ground: the boss wears them down, and they never stay
   standBy(b,"n",2); run(7,still); expect(gap(c,game.hero)<3,"it doesn't follow through the door");
   hurtCrew(c,50); expect(c.condition===70,"condition "+c.condition); c.modules.push("frame"); hurtCrew(c,50); expect(c.condition===55,"the frame");
   issueOrder(c,"Hold"); hurtHero(9999); run(1,still); expect(!isUnder(c.x) && !isUnder(c.anchor.x),"left below");
-  expect(!crewFull(),"Seven takes a place"); for(let i=0;i<3;i++) game.crew.push({...c,special:false}); expect(crewFull(),"no limit");
+  for(const t of ["Control","Command","Augment"]) game.learned.add(t); expect(!crewFull(),"Seven takes a place"); for(let i=0;i<3;i++) game.crew.push({...c,special:false}); expect(crewFull(),"no limit");
 });
 test("The Ram's power runs through a whole group",()=>{
   game.zombies=[]; Object.assign(game.hero,{x:0,z:18}); game.nodes.clear();
@@ -1004,8 +1044,9 @@ test("The cage trap: bait it, one walks in, and it goes to the lab",()=>{
   const copy=makeWhole(JSON.parse(JSON.stringify(game,packValue),unpackValue)); expect(copy.trapped===1 && copy.version===STATE_VERSION,"saved");
 });
 test("An older save goes on at the first goal that isn't done",()=>{
-  const old=JSON.parse(JSON.stringify(game,packValue),unpackValue); Object.assign(old,{version:5,goal:26,houseLevel:1,decoded:true}); delete old.bunkers;
-  game=makeWhole(old); expect(game.goal===22 && game.goalSkip,"start"); updateGoals(9); expect(/Infection Analysis/.test(GOALS[game.goal][0]),GOALS[game.goal][0]);
+  placePiece("bench",1,2); game.learned.add("Survival");
+  const old=JSON.parse(JSON.stringify(game,packValue),unpackValue); Object.assign(old,{version:5,goal:26,day:9,houseLevel:1,decoded:true,found:new Set(["battery","wire"]),radio:{fixed:true,amp:true,heard:["farm","town","twelve","echo12"]}}); delete old.bunkers;
+  game=makeWhole(old); expect(game.goal===6 && game.goalSkip,"start"); updateGoals(9); expect(/Infection Analysis/.test(GOALS[game.goal][0]),GOALS[game.goal][0]);
 });
 test("Site Nine calls when the first companion stands, and shows on the map",()=>{
   game.radio.fixed=game.radio.amp=true; game.radio.heard=["farm","town","twelve","echo12"]; game.decoded=true;

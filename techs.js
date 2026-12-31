@@ -4,10 +4,11 @@ const TECHS = {
   Analysis:{name:"Infection Analysis",branch:"Zombie research",about:"Build a research workstation and component storage.",cost:{phaseCore:1,scrap:8,papers:2}},
   Interface:{name:"Neural Interface",branch:"Zombie research",about:"Build a modification station. Requires a research workstation.",needs:["Analysis"],cost:{circuit:1,scrap:8,cable:2}},
   Containment:{name:"Infected Containment",branch:"Zombie research",about:"Build containment modules and link nearby walkers or runners.",needs:["Analysis"],cost:{scrap:10,wood:10}},
-  Control:{name:"Control Module",branch:"Zombie research",about:"Install a neural controller at the modification station.",needs:["Interface","Containment"],cost:{circuit:1,scrap:12,drive:1}},
-  Command:{name:"Basic Companion Management",branch:"Zombie research",about:"Return home, guard an area and fit sensors.",needs:["Control"],cost:{scrap:12}},
-  Augment:{name:"Mechanical Augmentation",branch:"Zombie research",about:"Unlock mobility, reinforcement and cargo racks.",needs:["Control"],cost:{scrap:15,ore:3}},
-  Worker:{name:"Worker Specialization",branch:"Zombie research",about:"Fit a worker interface to gather wood or stone.",needs:["Command","Augment"],cost:{scrap:15,circuit:1}},
+  Control:{name:"Control Module",branch:"Zombie research",about:"Fit a controller at the modification station. You can lead your first companion.",needs:["Interface","Containment"],cost:{circuit:1,scrap:12,drive:1}},
+  Command:{name:"Basic Companion Management",branch:"Zombie research",about:"Lead a second companion. Return home, guard, scout, and sensors.",needs:["Control"],cost:{scrap:12}},
+  Augment:{name:"Mechanical Augmentation",branch:"Zombie research",about:"Lead a third companion. Leg braces, frames and cargo racks.",needs:["Control"],cost:{scrap:15,ore:3}},
+  Worker:{name:"Worker Specialization",branch:"Zombie research",about:"Companions that gather, farm, carry goods and feed your machines.",needs:["Command","Augment"],cost:{scrap:12,circuit:1,papers:1}},
+  Teams:{name:"Team control",branch:"Zombie research",about:"Lead two more companions, and give orders to teams.",needs:["Worker"],cost:{circuit:2,drive:1,cable:4}},
   Cage:{name:"Cage trap",branch:"Zombie research",about:"Build a trap that catches one alive for your lab, day or night.",find:"notes",needs:["Containment"],cost:{scrap:20,ore:6}},
   Ram:{name:"The Ram's power",branch:"Zombie research",about:"A companion with this runs right through a group.",find:"ramcoil",needs:["Control"],cost:{scrap:30,ore:10,circuit:1}},
   Howl:{name:"The Howler's voice",branch:"Zombie research",about:"A companion with this shouts, and every zombie near it stands still for a moment.",find:"voicebox",needs:["Control"],cost:{scrap:30,steel:4,circuit:2}},
@@ -27,14 +28,17 @@ const TECHS = {
 const BONUS = { harvest:.7, masonry:100, crops:2, sprinkler:1.15, fertilizer:.35, feed:2, hoe:1.25, rain:1.3, water:1.5, study:.75 };
 
 const RIGS={
-  link:{name:"Neural control",need:"Control",cost:{scrap:8,circuit:1},about:"Activate Follow and Hold"},
-  drive:{name:"Mobility enhancement",need:"Augment",cost:{scrap:8},about:"Faster movement"},
-  frame:{name:"Reinforced frame",need:"Augment",cost:{ore:5},about:"Less wear in combat"},
-  cargo:{name:"Cargo attachment",need:"Augment",cost:{wood:8,scrap:4},about:"Carry 100 units"},
+  link:{name:"Control helmet",need:"Control",cost:{scrap:8,circuit:1,cable:1},about:"It listens to you: follow and hold"},
+  drive:{name:"Leg braces",need:"Augment",cost:{tube:2,bearing:1},about:"Faster movement"},
+  frame:{name:"Reinforced frame",need:"Augment",cost:{tube:3,bolts:4},about:"Less wear in combat"},
+  cargo:{name:"Cargo rack",need:"Augment",cost:{wood:6,bolts:2,rope:1},about:"Carry 100 units"},
   worker:{name:"Worker interface",need:"Worker",cost:{scrap:8},about:"Gather and return to a component store"},
   sensor:{name:"Sensor module",need:"Command",cost:{circuit:1},about:"Longer guard range"},
+  scout:{name:"Scout set",need:"Command",cost:{cell:2,cable:1,tape:1},about:"Goes out alone, fills in the map and tells you what it found"},
+  hauler:{name:"Carrier harness",need:"Worker",cost:{rope:1,bolts:4,cloth:2},about:"Brings goods to machines and stores, and takes finished goods back"},
+  grip:{name:"Tool arm",need:"Worker",cost:{motor:1,bolts:4,sheet:1},about:"Gathers and farms almost twice as fast"},
   ram:{name:"The Ram's power",need:"Ram",cost:{scrap:15,circuit:2},about:"Runs through a whole group"},
   howl:{name:"The Howler's voice",need:"Howl",cost:{scrap:15,circuit:2},about:"Its shout makes a group stand still"}
 };
-const CREW={limit:3,slots:5,reach:5,pace:4,fast:6,capacity:40,expanded:100,
+const CREW={slots:5,reach:5,pace:4,fast:6,capacity:40,expanded:100,
   workRadius:12,workTime:2,damage:18,service:{scrap:3},scan:.4};

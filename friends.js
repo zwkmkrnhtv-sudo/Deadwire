@@ -2,7 +2,6 @@
 // and the cage trap that catches the next one. Orders, modules and work are in rules.js and build.js.
 
 const RUN={ every:7, damage:55, reach:10, least:2.6, speed:15, long:.62 };
-const crewFull=()=>game.crew.filter(c=>!c.special).length>=CREW.limit;      // Seven is extra
 const comesAlong=c=>c.order==="Follow" && !isUnder(c.x) && gap(c,game.hero)<30;
 function moveCrew(c,x,z) { Object.assign(c,{x,z,path:[],dash:0}); }
 function freeSeven(x,z) {
@@ -135,7 +134,7 @@ function tendFields(c,box,dt) {
   c.path=[];
   c.angle=Math.atan2(p.x-c.x,p.z-c.z);
   j.progress+=dt;
-  if(j.progress<CREW.workTime) return true;
+  if(j.progress<workTime(c)) return true;
   if(p.planted) {
     c.cargo.food=crop.food;
     c.condition=Math.max(0,c.condition-1);

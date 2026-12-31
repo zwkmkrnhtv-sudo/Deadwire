@@ -157,13 +157,14 @@ function animateFriend(f,dt,time,helmet=true) {
   strapOn("rig",rootM,B.head);
   strapOn("rigLight",rootM,B.head);
   strapOn("rigPack",rootM,B.chest); strapOn("rigPackLight",rootM,B.chest);
+  wearModules(f,rootM);
   if (f.modules?.includes("cargo")) strapOn("cargoRig",rootM,B.chest);
   if (f.modules?.includes("ram")) { strapOn("ramKit",rootM,B.head); strapOn("ramKitBack",rootM,B.chest); strapOn("ramKitLight",rootM,B.chest); }
   if (f.modules?.includes("howl")) { strapOn("howlKit",rootM,B.head); strapOn("howlKitBack",rootM,B.chest); strapOn("howlKitLight",rootM,B.chest); }
 }
 function drawCrew(hero,far,dt,time) {
   game.crew.forEach((c,i)=>{
-    if (gap(c,hero)>far || !inView(c.x,c.z)) return;
+    if (c.away || gap(c,hero)>far || !inView(c.x,c.z)) return;
     animateFriend(c,dt,time);
     addMatrix("contact",flatMatrix(c.x,c.z,0,.62,.62,.05));
     const ring=markMesh("friend"+i,flatRing(.93,1),0x59d0e8,.42), pulse=1+.05*Math.sin(time*3);

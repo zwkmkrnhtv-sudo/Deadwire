@@ -108,7 +108,7 @@ function useNearby(target) {
   if (item.kind==="bed") { hero.stamina=100; return say("Rested"); }
   if (item.kind==="radio") return openRadio();
   if (item.kind==="find") {
-    if(item.key==="neural" && !heard("echo12")) return say("Encrypted · Listen to the amplified cabin radio");
+    if(item.key==="neural" && !heard("echo12")) return say("Locked. Listen to your cabin radio first");
     if(item.key==="neural" && !game.wardenDown) return say("Warden lock · Defeat the Warden first");
     interact(item); return;
   }
