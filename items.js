@@ -15,7 +15,7 @@ items({
   // melee: damage, seconds for one swing, how far and how wide it reaches, push, stamina, how many it can hit at once, stun.
   axe:["Axe","Chops trees for wood. Better than bare hands in a fight.","Tools",{ tool:1, life:160, melee:{damage:18,time:.7,reach:2,arc:.7,push:.4,stamina:6,hits:1,stun:.25} }],
   pick:["Pickaxe","Mines rocks for stone and ore.","Tools",{ tool:1, life:160, melee:{damage:16,time:.75,reach:2,arc:.6,push:.4,stamina:6,hits:1,stun:.25} }],
-  pry:["Pry bar","Opens metal piles and supply caches.","Tools",{ tool:1, life:160, melee:{damage:15,time:.55,reach:1.9,arc:.7,push:.4,stamina:5,hits:1,stun:.25} }],
+  pry:["Crowbar","Opens metal piles and supply caches.","Tools",{ tool:1, life:160, melee:{damage:15,time:.55,reach:1.9,arc:.7,push:.4,stamina:5,hits:1,stun:.25} }],
   club:["Wooden club","Simple and quick to make. Hits two at once.","Weapons",{ life:130, melee:{damage:23,time:.58,reach:2.2,arc:1,push:.8,stamina:5,hits:2,stun:.4} }],
   spear:["Stone spear","Keeps them away from you, and reaches over walls.","Weapons",{ life:130, melee:{damage:31,time:.62,reach:3.4,arc:.36,push:.6,stamina:5,hits:1,stun:.35,over:true} }],
   bat:["Spiked bat","Scrap nails in good wood.","Weapons",{ rare:1, life:220, melee:{damage:38,time:.56,reach:2.3,arc:1.05,push:.9,stamina:6,hits:2,stun:.45} }],

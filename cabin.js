@@ -6,9 +6,9 @@
 
 const HOUSE_LEVELS=[
   { name:"Old cabin", hp:500, slots:18, about:"Holes in the roof and boards on the windows." },
-  { name:"Patched cabin", hp:850, slots:24, cost:{wood:60,plank:8,scrap:15}, about:"A new roof, real windows and a clean yard.", gives:"6 more slots in the trunk" },
-  { name:"Rebuilt cabin", hp:1400, slots:32, cost:{plank:40,block:24,scrap:25}, tech:"Construction", about:"Solid walls on stone, a porch, a real door and lights.", gives:"8 more slots, and light in the yard" },
-  { name:"Big cabin", hp:2200, slots:48, cost:{plank:70,block:30,steel:14,fiber:20}, tech:"Carpentry", about:"A second floor with a bedroom, a workroom and a balcony.", gives:"16 more slots, and five squares upstairs for your own things" },
+  { name:"Patched cabin", hp:850, slots:24, cost:{wood:50,plank:8,nails:20,glass:2}, tools:["mallet"], about:"A new roof, real windows and a clean yard.", gives:"6 more slots in the trunk" },
+  { name:"Rebuilt cabin", hp:1400, slots:32, cost:{plank:40,block:24,nails:40,glass:4,lightbulb:2,cable:2}, tools:["mallet","saw"], tech:"Construction", about:"Solid walls on stone, a porch, a real door and lights.", gives:"8 more slots, and light in the yard" },
+  { name:"Big cabin", hp:2200, slots:48, cost:{plank:70,block:30,steel:14,nails:60,glass:6,cloth:8,lightbulb:4,cable:4}, tools:["mallet","saw","driver"], tech:"Carpentry", about:"A second floor with a bedroom, a workroom and a balcony.", gives:"16 more slots, and five squares upstairs for your own things" },
 ];
 const houseMost=()=>HOUSE_LEVELS[game.houseLevel||0].hp;
 const nextHouse=()=>HOUSE_LEVELS[(game.houseLevel||0)+1];
@@ -18,10 +18,12 @@ function whyNotHouse() {                 // why the next step can't be built yet
   if (!next) return "It can't get better";
   if (!knows(next.tech)) return "Learn "+TECHS[next.tech].name.toLowerCase()+" first";
   if (game.zombies.some(z=>!z.roam && Math.hypot(z.x,z.z+2)<14)) return "Not while they're at the walls";
-  return affordable(houseCost())?"":"Need more";
+  return !affordable(houseCost())?"Need more":missingTool(next.tools)?needTool(next.tools):"";
 }
 function upgradeHouse() {
+  const tools=nextHouse()?.tools;
   if (whyNotHouse() || !pay(houseCost())) return false;
+  useTools(tools);
   const before=houseMost();
   game.houseLevel=(game.houseLevel||0)+1;
   game.houseHp+=houseMost()-before;

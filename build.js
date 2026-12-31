@@ -24,7 +24,7 @@ function whyNot(kind, cx, cz, side, turn = game.rotation) {
   for (const [a, b] of cells) { const no = whyNotHere(spec, a, b); if (no) return no; }
   if (spec.size) for (const [a, b] of cells) for (const [i, j, edge] of [[1, 0, "x"], [0, 1, "z"]])
     if (edgeAt(a, b, edge) && cells.some(([x, z]) => x === a + i && z === b + j)) return "Wall in the way";
-  return affordable(priceOf(kind)) ? "" : "Need more";
+  return !affordable(priceOf(kind)) ? "Need more" : missingTool(spec.tools) ? needTool(spec.tools) : "";
 }
 function whyNotHere(spec, cx, cz) {      // the same for one square
   const upstairs = levelOf(cx * 2) !== 0;
@@ -54,6 +54,7 @@ function placePiece(kind, cx, cz, side) {
   if (spec.crop) piece.growth = 0;
   if (kind === "fire") piece.fuel = 1;
   pay(priceOf(kind));
+  useTools(spec.tools);
   if (side) game.edges.set(cx + "," + cz + "," + side, piece);
   else if (spec.layer) game.layers.set(spec.layer + ":" + cx + "," + cz, piece);
   else game.pieces.set(cx + "," + cz, piece);
@@ -171,10 +172,11 @@ function nearby(kind) {
 const swingTime = () => SETTINGS.harvestTime * (SETTINGS.tools[game.target?.kind] === "" ? .7 : 1) * (game.learned.has("Survival") ? BONUS.harvest : 1);
 const yieldOf = kind => scaled(SETTINGS.yields[kind], game.rules.resources);
 // What was in it: always the same basics, and sometimes a lucky find.
-function lootOf(kind) {
-  const goods = yieldOf(kind);
+function lootOf(node) {
+  const kind = node.kind, goods = yieldOf(kind);
   for (const [key, chance] of Object.entries(SETTINGS.finds[kind] || {}))
     if (random() < chance * game.rules.loot) goods[key] = (goods[key] || 0) + ({ arrow: 6, fiber: 3, ore: 4 }[key] || 1);
+  if (BOXES[kind]) for (const [key, n] of Object.entries(rollLoot(node))) goods[key] = (goods[key] || 0) + n;
   return goods;
 }
 
@@ -194,10 +196,24 @@ function interact(item = nearby()) {
       item.planted = true;
       return true;
     }
+    if (item.growth < 1 && !item.fed && carried("fertilizer")) {      // once for each crop
+      takeFrom(game.slots, "fertilizer", 1);
+      item.fed = true;
+      item.growth = Math.min(1, item.growth + BONUS.fertilizer);
+      happened("fed", item.x, item.z, "plot");
+      return true;
+    }
     if (item.growth < 1 || !receive({ food: crop.food })) return false;
+    item.fed = false;
     item.growth = 0; item.planted = false;
     happened("food", item.x, item.z);
   } else if (item.kind === "coop") {
+    if (!item.eggs && !item.fed && found("hens") && carried("feed")) {
+      takeFrom(game.slots, "feed", 1);
+      item.fed = true;
+      happened("fed", item.x, item.z, "coop");
+      return true;
+    }
     if (!item.eggs || !receive({ egg: item.eggs })) return false;
     happened("food", item.x, item.z, { egg: item.eggs });
     item.eggs = 0;
@@ -236,11 +252,19 @@ function harvest(dt) {
   const now = 1 - game.swing / whole;
   if (SETTINGS.strikes.some(at => before < at && now >= at)) happened("strike", item.x, item.z, item.kind);
   if (game.swing) return;
-  const goods = lootOf(item.kind);
-  if (!receive(goods)) { happened("full"); return; }
+  const goods = lootOf(item);
+  if (!receive(goods)) {
+    if (!BOXES[item.kind]) { happened("full"); return; }
+    // What doesn't fit in the pack lies on the ground, so nothing you found is lost.
+    const rest = Object.entries(goods).map(([key, n]) => { const s = newStack(key, n); return { ...s, n: putIn(game.slots, s, SETTINGS.belt) }; }).filter(s => s.n);
+    dropAt(game.hero.x, game.hero.z, rest);
+    game.spilled = true;
+  }
   if (SETTINGS.tools[item.kind]) wearDown(held());
   takeNode(item);
   happened(item.kind, item.x, item.z, goods);
+  if (game.spilled) happened("full", game.hero.x, game.hero.z, "spill");
+  delete game.spilled;
 }
 
 // ---------- Things that work on their own ----------
@@ -280,11 +304,12 @@ function whyNotCraft(key, n = 1) {
   if (recipe.at && !nearby(recipe.at)) return "At a " + pieceName(recipe.at).toLowerCase();
   if (game.jobs.length >= QUEUE) return "Queue full";
   if (!affordable(scaled(recipe.needs, n))) return "Need more";
-  return "";
+  return missingTool(recipe.tools) ? needTool(recipe.tools) : "";
 }
 function beginRecipe(key, n = 1) {       // pays now, and joins the queue
   if (whyNotCraft(key, n)) return false;
   pay(scaled(RECIPES[key].needs, n));
+  useTools(RECIPES[key].tools);
   game.jobs.push({ key, n, left: RECIPES[key].time });
   return true;
 }
@@ -298,8 +323,8 @@ function updateJobs(dt) {
   const job = game.jobs[0];
   if (!job) return;
   job.left = Math.max(0, job.left - dt * game.rules.craftSpeed);
-  if (job.left > 0 || !receive({ [job.key]: RECIPES[job.key].makes || 1 })) return;
-  happened("crafted", game.hero.x, game.hero.z, job.key);
+  if (job.left > 0 || !receive({ [madeBy(job.key)]: RECIPES[job.key].makes || 1 })) return;
+  happened("crafted", game.hero.x, game.hero.z, madeBy(job.key));
   job.left = RECIPES[job.key].time;
   if (!--job.n) game.jobs.shift();
 }

@@ -2,7 +2,7 @@
 
 const SITES = [                          // name, kind, x, z, risk
   ["Pine Rest","cabin",-32,-26,1],["West Garage","garage",-54,8,2],
-  ["Relay Camp","camp",28,30,1],["Crossroads","store",46,6,2],
+  ["Relay Camp","camp",28,30,1],["Crossroads Hardware","store",46,6,2],
   ["Freight Depot","warehouse",-86,68,3],["North Lab","lab",54,-88,4],
   ["Ridge Station","camp",-102,-98,3],["East Mill","warehouse",112,76,4],
   ["Creek House","cabin",12,112,2],["Hill Market","store",-4,-124,3],

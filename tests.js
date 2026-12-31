@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","pieces","techs","places","blueprints","world","floors","bunker","boss","howler","horde","friends","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -20,7 +20,16 @@ function freshGame() {
   game.slots[4]={key:"food",n:2}; game.slots[5]={key:"seed",n:2};
   receive({wood:40,stone:20,scrap:10,arrow:240});
   game.learned.add("Turrets");
+  stockUp();
 }
+// Tools and small parts in the trunk, for tests that are about something else.
+function stockUp(to=game.chest.slots,n=300) {
+  for (const key of ["toolbox","shovel","sewing","pot"]) to.push(newStack(key));
+  for (const [key,item] of Object.entries(ITEMS)) if (["Parts","Materials","Supplies","Research","Medical"].includes(item.kind) && !(key in PLAIN)) to.push({key,n});
+}
+// The same in the pack, for tests far from the trunk or about the trunk itself.
+function carryStock() { game.chest.slots.length=HOUSE_LEVELS[game.houseLevel||0].slots; stockUp(game.slots); }
+const PLAIN={wood:1,stone:1,scrap:1,ore:1,fiber:1,plank:1,block:1,steel:1,hide:1,circuit:1,seed:1,arrow:1,box:1,patch:1,kit:1,phaseCore:1,gears:1,feed:1,fertilizer:1};
 if (!inBrowser) test("The menu preview can start without a WebGL renderer",()=>{
   const context={flat:true,renderer:undefined,setTouch(){},applyVolume(){},matchMedia:()=>({matches:false})};
   require("vm").runInNewContext(require("fs").readFileSync(__dirname+"/saves.js","utf8")+"\napplyOptions()",context);
@@ -236,11 +245,12 @@ test("Technology respects costs, locks and prerequisites", () => {
   expect(pieceAt(2,3).hp===440, "masonry");
 });
 test("Farm, craft at a bench and use a medkit", () => {
-  expect(!beginRecipe("kit") && placePiece("plot",0,3) && interact() && !interact(), "early harvest or crafting");
+  game.chest.slots.length=18; expect(!beginRecipe("kit") && placePiece("plot",0,3) && interact() && !interact(), "early harvest or crafting");
   updateStructures(SURVIVAL.cropDays*(SETTINGS.daySeconds+SETTINGS.nightSeconds));
   expect(interact() && carried("food")===4 && !pieceAt(0,3).planted, "crop");
-  receive({fiber:4,berry:5});
-  expect(placePiece("bench",1,2) && beginRecipe("kit") && carried("berry")===1, "craft");
+  receive({fiber:2,cloth:1,cleaner:1}); game.chest.slots.length=18;
+  expect(!beginRecipe("kit") && beginRecipe("bandage"),"bandage first"); run(1.1);
+  expect(placePiece("bench",1,2) && carried("bandage")===2 && beginRecipe("kit") && !carried("bandage"), "craft");
   run(2.1);
   game.hero.hp=20;
   const kit=game.slots.findIndex(s=>s?.key==="kit");
@@ -249,7 +259,7 @@ test("Farm, craft at a bench and use a medkit", () => {
 
 test("Rations and medkits use the same inventory as the hotbar", () => {
   freshGame();
-  placePiece("bench",1,2);
+  placePiece("bench",1,2); game.chest.slots.length=18;
   expect(beginRecipe("ration") && !game.slots[4] && !beginRecipe("kit"), "food spent twice");
   run(1.1);
   moveStack(game.slots.findIndex(s=>s?.key==="ration"), 5);
@@ -281,7 +291,7 @@ test("A foundation, rotated door and roof share a grid space",()=>{
 });
 test("Equipment, storage and drops preserve counts",()=>{
   const at=key=>game.slots.findIndex(s=>s?.key===key);
-  receive({pack:1,vest:1});
+  receive({pack:1,vest:1}); game.chest.slots.length=18;
   expect(wear(at("pack")) && game.slots.length===36 && wear(at("vest")) && carried("jacket")===1 && armor()===.3,"wear");
   const chest=game.chest.slots, wood=carried("wood");
   while(at("wood")>=0) expect(sendStack(at("wood"),game.slots,chest),"store");
@@ -455,6 +465,54 @@ test("The land is the same after walking away and back",()=>{
   Object.assign(game.hero,{x:0,z:4}); growLand();
   expect(list()===before,"different land");
 });
+// ---------- Added in 0.18: everyday supplies and tools ----------
+
+const SMALL=Object.keys(ITEMS).filter(k=>["Parts","Materials","Supplies","Research","Medical"].includes(ITEMS[k].kind) || ITEMS[k].job);
+test("Every supply and tool is good for something, and can be found or made",()=>{
+  const made=new Set(Object.keys(RECIPES).map(madeBy)), alone={arrow:1,kit:1,patch:1,bandage:1,seed:1,feed:1,fertilizer:1,sprinkler:1,box:1,phaseCore:1};
+  for(const key of SMALL) {
+    expect(usesOf(key).length || alone[key],key+" is useless");
+    expect(made.has(key) || whereIs(key) || SETTINGS.yields.tree[key] || Object.values(SETTINGS.yields).some(y=>y[key]) || Object.values(SETTINGS.finds).some(y=>y[key]) || Object.values(SETTINGS.pieces).some(p=>p.makes?.some(m=>m.gives[key])) || ["hide","phaseCore"].includes(key),key+" can't be had");
+  }
+  for(const list of [RECIPES,SETTINGS.pieces,TECHS,HOUSE_LEVELS]) for(const [name,r] of Object.entries(list)) for(const key of [...Object.keys(r.needs&&!Array.isArray(r.needs)?r.needs:{}),...Object.keys(r.cost||{}),...(r.tools||[])]) expect(ITEMS[key],name+" needs unknown "+key);
+  for(const [place,list] of Object.entries(PLACE_LOOT)) { expect(PLACE_WORDS[place],place); for(const key in list) expect(ITEMS[key],place+" has unknown "+key); }
+});
+test("Nobody gets stuck: all tools and small parts for the first days can be made from what grows and lies outside",()=>{
+  const have=new Set(["wood","stone","scrap","ore","fiber","seed","berry","mushroom","meat","hide","food"]), open=new Set();
+  for(let i=0;i<9;i++) for(const [key,r] of Object.entries(RECIPES)) if(!r.tech && Object.keys(r.needs).every(k=>have.has(k)) && (r.tools||[]).every(k=>have.has(k))) have.add(madeBy(key));
+  for(const key of ["mallet","saw","driver","wrench","pliers","shovel","sewing","pot","toolbox","nails","bolts","sheet","tube","rope","cloth","bandage","glue"]) expect(have.has(key),key+" can't be made");
+});
+test("A tool is needed, isn't used up, and wears a little",()=>{
+  game.chest.slots.length=18; receive({plank:20,nails:20,wood:60}); game.nodes.clear();
+  expect(whyNot("drawers",4,4)==="Needs a hammer" && !placePiece("drawers",4,4),"built without a hammer");
+  receive({mallet:1}); expect(placePiece("drawers",4,4) && pieceAt(4,4).slots.length===30,"with a hammer");
+  const s=game.slots.find(s=>s?.key==="mallet"); expect(s.life===ITEMS.mallet.life-1,"wear");
+  s.life=0; expect(whyNot("drawers",5,5)==="Needs a hammer","with a broken hammer");
+  receive({toolbox:1}); expect(placePiece("drawers",5,5) && game.slots.find(s=>s?.key==="toolbox").life===ITEMS.toolbox.life-1,"with a toolbox");
+  const wood=carried("wood"), plank=carried("plank"); expect(beginRecipe("plank2"),"saw"); run(1.1); expect(carried("plank")===plank+2 && carried("wood")===wood-3,"two planks from three wood");
+});
+test("What you find fits the place and the container",()=>{
+  const roll=(name,kind,times=250)=>{ const h=HOUSES.find(h=>h.name===name), all={}; for(let i=0;i<times;i++) for(const [k,n] of Object.entries(rollLoot({kind,x:h.ox+.5,z:h.oz+.5}))) all[k]=(all[k]||0)+n; return all; };
+  const shop=roll("Crossroads Hardware","crate"), home=roll("Blue house","cupboard"), ward=roll("Clinic","medbox"), works=roll("Workshop","crate");
+  expect(shop.nails>50 && shop.cable>10 && !shop.food,"hardware store "+JSON.stringify(shop)); expect(home.food>20 && !home.bearing && home.cloth,"home "+JSON.stringify(home));
+  expect(ward.bandage>50 && Object.keys(ward).every(k=>BOXES.medbox.only.includes(k)),"clinic"); expect(works.bearing && works.sheet && !works.cloth,"workshop");
+  expect(lootPlace({x:SITES[2][2],z:SITES[2][3]})==="camp" && lootPlace({x:PLACES.farm.x,z:PLACES.farm.z+6})!=="house","camp or farm: "+lootPlace({x:PLACES.farm.x,z:PLACES.farm.z+6}));
+  game.rules={...game.rules,loot:2}; const more=Object.keys(roll("Workshop","crate",1)); game.rules={...game.rules,loot:0}; expect(more,"rolls");
+});
+test("Two worlds have different finds, and what doesn't fit lies at your feet",()=>{
+  const first=seed=>{ newGame(seed); const h=HOUSES.find(h=>h.name==="Workshop"); return JSON.stringify([1,2,3,4,5].map(()=>rollLoot({kind:"cache",x:h.ox+.5,z:h.oz+.5}))); };
+  expect(first(5)===first(5) && first(5)!==first(6),"dice");
+  freshGame(); game.slots.fill(null); for(let i=0;i<game.slots.length;i++) game.slots[i]={key:"wood",n:999};
+  const node={kind:"desk",cx:0,cz:2,x:0,z:4}; Object.assign(game.hero,{x:0,z:4}); game.nodes.set("0,2",node); game.rules={...game.rules,loot:2};
+  expect(interact(node),"search"); run(1.1); expect(node.returnDay && game.drops.length===1 && game.drops[0].slots.length,"lost what didn't fit");
+});
+test("Fertilizer moves a crop ahead once, and fed hens lay twice as much",()=>{
+  receive({fertilizer:3,feed:2}); placePiece("plot",0,3); interact(); const p=pieceAt(0,3); expect(p.planted && interact(p) && Math.abs(p.growth-BONUS.fertilizer)<.01 && !interact(p) && carried("fertilizer")===2,"fertilizer");
+  const coop=[...game.pieces.values()].find(p=>p.kind==="coop"); game.found.add("hens"); Object.assign(game.hero,{x:coop.x+1.6,z:coop.z}); coop.eggs=0;
+  expect(interact(coop) && coop.fed && carried("feed")===1 && !interact(coop),"feed"); game.day=2; game.elapsed=0; game.phase="day"; const eggs=()=>{ game.phase="night"; game.elapsed=1e6; run(.1); return coop.eggs; };
+  expect(eggs()===6 && !coop.fed,"eggs "+coop.eggs);
+});
+
 // ---------- Added in 0.7 ----------
 
 test("You start in the house with one axe on the table, and no weapon",()=>{
@@ -631,7 +689,7 @@ test("Traps: wire slows, jaws hold one, a log knocks them back and fire burns ou
   receive({ore:30,scrap:60,fiber:30});
   expect(whyNot("jaws",8,0)==="Not learned yet","open too early");
   research("Survival"); expect(research("Traps"),"research");
-  Object.assign(game.hero,{x:0,z:60});
+  Object.assign(game.hero,{x:0,z:60}); carryStock();
   expect(placePiece("jaws",8,0),"jaws");
   let z=oneZombie("walker",18,0);
   run(3); const at=z.x; run(2);
@@ -656,7 +714,7 @@ test("The leaf trap kills five, then they go around it until you pull them out",
   receive({wood:60,fiber:40,scrap:40});
   expect(whyNot("pit",8,0)==="Not learned yet","open too early");
   research("Survival"); research("Traps");
-  Object.assign(game.hero,{x:0,z:60});
+  Object.assign(game.hero,{x:0,z:60}); expect(whyNot("pit",8,0)==="Needs a shovel","without a shovel"); carryStock();
   expect(placePiece("pit",8,0),"dig");
   const pit=pieceAt(8,0);
   for (let i=0;i<7;i++) oneZombie("walker",19+i*1.5,0);
@@ -789,7 +847,7 @@ test("The coop stands at the cabin from the start, never on something you built"
 });
 const richHouse=()=>{ receive({plank:400,block:300,steel:60,fiber:200,box:3}); for (const t of ["Construction","Carpentry","Machines","Agriculture","Greenhouses","Weapons"]) game.learned.add(t); };
 test("The cabin gets better in three steps, and nothing you put there is lost",()=>{
-  receive({plank:20}); game.houseHp=300; placePiece("bench",1,-1); placePiece("shelf",-1,-1); placePiece("wall",2,0); placePiece("wall",0,3); game.chest.slots[17]=newStack("ore",7);
+  receive({plank:20}); carryStock(); game.houseHp=300; placePiece("bench",1,-1); placePiece("shelf",-1,-1); placePiece("wall",2,0); placePiece("wall",0,3); game.chest.slots[17]=newStack("ore",7);
   expect(upgradeHouse() && houseMost()===850 && game.houseHp===650 && game.chest.slots.length===24,"patched");
   expect(/Masonry/i.test(whyNotHouse()) && !upgradeHouse(),"without knowing how");
   richHouse(); Object.assign(game.hero,{x:-2,z:1.5});
@@ -800,7 +858,7 @@ test("The cabin gets better in three steps, and nothing you put there is lost",(
   game=unpackGame(packGame(game)); expect(houseMost()===2200 && game.chest.slots.length===48,"forgotten in the save");
 });
 test("Every step of the cabin can be walked through, and upstairs is yours to fill",()=>{
-  richHouse();
+  richHouse(); carryStock();
   for (let step=0;step<4;step++) {
     if (step) expect(upgradeHouse(),"step "+step);
     game.doorOpen=true; Object.assign(game.hero,{x:0,z:5});
@@ -848,7 +906,7 @@ test("Machines work by themselves and stop when they are full or empty",()=>{
   placePiece("smokehouse",8,12); const k=pieceAt(8,12); k.slots[0]=newStack("meat",2); k.slots[1]=newStack("wood",1); run(10); expect(countBox(k.slots,"jerky")===2,"no smoked meat");
 });
 test("A greenhouse, a rain tank, an armory, a medic tent and a research tent do what they say",()=>{
-  richHouse(); game.nodes.clear(); receive({kit:3,circuit:3,seed:8});
+  richHouse(); carryStock(); game.nodes.clear(); receive({kit:3,circuit:3,seed:8});
   placePiece("greenhouse",8,8); const g=pieceAt(8,8), dry=growRate(g); placePiece("tank",11,8); expect(Math.abs(growRate(g)/dry-1.5)<.01,"water");
   Object.assign(game.hero,{x:16,z:20}); expect(nearby()===g && interact(g) && g.planted,"plant"); g.growth=1; const food=carried("food"); expect(interact(g) && carried("food")===food+9,"harvest");
   placePiece("armory",12,12); const a=pieceAt(12,12); a.slots[0]={...newStack("axe"),life:0}; run(10); expect(a.slots[0].life>10,"armory");
@@ -935,7 +993,7 @@ test("The Ram's power runs through a whole group",()=>{
   expect(row.filter(z=>z.hp<20).length>1,"the run "+row.map(z=>z.hp)+" "+c.x+","+c.z);
 });
 test("The cage trap: bait it, one walks in, and it goes to the lab",()=>{
-  for (const t of ["Analysis","Containment","Cage"]) game.learned.add(t); receive({ore:80,scrap:40,wood:40,stone:40});
+  for (const t of ["Analysis","Containment","Cage"]) game.learned.add(t); receive({ore:80,scrap:40,wood:40,stone:40}); carryStock();
   Object.assign(game.hero,{x:12.5,z:16}); game.nodes.clear(); expect(placePiece("cage",8,8),"build: "+whyNot("cage",8,8)); const p=pieceAt(8,8);
   game.cages=[p]; expect(useCage(p)==="baited" && p.bait,"bait");
   Object.assign(game.hero,{x:-10,z:-10}); const z=Object.assign(oneZombie("walker",16,25),{roam:true,idle:9,look:77,originX:16,originZ:25}); game.phase="day";

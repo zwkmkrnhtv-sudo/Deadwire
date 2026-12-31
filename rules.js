@@ -104,7 +104,7 @@ function dawn() {
   game.elapsed = 0;
   game.day++;
   regrow();
-  for (const p of game.pieces.values()) if (p.kind === "coop" && found("hens")) p.eggs = Math.min(SETTINGS.pieces.coop.most, (p.eggs || 0) + SETTINGS.pieces.coop.lays);
+  for (const p of game.pieces.values()) if (p.kind === "coop" && found("hens")) { p.eggs = Math.min(SETTINGS.pieces.coop.most, (p.eggs || 0) + SETTINGS.pieces.coop.lays * (p.fed ? BONUS.feed : 1)); p.fed = false; }
   supplyDawn();
   happened("dawn");
 }

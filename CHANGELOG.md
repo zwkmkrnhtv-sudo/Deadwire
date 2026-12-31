@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.18: Worth searching (Dec 31)
+**New**
+- 35 everyday supplies and tools, each with a use and a picture: nails, bolts, sheet metal, tubing, glass, rope, tape, glue, bulbs, batteries, cable, fuses, motors, bearings, oil, filters, cloth, plastic, cleaning supplies, fertilizer, animal feed, bandages, papers, manuals, data drives.
+- Loot fits the place and the container. Homes, garages, the hardware store at Crossroads, grocers, diners, clinics, farms, workshops, the radio shop, the police station, camps, military sites and labs each have their own list (`loot.js`). Every new world has other finds.
+- Tools are needed for jobs and aren't used up: hammer, saw, screwdriver, wrench, pliers, shovel, sewing kit, pot. A toolbox holds five of them in one slot. They wear slowly and a repair kit fixes them.
+- Every tool can also be made, so bad luck never stops you.
+- Tapping a thing shows what it's good for and where to look for more. Craft and Build say where to look for what is short, and what you can make comes first.
+- Parts drawers: 30 slots for small things. The press makes nails, sheets and bearings, the smelter glass.
+- Fertilizer on a growing plot, feed for the hens, a watering can.
+
+**Changed**
+- Lamps, machines, sheds, the tower, the cabin's steps and good clothes need fitting supplies instead of only scrap. Palisades, stakes, house walls, the workbench and first weapons cost what they did.
+- Machines, power and production lines need a machine manual to learn. Electronics, turrets and zombie research need papers or a drive.
+- What doesn't fit in the pack lies at your feet instead of blocking the search.
+
 ## 0.17: Back to one axe (Dec 31)
 **Checked**
 - Every version since 0.7 was compared: a new game has never given out weapons since then. Worlds that began in 0.5 or 0.6 did start with every tool, and "Continue" still opens them that way.

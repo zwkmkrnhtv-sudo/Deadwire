@@ -57,5 +57,5 @@ function whyNotEdge(kind,cx,cz,side) {
   if (big && SETTINGS.pieces[big.kind].size && pieceAt(cx+(side==="x"?1:0),cz+(side==="z"?1:0))===big) return "Something is in the way";
   if (houseAround(x,z,1) || siteWall(x,z,.5)) return "Ruin in the way";
   if (close(game.hero) || game.zombies.some(close)) return "Someone is there";
-  return affordable(priceOf(kind))?"":"Need more";
+  return !affordable(priceOf(kind))?"Need more":missingTool(SETTINGS.pieces[kind].tools)?needTool(SETTINGS.pieces[kind].tools):"";
 }
