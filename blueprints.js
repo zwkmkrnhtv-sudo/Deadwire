@@ -77,7 +77,7 @@ const BLUEPRINTS = {
 
   familyhouse:{ look:"familyhouse", floors:[
     { rooms:["BBHHH","KKHHH","KKLLL","LLLLL","LLL  "], stairs:"3,0,W",
-      doors:["3,3,S main","4,1,E main","0,1,N","2,1,W","3,2,N way","1,2,E way"], tiles:"KB",
+      doors:["3,3,S main","4,1,E main","0,1,N","2,1,W","3,2,N way","1,2,E"], tiles:"KB",
       loot:[["cupboard",0,1,"W"],["cupboard",0,2,"W"],["medbox",1,0,"N"],["desk",4,3,"E"]],
       stuff:[["bath",0,0,"W"],["stove",1,2,"S"],["tableSet",1,1.4,"n"],["sofa",0,4,"S"],["tv",2,4,"E"],["rug",1,3.4,"n"],["bookcase",4,2,"E"],["plant",2,4,"S"]] },
     { rooms:["THHHC","THHHC","AAACC","AAACC","AAA  "], doors:["1,1,W","1,1,S","3,1,E"], tiles:"T",

@@ -1,6 +1,6 @@
 // The screens around the game: main menu, new game, saves, settings, credits, pause and the end.
 
-const GAME_VERSION="0.19.0";
+const GAME_VERSION="0.19.1";
 let screenName="title", screenBefore="title", newChoice={difficulty:"Survivor",rules:{}}, settingsTab="Graphics", waitingForKey="", sureOf="";
 
 const timeText=s=>s<3600?Math.max(1,Math.round(s/60))+" min":(s/3600).toFixed(1)+" h";
@@ -78,7 +78,7 @@ const logo=()=>`<h1>DEADWIRE<span>HORDE PROTOCOL</span></h1><p class="tag">Build
 function helpHTML() {
   const k=action=>`<b>${keyName(keyFor(action))}</b>`;
   return `<ul id="help">
-    <li class="keys">${k("up")} ${k("left")} ${k("down")} ${k("right")} move · ${k("sprint")} sprint · <b>1 to 6</b> equip</li>
+    <li class="keys">${k("up")} ${k("left")} ${k("down")} ${k("right")} move · ${k("sprint")} run · ${k("sneak")} sneak · <b>1 to 6</b> equip</li>
     <li class="keys"><b>Mouse</b> press a tree to chop it, hold to hit, shoot or build · ${k("attack")} attack the closest · ${k("use")} gather, open, use</li>
     <li class="keys"><b>Wheel</b> zoom · <b>right button</b> or ${k("lookLeft")} ${k("lookRight")} turn the camera</li>
     <li class="keys">${k("Building")} build · ${k("Inventory")} pack · ${k("Crafting")} craft · ${k("Technology")} tech · ${k("Map")} map</li>

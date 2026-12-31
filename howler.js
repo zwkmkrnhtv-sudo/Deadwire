@@ -3,7 +3,7 @@
 
 SETTINGS.zombies.howler={ hp:1500, speed:3.2, damage:15, breaks:0, size:1.62, boss:true, name:"The Howler" };
 const HOWL={ warn:1.9, reach:18, damage:20, between:6.8, freeBetween:9, swipe:.65, swipeReach:3.1, swipeArc:1.15,
-  leap:.95, fly:.34, land:2.6, landDamage:20, leapBetween:5, rest:1.05, choke:120, choked:3.2, freed:3.6, fed:.12, open:1.35, weak:2, most:5 };
+  leap:1.05, fly:.34, land:2.6, landDamage:20, leapBetween:5, rest:1.05, choke:120, choked:3.2, freed:3.6, fed:.12, open:1.35, weak:2, most:5 };
 const ECHO={ every:13, reach:8.5, least:2, stun:2.8 };                  // the same thing, in a companion
 
 const speakersLeft=b=>b.spots.S.filter(([,,i,j])=>!cutAt(bunkerState(b.key),i,j)).length;

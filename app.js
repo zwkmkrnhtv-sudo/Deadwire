@@ -21,7 +21,8 @@ function start() {
   setUpInput(el("view"));
   setupMenus();
   setUpScreens();
-  el("run").onclick=()=>el("run").classList.toggle("active");
+  el("run").onclick=()=>{ el("run").classList.toggle("active"); setSneak(false); };
+  el("sneak").onclick=()=>setSneak(!input.sneak);
   el("rotate").onclick=turnPiece;
   el("action").onclick=()=>useNearby();
   el("pause").onclick=pause;
@@ -69,6 +70,7 @@ function keyPressed(code) {              // called by input.js
   if (action==="turnPiece" && building()) turnPiece();
   if (action==="sound") { soundOn=!soundOn; applyVolume(); say(soundOn?"Sound on":"Sound off"); }
   if (action==="speed") el("fps").hidden=!el("fps").hidden;
+  if (action==="sneak") setSneak(!input.sneak);
   if (action==="use") useNearby();
   if (action==="pause") pause();
   if (action==="lookLeft") turnCamera(-Math.PI/4);
@@ -79,7 +81,7 @@ function keyPressed(code) {              // called by input.js
 function pause() {
   if (!playing) return;
   closeMenu();
-  el("run").classList.remove("active");
+  el("run").classList.remove("active"); setSneak(false);
   letGo();
   writeSave();
   showScreen("pause","");
@@ -286,6 +288,7 @@ function tellPlayer(event) {
   if (type==="speaker") say(more?"Cable cut. "+more+" to go":"All cut. Now it feels your blows");
   if (type==="choked") say("You broke its shout. Hit it now");
   if (type==="scouted") say(more);
+  if (type==="ambush") say("It never saw you");
   if (type==="orders") say((more[0]?"Team "+more[0]:"Everyone")+": "+({Home:"return home",Hold:"wait here"}[more[1]]||more[1].toLowerCase()));
   if (type==="roar" && more==="call") say("It calls for help");
   if (type==="full") say(more==="spill"?"Pack full. The rest lies at your feet":"Pack full");
@@ -298,6 +301,15 @@ function tellPlayer(event) {
   if (type==="lost") { letGo(); closeMenu(); showScreen("lost",""); }
 }
 
+// "Sneaking, unseen": looked up a few times a second.
+let stanceWait=0;
+function drawStance(dt) {
+  if ((stanceWait-=dt)>0) return;
+  stanceWait=.2;
+  const sign=el("stance"), seen=sneaking() && hunted();
+  sign.hidden=!sneaking();
+  if (sneaking()) { setText("stance",seen?"They see you":"Sneaking · unseen"); sign.classList.toggle("alert",seen); }
+}
 const pad=n=>String(n).padStart(2,"0");
 function drawBars(dt) {
   const hero=game.hero, day=game.phase==="day";
@@ -305,6 +317,7 @@ function drawBars(dt) {
   setBar("heroBar",hero.hp/SETTINGS.hero.hp);
   setBar("hungerBar",hero.hunger/100);
   setBar("staminaBar",hero.stamina/100);
+  drawStance(dt);
   const minutes=Math.floor((day?360:1080)+game.elapsed*720/phaseLength())%1440;
   setText("phase",`Day ${game.day} · ${pad(Math.floor(minutes/60))}:${pad(minutes%60)}`);
   setText("region",district(hero.x,hero.z));

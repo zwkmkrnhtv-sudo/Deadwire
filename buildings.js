@@ -5,24 +5,24 @@
 
 const TRIM=0x5c4a38, STONE=0x8a867a;
 const HOUSE_LOOKS={
-  clinic:{ wall:cement, c:0xb3b5a8, trim:0x6f8a7c, inner:0x98a698, roof:0x767c76, glass:"wide", leaf:"glass", floor:0x8f978c, sign:["CLINIC",0xc9cbbf,0x2f6a4a], boarded:3 },
-  police:{ wall:bricks, c:0x616a72, trim:0x8a8d8a, inner:0x868d86, roof:0x4c5355, leaf:"steel", floor:0x747774, sign:["POLICE",0x2f4660,0xc9cbbf], boarded:4 },
-  grocer:{ wall:bricks, c:0x84604c, trim:0x4e5f52, inner:0xa39a7c, roof:0x6b6a62, shop:true, leaf:"glass", floor:0x85837a, sign:["GROCER",0x3f5a48,0xd2cbb0], awning:0x5f3a30, boarded:5 },
-  diner:{ wall:tin, c:0x8d9f96, trim:0x7a3a2c, inner:0xb7ad94, roof:0x6f3a2e, shop:true, leaf:"glass", floor:0x85827a, checker:true, sign:["DINER",0x7a3428,0xe0d6ba], boarded:6 },
-  apartments:{ wall:bricks, c:0x7a4f3e, trim:0x9a937f, inner:0x9a937c, roof:0x5b5a54, leaf:"wood", floor:0x8a877b, planks:0x6d5a48, sign:["ELM COURT",0x3a3f40,0xc9b27a], balconies:true, boarded:4 },
-  radioshop:{ wall:bricks, c:0x6f6a55, trim:0x4e5a4c, inner:0x7c8a7a, roof:0x4e5f52, shop:true, leaf:"glass", planks:0x75644e, sign:["RADIO",0x3f5a52,0xd9a24a], mast:true, boarded:4 },
-  workshop:{ wall:tin, c:0x7c7d74, trim:0x565c5b, inner:0x7d8078, roof:0x6b706b, leaf:"steel", floor:0x74726b, sign:["GARAGE",0x8a5630,0xe0d6ba], boarded:3, tops:[{level:0,i:0,j:1,w:4,d:4,along:"z",rise:1.1,tin:true}] },
-  church:{ wall:timber, c:0x9c998c, trim:0x7f7a6a, inner:0xa8a491, roof:0x3f4240, leaf:"wood", planks:0x6b5540, high:4.6, glass:"tall", tower:true, boarded:0, tops:[{level:0,i:0,j:0,w:5,d:7,along:"z",rise:4.2}] },
-  familyhouse:{ wall:timber, c:0x74838a, trim:0xa9a28e, inner:0x9a9a84, roof:0x4a4540, leaf:"wood", planks:0x6d5743, floor:0x8a877b, chimney:[4,1], porch:true, boarded:4, tops:[{level:1,i:0,j:0,w:5,d:4,along:"x",rise:2.5},{level:1,i:0,j:2,w:3,d:3,along:"z",rise:1.9}] },
-  cabin:{ wall:timber, c:0x7c6c59, trim:TRIM, inner:0x8a7c66, roof:0x5b4a3a, leaf:"wood", planks:0x786450, chimney:[2,0], boarded:2, tops:[{level:0,i:0,j:0,w:4,d:3,along:"x",rise:2.1}] },
-  store:{ wall:bricks, c:0x7d5747, trim:0x4e5f52, inner:0xa39a7c, roof:0x6b6a62, shop:true, leaf:"glass", planks:0x786450, sign:["STORE",0x5d6a5a,0xe0d6ba], awning:0x7a4438, boarded:2 },
-  garage:{ wall:tin, c:0x7c7d74, trim:0x565c5b, inner:0x7d8078, roof:0x6b706b, leaf:"steel", floor:0x74726b, sign:["GAS",0x7a4438,0xe0d6ba], boarded:3, tops:[{level:0,i:0,j:0,w:5,d:3,along:"x",rise:1.2,tin:true}] },
-  warehouse:{ wall:tin, c:0x6d7a78, trim:0x565c5b, inner:0x76807e, roof:0x7f7a6e, leaf:"steel", floor:0x74726b, sign:["FREIGHT",0x3a3f40,0xd9a24a], boarded:3, tops:[{level:0,i:0,j:2,w:8,d:4,along:"x",rise:1.7,tin:true}] },
-  lab:{ wall:cement, c:0x8d8f88, trim:0x565c5b, inner:0x8f978f, roof:0x656a66, glass:"slit", leaf:"steel", floor:0x868c86, sign:["LAB",0x33393b,0xd9782c], dish:true, boarded:5 },
+  clinic:{ door:0x3f7a5c, wall:cement, c:0xb3b5a8, trim:0x6f8a7c, inner:0x98a698, roof:0x767c76, glass:"wide", leaf:"glass", floor:0x8f978c, sign:["CLINIC",0xc9cbbf,0x2f6a4a], boarded:3 },
+  police:{ door:0x34567c, wall:bricks, c:0x616a72, trim:0x8a8d8a, inner:0x868d86, roof:0x4c5355, leaf:"steel", floor:0x747774, sign:["POLICE",0x2f4660,0xc9cbbf], boarded:4 },
+  grocer:{ door:0x4c7a4a, wall:bricks, c:0x84604c, trim:0x4e5f52, inner:0xa39a7c, roof:0x6b6a62, shop:true, leaf:"glass", floor:0x85837a, sign:["GROCER",0x3f5a48,0xd2cbb0], awning:0x5f3a30, boarded:5 },
+  diner:{ door:0x9a3b2c, wall:tin, c:0x8d9f96, trim:0x7a3a2c, inner:0xb7ad94, roof:0x6f3a2e, shop:true, leaf:"glass", floor:0x85827a, checker:true, sign:["DINER",0x7a3428,0xe0d6ba], boarded:6 },
+  apartments:{ door:0x8c4030, wall:bricks, c:0x7a4f3e, trim:0x9a937f, inner:0x9a937c, roof:0x5b5a54, leaf:"wood", floor:0x8a877b, planks:0x6d5a48, sign:["ELM COURT",0x3a3f40,0xc9b27a], balconies:true, boarded:4 },
+  radioshop:{ door:0x2f6f70, wall:bricks, c:0x6f6a55, trim:0x4e5a4c, inner:0x7c8a7a, roof:0x4e5f52, shop:true, leaf:"glass", planks:0x75644e, sign:["RADIO",0x3f5a52,0xd9a24a], mast:true, boarded:4 },
+  workshop:{ door:0xa3622c, wall:tin, c:0x7c7d74, trim:0x565c5b, inner:0x7d8078, roof:0x6b706b, leaf:"steel", floor:0x74726b, sign:["GARAGE",0x8a5630,0xe0d6ba], boarded:3, tops:[{level:0,i:0,j:1,w:4,d:4,along:"z",rise:1.1,tin:true}] },
+  church:{ door:0x7c3a30, wall:timber, c:0x9c998c, trim:0x7f7a6a, inner:0xa8a491, roof:0x3f4240, leaf:"wood", planks:0x6b5540, high:4.6, glass:"tall", tower:true, boarded:0, tops:[{level:0,i:0,j:0,w:5,d:7,along:"z",rise:4.2}] },
+  familyhouse:{ door:0x9c4632, wall:timber, c:0x74838a, trim:0xa9a28e, inner:0x9a9a84, roof:0x4a4540, leaf:"wood", planks:0x6d5743, floor:0x8a877b, chimney:[4,1], porch:true, boarded:4, tops:[{level:1,i:0,j:0,w:5,d:4,along:"x",rise:2.5},{level:1,i:0,j:2,w:3,d:3,along:"z",rise:1.9}] },
+  cabin:{ door:0x4e6f55, wall:timber, c:0x7c6c59, trim:TRIM, inner:0x8a7c66, roof:0x5b4a3a, leaf:"wood", planks:0x786450, chimney:[2,0], boarded:2, tops:[{level:0,i:0,j:0,w:4,d:3,along:"x",rise:2.1}] },
+  store:{ door:0x9a4a34, wall:bricks, c:0x7d5747, trim:0x4e5f52, inner:0xa39a7c, roof:0x6b6a62, shop:true, leaf:"glass", planks:0x786450, sign:["STORE",0x5d6a5a,0xe0d6ba], awning:0x7a4438, boarded:2 },
+  garage:{ door:0xa3622c, wall:tin, c:0x7c7d74, trim:0x565c5b, inner:0x7d8078, roof:0x6b706b, leaf:"steel", floor:0x74726b, sign:["GAS",0x7a4438,0xe0d6ba], boarded:3, tops:[{level:0,i:0,j:0,w:5,d:3,along:"x",rise:1.2,tin:true}] },
+  warehouse:{ door:0xa3702c, wall:tin, c:0x6d7a78, trim:0x565c5b, inner:0x76807e, roof:0x7f7a6e, leaf:"steel", floor:0x74726b, sign:["FREIGHT",0x3a3f40,0xd9a24a], boarded:3, tops:[{level:0,i:0,j:2,w:8,d:4,along:"x",rise:1.7,tin:true}] },
+  lab:{ door:0xa8792e, wall:cement, c:0x8d8f88, trim:0x565c5b, inner:0x8f978f, roof:0x656a66, glass:"slit", leaf:"steel", floor:0x868c86, sign:["LAB",0x33393b,0xd9782c], dish:true, boarded:5 },
 };
 HOUSE_LOOKS.relayVault={...HOUSE_LOOKS.lab,c:0x626963,inner:0x76807a,trim:0x363937,mast:true,sign:["SITE 12",0x292d2e,0xef933f]};
-HOUSE_LOOKS.oldhouse={ ...HOUSE_LOOKS.familyhouse, c:0x8f8468, trim:0x5f6a5c, roof:0x5a4638, boarded:2 };
-HOUSE_LOOKS.hillhouse={ ...HOUSE_LOOKS.familyhouse, c:0x7c4a3c, trim:0xa9a28e, roof:0x3f4446, boarded:3 };
+HOUSE_LOOKS.oldhouse={ ...HOUSE_LOOKS.familyhouse, door:0x4a7050, c:0x8f8468, trim:0x5f6a5c, roof:0x5a4638, boarded:2 };
+HOUSE_LOOKS.hillhouse={ ...HOUSE_LOOKS.familyhouse, door:0x3f6a80, c:0x7c4a3c, trim:0xa9a28e, roof:0x3f4446, boarded:3 };
 
 // Letters for the signs, five dots high.
 const LETTERS={ A:"25755", B:"65656", C:"34443", D:"65556", E:"74647", F:"74644", G:"34553", H:"55755", I:"72227", K:"55655", L:"44447", M:"57755", N:"65555", O:"25552", P:"65644", R:"65655", S:"34216", T:"72222", U:"55557", 1:"26227", 2:"61247", 9:"75711", " ":"00000" };
@@ -72,7 +72,7 @@ function buildHouse(kind) {
           if (Math.floor(roll*97)%7<look.boarded*.7) for (let k=0;k<3;k++) put(timber,[0x7d6b57,0x6d5a48,0x8a7a62][k],wobble(k+I,.05),win.low+.2+k*(h-.4)/2,win.w+.34,.2,.05,.2,wobble(k*3+J,8));
         }
         if (door) {
-          for (const s of sides) put(timber,look.trim,s*.97,1.2,.13,2.42,.36); put(timber,look.trim,0,2.43,2.05,.15,.38); if (L===0) { put(cement,STONE,0,-.1,2.2,.12,.9,.62); put(plainBox,0x4a4034,0,-.03,1.5,.02,.55,.55); }
+          const frame=under||look.home?look.trim:0xb9b3a0; for (const s of sides) put(timber,frame,s*.98,1.2,.17,2.42,.38); put(timber,frame,0,2.43,2.13,.17,.4); if (L===0) { put(cement,STONE,0,-.1,2.2,.12,.9,.62); put(plainBox,0x4a4034,0,-.03,1.5,.02,.55,.55); }
           put(steel,0x3a3f40,.0,2.72,.14,.2,.16,.24); put(steel,0x59605f,0,2.76,.34,.06,.34,.34);
         }
         if (!under) { if (L===0) put(masonry,0x716f64,door?0:0,door?-.15:.1,2.02,door?.2:.5,.34); if (look.wall===timber||look.wall===cement) put(look.wall===timber?timber:cement,look.trim,0,tall-.05,2.02,.16,.32); else if (look.wall===bricks) put(cement,STONE,0,tall-.06,2.02,.14,.32); }
@@ -177,8 +177,8 @@ function dress(layout,look,high,shellOf) {
   if (look.chimney) { const [i,j]=look.chimney, x=i*2+(i>2?1.35:0), z=flipJ(j)*2-(i>2?0:1.35)*(north?-1:1), tall=high*layout.floors.length+2.9; out.push(bricks(0x6b4538,.95,tall,.75,x,tall/2-.2,z),cement(0x6f6d66,1.1,.14,.9,x,tall-.2,z),...sides.map(s=>["tube",0x6b4538,[.26,.4,.26],[x+s*.22,tall+.05,z],[0,0,0],"brick"])); }
   if (look.porch) {
     const x=7, z=flipJ(4)*2, f=north?-1:1;
-    out.push(cement(0x6e6c65,3.9,.4,2.0,x,-.26,z),...repeat(5,i=>timber([0x6d5a48,0x75644e][i%2],3.9,.05,.38,x,-.03,z-.78+i*.39)),...[5.3,8.8].map(px=>timber(look.trim,.16,2.7,.16,px,1.35,z+f*.85)),timber(look.trim,4.0,.16,.18,x,2.72,z+f*.85),
-      ...repeat(4,i=>timber(look.roof+[0,0x080706,-0x050403,0x050505][i],4.3,.06,.62,x,3.05-.12*i,z+f*(-.7+i*.55),f*13)),...repeat(5,i=>timber(look.trim,.05,.7,.05,8.8,.36,z-.75+i*.35)),timber(look.trim,.08,.07,1.8,8.8,.75,z));
+    out.push(cement(0x6e6c65,3.9,.4,2.0,x,-.26,z),...repeat(5,i=>timber([0x6d5a48,0x75644e][i%2],3.9,.05,.38,x,-.03,z-.78+i*.39)),...[5.3,8.8].map(px=>timber(look.trim,.16,1.0,.16,px,.5,z+f*.85)),
+      ...repeat(2,i=>timber(look.roof+[0,0x080706][i],2.6,.06,.46,6,2.98-.1*i,z+f*(-.72+i*.38),f*13)),...sides.map(s=>timber(look.trim,.09,.09,.9,6+s*1.15,2.72,z-f*.55,f*28)),...repeat(5,i=>timber(look.trim,.05,.7,.05,8.8,.36,z-.75+i*.35)),timber(look.trim,.08,.07,1.8,8.8,.75,z));
   }
   if (look.tower) {
     const x=4, z=14, w=2.5, tall=9.6, t=look.trim;
@@ -196,18 +196,27 @@ MODELS.camp=landmark("camp");
 
 const slats=(c,n,w=1.84)=>repeat(n,i=>timber([c,c+0x0a0806,c-0x080604][i%3],w/n-.01,2.3,.07,w/n*(i+.5),1.17,0));
 Object.assign(MODELS,{
-  leafWood:[...slats(0x5a4838,5),timber(0x4a3a2c,1.8,.2,.12,.93,.45,0),timber(0x4a3a2c,1.8,.2,.12,.93,1.9,0),timber(0x4a3a2c,.16,1.6,.11,.93,1.17,0,0,0,40),steel(0xb9a06a,.08,.08,.2,1.66,1.1,0)],
-  leafSteel:[steel(0x59605f,1.84,2.3,.08,.93,1.17,0),steel(0x4d5453,1.5,.8,.1,.93,.65,0),steel(0x4d5453,1.5,.8,.1,.93,1.75,0),steel(0xc9b27a,.1,.1,.2,1.62,1.1,0),steel(0x7a3428,1.5,.1,.105,.93,1.2,0)],
-  leafGlass:[...[.08,1.76].map(x=>steel(0x6a706e,.14,2.3,.08,x,1.17,0)),...[.1,1.0,2.25].map(y=>steel(0x6a706e,1.8,.18,.08,.93,y,0)),plainBox(0x2a3634,1.6,2.0,.03,.93,1.17,0),plainBox(0x566866,.35,1.0,.035,.6,1.6,0,0,0,8),steel(0x9aa09c,.05,.6,.2,1.6,1.25,0),timber(0x7d6b57,1.9,.2,.05,.93,1.45,.07,0,0,7)],
   leafGate:[...repeat(9,i=>steel([0x6b6f68,0x62665f][i%2],1.9,.25,.06,.93,.14+i*.255,0)),steel(0x7a3428,1.9,.2,.07,.93,1.16,0),...sides.map(s=>steel(0x3a3f40,.08,2.32,.12,.93+s*.92,1.17,0))],
   leafInner:[...slats(0x7a6a52,3),timber(0x64563f,1.8,.12,.1,.93,.3,0),timber(0x64563f,1.8,.12,.1,.93,1.2,0),timber(0x64563f,1.8,.12,.1,.93,2.2,0),steel(0xb9a06a,.07,.07,.18,1.68,1.05,0)],
 });
-const HOUSE_LEAF={ home:"leafHome", wood:"leafWood", steel:"leafSteel", glass:"leafGlass" }, LEAF_YAW={ S:0, N:Math.PI, E:Math.PI/2, W:-Math.PI/2 };
+// Front doors are painted, a color for each building, so you find them from across the street.
+const LEAVES={
+  wood:c=>[...slats(c,5),timber(c+0x141210,1.8,.2,.12,.93,.45,0),timber(c+0x141210,1.8,.2,.12,.93,1.9,0),timber(c+0x141210,.16,1.6,.11,.93,1.17,0,0,0,40),steel(0xcdb274,.1,.1,.22,1.66,1.1,0)],
+  steel:c=>[steel(c,1.84,2.3,.08,.93,1.17,0),steel(c+0x101010,1.5,.8,.1,.93,.65,0),steel(c+0x101010,1.5,.8,.1,.93,1.75,0),steel(0xcdb274,.12,.12,.22,1.62,1.1,0),steel(0xb9a13c,1.5,.12,.105,.93,1.2,0)],
+  glass:c=>[...[.1,1.76].map(x=>steel(c,.2,2.32,.1,x,1.17,0)),steel(c,1.84,.2,.1,.93,2.24,0),steel(c,1.84,.62,.1,.93,.33,0),steel(c,1.7,.09,.1,.93,1.12,0),plainBox(0x31403e,1.6,2.0,.03,.93,1.17,0),plainBox(0x6d807f,.35,1.0,.035,.6,1.6,0,0,0,8),steel(0xc9ccc4,.06,.7,.22,1.56,1.25,0),timber(0x7d6b57,1.5,.16,.05,.93,1.62,.07,0,0,7)],
+};
+function leafOf(look) {
+  if (look.home) return "leafHome";
+  const c=look.door||0x7a3f30, name="leaf"+look.leaf+c;
+  MODELS[name]||=LEAVES[look.leaf](c);
+  return name;
+}
+const LEAF_YAW={ S:0, N:Math.PI, E:Math.PI/2, W:-Math.PI/2 };
 const doorTurn=new Map();
 function drawDoor(house,door,y,dt) {
   const key=doorKey(house,door.n), open=doorOpenAt(house,door.n)?1:0, turn=doorTurn.get(key)??open, now=turn+(open-turn)*Math.min(1,dt*9);
   doorTurn.set(key,now);
-  const yaw=LEAF_YAW[door.side], x=house.ox+door.x-Math.cos(yaw)*.93, z=house.oz+door.z+Math.sin(yaw)*.93, name=!door.outer?"leafInner":door.type==="gate"?"leafGate":HOUSE_LEAF[HOUSE_LOOKS[house.plan.plan.look].leaf];
+  const yaw=LEAF_YAW[door.side], x=house.ox+door.x-Math.cos(yaw)*.93, z=house.oz+door.z+Math.sin(yaw)*.93, name=!door.outer?"leafInner":door.type==="gate"?"leafGate":leafOf(HOUSE_LOOKS[house.plan.plan.look]);
   if (door.type==="gate") instance(name,x,y+2.1*smoother(now),z,yaw,1,0,0,1-.9*smoother(now)); else instance(name,x,y,z,yaw-1.65*smoother(now));
 }
 
@@ -226,35 +235,57 @@ function prepareHouses(at) {
   for (const h of HOUSES) if (!builtHouses.has(h.kind) && Math.hypot(h.x-at.x,h.z-at.z)<options.distance+45) { houseModels(h.kind); return; }
   if (waitingModels.length) geometryOf(waitingModels.shift());
 }
-// Can you see what is at this spot? Not through walls and floors, unless a door to the street stands open.
-function inView(x,z) {
-  const house=siteInside(x,z), hero=game.hero, mine=siteInside(hero.x,hero.z), level=levelOf(hero.x);
-  if (level< -10) return levelOf(x)===level;
-  if (!house) return level>=0;
-  if (house===mine) { if (levelOf(x)===level) return true; const hole=floorOf(house,level)?.hole; return !!hole && levelOf(x)===level-1 && alongStairs(house,hole,x,z)>.15; }
-  return !mine && !levelOf(x) && houseOpen(house) && Math.hypot(house.x-hero.x,house.z-hero.z)<18;
+// Rooms you can't look into are dark. Behind everything you see the dark reaches up to the ceiling; in front
+// of it only as high as the lower part of the walls, so it never hides the room you are in.
+MODELS.darkRoom=[plainBox(0x07090a,2.002,1,2.002,0,.5,0)];
+MODELS.doorArrow=[["cone",0xe6c27a,[.62,.5,.16],[0,0,0],[180,0,0],"plain"],plainBox(0xe6c27a,.2,.34,.12,0,.48,0)];
+const darkness=new Map();
+function drawDark(house,level,seen,base,dt) {
+  const floor=floorOf(house,level), list=[...seen].map(c=>c.split(",").map(Number));
+  if (darkness.at!==house.name+level) { darkness.clear(); darkness.at=house.name+level; }
+  // One height for a whole room: low when any of it stands in front of something you see.
+  const inFront=(i,j)=>list.some(([a,b])=>{ const dx=(i-a)*2, dz=(j-b)*2, on=towardEye(dx,dz); return on>.5 && on<6 && Math.abs(dx*lens.toEyeZ-dz*lens.toEyeX)<2.4; }), low=new Set();
+  floor.rooms.forEach((row,j)=>[...row].forEach((c,i)=>{ if (c!==" " && !seen.has(cellOf(i,j)) && inFront(i,j)) low.add(c); }));
+  floor.rooms.forEach((row,j)=>[...row].forEach((c,i)=>{
+    if (c===" ") return;
+    const key=cellOf(i,j), to=seen.has(key)?0:1, now=darkness.get(key)??to, next=now+Math.sign(to-now)*Math.min(Math.abs(to-now),dt*4.5);
+    darkness.set(key,next);
+    if (next<=.01) return;
+    instance("darkRoom",house.ox+i*2,base+.01,house.oz+j*2,0,1,0,0,Math.max(.02,(low.has(c)?.96:STOREY-.12)*smoother(next)));
+  }));
 }
-const houseOpen=house=>house.plan.doors.some(d=>d.outer && doorOpenAt(house,d.n));
 function drawHouse(house,hero,dt) {
   const {plan,kind,ox,oz}=house, at=flatX(hero.x), base=house.home?HOME_FLOOR:landHeight(house.x,house.z)+SILL, mine=siteInside(hero.x,hero.z)===house, level=levelOf(hero.x);
   houseModels(kind);
   const show=(l,part)=>{ const name=`${kind}:${l}:${part}`; if (MODELS[name]) instance(name,ox,base+l*STOREY,oz,0); };
-  const doorsOf=l=>{ for (const d of plan.doors) if (d.level===l) drawDoor(house,d,base+l*STOREY,dt); };
+  const seen=seenIn(house), beside=d=>{ const [a,b]=SIDE_WAY[d.side], i=(d.x-a)/2, j=(d.z-b)/2; return seen.has(cellOf(i,j)) || seen.has(cellOf(i+a,j+b)); };
+  const doorsOf=(l,all=true)=>{ for (const d of plan.doors) if (d.level===l && (all || d.outer || beside(d))) drawDoor(house,d,base+l*STOREY,dt); };
   const lines=(l,test)=>{ for (let j=0;j<plan.d;j++) if (test(0,j*2+1)) show(l,"X"+j); for (let i=0;i<plan.w;i++) if (test(i*2+1,0,1)) show(l,"Z"+i); };
   if (!mine) {
     for (const f of plan.floors) if (f.level>=0) show(f.level,"shell");
     if (house.home && night>.12) for (const f of plan.floors) show(f.level,"lit");
     doorsOf(0);
+    // A door on the far side is hidden by its own building. When you are near, an arrow over the roof shows where it is.
+    for (const d of plan.doors) if (d.outer && !d.level && !house.home && !doorOpenAt(house,d.n)) {
+      const [a,b]=SIDE_WAY[d.side], x=ox+d.x, z=oz+d.z;
+      if (towardEye(a,b)>-.35 || Math.hypot(x-at,z-hero.z)>13) continue;
+      const i=(d.x-a)/2, j=(d.z-b)/2, floors=plan.floors.filter(f=>f.level>=0 && f.room(i,j)).length;
+      instance("doorArrow",x,base+floors*STOREY+1.5+Math.sin(performance.now()/500)*.12,z,lens.yaw);
+    }
     if (houseOpen(house) && Math.hypot(house.x-at,house.z-hero.z)<22) { show(0,"floor"); show(0,"low"); lines(0,()=>true); }
     return;
   }
   for (let l=0;l<level;l++) { show(l,"shell"); if (l===0) doorsOf(0); }
   if (level>0) { show(level-1,"floor"); show(level-1,"low"); }
-  show(level,"floor"); show(level,"low"); doorsOf(level);
+  show(level,"floor"); show(level,"low"); doorsOf(level,false);
+  drawDark(house,level,seen,base+level*STOREY,dt);
   for (const side of "NESW") { const [a,b]=SIDE_WAY[side]; if (!(towardEye(a,b)>.35)) show(level,side); }
   const lx=at-ox, lz=hero.z-oz;
-  lines(level,(x,z,z2)=>z2?(x-lx)*lens.toEyeX<.25:(z-lz)*lens.toEyeZ<.25);
-  for (const [model,i,j,side] of floorOf(house,level).plan.stuff) { const s=standAt(model,i,j,side); instance(model,ox+s.x,base+level*STOREY,oz+s.z,s.yaw); }
+  // An inner wall stands high behind you, but not when you can look into the room behind it: then its lower part is enough.
+  const {edges}=floorOf(house,level), hides=(side,n)=>{ const eye=side==="E"?lens.toEyeX:lens.toEyeZ, back=n+(eye>0?0:1); if (Math.abs(eye)<.3) return false;
+    for (let k=0;k<(side==="E"?plan.d:plan.w);k++) if (edges.has(side==="E"?n+","+k+",E":k+","+n+",S") && seen.has(side==="E"?cellOf(back,k):cellOf(k,back))) return true; return false; };
+  lines(level,(x,z,z2)=>z2?(x-lx)*lens.toEyeX<.25 && !hides("E",(x-1)/2):(z-lz)*lens.toEyeZ<.25 && !hides("S",(z-1)/2));
+  for (const [model,i,j,side] of floorOf(house,level).plan.stuff) { const s=standAt(model,i,j,side); if (!roomSeen(house,ox+s.x+level*PAGE,oz+s.z)) continue; instance(model,ox+s.x,base+level*STOREY,oz+s.z,s.yaw); }
 }
 // Ivy hangs from some of the walls.
 function houseIvy(house,y) {

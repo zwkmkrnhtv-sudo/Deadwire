@@ -57,13 +57,14 @@ nav svg, #tabs svg { display:block; margin:0 auto 2px; width:22px; height:22px; 
 #action { min-width:64px; min-height:48px; padding:10px 16px; border-radius:8px; background:var(--accent); color:#1b1712; font-weight:800; }
 #actionKey { display:inline-block; min-width:20px; margin-right:7px; padding:1px 5px; border-radius:4px; background:#1b1712; color:var(--accent); font-size:12px; text-align:center; }
 body.touch #action { min-width:84px; min-height:64px; border-radius:16px; }
+#stance { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--base) + var(--slot) + 78px); padding:4px 12px; border-radius:12px; background:#14191bc8; color:#a9c7b4; font-size:13px; font-weight:600; } #stance.alert { color:#ffb39a; background:#4a2018d8; }
 #fight { display:flex; align-items:center; gap:10px; }
 #attack { flex:none; width:84px; height:84px; padding:0; border-radius:50%; background:#7a3a26f0; border:2px solid #d9782c; font-weight:800; touch-action:none; } #attack.active { background:#b0562f; transform:scale(.95); }
 #goal { position:absolute; top:calc(var(--topEdge) + 64px); left:50%; transform:translateX(-50%); width:max-content; max-width:min(66vw,440px); padding:6px 14px; border-radius:8px; border-left:4px solid var(--accent); background:#14191be0; font-size:14px; line-height:1.25; text-align:center; }
 #goal b { display:block; font-weight:700; } #goal span { display:block; margin-top:1px; font-size:13px; color:#ffce8a; } #goal span:empty { display:none; }
 #goal.fresh { background:#3f5a44; animation:fresh .5s 3 alternate; } #goal.hot { background:#6b2415ee; border-color:#ffb07a; } @keyframes fresh { to { background:#6f9a76; } }
-#run { min-width:64px; min-height:48px; border-radius:14px; background:var(--dark); border:1px solid var(--line); }
-#run.active { color:var(--accent); border-color:var(--accent); }
+#run, #sneak { min-width:64px; min-height:48px; border-radius:14px; background:var(--dark); border:1px solid var(--line); }
+#run.active, #sneak.active { color:var(--accent); border-color:var(--accent); }
 #stick { position:absolute; left:calc(var(--left) + 6px); bottom:calc(var(--base) + var(--slot) + 22px); width:112px; height:112px; border-radius:50%; background:#14191b88; border:1px solid #ffffff22; touch-action:none; }
 #stick i { position:absolute; left:33px; top:33px; width:44px; height:44px; border-radius:50%; background:#ffffffb8; }
 

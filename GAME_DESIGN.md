@@ -6,6 +6,7 @@
 - A serious survival sandbox seen from above: grounded and dark, never silly or futuristic. You feel weak away from home, most of all early.
 - Every game starts in the cabin with one axe on the table and a little food. No weapon is given. The rest is found, made or learned.
 - A major horde comes every three days. The first one targets the cabin.
+- Indoors you only see the room you are in; open a door to see behind it. Walking is the normal pace, running is loud, sneaking is quiet.
 - Surviving the first horde opens the way to controlling the infected: a new signal, a research site, a blueprint, then your first companion. It has to feel earned.
 - Later you can lead more than 20 companions, a few at a time, with research and buildings.
 - Later the headquarters can move, and the radio with it. Hordes go to the active headquarters. The old place stays.

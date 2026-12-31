@@ -185,7 +185,7 @@ function updateGame(dt, controls) {
 function survival(dt, controls) {
   const hero = game.hero;
   hero.hunger = Math.max(0, hero.hunger - dt * SURVIVAL.hungerPerSecond * game.rules.needs * gearFactor("hunger"));
-  hero.running = !!(controls.sprint && (controls.moveX || controls.moveZ) && hero.stamina > 0 && !hero.exhausted && !game.swing && hero.resting <= 0);
+  updateStance(controls);
   const rate = hero.running ? -SURVIVAL.staminaPerSecond : game.swing ? 0 : SURVIVAL.recovery;
   hero.stamina = Math.min(100, Math.max(0, hero.stamina + dt * rate));
   if (hero.stamina === 0) hero.exhausted = true;
@@ -212,7 +212,7 @@ function updateHero(dt, controls) {
   const edge = (SETTINGS.gridHalf + 0.5) * SETTINGS.cell;
   const clamp = (v) => Math.max(-edge, Math.min(edge, v));
   // Try left-right and near-far on their own, so the hero slides along walls.
-  const step = spec.speed * dt * (hero.running ? SURVIVAL.sprint : 1) * gearFactor("speed");
+  const step = spec.speed * dt * paceNow() * gearFactor("speed");
   const page = levelOf(hero.x) * PAGE, x = clamp(hero.x - page + moveX * step) + page, z = clamp(hero.z + moveZ * step);
   if (hero.tower) {
     hero.angle = Math.atan2(controls.aimX - hero.x, controls.aimZ - hero.z);
@@ -248,7 +248,7 @@ function updateZombies(dt) {
     zombie.after = Math.max(0, (zombie.after || 0) - dt);
     if (zombie.roam) {
       const far = Math.hypot(hero.x - zombie.x, hero.z - zombie.z);
-      if (hero.resting <= 0 && far < SURVIVAL.wanderRange && (far < 3 || sameRoom(zombie, hero))) zombie.after = SURVIVAL.chase;
+      if (hero.resting <= 0 && far < SURVIVAL.wanderRange * noticeNow() && (far < 3 * noticeNow() || sameRoom(zombie, hero))) zombie.after = SURVIVAL.chase;
       if (hero.resting > 0 || gap(hero, zombie) > SURVIVAL.wanderRange * 2.2) zombie.after = 0;
     }
     if (zombie.roam && !zombie.after && !zombie.mad && !cage) {
@@ -260,7 +260,7 @@ function updateZombies(dt) {
     }
 
     // Go for the hero when close, or else for the house.
-    const heroNear = hero.resting <= 0 && (zombie.roam ? zombie.after > 0 || zombie.mad > 0 : gap(hero, zombie) < (zombie.mad > 0 ? 14 : 6));
+    const heroNear = hero.resting <= 0 && (zombie.roam ? zombie.after > 0 || zombie.mad > 0 : gap(hero, zombie) < (zombie.mad > 0 ? 14 : 6 * noticeNow()));
     // A noisy can draws them away, unless you stand right there.
     const lure = cage || !zombie.roam && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 2.6) && game.lures.find(l => Math.hypot(l.x - zombie.x, l.z - zombie.z) < 17);
     let goal = wayTo(zombie, lure || (heroNear ? hero : { x: 0, z: 0 }));

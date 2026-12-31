@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","stance","sight","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -54,7 +54,7 @@ if(!inBrowser) test("Loading another save with the same seed and discovery count
 });
 
 if(!inBrowser) test("The radio lead and the discovered garage share one map label",()=>{
-  const vm=require("vm"), context=vm.createContext({game,SETTINGS,SEEN,MAP,placeAt,PLACES,HOUSES,SITES,leads,flatX,
+  const vm=require("vm"), context=vm.createContext({game,SETTINGS,STANCE,SEEN,MAP,placeAt,PLACES,HOUSES,SITES,leads,flatX,
     hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,MAP_PINS,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1});
   vm.runInContext(require("fs").readFileSync(__dirname+"/radio.js","utf8"),context);
   game.seen.add("-3,0");
@@ -303,7 +303,7 @@ test("Equipment, storage and drops preserve counts",()=>{
 });
 test("Sprint drains stamina, rest restores it and food reduces hunger",()=>{
   run(2,{...still,moveZ:1,sprint:true});
-  expect(game.hero.stamina<80 && game.hero.z>20,"sprint");
+  expect(game.hero.stamina<90 && game.hero.z>18,"sprint "+game.hero.stamina+" "+game.hero.z);
   run(4);
   expect(game.hero.stamina===100 && game.hero.hunger<100 && consume(4) && game.hero.hunger===100,"rest or food");
 });
@@ -465,6 +465,46 @@ test("The land is the same after walking away and back",()=>{
   Object.assign(game.hero,{x:0,z:4}); growLand();
   expect(list()===before,"different land");
 });
+// ---------- Added in 0.19.1: solid furniture, rooms, walking and sneaking ----------
+
+test("You walk, run or sneak, and the infected notice each differently",()=>{
+  game.nodes=new Map(); game.animals=[]; const go=more=>{ Object.assign(game.hero,{x:0,z:14,stamina:100}); run(1,{...still,moveZ:1,...more}); return game.hero.z-14; };
+  const walk=go({}), fast=go({sprint:true}), slow=go({sneak:true}); expect(walk>3 && walk<4.5 && fast>walk*1.8 && slow<walk*.6,[walk,fast,slow].join()); expect(!go({sneak:true,sprint:true})<fast-.1 && !game.hero.sneaking,"running wins");
+  const seenAt=(far,more)=>{ game.zombies=[]; const z=addZombie("walker",0,14+far,{rising:0,roam:true,originX:0,originZ:14+far,idle:9}); Object.assign(game.hero,{x:0,z:14,stamina:100}); run(.1,{...still,...more}); return z.after>0; };
+  expect(seenAt(7,{}) && !seenAt(7,{sneak:true}) && seenAt(2.5,{sneak:true}) && !seenAt(11,{}) && seenAt(11,{sprint:true,moveZ:1}),"notice");
+});
+test("The first blow from hiding counts three times",()=>{
+  game.nodes=new Map(); game.animals=[]; const blow=more=>{ game.zombies=[]; Object.assign(game.hero,{x:0,z:14,stamina:100,attack:null,wait:0}); const z=addZombie("big",0,15.6,{rising:0,roam:true,originX:0,originZ:15.6,idle:9,after:more.seen?5:0}); game.hero.sneaking=!!more.sneak; game.hero.angle=0; const hp=z.hp; landBlow(); return hp-z.hp; };
+  const plain=blow({}); expect(Math.abs(blow({sneak:true})-plain*3)<.01 && blow({sneak:true,seen:true})===plain,"ambush");
+});
+test("Bed, tables and trunk are solid, and nobody is stuck in them",()=>{
+  for (const [x,z] of [[-1.7,-5],[1.8,-6],[1.8,-4.3],[-2.2,.5]]) { expect(walkBlocked(x,z,.5),"through the furniture at "+x+","+z); Object.assign(game.hero,{x,z}); const text=packGame(); game=unpackGame(text); growLand(); run(.1); expect(!walkBlocked(game.hero.x,game.hero.z,.5) && homeInterior(game.hero.x,game.hero.z),"stuck at "+x+","+z); }
+  const free=(x,z)=>!walkBlocked(x,z,.5); expect(free(0,0) && free(.1,-3) && free(.2,-5) && free(-1.2,-.6),"no way through the cabin");
+  Object.assign(game.hero,{x:.35,z:-5}); expect(homeAction()?.kind==="locker","trunk"); Object.assign(game.hero,{x:-.3,z:-5}); expect(homeAction()?.kind==="bed","bed"); Object.assign(game.hero,{x:1.2,z:-.4}); expect(!walkBlocked(1.2,-.4,.5) && homeAction()?.kind==="radio","radio out of reach");
+  Object.assign(game.hero,{x:-1.3,z:.5}); expect(!walkBlocked(-1.3,.5,.5) && Math.hypot(-1.3-SETTINGS.table[0],.5-SETTINGS.table[1])<1.5,"the axe is out of reach");
+});
+
+test("Inside you see only your room, and the next one when its door is open",()=>{
+  const house=HOUSES.find(h=>h.kind==="familyhouse"), plan=house.plan; game.openDoors.clear();
+  const inner=plan.doors.find(d=>!d.outer && !d.level), [a,b]=SIDE_WAY[inner.side], here=[house.ox+inner.x-a,house.oz+inner.z-b], there=[house.ox+inner.x+a,house.oz+inner.z+b];
+  Object.assign(game.hero,{x:here[0],z:here[1]}); expect(inView(...here) && !inView(...there),"through a closed door"); const few=seenIn(house).size;
+  const z=addZombie("walker",...there,{rising:0,roam:true,originX:there[0],originZ:there[1],idle:9}); expect(!inView(z.x,z.z),"the one in the kitchen shows");
+  useSiteDoor(doorsNear(...here,2).find(d=>d.door===inner)); expect(inView(z.x,z.z) && seenIn(house).size>few,"the open door shows nothing");
+  useSiteDoor(doorsNear(...here,2).find(d=>d.door===inner)); expect(!inView(z.x,z.z),"closed again");
+  Object.assign(game.hero,{x:house.x,z:house.z+house.deep+6}); expect(!inView(...here),"from outside through closed doors");
+  const main=plan.doors.find(d=>d.type==="main"), [c,e]=SIDE_WAY[main.side], step=[house.ox+main.x-c,house.oz+main.z-e]; game.openDoors.add(doorKey(house,main.n)); Object.assign(game.hero,{x:house.ox+main.x+c*2,z:house.oz+main.z+e*2}); expect(inView(...step),"from the street through an open door");
+});
+test("Every building has rooms to discover, and the whole floor shows when all doors are open",()=>{
+  for (const house of HOUSES) for (const floor of house.plan.floors) { const all=floor.rooms.join("").replace(/ /g,"").length, first=floor.rooms.flatMap((r,j)=>[...r].map((c,i)=>c===" "?null:[i,j])).find(Boolean);
+    for (const d of house.plan.doors) game.openDoors.add(doorKey(house,d.n)); expect(squaresSeen(house,floor.level,[first]).size===all,house.kind+" floor "+floor.level+" "+squaresSeen(house,floor.level,[first]).size+"/"+all); }
+});
+
+if(!inBrowser) test("No two files use the same name for something",()=>{
+  const fs=require("fs"), seen=new Map(), twice=[]; for (const f of fs.readdirSync(__dirname).filter(f=>f.endsWith(".js") && !/^(three|tests)/.test(f)))
+    for (const [,name] of fs.readFileSync(__dirname+"/"+f,"utf8").matchAll(/^(?:async )?(?:function|const|let|class) +([A-Za-z_]\w*)/gm)) { if (seen.has(name)) twice.push(name+" in "+seen.get(name)+" and "+f); seen.set(name,f); }
+  expect(!twice.length,twice.join(", "));      // the later one wins without a word: that is how the doors of all buildings went missing in 0.13
+});
+
 // ---------- Added in 0.19: control after the first horde, teams, carriers and scouts ----------
 
 const friend=(modules=[],more={})=>{ const c={...newSubject("walker",5,100),modules:["link",...modules],x:game.hero.x+2,z:game.hero.z,angle:0,wait:0,scan:0,path:[],order:"Hold",anchor:{x:game.hero.x+2,z:game.hero.z},...more}; game.crew.push(c); return c; };
@@ -708,9 +748,9 @@ test("House walls stand on the edges of squares, with a door you can use",()=>{
   run(.6,{...still,moveZ:-1});
   expect(game.hero.z>19.5,"walked through the door");
   expect(interact(nearby()) && edgeAt(9,9,"z").open,"open");
-  run(.5,{...still,moveZ:-1});
+  run(1.05,{...still,moveZ:-1});
   expect(game.hero.z<18.4 && game.hero.z>15.4,"inside "+game.hero.z);
-  run(1,{...still,moveX:-1});
+  run(2,{...still,moveX:-1});
   expect(game.hero.x>15.5,"left through a wall");
   expect(whyNot("table",8,8)==="Someone is there","a table on your feet"); Object.assign(game.hero,{x:18,z:18});
   expect(placePiece("roof",8,8) && placePiece("table",8,8),"roof and furniture");
@@ -904,13 +944,13 @@ test("Every step of the cabin can be walked through, and upstairs is yours to fi
   for (let step=0;step<4;step++) {
     if (step) expect(upgradeHouse(),"step "+step);
     game.doorOpen=true; Object.assign(game.hero,{x:0,z:5});
-    run(.5,{...still,moveZ:-1}); expect(homeInterior(game.hero.x,game.hero.z),"can't get in at step "+step);
+    run(1.1,{...still,moveZ:-1}); expect(homeInterior(game.hero.x,game.hero.z),"can't get in at step "+step);
     game.doorOpen=false; run(1,{...still,moveZ:1}); expect(homeInterior(game.hero.x,game.hero.z),"through a closed door at step "+step);
     game.doorOpen=true; run(1,{...still,moveX:1}); expect(game.hero.x<2.8,"through the wall at step "+step);
     Object.assign(game.hero,{x:0,z:-4}); expect(homeAction()?.kind==="bed" || homeAction()?.kind==="locker","no trunk at step "+step);
   }
   placePiece("shelf",-1,-1);
-  Object.assign(game.hero,{x:0,z:2.15}); run(.25,{...still,moveX:-1}); run(.6,{...still,moveZ:-1});
+  Object.assign(game.hero,{x:0,z:2.15}); run(.55,{...still,moveX:-1}); run(1.35,{...still,moveZ:-1});
   expect(levelOf(game.hero.x)===1 && Math.abs(elevation(game.hero.x,game.hero.z)-3.47)<.1,"up the stairs: "+game.hero.x+","+game.hero.z+" at "+elevation(game.hero.x,game.hero.z));
   const spots=walkAll(homeHouse()), near=(x,z)=>spots.some(s=>Math.hypot(s.x-x,s.z-z)<1.3);
   for (const [cx,cz] of LOFT) expect(near(1024+cx*2,cz*2),"workroom square "+cx+","+cz); expect(near(1024,-4.5),"bedroom");

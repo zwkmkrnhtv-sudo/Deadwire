@@ -8,7 +8,7 @@ function arrowTo(x,z) {
 }
 const farTo=(x,z)=>{ const me=surfaceSpot(isUnder(x)?{x:flatX(game.hero.x),z:game.hero.z}:game.hero); return Math.hypot(flatX(x)-me.x,z-me.z); };
 const roughly=m=>m<40?Math.round(m/5)*5:Math.round(m/10)*10;
-const walkText=m=>{ const s=Math.round(m/SETTINGS.hero.speed); return s<60?s+" s":Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+const walkText=m=>{ const s=Math.round(m/STANCE.travel); return s<60?s+" s":Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
 
 // The line under the goal: which way, and how far.
 function goalWay(at) {

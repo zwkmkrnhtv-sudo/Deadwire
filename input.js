@@ -5,7 +5,7 @@ const input={
   aimX:0, aimZ:0,                        // where on the ground the mouse or finger points
   using:false,                           // mouse button or finger is down
   pointing:false,                        // the mouse is over the yard
-  sprint:false,
+  sprint:false, sneak:false,
   attack:false,                          // the attack button or the space bar is down
   tool:"",                              // what is in your hand, or the piece you are placing
 };
@@ -16,7 +16,7 @@ let viewFinger=null, turning=null, pinch=null;
 // e.code is the place of the key, so W A S D also sits right on a French or German keyboard.
 const ACTIONS={
   up:["Move up","KeyW"], left:["Move left","KeyA"], down:["Move down","KeyS"], right:["Move right","KeyD"],
-  sprint:["Sprint","ShiftLeft"], use:["Use, gather, open","KeyE"], attack:["Attack","Space"], turnPiece:["Rotate a piece","KeyR"],
+  sprint:["Run","ShiftLeft"], sneak:["Sneak","KeyZ"], use:["Use, gather, open","KeyE"], attack:["Attack","Space"], turnPiece:["Rotate a piece","KeyR"],
   Building:["Build menu","KeyB"], Inventory:["Backpack","KeyI"], Crafting:["Crafting","KeyC"], Technology:["Technology","KeyT"], Map:["Map","KeyM"], Companions:["Companions","KeyG"], callTeam:["Team: follow me or stay here","KeyV"],
   lookLeft:["Turn camera left","KeyQ"], lookRight:["Turn camera right","KeyX"],
   pause:["Pause","KeyP"], sound:["Sound on or off","KeyN"], speed:["Show speed","KeyF"],
@@ -154,11 +154,18 @@ function letGo() {
   el("attack").classList.remove("active");
 }
 
+// On until you press it again, or run.
+function setSneak(on) {
+  input.sneak=on;
+  el("sneak").classList.toggle("active",on);
+  if (on) el("run").classList.remove("active");
+}
 // Once a frame: turn keys, stick and mouse into numbers for the game.
 function readInput() {
   const on=action=>isDown(action)?1:0;
   const push=Math.hypot(stick.x,stick.z);
   input.sprint=!!on("sprint") || el("run").classList.contains("active");
+  if (input.sprint && (input.moveX || input.moveZ)) setSneak(false);      // running ends it
   [input.moveX,input.moveZ]=screenToWorld(on("right")-on("left")+stick.x*(push<.15?0:1),on("down")-on("up")+stick.z*(push<.15?0:1));
   input.striking=input.attack || !!on("attack");
   // Weapons aim at chest height, building tools at the ground.
