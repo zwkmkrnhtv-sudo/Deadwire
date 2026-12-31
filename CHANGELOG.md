@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.30: A second round on looks (Jan 1)
+
+**New**
+- Cupboards, wardrobes, desks, safes, chests and crates in buildings stand open once you have searched them, with doors and drawers out. What you haven't searched yet has a small light over it when you are close.
+- 27 things you carry are drawn anew: clothes, bags, boots, food, first aid, tools. Berries no longer look like cartoon strawberries, and seeds and fiber have pictures of their own.
+- Trees have fuller crowns that are light on top and dark below, and calmer bark. Brambles have long arching canes.
+
+**Fixed**
+- The picture of research papers showed litter from the street.
+
+**For whoever works on it**
+- `itemlook.js` (things you carry) and `openlook.js` (searched containers) are new.
+
 ## 0.29: Companions that move like a group (Jan 1)
 
 **New**

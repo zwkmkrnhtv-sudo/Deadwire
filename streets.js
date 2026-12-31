@@ -65,7 +65,7 @@ Object.assign(MODELS,{
   planter:[cement(0x7b786f,1.8,.45,.62,0,.24,0),cement(0x6d6b63,1.86,.08,.68,0,.47,0),plainBox(0x3d3024,1.62,.04,.46,0,.5,0),...repeat(12,i=>["cone",[0x5a6340,0x7a744c,0x6a5b3a][i%3],[.16,.5+.3*rolled(i,3),.16],[i*.14-.78,.7,wobble(i,.14)],[wobble(i,20),0,wobble(i+4,22)],"cloth"])],
   cones:[[0,0,0],[1.1,.3,0],[2.0,-.4,84]].flatMap(([x,z,lie])=>lie?[["cone",0xa8552e,[.36,.62,.36],[x,.19,z],[0,30,lie],"plain"],plainBox(0x9a4d2a,.05,.4,.4,x+.3,.2,z,0,30)]:[["cone",0xa8552e,[.36,.62,.36],[x,.34,z],[0,0,0],"plain"],["tube",0xb9b4a2,[.24,.1,.24],[x,.34,z],[0,0,0],"plain"],plainBox(0x9a4d2a,.42,.05,.42,x,.04,z)]),
   luggage:[canvas(0x5a3f33,.7,.5,.24,0,.26,0,0,14),steel(0x9a8a5a,.1,.05,.02,0,.42,.14,0,14),canvas(0x3f5058,.52,.36,.2,.65,.1,.35,88,40),canvas(0x6f6a50,.6,.02,.4,.5,.05,-.35,0,30),canvas(0x7a4438,.36,.03,.3,.1,.06,.55,0,70),canvas(0x9a9684,.3,.03,.4,-.5,.06,.35,0,110),["ball",0x8a6a48,[.18,.2,.16],[-.4,.12,-.3],[0,0,60],"cloth"],["ball",0x8a6a48,[.14,.14,.14],[-.26,.1,-.36],[0,0,0],"cloth"]],
-  papers:repeat(14,i=>lying([0xa9a591,0x9a9684,0x8a8a80,0x7f8a8c][i%4],.2+.05*(i%2),.28,wobble(i,1.7),.05+.0015*i,wobble(i+6,1.3),i*53,"cloth")),
+  streetPapers:repeat(14,i=>lying([0xa9a591,0x9a9684,0x8a8a80,0x7f8a8c][i%4],.2+.05*(i%2),.28,wobble(i,1.7),.05+.0015*i,wobble(i+6,1.3),i*53,"cloth")),
   mailbox:[timber(0x6d5a48,.1,1.05,.1,0,.52,0),steel(0x59605f,.24,.2,.46,0,1.14,.06),["tube",0x59605f,[.24,.46,.24],[0,1.24,.06],[90,0,0],"metal"],plainBox(0x8a2f24,.02,.2,.05,.14,1.3,-.02)],
 });
 function cartParts() {
@@ -106,7 +106,8 @@ function bikeParts() {
 // Living things for the gardens.
 Object.assign(FLORA,{
   sapling:()=>growFir(57,{tall:1.9,wide:.62,tiers:7,arms:6,color:0x61704b}),
-  bramble:()=>{ const p=new Plant(63), r=p.random, c=tint(0x5f6440), wood=tint(0x7a5f4c); for (let k=0;k<7;k++) { const a=k*.9+r()*.5, out=V(Math.cos(a),0,Math.sin(a)), l=.7+.4*r(), mid=out.clone().multiplyScalar(l*.5).add(V(0,.55+.25*r(),0)), tip=out.clone().multiplyScalar(l).add(V(0,.12,0)); p.tube(V(0,0,0),mid,.018,.013,wood,3); p.tube(mid,tip,.013,.006,wood,3); for (const at of [mid,mid.clone().lerp(tip,.55),mid.clone().lerp(V(0,0,0),.45)]) p.tuft(at,.24+.1*r(),c,LEAF.small,3,false); } return p.geometry(); },
+  // Long arching canes in all directions, with leaves all along them
+  bramble:()=>{ const p=new Plant(63), r=p.random, greens=[tint(0x565d3a),tint(0x676440)], wood=tint(0x7a5f4c); for (let k=0;k<11;k++) { const a=k*2.4+r()*.6, out=V(Math.cos(a),0,Math.sin(a)), l=.6+.6*r(), mid=out.clone().multiplyScalar(l*.5).add(V(0,.38+.34*r(),0)), tip=out.clone().multiplyScalar(l).add(V(0,.06+.12*r(),0)); p.tube(V(0,0,0),mid,.018,.013,wood,3); p.tube(mid,tip,.013,.006,wood,3); for (const t of [.35,.75,1.15,1.6]) { const at=t<1?mid.clone().multiplyScalar(t):mid.clone().lerp(tip,t-1); p.tuft(at.add(V((r()-.5)*.12,.03,(r()-.5)*.12)),.17+.09*r(),greens[k%2],k%3?LEAF.sprig:LEAF.small,2,false); } } return p.geometry(); },
   heath:()=>{ const p=new Plant(67), r=p.random; for (let k=0;k<9;k++) { const a=k*2.4, d=.08+.32*Math.sqrt(k/9), at=V(Math.cos(a)*d,.26+.12*r(),Math.sin(a)*d); p.tube(V(at.x*.7,0,at.z*.7),at,.008,.006,tint(0x6a7048),3); p.tuft(at,.075,tint([0xa39f8c,0x94874f,0x8a7690][k%3]),LEAF.small,2,false); } return p.geometry(); },
   streetTree:()=>growBroad(83,{tall:4.4,wide:1.1,color:0x6f6a48,second:0x64643f,balls:9,ball:.78,cards:9}),
   fruitTree:()=>growBroad(97,{tall:3.6,wide:1.45,color:0x5f6a42,second:0x74704a,balls:10,ball:.8,cards:9}),
