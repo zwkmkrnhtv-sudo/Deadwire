@@ -3,7 +3,7 @@
 //   { name, day, reach, half } : what you call it, since when, how often you made it bigger. The cabin's land is always yours.
 // Later versions keep what you changed in a building in the same place.
 
-const PROPERTY_KINDS={ cabin:"Cabin", familyhouse:"Family house", oldhouse:"Family house", hillhouse:"Family house", apartments:"Apartment building", grocer:"Shop", store:"Shop", diner:"Diner", radioshop:"Shop with a flat",
+const PROPERTY_KINDS={ cabin:"Cabin", familyhouse:"Family house", oldhouse:"Family house", hillhouse:"Family house", farmstead:"Farmhouse", barnhall:"Barn", apartments:"Apartment building", grocer:"Shop", store:"Shop", diner:"Diner", radioshop:"Shop with a flat",
   workshop:"Workshop", garage:"Garage", warehouse:"Warehouse", clinic:"Clinic", police:"Police station", church:"Church", lab:"Laboratory" };
 const PROTECTED=new Set(["relayVault"]);          // the story needs these as they are
 

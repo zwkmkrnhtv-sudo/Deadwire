@@ -21,6 +21,7 @@ const ROOM_LOOKS={
   garage:{ high:[0xa8a598,0xa0a39c], low:0x7c6a52, band:1.1, floor:"slab", tones:[[0x8a887e]], line:0xb99a3c },
   works:{ high:[0x9fa39b,0xa39e8f], low:0x6a7f7c, band:1.3, floor:"slab", tones:[[0x87867d]], line:0xc0a03c },
   lab:{ high:[0xc3c8c2], low:0x8fa3a0, band:1.1, floor:"tiles", tones:[[0xb9bfb9,0xaeb5b0]] },
+  barn:{ high:[0x6d5540], low:0x64503c, band:1.2, wood:true, planks:true, floor:"boards" },
   chapel:{ high:[0xc9c2ab], low:0x7a624a, band:1.0, wood:true, floor:"boards" },
   vestry:{ high:[0xc2b79c], floor:"boards" },
   added:{ high:[0xb39a74], floor:"boards" },
@@ -43,7 +44,7 @@ function paintWall(put,room,u,w,y0,y1) {
   const {look,high}=room, band=look.band||0, face=(make,c,a,b)=>{ if (b-a>.02) put(make,c,u,(a+b)/2,w,b-a,.02,0,0,"flat"); };
   if (!band) return face(plainBox,high,y0,y1);
   face(look.wood?timber:plainBox,look.low,y0,Math.min(y1,band));
-  face(plainBox,high,Math.max(y0,band),y1);
+  face(look.planks?timber:plainBox,high,Math.max(y0,band),y1);
   if (look.tiles) {                      // thin joints between the tiles
     for (let y=.25;y<band;y+=.25) if (y>y0+.02 && y<y1-.02) put(plainBox,0x9a9d92,u,y,w,.012,.022);
     for (let a=Math.ceil((u-w/2)/.25+.01)*.25;a<u+w/2-.02;a+=.25) { const b=Math.min(y1,band); if (b-y0>.05) put(plainBox,0x9a9d92,a,(y0+b)/2,.012,b-y0,.022); }
@@ -88,7 +89,7 @@ const mixing=[new THREE.Color(),new THREE.Color()];
 function mixColor(a,b,t) { return mixing[0].setHex(a).lerp(mixing[1].setHex(b),t).getHex(); }
 // Bits on the floor: nobody has swept here for a long time.
 function litterOn(x,z,room,i,j) {
-  const out=[], r=k=>luckOf(room.seed*13+i*101+j*37+k*7), many=["garage","works","store"].includes(room.type)?3:4;
+  const out=room.type==="barn"?repeat(16,k=>canvas([0x8a7a4e,0x7a6a42,0x978658][k%3],.32,.008,.03,x+wobble(i*7+j*3+k,.95),.004+k*.0004,z+wobble(i*5+j*11+k*3,.95),0,k*47)):[], r=k=>luckOf(room.seed*13+i*101+j*37+k*7), many=["garage","works","store"].includes(room.type)?3:4;
   for (let k=0;k<many;k++) {
     const a=x+(r(k)-.5)*1.7, b=z+(r(k+20)-.5)*1.7, pick=r(k+40), turn=r(k+60)*180;
     if (pick<.24) out.push(canvas([0xd2ccb8,0xc2b99f][k%2],.2,.008,.27,a,.004+k*.002,b,0,turn));
@@ -134,7 +135,7 @@ const ON_WALLS={
   living:["picture","photos","shelf","clock","picture","posterOld"], hall:["picture","photos","mirror","fuses","calendar"], stairs:["picture","photos","picture"], office:["board","clock","whiteboard","picture","posterOld","calendar"],
   shop:["poster","sign","poster","clock"], dining:["poster","picture","clock","sign","poster"], store:["shelf","fuses","pipes","extinguisher"], ward:["iv","iv","clock","sign","towel"], waiting:["poster","board","clock","sign"],
   cell:["posterOld"], lockers:["mirror","sign","board"], garage:["toolboard","poster","fuses","pipes","extinguisher","toolboard","calendar"], works:["pipes","pipes","fuses","extinguisher","sign","pipes"], lab:["whiteboard","iv","sign","pipes","extinguisher","clock"],
-  chapel:["cross"], vestry:["cross","picture","shelf"], added:[],
+  barn:["toolboard","shelf","toolboard"], chapel:["cross"], vestry:["cross","picture","shelf"], added:[],
 };
 // Hangs something on a free metre of wall. low: only what is under a metre high shows, for walls that are cut down.
 function hangOn(put,room,roll,only) {

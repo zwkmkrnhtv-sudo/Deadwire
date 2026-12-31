@@ -6,6 +6,7 @@
 Object.assign(FURNITURE,{
   bedTable:[.24,.21], dresserWide:[.64,.25], armchair:[.44,.4], lampStand:[.17,.17], laundry:[.22,.2], movingBoxes:[.5,.28], coffeeTable:[.53,.28], sideboard:[.78,.23], icebox:[.36,.34], kitchenUnit:[.52,.32], kitchenSink:[.52,.32], bin:[.19,.19],
   washer:[.31,.31], console:[.5,.17], coats:[.46,.17], officeChair:[.24,.24], copier:[.44,.32], waterCooler:[.18,.18], gondola:[.86,.26], drums:[.6,.52], dripStand:[.14,.14], gasBottles:[.36,.17], growthTank:[.43,.4], controlDesk:[.76,.32],
+  hayBales:[.72,.42], feedBin:[.62,.3], stallRail:[.95,.1],
   toolCart:[.36,.24], hoist:[.48,.75], lathe:[.88,.36], oldEngine:[.78,.42], cableSpool:[.5,.33], switchBoard:[.5,.2], jukebox:[.42,.3], boiler:[.3,.3], benchSeat:[.7,.18],
 });
 Object.assign(TAKEN_APART,{ armchair:{cloth:2}, bedTable:{plank:1}, dresserWide:{plank:3}, movingBoxes:{papers:1}, icebox:{sheet:2,motor:1}, kitchenUnit:{plank:2}, kitchenSink:{plank:1,tube:1}, washer:{sheet:1,motor:1}, copier:{circuit:1,gears:1}, gondola:{sheet:2}, drums:{sheet:2}, dripStand:{tube:1}, gasBottles:{tube:1,filter:1}, growthTank:{glass:2,circuit:1}, controlDesk:{circuit:2,cable:1}, toolCart:{sheet:1,bolts:3}, hoist:{steel:2}, lathe:{gears:2,bearing:1}, oldEngine:{motor:1,gears:1}, cableSpool:{cable:3}, switchBoard:{fuse:2,cable:1}, jukebox:{circuit:1,glass:1}, boiler:{tube:2}, laundry:{cloth:2}, officeChair:{cloth:1}, waterCooler:{plastic:2} });
@@ -29,6 +30,7 @@ const ROOM_STUFF={
   garage:["toolCart wall","drums corner","hoist free","oldEngine wall","boiler corner","crates wall","movingBoxes wall","barrel corner"],
   works:["lathe wall","switchBoard wall","oldEngine wall","cableSpool wall","controlDesk wall","drums corner","lathe wall","pallets wall","cableSpool corner","crates wall"],
   lab:["growthTank wall","controlDesk wall","gasBottles wall","labTable wall","growthTank wall","servers wall"],
+  barn:["hayBales wall","stallRail wall","hayBales corner","stallRail wall","toolCart wall","drums corner","feedBin wall","hayBales wall","crates wall","barrel corner"],
   chapel:["candles corner"], vestry:["coats wall","bookcase wall","movingBoxes wall"], added:[],
 };
 const ONCE=new Set(["kitchenSink","icebox","tv","sink","toilet","jukebox","rug","copier","waterCooler","washer","sideboard","bin","plant","lampStand","coats","boiler","hoist","switchBoard","laundry"]);

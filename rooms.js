@@ -12,6 +12,7 @@ const ROOMS={
   hall:{ name:"Hall", door:"plain", first:0 },
   stairs:{ name:"Stairs", door:"plain", first:1 },
   office:{ name:"Office", door:"office", first:5, loot:"office" },
+  barn:{ name:"Barn", door:"plank", first:2 },
   shop:{ name:"Shop", door:"glazed", first:2 },
   dining:{ name:"Dining room", door:"glazed", first:2 },
   store:{ name:"Storeroom", door:"plank", first:6, loot:"storeroom" },
@@ -38,6 +39,7 @@ const ROOM_PLANS={
   familyhouse:["B:bath H:stairs K:kitchen L:living","T:bath H:hall C:bedroom A:bedroom"],
   cabin:["B:bedroom L:living K:kitchen"],
   store:["K:store O:office S:shop"],
+  barnhall:["W:barn T:store"],
   garage:["G:garage O:office"],
   warehouse:["O:office W:works","A:office"],
   relayVault:["A:lab B:lab H:hall C:ward D:lab","R:office L:lab H:hall S:store W:works"],
@@ -48,7 +50,7 @@ const roomPlans={};
 function roomTypes(kind,floor) {
   const key=kind+floor;
   if (roomPlans[key]) return roomPlans[key];
-  const line=(ROOM_PLANS[kind.replace("North","")]||ROOM_PLANS[{oldhouse:"familyhouse",hillhouse:"familyhouse"}[kind]]||[])[floor]||"";
+  const line=(ROOM_PLANS[kind.replace("North","")]||ROOM_PLANS[{oldhouse:"familyhouse",hillhouse:"familyhouse",farmstead:"familyhouse"}[kind]]||[])[floor]||"";
   return roomPlans[key]=Object.fromEntries(line.split(" ").filter(Boolean).map(t=>t.split(":")));
 }
 // The room at a square of a building, or null.
