@@ -8,6 +8,7 @@ const ROOMS={
   bath:{ name:"Bathroom", door:"bath", first:9, loot:"bathroom" },
   bedroom:{ name:"Bedroom", door:"panel", first:6, loot:"bedroom" },
   living:{ name:"Living room", door:"glazed", first:3, loot:"living" },
+  added:{ name:"New room", door:"plank", first:2 },
   hall:{ name:"Hall", door:"plain", first:0 },
   stairs:{ name:"Stairs", door:"plain", first:1 },
   office:{ name:"Office", door:"office", first:5, loot:"office" },
@@ -52,7 +53,9 @@ function roomTypes(kind,floor) {
 }
 // The room at a square of a building, or null.
 function roomAt(house,level,i,j) {
-  const letter=floorOf(house,level)?.room(i,j), types=roomTypes(house.plan.kind,level-house.plan.low);
+  const letter=floorOf(house,level)?.room(i,j);
+  if (letter==="+") return ROOMS.added;
+  const types=roomTypes(house.plan.kind,level-house.plan.low);
   return letter?ROOMS[types[letter]||types["*"]]||ROOMS.hall:null;
 }
 function roomHere(x,z) {

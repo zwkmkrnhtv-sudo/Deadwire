@@ -473,7 +473,7 @@ function ownHouse(name) {                 // stand in it, everything learned, a 
   for (const t of Object.keys(TECHS)) game.learned.add(t);
   const house=HOUSES.find(h=>h.name===name); game.zombies=[]; game.animals=[]; game.homes[name]={name,day:1,reach:0}; planHouse(house);
   Object.assign(game.hero,{x:house.x,z:house.z+90}); growLand(house.x,house.z);
-  game.slots=emptySlots(300); receive({plank:900,nails:900,block:900,stone:900,wood:900,sheet:300,bolts:300,glass:90,steel:90,motor:5,mallet:1});
+  game.slots=emptySlots(300); receive({plank:900,nails:900,block:900,stone:900,wood:900,sheet:300,bolts:300,glass:90,steel:90,motor:5,rope:9,mallet:1});
   return house;
 }
 const partNear=(h,level,x,z)=>partAt(h,h.ox+x+level*PAGE,h.oz+z);
@@ -491,12 +491,12 @@ test("Doors: a new one opens and closes, holds as long as its kind, and nobody c
     expect(done,"no place for a door"); const near=doorsNear(done.x,done.z,.5)[0]; expect(near && !near.open && near.door.blows===18,"door "+near?.door.blows); useSiteDoor(near); expect(!houseWall(h,done.x,done.z,.3,false),"doesn't open");
     const saved=unpackGame(packGame(game)); expect(saved.openDoors.has(doorKey(h,near.door.n)),"saved open door");
     for (const d of [...h.plan.doors]) { const q=partAt(h,h.ox+d.x+d.level*PAGE,h.oz+d.z); if (q?.type==="edge") for (const o of partOptions(q)) if (o.id.startsWith("wall:") && !o.no) changePart(q,o.id); }
-    const all=h.plan.floors.reduce((n,f)=>n+f.rooms.join("").replace(/ /g,"").length,0); expect(squaresReached(h,h.plan)===all,"closed off: "+squaresReached(h,h.plan)+" of "+all);
+    const all=h.plan.floors.reduce((n,f)=>n+f.squares.length,0); expect(squaresReached(h,h.plan)===all,"closed off: "+squaresReached(h,h.plan)+" of "+all);
 });
 test("Furniture goes and the floor changes, and it is all there after loading",()=>{
   const h=ownHouse("Blue house"), s=h.plan.floors[0].plan.stuff.find(s=>standAt(...s).wide), at=standAt(...s), n=h.plan.floors[0].plan.stuff.length, p=partNear(h,0,at.x,at.z); expect(p.type==="stuff","picked "+p?.type);
     expect(changePart(p,"remove") && h.plan.floors[0].plan.stuff.length===n-1 && !houseWall(h,p.x,p.z,.1),"still there");
-    const f=wallOf(h,0,e=>!e.outer), square=[...floorOf(h,0).rooms].flatMap((r,j)=>[...r].map((c,i)=>[c,i,j])).map(([c,i,j])=>partNear(h,0,i*2,j*2)).find(q=>q?.type==="floor"); expect(changePart(square,"floor:tile") && Object.keys(game.homes["Blue house"].floors).length>0,"floor "+JSON.stringify(partOptions(square).slice(0,2)));
+    const f=wallOf(h,0,e=>!e.outer), square=floorOf(h,0).squares.map(([i,j])=>partNear(h,0,i*2,j*2)).find(q=>q?.type==="floor"); expect(changePart(square,"floor:tile") && Object.keys(game.homes["Blue house"].floors).length>0,"floor "+JSON.stringify(partOptions(square).slice(0,2)));
     changePart(f,"wall:metal"); const kind=h.kind; game=unpackGame(packGame(game)); plannedFor=null; planHouses(); expect(h.kind!==kind && h.plan.floors[0].plan.stuff.length===n-1 && partInfo(partAt(h,f.x,f.z)).name==="Metal wall" && h.plan.floors[0].covers.size>0,"after loading");
     newGame(3); planHouses(); expect(h.plan===h.basePlan && h.plan.floors[0].plan.stuff.length===n,"a new world starts clean");
 });
@@ -510,6 +510,33 @@ test("The infected break through a wall of yours when there's no other way, and 
     const z={kind:"walker",x:p.x+a*.6,z:p.z+b*.6,angle:Math.atan2(-a,-b),wait:0}; let n=0; while(n<400 && h.plan.edgeAt(0,p.i,p.j,p.side).type==="wall") { z.wait=0; if(!beatWall(z)) break; n++; }
     const q=partAt(h,p.x,p.z); expect(q.edge.hole && n>8,"after "+n+" blows: "+q.edge.type); expect(changePart(q,"fix") && partAt(h,p.x,p.z).edge.type==="wall","close it");
     expect(!beatWall({...z,x:HOUSES.find(o=>!claimed(o)).x,z:HOUSES.find(o=>!claimed(o)).z}),"beats on others' walls");
+});
+
+test("New rooms grow onto the house, open with a door, and can go again",()=>{
+  const h=ownHouse("Blue house"); game.nodes.clear(); const f0=floorOf(h,0), lots=[]; for(let i=-3;i<9;i++) for(let j=-3;j<9;j++) { const q=partNear(h,0,i*2,j*2); if(q?.type==="lot" && !partOptions(q)[0].no) lots.push([i,j]); }
+  expect(lots.length>5,"lots: "+lots.length+" "+JSON.stringify(partOptions(partNear(h,0,-2,4)))); const west=lots.find(([i])=>i===-1); expect(west,"none on the west side"); const [i,j]=west, p=partNear(h,0,i*2,j*2), box={...h.box};
+  expect(changePart(p,"room") && h.plan.i0===-1 && h.box.x0===box.x0-2 && floorOf(h,0).room(i,j)==="+","added"); const x=h.ox+i*2, z=h.oz+j*2; expect(siteInside(x,z)===h && roomAt(h,0,i,j).name==="New room" && houseWall(h,x-1,z,.3,false) && houseWall(h,x+1,z,.3,false),"walls all around");
+  const wall=partAt(h,x+1,z); expect(changePart(wall,"door:wooden")||changePart(partAt(h,x+1,z),"way:way"),"a way in: "+JSON.stringify(partOptions(partAt(h,x+1,z)).filter(o=>/door|way/.test(o.id)).map(o=>o.no))); const f=wayField(h,0,i,j); expect(f.has(wayKey(h,0,2,3)) && f.has(wayKey(h,0,5,3)),"can't walk there");
+  const text=packGame(game); game=unpackGame(text); plannedFor=null; planHouses(); expect(floorOf(h,0).room(i,j)==="+","saved"); expect(changePart(partAt(h,x,z),"remove") && h.box.x0===box.x0 && !siteInside(x,z),"take it down: "+JSON.stringify(partOptions(partAt(h,x,z))[0]));
+  const land=landSize(landOf("Blue house")); expect(growProperty("Blue house") && landSize(landOf("Blue house"))>land,"more land: "+whyNotMoreLand("Blue house"));
+});
+test("The starter cabin can be changed inside from the first day, and keeps it through every step",()=>{
+  for (const t of Object.keys(TECHS)) game.learned.add(t); game.zombies=[]; game.animals=[]; game.slots=emptySlots(300); receive({plank:900,nails:900,block:900,stone:900,wood:900,steel:90,glass:90,lightbulb:9,cable:20,cloth:20,sheet:90,bolts:90,toolbox:1});
+  game.cabin={}; HOMES.forEach(planHouse); Object.assign(game.hero,{x:.9,z:1.8}); const pick=(x,z)=>partAt(yourHouse(),x,z);
+  expect(!homeHouse() && yourHouse()===HOMES[0] && siteInside(0,0)===null,"a plain cabin"); expect(partOptions(pick(-2.95,0))[0].no==="Later","outer walls first come with the steps");
+  expect(partOptions(pick(-1,-5)).every(o=>o.no),"through the bed: "+JSON.stringify(partOptions(pick(-1,-5)).map(o=>o.no)));
+  expect(changePart(pick(0,-1),"wall:plank"),"a wall: "+partOptions(pick(0,-1)).find(o=>o.id==="wall:plank")?.no); expect(homeHouse()===HOMES[0] && siteWall(0,-1,.3) && !sameRoom({x:0,z:-.3},{x:0,z:-1.8}),"solid and in the way of your eyes");
+  let made=1; for (const x of [-2,2]) { const q=pick(x,-1), o=partOptions(q).find(o=>o.id==="wall:plank"); if (!o) throw Error(x+" "+JSON.stringify([q.type,q.key,q.edge,partOptions(q)])); if (!o.no) { changePart(q,"wall:plank"); made++; } else expect(/closes off|Furniture/.test(o.no),o.no); } expect(made<3,"walled yourself in");
+  expect(changePart(pick(0,0),"floor:tile"),"floor"); expect(changePart(pick(0,-1),"door:wooden") && doorsNear(0,-1,.4).length===1,"a door: "+partOptions(pick(0,-1)).map(o=>o.id+o.no).join()); useSiteDoor(doorsNear(0,-1,.4)[0]); expect(!siteWall(0,-1,.3),"opens");
+  game=unpackGame(packGame(game)); plannedFor=null; planHouses(); expect(homeHouse()===HOMES[0] && doorsNear(0,-1,.4).length===1,"saved");
+  for (let k=1;k<4;k++) { Object.assign(game.hero,{x:1,z:1.8}); expect(upgradeHouse(),"step "+k+": "+whyNotHouse()); expect(homeHouse()===HOMES[k] && homeHouse().plan.changed && doorsNear(0,-1,.4).length===1 && floorOf(homeHouse(),0).covers.size>2,"kept at step "+k); }
+  const all=homeHouse().plan.floors.reduce((n,f)=>n+f.squares.length,0); expect(squaresReached(homeHouse(),homeHouse().plan)>=all-2,"reach "+squaresReached(homeHouse(),homeHouse().plan)+" of "+all);
+  expect(changePart(pick(-2.95,-4),"wall:brick") && partInfo(pick(-2.95,-4)).name.startsWith("Brick"),"brick outside: "+JSON.stringify(partOptions(pick(-2.95,-4)).slice(0,3))); expect(!partOptions(pick(-2.95,-4)).some(o=>/door|way|gate|remove/.test(o.id)),"no holes in the outer walls");
+  const old=JSON.parse(packGame(game)); delete old.cabin; const g=makeWhole({...game,cabin:undefined}); expect(g.cabin && !Object.keys(g.cabin).length,"a save without it"); game.cabin={}; game.houseLevel=0; HOMES.forEach(planHouse); expect(!homeHouse(),"plain again");
+});
+test("The ground is even where a house can grow, and has no steps in it",()=>{
+  let worst=0, bad=[]; for(const h of HOUSES) { const y=landHeight(h.x,h.z); for(let x=h.box.x0-5;x<=h.box.x1+5;x+=1) for(let z=h.box.z0-5;z<=h.box.z1+5;z+=1) worst=Math.max(worst,Math.abs(landHeight(x,z)-y)); if(worst>.6) { bad.push(h.name+" "+worst.toFixed(2)); worst=0; } }
+  let step=0,where=""; for(let x=-190;x<190;x+=2.5) for(let z=-190;z<190;z+=2.5) { const d=Math.abs(landHeight(x,z)-landHeight(x+.05,z)); if(d>step) { step=d; where=x+","+z; } } expect(!bad.length && step<.08,"uneven: "+bad.join()+" step "+step.toFixed(2)+" at "+where);
 });
 
 // ---------- Added in 0.22: property of your own ----------
@@ -545,7 +572,7 @@ test("You slide into a doorway when you walk at it a little off, in every buildi
   expect(!bad.length,"not in: "+bad.join());
 });
 test("Every room has a name and a door that fits, and every door has a model name",()=>{
-  for(const house of HOUSES) for(const floor of house.plan.floors) { floor.rooms.forEach((row,j)=>[...row].forEach((c,i)=>{ if(c!==" ") { const t=roomTypes(house.plan.kind,floor.level-house.plan.low); expect(ROOMS[t[c]],house.kind+" "+floor.level+" room "+c); } }));
+  for(const house of HOUSES) for(const floor of house.plan.floors) { floor.plan.rooms.forEach((row,j)=>[...row].forEach((c,i)=>{ if(c!==" ") { const t=roomTypes(house.plan.kind,floor.level-house.plan.low); expect(ROOMS[t[c]],house.kind+" "+floor.level+" room "+c); } }));
     for(const d of house.plan.doors) if(!d.outer) expect(doorStyle(house,d)!=="plain" || /hall|stairs/i.test(roomAt(house,d.level,(d.x-SIDE_WAY[d.side][0])/2,(d.z-SIDE_WAY[d.side][1])/2).name),house.kind+" plain door"); }
 });
 
@@ -629,7 +656,7 @@ test("Inside you see only your room, and the next one when its door is open",()=
 test("You need a straight line to see something: an open door shows a slice of the next room",()=>{
   let slices=0; for (const house of HOUSES) for (const d of house.plan.doors) { if (d.outer || d.level) continue; const [a,b]=SIDE_WAY[d.side]; game.openDoors.clear(); game.openDoors.add(doorKey(house,d.n));
     const room=side=>floorOf(house,0).room((d.x+a*side)/2,(d.z+b*side)/2), count=()=>[...seenIn(house)].filter(c=>floorOf(house,0).room(...c.split(",").map(Number))===room(1)).length;
-    Object.assign(game.hero,{x:house.ox+d.x-a,z:house.oz+d.z-b}); const all=floorOf(house,0).rooms.join("").split(room(1)).length-1, near=count(); expect(near>0,house.name+": nothing through the door"); if (near<all) slices++;
+    Object.assign(game.hero,{x:house.ox+d.x-a,z:house.oz+d.z-b}); const all=floorOf(house,0).squares.filter(s=>s[2]===room(1)).length, near=count(); expect(near>0,house.name+": nothing through the door"); if (near<all) slices++;
     Object.assign(game.hero,{x:house.ox+d.x+a*.7,z:house.oz+d.z+b*.7}); expect(count()>=near,house.name+": less from inside the room"); }
   expect(slices>8,"only "+slices+" slices");
   // Your own square room shows whole.
@@ -1001,7 +1028,7 @@ test("Every room, every thing to search and every find can be reached",()=>{
     const spots=walkAll(house), near=(x,z,far)=>spots.some(s=>Math.hypot(s.x-x,s.z-z)<far && sameRoom(s,{x,z}));
     for (const floor of house.plan.floors) {
       const page=floor.level*PAGE, stairs=[floor.hole,floor.plan.stairs && house.plan.stairs.find(s=>s.level===floor.level)].filter(Boolean);
-      floor.rooms.forEach((row,j)=>[...row].forEach((c,i)=>{
+      floor.plan.rooms.forEach((row,j)=>[...row].forEach((c,i)=>{
         if (c===" " || stairs.some(s=>(s.i===i && s.j===j) || (s.i+s.a===i && s.j+s.b===j)) || floor.blocks.some(([a,b,w,d])=>Math.abs(a-i*2)<w && Math.abs(b-j*2)<d)) return;
         if (!near(house.ox+i*2+page,house.oz+j*2,1.5)) bad.push(house.kind+" floor "+floor.level+" "+c+i+","+j);
       }));

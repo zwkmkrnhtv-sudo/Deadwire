@@ -86,13 +86,31 @@ function adoptLand() {
   }
 }
 
+// Making a property bigger, up to three times. A claimed building and open land work the same.
+const MORE_LAND=[{plank:15,nails:15,rope:1},{plank:30,nails:30,bolts:8},{plank:50,nails:40,steel:4}];
+const moreLandCost=id=>MORE_LAND[game.homes[id]?.reach]?scaled(MORE_LAND[game.homes[id].reach],game.rules.buildCost):null;
+function whyNotMoreLand(id) {
+  const cost=moreLandCost(id), now=landOf(id), next=cost && landOf(id,game.homes[id].reach+1);
+  if (!cost) return "As big as it gets";
+  if (landSize(next)<=landSize(now)) return "No free land around it";
+  return !affordable(cost)?"Need more":missingTool(CLAIM.tools)?needTool(CLAIM.tools):"";
+}
+function growProperty(id) {
+  if (whyNotMoreLand(id) || !pay(moreLandCost(id))) return false;
+  useTools(CLAIM.tools);
+  game.homes[id].reach++;
+  game.builds++;
+  happened("build",game.hero.x,game.hero.z);
+  return true;
+}
+
 // ---------- Looking at a building ----------
 
 // How much of a building is still whole. The same parts are broken in every world.
 const partRoll=(house,key)=>{ let h=2166136261; for (const c of house.name+key) h=Math.imul(h^c.charCodeAt(0),16777619); h^=h>>>13; return ((h>>>0)%1000)/1000; };
 const WORN=.3;
 const partId=(level,key)=>level+":"+key;
-const isWorn=(house,level,key)=>partRoll(house,partId(level,key))<WORN;
+const isWorn=(house,level,key)=>!house.home && partRoll(house,partId(level,key))<WORN;
 function conditionOf(house) {
   let all=0, bad=0;
   for (const f of house.plan.floors) for (const [key,e] of f.edges) if (e.type==="wall") { all++; if (isWorn(house,f.level,key) && !e.fixed) bad++; }
@@ -100,8 +118,8 @@ function conditionOf(house) {
 }
 function roomsOf(house) {                // [name, how many], the way the plan has them
   const count={};
-  for (const f of house.plan.floors) for (const letter of new Set(f.rooms.join("").replace(/ /g,""))) {
-    const j=f.rooms.findIndex(r=>r.includes(letter)), room=roomAt(house,f.level,f.rooms[j].indexOf(letter),j);
+  for (const f of house.plan.floors) for (const letter of new Set(f.squares.map(s=>s[2]))) {
+    const [i,j]=f.squares.find(s=>s[2]===letter), room=roomAt(house,f.level,i,j);
     if (room && room!==ROOMS.stairs) count[room.name]=(count[room.name]||0)+1;
   }
   return Object.entries(count);

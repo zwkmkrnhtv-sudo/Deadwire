@@ -169,7 +169,7 @@ function readInput() {
   [input.moveX,input.moveZ]=screenToWorld(on("right")-on("left")+stick.x*(push<.15?0:1),on("down")-on("up")+stick.z*(push<.15?0:1));
   input.striking=input.attack || !!on("attack");
   // Weapons aim at chest height, building tools at the ground.
-  const at=groundUnder(mouse.x,mouse.y,building()?0:1);
+  const at=groundUnder(mouse.x,mouse.y,building()?homeInterior(game.hero.x,game.hero.z)?HOME_FLOOR:0:1);
   // The button and the space bar turn you to whoever is closest. On a phone a tap does too.
   const foe=(input.striking || (input.using && !input.pointing)) && !building() && (nearestFoe(reachNow()+1.2) || (input.attack && nearestFoe(7)));
   if (foe) { input.aimX=foe.x; input.aimZ=foe.z; return; }

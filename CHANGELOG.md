@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.23: Room to grow (Dec 31)
+Part 3 of `PROPERTIES.md`.
+
+**New**
+- Build new rooms onto a claimed building. With Renovate, point at the free ground next to it: every square gets a floor, plank walls and a flat roof, up to three squares out on each side. Then open the wall between with a door, or take it out. Windows, walls and floors of the new part change like the rest, and you can take it down again.
+- More land, in three steps, for a claimed building and for open land you marked with a boundary post.
+- Renovate works in your starter cabin, from the first day. Put up inner walls, doors and floors. The three steps of the cabin keep all of it. From the rebuilt cabin on, you choose the outer walls and windows too.
+- You can renovate a building from outside as well, when you stand close to it.
+
+**Changed**
+- The ground around every building is even for some metres more.
+
+**Not yet**
+- The cabin's outer walls can't be opened, and it can't get rooms at its side this way. Foundations, walls and roofs next to it work as before.
+- More floors on top.
+
 ## 0.22: A house of your own (Dec 31)
 The first two parts of `PROPERTIES.md`.
 

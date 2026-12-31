@@ -42,9 +42,9 @@ const roomSeen=(house,x,z)=>spotSeen(house,x,z,.6);
 const lastLook={key:"",seen:new Set()};
 function squaresSeen(house,eye) {
   const floor=floorOf(house,eye.level), lines=linesOf(house,eye.level), seen=new Set();
-  floor.rooms.forEach((row,j)=>[...row].forEach((c,i)=>{
-    if (c!==" " && [[0,0],[.8,.8],[-.8,.8],[.8,-.8],[-.8,-.8],[0,.8],[0,-.8],[.8,0],[-.8,0]].some(([a,b])=>clearSight(lines,eye.x,eye.z,i*2+a,j*2+b))) seen.add(cellOf(i,j));
-  }));
+  floor.squares.forEach(([i,j])=>{
+    if ([[0,0],[.8,.8],[-.8,.8],[.8,-.8],[-.8,-.8],[0,.8],[0,-.8],[.8,0],[-.8,0]].some(([a,b])=>clearSight(lines,eye.x,eye.z,i*2+a,j*2+b))) seen.add(cellOf(i,j));
+  });
   return seen;
 }
 function seenIn(house) {

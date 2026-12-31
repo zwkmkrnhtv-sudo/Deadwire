@@ -106,7 +106,7 @@ function mapHTML() {
   const limit=(v,text)=>{ const half=text.length*4.1*k; return Math.max(left+half,Math.min(left+wide-half,v)); };
   const label=(x,z,text,color="#e8eae2",up=-9)=>`<text x="${limit(x,text).toFixed(1)}" y="${(z+up*k).toFixed(1)}" fill="${color}" text-anchor="middle">${text}</text>`;
   // Buildings show their true shape once you have been near.
-  const shape=h=>`<path d="${h.plan.floors.find(f=>f.level===0).rooms.flatMap((row,j)=>[...row].map((c,i)=>c===" "?"":`M${h.ox+i*2-1.1} ${h.oz+j*2-1.1}h2.2v2.2h-2.2Z`)).join("")}" fill="#c9bfa6"/>`;
+  const shape=h=>`<path d="${h.plan.floors.find(f=>f.level===0).squares.map(([i,j])=>`M${h.ox+i*2-1.1} ${h.oz+j*2-1.1}h2.2v2.2h-2.2Z`).join("")}" fill="#c9bfa6"/>`;
   const spots=HOUSES.filter(h=>seen(h.x,h.z)).map(shape).join("")+SITES.filter(s=>!s[5] && seen(s[2],s[3]) && !list.some(lead=>lead.name===s[0])).map(({0:name,2:x,3:z,house})=>house?label(x,z,name,"#c9cfc4",-13):`<rect x="${x-3.5*k}" y="${z-3.5*k}" width="${7*k}" height="${7*k}" fill="#c9bfa6" stroke="#15191a" stroke-width="1.5"/>${label(x,z,name,"#c9cfc4")}`).join("");
   const big=Object.entries(PLACES).filter(([,p])=>game.visited[p.name]).map(([,p])=>`<rect x="${p.x-p.a}" y="${p.z-p.b}" width="${p.a*2}" height="${p.b*2}" fill="none" stroke="#c9bfa6" stroke-width="2"/>${list.some(l=>l.name===p.name)?"":label(p.x,p.z-p.b,p.name)}`).join("");
   const rings=list.map(l=>`<circle cx="${l.x}" cy="${l.z}" r="${l.size}" fill="${l.main?"#ff963e33":"#7fc4d833"}" stroke="${l.main?"#ff963e":"#7fc4d8"}" stroke-width="2.5" stroke-dasharray="7 5"/>${label(l.x,l.z-l.size,l.name,l.main?"#ffc48a":"#a9dcea",-7)}`).join("");

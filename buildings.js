@@ -64,6 +64,7 @@ function buildHouse(kind) {
         if (!mine) { g(timber,look.trim,0,.95,2,.07,.09); g(timber,look.trim,0,.1,2,.05,.06); for (let k=0;k<6;k++) g(timber,shade(look.trim,k),k*.4-1,.5,.05,.85,.05); }
         continue;
       }
+      if (edge.outer && look.own) continue;
       if (edge.outer) {
         const [a,b]=SIDE_WAY[edge.face], cut=into(name(edge.face)), parts=[], put=placer(parts,x,z,a,b), roll=houseRoll(I,J,L*3+a+b*2);
         [skin,tone]=SKINS[edge.style]||[wall,wc];
@@ -110,7 +111,7 @@ function buildHouse(kind) {
       }
     }
     // Corner posts, where a wall turns
-    for (let i=-1;i<layout.w;i++) for (let j=-1;j<layout.d;j++) {
+    if (!look.own) for (let i=layout.i0-1;i<layout.w;i++) for (let j=layout.j0-1;j<layout.d;j++) {
       const n=[isRoom(i,j),isRoom(i+1,j),isRoom(i,j+1),isRoom(i+1,j+1)].map(Boolean), many=n.filter(Boolean).length;
       if (!many||many===4||(many===2&&n[0]!==n[3])) continue;
       const mk=under?masonry:look.wall===timber||look.wall===tin?timber:look.wall===bricks?masonry:cement, post=mk(under?0x6b6860:look.wall===cement?look.c:look.wall===bricks?0x77736a:look.trim,.34,tall+.02,.34,i*2+1,tall/2,j*2+1);
@@ -119,17 +120,18 @@ function buildHouse(kind) {
       ground.push(mk(0x716f64,.3,.3,.3,i*2+1,.14,j*2+1));
     }
     // Floors
-    floor.rooms.forEach((row,j)=>[...row].forEach((r,i)=>{
-      if (r===" "||hole(i,j)) return;
+    floor.squares.forEach(([i,j,r])=>{
+      if (hole(i,j)) return;
       const x=i*2, z=j*2, tiled=under||(layout.floors[L-layout.low].plan.tiles||"").includes(r)||!look.planks, boards=(layout.floors[L-layout.low].plan.boards||"").includes(r);
       ground.push(cement(L?0x5f5a50:0x6e6c65,2.0,L?.16:.5,2.0,x,L?-.14:-.31,z));
       const cover=COVERS[floor.covers?.get(i+","+j)];
       if (cover) return void ground.push(...cover(x,z));
+      if (look.own) return;
       if (tiled&&!boards) { if (look.checker&&r==="D") for (let k=0;k<4;k++) ground.push(plainBox((k+(k>>1))%2?0x34332f:0xa39e8e,.995,.06,.995,x-.5+(k%2),-.03,z-.5+(k>>1))); else ground.push(cement(shade(under?0x5f5d55:look.floor||0x7f7d74,Math.floor(houseRoll(i,j,L)*4)),1.985,.06,1.985,x,-.03,z)); }
       else for (let k=0;k<4;k++) ground.push(timber(shade(look.planks,i*3+j*5+k*7+(k>>1)),2.0,.06,.485,x,-.03+.004*((i+k)%2),z-.75+k*.5));
       for (let k=0;k<2;k++) if (houseRoll(i,j,k+9)>.72) ground.push(["ball",[0x6a6254,0x615a4d][k],[.4+houseRoll(i,j,k)*.8,.016,.3+houseRoll(j,i,k)*.5],[x+wobble(i*3+j+k,.6),.004,z+wobble(j*5+i+k,.6)],[0,k*60+i*30,0],"cloth"]);
       if (houseRoll(i,j,5)>.7) ground.push(...repeat(3,k=>["rockS",[0x807d74,0x6d5a48][k%2],[.16,.09,.14],[x+wobble(i+k*3,.8),.03,z+wobble(j+k*5,.8)],[0,k*50,0],"stone"]));
-    }));
+    });
     // The flight of stairs, with a handrail on each side
     if (floor.plan.stairs) {
       const s=layout.stairs.find(s=>s.level===L), sx=s.i*2-s.a, sz=s.j*2-s.b, at=t=>[sx+s.a*t*4,sz+s.b*t*4], n=12, go=(make,c,l,h,w,t,y,off,tilt=0)=>{ const [x,z]=at(t); ground.push(s.a?make(c,l,h,w,x,y,z+off,0,0,tilt*s.a):make(c,w,h,l,x+off,y,z,-tilt*s.b,0,0)); };
@@ -138,9 +140,9 @@ function buildHouse(kind) {
       for (const o of sides) { go(timber,look.trim,long,.3,.07,.5,STOREY/2-.12,o*.88,lean); go(timber,look.trim,long*.99,.07,.08,.5,STOREY/2+.86,o*.88,lean); for (let k=0;k<8;k++) go(timber,shade(look.trim,k),.05,.86,.05,(k+.5)/8,(k+.5)/8*STOREY+.44,o*.88); }
     }
     // Roofs
-    if (!under) roofOver(layout,look,floor,high,shell,shade);
+    if (!under && !look.own) roofOver(layout,look,floor,high,shell,shade);
   }
-  dress(layout,look,high,name=>into(`${kind}:${name}:shell`));
+  if (!look.own) dress(layout,look,high,name=>into(`${kind}:${name}:shell`));
   Object.assign(MODELS,made);
 }
 // Damage that you can mend: boards gone, plaster off, and what fell down.
@@ -156,15 +158,15 @@ function rubbleAt(put,c) {
   for (let k=0;k<6;k++) put(masonry,[c,0x6b665c][k%2],k*.3-.75,.06,.24,.14,.2,(k%3)*.28-.25);
 }
 function roofOver(layout,look,floor,high,out,shade) {
-  const L=floor.level, above=layout.floors[L-layout.low+1], tops=(look.tops||[]).map(t=>layout.plan.north?{...t,j:layout.d-t.j-t.d}:t).filter(t=>t.level===L), c=look.roof;
+  const L=floor.level, above=layout.floors[L-layout.low+1], tops=(look.tops||[]).map(t=>layout.plan.north?{...t,j:layout.baseD-t.j-t.d}:t).filter(t=>t.level===L), c=look.roof;
   const bare=(i,j)=>floor.room(i,j)&&!above?.room(i,j), pitched=(i,j)=>tops.some(t=>i>=t.i&&j>=t.j&&i<t.i+t.w&&j<t.j+t.d);
-  for (let i=0;i<layout.w;i++) for (let j=0;j<layout.d;j++) {
+  for (let i=layout.i0;i<layout.w;i++) for (let j=layout.j0;j<layout.d;j++) {
     if (!bare(i,j)) continue;
     const x=i*2, z=j*2, roll=houseRoll(i,j,L+20);
     if (pitched(i,j)) { out.push(plainBox(0x2a2520,2.02,.06,2.02,x,high-.03,z)); continue; }
     out.push(cement(c+[0,0x030303,-0x040404,0x020202][Math.floor(roll*4)],2.02,.18,2.02,x,high+.02,z)); out[out.length-1][6]=true;
     for (const side of "NESW") { const [a,b]=SIDE_WAY[side]; if (floor.room(i+a,j+b)) continue;
-      out.push(look.wall===timber?timber(look.c,a?.24:2.26,.5,b?.24:2.26,x+a,high+.33,z+b):look.wall(look.c,a?.26:2.26,.5,b?.26:2.26,x+a,high+.33,z+b),cement(STONE,a?.38:2.36,.1,b?.38:2.36,x+a,high+.62,z+b)); }
+      const own=floor.room(i,j)===NEW_ROOM; out.push(own?timber(shade(SKINS.plank[1],i+j),a?.24:2.26,.5,b?.24:2.26,x+a,high+.33,z+b):look.wall===timber?timber(look.c,a?.24:2.26,.5,b?.24:2.26,x+a,high+.33,z+b):look.wall(look.c,a?.26:2.26,.5,b?.26:2.26,x+a,high+.33,z+b),cement(STONE,a?.38:2.36,.1,b?.38:2.36,x+a,high+.62,z+b)); }
     if (roll<.1) out.push(steel(0x7d837d,1.2,.75,.95,x,high+.5,z),["tube",0x33393a,[.74,.06,.74],[x,high+.89,z],[0,0,0],"metal"],steel(0x59605f,.3,.24,1.1,x+.7,high+.24,z+.1));
     else if (roll<.2) out.push(pipe(0x6a706e,.2,.95,x+.3,high+.55,z-.3),["cone",0x59605f,[.42,.2,.42],[x+.3,high+1.08,z-.3],[0,0,0],"metal"]);
     else if (roll<.28) out.push(canvas(0x5f6a5e,1.6,.05,1.3,x,high+.13,z,0,roll*200),...sides.map(s=>timber(0x6d5a48,.1,.08,1.3,x+s*.6,high+.18,z,0,roll*200)));
@@ -193,7 +195,7 @@ function roofOver(layout,look,floor,high,out,shade) {
 // Signs, awnings, balconies, the tower, chimneys: what makes one building different from the next.
 function dress(layout,look,high,shellOf) {
   if (look.home) return dressHome(layout,look,high,shellOf);
-  const main=layout.front||layout.doors.find(d=>d.type!=="door"), [a,b]=SIDE_WAY[main.side], out=shellOf(0), north=layout.plan.north, flipJ=j=>north?layout.d-1-j:j;
+  const main=layout.front||layout.doors.find(d=>d.type!=="door"), [a,b]=SIDE_WAY[main.side], out=shellOf(0), north=layout.plan.north, flipJ=j=>north?layout.baseD-1-j:j;
   const put=(make,c,u,y,w,h,d,o=0,tilt=0)=>out.push(b?make(c,w,h,d,main.x+u*b,y,main.z+o*b,tilt*b,0,0):make(c,d,h,w,main.x+o*a,y,main.z-u*a,0,0,-tilt*a));
   if (look.sign) {
     const [text,back,ink]=look.sign, size=look.balconies?.075:.135, wide=text.length*4*size+.5, flat=!(look.tops||[]).some(t=>t.level===0), y=look.balconies?2.82:flat?high+.42:high-.35;
@@ -206,8 +208,8 @@ function dress(layout,look,high,shellOf) {
     p(cement,0x7f7d74,0,-.05,1.9,.14,1.1,.62); for (const k of repeat(9,i=>i*.23-.92)) p(steel,0x33393a,k,.5,.035,1,.035,1.12); p(steel,0x33393a,0,1.0,1.9,.05,.05,1.12); for (const s of sides) { p(steel,0x33393a,s*.93,1.0,.05,.05,1.0,.62); p(steel,0x33393a,s*.93,.5,.04,1,.04,.7); }
     if (L===1&&u>0) { p(canvas,0x8b8674,.2,.72,.7,.6,.03,1.16); p(canvas,0x5f6a60,-.5,.8,.45,.42,.03,1.16); }
   }
-  if (look.mast) { const list=shellOf(1), x=(layout.w-1)*2-.6, z=flipJ(0)*2; for (const s of sides) for (const t of sides) list.push(steel(0x6a706e,.07,6.4,.07,x+s*.3,high+3.2,z+t*.3,-t*2.4,0,s*2.4)); for (let i=0;i<7;i++) list.push(steel(0x6a706e,.7-.05*i,.05,.05,x,high+.6+i*.85,z+.28),steel(0x6a706e,.05,.05,.7-.05*i,x+.28,high+.6+i*.85,z)); list.push(["ball",0x9a9e96,[1.5,.4,1.5],[x,high+4.4,z+.5],[62,0,0],"metal"],steel(0xc9682c,.16,.2,.16,x,high+6.5,z)); }
-  if (look.dish) out.push(pipe(iron,.16,3,1,high+1.5,1),["ball",0x8d8f88,[2.4,.6,2.4],[1,high+3.2,1],[34,30,0],"metal"],pipe(iron,.05,1.2,1.3,high+3.6,1.4,40),...repeat(3,i=>pipe(0x6a706e,.05,2.6+i*.5,(layout.w-1)*2-.4-i*.4,high+1.3+i*.25,.2)));
+  if (look.mast) { const list=shellOf(1), x=(layout.baseW-1)*2-.6, z=flipJ(0)*2; for (const s of sides) for (const t of sides) list.push(steel(0x6a706e,.07,6.4,.07,x+s*.3,high+3.2,z+t*.3,-t*2.4,0,s*2.4)); for (let i=0;i<7;i++) list.push(steel(0x6a706e,.7-.05*i,.05,.05,x,high+.6+i*.85,z+.28),steel(0x6a706e,.05,.05,.7-.05*i,x+.28,high+.6+i*.85,z)); list.push(["ball",0x9a9e96,[1.5,.4,1.5],[x,high+4.4,z+.5],[62,0,0],"metal"],steel(0xc9682c,.16,.2,.16,x,high+6.5,z)); }
+  if (look.dish) out.push(pipe(iron,.16,3,1,high+1.5,1),["ball",0x8d8f88,[2.4,.6,2.4],[1,high+3.2,1],[34,30,0],"metal"],pipe(iron,.05,1.2,1.3,high+3.6,1.4,40),...repeat(3,i=>pipe(0x6a706e,.05,2.6+i*.5,(layout.baseW-1)*2-.4-i*.4,high+1.3+i*.25,.2)));
   if (look.chimney) { const [i,j]=look.chimney, x=i*2+(i>2?1.35:0), z=flipJ(j)*2-(i>2?0:1.35)*(north?-1:1), tall=high*layout.floors.length+2.9; out.push(bricks(0x6b4538,.95,tall,.75,x,tall/2-.2,z),cement(0x6f6d66,1.1,.14,.9,x,tall-.2,z),...sides.map(s=>["tube",0x6b4538,[.26,.4,.26],[x+s*.22,tall+.05,z],[0,0,0],"brick"])); }
   if (look.porch) {
     const x=7, z=flipJ(4)*2, f=north?-1:1;
@@ -270,8 +272,8 @@ function drawHouse(house,hero,dt) {
   if (house.oldKind) renewModels(house);
   const show=(l,part)=>{ const full=`${kind}:${l}:${part}`, name=sameModel.get(full)||full; if (MODELS[name]) instance(name,ox,base+l*STOREY,oz,0); };
   const seen=seenIn(house), beside=d=>{ const [a,b]=SIDE_WAY[d.side], i=(d.x-a)/2, j=(d.z-b)/2; return seen.has(cellOf(i,j)) || seen.has(cellOf(i+a,j+b)); };
-  const doorsOf=(l,all=true)=>{ for (const d of plan.doors) if (d.level===l && (all || d.outer || beside(d))) drawDoor(house,d,base+l*STOREY,dt); };
-  const lines=(l,test)=>{ for (let j=0;j<plan.d;j++) if (test(0,j*2+1)) show(l,"X"+j); for (let i=0;i<plan.w;i++) if (test(i*2+1,0,1)) show(l,"Z"+i); };
+  const doorsOf=(l,all=true)=>{ for (const d of plan.doors) if (d.level===l && (all || d.outer || beside(d)) && !(d.outer && plan.plan.look==="cabin0")) drawDoor(house,d,base+l*STOREY,dt); };
+  const lines=(l,test)=>{ for (let j=plan.j0;j<plan.d;j++) if (test(0,j*2+1)) show(l,"X"+j); for (let i=plan.i0;i<plan.w;i++) if (test(i*2+1,0,1)) show(l,"Z"+i); };
   if (!mine) {
     for (const f of plan.floors) if (f.level>=0) show(f.level,"shell");
     if (house.home && night>.12) for (const f of plan.floors) show(f.level,"lit");
@@ -294,7 +296,7 @@ function drawHouse(house,hero,dt) {
   const lx=at-ox, lz=hero.z-oz;
   // An inner wall stands high behind you, but not when you can look into the room behind it: then its lower part is enough.
   const {edges}=floorOf(house,level), hides=(side,n)=>{ const eye=side==="E"?lens.toEyeX:lens.toEyeZ, back=n+(eye>0?0:1); if (Math.abs(eye)<.3) return false;
-    for (let k=0;k<(side==="E"?plan.d:plan.w);k++) if (edges.has(side==="E"?n+","+k+",E":k+","+n+",S") && seen.has(side==="E"?cellOf(back,k):cellOf(k,back))) return true; return false; };
+    for (let k=side==="E"?plan.j0:plan.i0;k<(side==="E"?plan.d:plan.w);k++) if (edges.has(side==="E"?n+","+k+",E":k+","+n+",S") && seen.has(side==="E"?cellOf(back,k):cellOf(k,back))) return true; return false; };
   lines(level,(x,z,z2)=>z2?(x-lx)*lens.toEyeX<.25 && !hides("E",(x-1)/2):(z-lz)*lens.toEyeZ<.25 && !hides("S",(z-1)/2));
   for (const [model,i,j,side] of floorOf(house,level).plan.stuff) { const s=standAt(model,i,j,side); if (!roomSeen(house,ox+s.x+level*PAGE,oz+s.z)) continue; instance(model,ox+s.x,base+level*STOREY,oz+s.z,s.yaw); }
 }

@@ -13,7 +13,7 @@ SITES.push(...PLACE_SITES);
 // What is close to a spot. The land asks this for every blade of grass, so it has to be quick.
 const NEAR=32, sitesBy=new Map(), NOTHING=[];
 const nearCell=(x,z)=>(Math.floor(x/NEAR)+64)*256+Math.floor(z/NEAR)+64;
-for (const site of SITES) for (const a of [-16,0,16]) for (const b of [-16,0,16]) {
+for (const site of SITES) for (const a of [-24,0,24]) for (const b of [-24,0,24]) {
   const key=nearCell(site[2]+a,site[3]+b);
   if (!sitesBy.has(key)) sitesBy.set(key,[]);
   if (!sitesBy.get(key).includes(site)) sitesBy.get(key).push(site);
@@ -32,11 +32,13 @@ function landHeight(x,z) {
     const d = outside(place,x,z);
     if (d<14) { const flat=hills(place.x,place.z); return flat+(hills(x,z)+small-flat)*Math.max(0,d/14); }
   }
-  for (const {2:sx,3:sz,pad=6} of sitesNear(x,z)) {
-    const d = Math.max(Math.abs(x-sx),Math.abs(z-sz));
-    if (d<pad+6) return hills(sx,sz)+(hills(x,z)+small-hills(sx,sz))*Math.max(0,(d-pad)/6);
+  // Around a building it is flat for some metres more: that is where you add rooms.
+  let height=edge*(hills(x,z)+small);
+  for (const {2:sx,3:sz,pad=6,house} of sitesNear(x,z)) {
+    const flat=house?pad+4:pad, d=Math.max(Math.abs(x-sx),Math.abs(z-sz));
+    if (d<flat+7) height+=(hills(sx,sz)-height)*Math.min(1,1-(d-flat)/7);
   }
-  return edge*(hills(x,z)+small);
+  return height;
 }
 function road(x,z) {
   return Math.min(Math.abs(x-3*Math.sin(z*.12)),Math.abs(z-7-2.5*Math.sin(x*.09)),
@@ -74,7 +76,7 @@ function growBlock(a,b) {
   const list=[], limit=SETTINGS.gridHalf-2;
   const add=(kind,cx,cz,more)=>{
     const key=cx+","+cz;
-    if (game.nodes.has(key) || topPiece(cx,cz)) return;
+    if (game.nodes.has(key) || topPiece(cx,cz) || !more && houseAround(cx*2,cz*2,0) && siteInside(cx*2,cz*2)) return;
     const node={kind,cx,cz,x:cx*2,z:cz*2,...more}, back=game.taken.get(key);
     if (back) node.returnDay=back;
     game.nodes.set(key,node);
@@ -172,7 +174,7 @@ function siteWall(x,z,radius=0) {
   const home=game && nearHome(flatX(x),z) && homeHouse();
   if (home && Math.abs(flatX(x))<4+radius && Math.abs(z+2)<6+radius && houseWall(home,x,z,radius*.8)) return true;
   for (const site of sitesNear(flatX(x),z)) {
-    if (site.house) { if (Math.abs(flatX(x)-site.house.x)<site.house.wide+1+radius && Math.abs(z-site.house.z)<site.house.deep+1+radius && houseWall(site.house,x,z,radius*.8)) return true; continue; }
+    if (site.house) { if (inBox(site.house,flatX(x),z,1+radius) && houseWall(site.house,x,z,radius*.8)) return true; continue; }
     const [,kind,sx,sz]=site, a=Math.abs(x-sx), b=z-sz;
     if (SITE_BLOCKS[kind]?.some(([i,j,w,d])=>Math.abs(x-sx-i)<w+radius*.6 && Math.abs(b-j)<d+radius*.6)) return true;
     if (kind==="camp" || a>4.1+radius || Math.abs(b)>3.2+radius) continue;
