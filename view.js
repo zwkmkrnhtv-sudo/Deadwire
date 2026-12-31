@@ -339,7 +339,7 @@ function takePicture(names) {
   const keep = shared.hazeSpan.value.clone(), mist = shared.mist.value.w;
   shared.hazeSpan.value.set(900,999);
   const who = shared.hero.value.clone();
-  shared.hero.value.set(900,0,900);      // or it cuts a hole, to look through to you
+  shared.hero.value.set(0,900,0);        // or it cuts a hole, to look through to you
   shared.mist.value.w = 0;
   // Stand far enough back that tall things fit in the picture too.
   const ball = size3.getBoundingSphere(new THREE.Sphere());

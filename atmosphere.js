@@ -70,7 +70,7 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
 const HOURS={
   day:    {sun:0xffedd0, power:5.0, sky:0xb6cbe2, ground:0x8c7c60, fill:2.35, air:0xa3b0b4, mist:.08, wind:1.1},
   dawn:   {sun:0xffcf9e, power:4.8, sky:0xbcc0cf, ground:0x867459, fill:2.7,  air:0xb8a892, mist:.32, wind:.7},
-  sunset: {sun:0xffa866, power:5.2, sky:0xaba2b0, ground:0x7a6450, fill:2.0,  air:0xb08c6a, mist:.14, wind:1.1},
+  sunset: {sun:0xffb47c, power:5.8, sky:0xb9b2be, ground:0x86705a, fill:2.6,  air:0xb8987a, mist:.14, wind:1.1},
   night:  {sun:0x8fb2f2, power:3.1, sky:0x6f92d2, ground:0x44546c, fill:3.9,  air:0x2a3b58, mist:.22, wind:.8},
 };
 for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);
@@ -104,7 +104,7 @@ function drawLight(dt, time) {
   updateWeather(dt);
   const {cloud,fog,rain,flash}=weather, dull=Math.max(cloud,fog*.7);
   air.power*=1-.6*dull; air.fill*=1+.22*dull*(1-night)+flash*1.6;
-  for(const key of ["sky","ground","air"]) { const c=air[key], g=c.r*.3+c.g*.55+c.b*.15; c.lerp(greyAir.setRGB(g*.97,g,g*1.05),dull*.4); }
+  for(const key of ["sky","ground","air"]) { const c=air[key], g=c.r*.3+c.g*.55+c.b*.15; c.lerp(greyAir.setRGB(g*.97,g,g*1.05),dull*.55); }
   air.air.multiplyScalar(1-.16*rain); air.mist=Math.min(.95,air.mist+fog*.7+rain*.18); air.wind*=1+rain*.7+weather.storm*.8;
   const cellar=levelOf(game.hero.x)<0;    // no sky down there, only what falls down the stairs
   if(cellar) { air.power=1.3; air.fill=1.7; air.mist=0; air.sun.setHex(0xd8cbb0); air.sky.setHex(0x8f8a7c); air.ground.setHex(0x3a3630); air.air.setHex(0x060707); }
