@@ -71,8 +71,8 @@ function leafPictures() {
   });
   const stalks=(count,heads)=>()=>{
     for(let i=0;i<count;i++) {
-      const x=128+(r()-.5)*96,lean=(r()-.5)*120,tall=120+120*r(),v=100+130*r();
-      c.strokeStyle=grey(v,1); c.lineWidth=heads?1.8:1.5+1.2*r();
+      const x=128+(r()-.5)*96,lean=(r()-.5)*120,tall=120+120*r(),v=95+115*r();
+      c.strokeStyle=grey(v,.1); c.lineWidth=heads?1.8:1.5+1.2*r();
       c.beginPath(); c.moveTo(x,255); c.quadraticCurveTo(x+lean*.2,255-tall*.6,x+lean,255-tall); c.stroke();
       if(heads) for(let k=0;k<11;k++) leaf(x+lean+(r()-.5)*9,255-tall+k*3.6-12,3.6,2,r()*3,grey(150+80*r(),1.1));
       if(heads && i%2) leaf(x+lean*.3,255-tall*.45,20,5,lean>0?-.7:.7,grey(v*.9));

@@ -155,7 +155,7 @@ When you change files, raise `?v=` in `index.html` and `test.html`, or browsers 
   limit on anything that can pile up.
 - **Phones have little memory.** Prefer models made of shapes to big picture files.
 - **Few words on screen.** A picture, or three words at most, on a button. Keep the playing screen clean: details go in menus.
-- **Original art and names.** Everything is made in code or comes from a source in `CREDITS.md` that allows it (CC0 only). No characters, names, logos, music or pictures from
+- **Original art and names.** Everything is made in code or comes from a source in `CREDITS.md` that allows it (CC0; the lettering is under the Open Font License). No characters, names, logos, music or pictures from
   other games, films or shows.
 - **Not gory.** Zombies fall and fade. No blood.
 

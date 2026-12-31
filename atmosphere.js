@@ -69,13 +69,13 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
 
 const HOURS={
   day:    {sun:0xffedd0, power:5.0, sky:0xb6cbe2, ground:0x8c7c60, fill:2.35, air:0xa3b0b4, mist:.08, wind:1.1},
-  dawn:   {sun:0xffc890, power:4.4, sky:0xb2b2c0, ground:0x7a684f, fill:2.0,  air:0xb8a892, mist:.32, wind:.7},
+  dawn:   {sun:0xffcf9e, power:4.8, sky:0xbcc0cf, ground:0x867459, fill:2.7,  air:0xb8a892, mist:.32, wind:.7},
   sunset: {sun:0xffa866, power:5.2, sky:0xaba2b0, ground:0x7a6450, fill:2.0,  air:0xb08c6a, mist:.14, wind:1.1},
   night:  {sun:0x8fb2f2, power:3.1, sky:0x6f92d2, ground:0x44546c, fill:3.9,  air:0x2a3b58, mist:.22, wind:.8},
 };
 for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);
 const air={sun:new THREE.Color(),sky:new THREE.Color(),ground:new THREE.Color(),air:new THREE.Color(),power:0,fill:0,mist:0,wind:0};
-const greyAir=new THREE.Color();
+const greyAir=new THREE.Color(), RUSTY={moon:new THREE.Color(0xffa27a),haze:new THREE.Color(0x4a2f2a),sky:new THREE.Color(0xa08468)};
 const sunWay=new THREE.Vector3(), sideWay=new THREE.Vector3(), upWay=new THREE.Vector3(), spotAt=new THREE.Vector3();
 
 function blendHours(shares) {
@@ -98,6 +98,8 @@ function drawLight(dt, time) {
   const alert=!day && hordeDay();
   blendHours(day?{dawn,sunset:dusk*(1-dark),night:dark,day:1-dawn-dusk*(1-dark)-dark}:
     {sunset:step01(.07,0,fraction)*.5,dawn:step01(.93,1,fraction)*.8,night:1-step01(.07,0,fraction)*.5-step01(.93,1,fraction)*.8});
+  // On a horde night the moon comes up rusty behind the smoke.
+  if(alert) { const deep=step01(.02,.14,fraction)*step01(1,.94,fraction); air.sun.lerp(RUSTY.moon,.5*deep); air.air.lerp(RUSTY.haze,.6*deep); air.sky.lerp(RUSTY.sky,.45*deep); air.mist+=.1*deep; }
   // Clouds take the sun and turn everything a little grey; lightning lights it all up for a moment.
   updateWeather(dt);
   const {cloud,fog,rain,flash}=weather, dull=Math.max(cloud,fog*.7);
@@ -109,7 +111,7 @@ function drawLight(dt, time) {
   // The sun crosses the sky from east to west. At the change to moonlight it is faint, so the jump doesn't show.
   if(day) { const a=.35+fraction*2.45; sunWay.set(Math.cos(a)*.95-.42,Math.sin(a)*.95+.26,.6); }
   else sunWay.set(.85-fraction*.4,1.15,.3);
-  const faint=day?step01(1,.965,fraction)*step01(-.01,.02,fraction):step01(0,.05,fraction)*step01(1,.96,fraction);
+  const faint=day?step01(1,.965,fraction)*(.45+.55*step01(0,.03,fraction)):step01(0,.05,fraction)*step01(1,.96,fraction);
   sun.color.copy(air.sun);
   sun.intensity=air.power*(.12+.88*faint);
   sky.color.copy(air.sky);
@@ -135,7 +137,7 @@ function drawLight(dt, time) {
   scene.fog.color.copy(air.air);
   scene.fog.near=eye+8; scene.fog.far=eye+reach+14;
   const flame=1+.05*Math.sin(time*9)+.04*Math.sin(time*23.7);
-  houseGlow.color.set(alert?0xff6a35:0xffc48a);
+  houseGlow.color.set(alert?0xff9a55:0xffc48a);
   houseGlow.intensity=night*(alert?34:26)*flame*(game.houseHp>0?1:0);
   materialOf("halo").opacity=night*.34*flame;
   materialOf("warmth").opacity=.13+night*.2;

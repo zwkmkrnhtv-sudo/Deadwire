@@ -161,12 +161,16 @@ function setSneak(on) {
   if (on) el("run").classList.remove("active");
 }
 // Once a frame: turn keys, stick and mouse into numbers for the game.
-function readInput() {
+function readInput(dt=0) {
   const on=action=>isDown(action)?1:0;
   const push=Math.hypot(stick.x,stick.z);
   input.sprint=!!on("sprint") || el("run").classList.contains("active");
   if (input.sprint && (input.moveX || input.moveZ)) setSneak(false);      // running ends it
-  [input.moveX,input.moveZ]=screenToWorld(on("right")-on("left")+stick.x*(push<.15?0:1),on("down")-on("up")+stick.z*(push<.15?0:1));
+  const [goX,goZ]=screenToWorld(on("right")-on("left")+stick.x*(push<.15?0:1),on("down")-on("up")+stick.z*(push<.15?0:1));
+  // You have weight: it takes a tenth of a second to get going, and a little less to stop.
+  const ease=1-Math.exp(-dt*(goX||goZ?17:24));
+  input.moveX+=(goX-input.moveX)*ease; input.moveZ+=(goZ-input.moveZ)*ease;
+  if (!goX && !goZ && Math.hypot(input.moveX,input.moveZ)<.08) input.moveX=input.moveZ=0;
   input.striking=input.attack || !!on("attack");
   // Weapons aim at chest height, building tools at the ground.
   const at=groundUnder(mouse.x,mouse.y,building()?homeInterior(game.hero.x,game.hero.z)?HOME_FLOOR:0:1);

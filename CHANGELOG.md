@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.28: How it feels, menus and sound (Jan 1)
+
+**New**
+- Movement has weight: a tenth of a second to get going, a lean into it, hips and shoulders that turn with each step. You look around when you stand still and reach for a door before it opens.
+- The infected walk in five different ways: dragging a leg, staggering, halting, hunched and stiff.
+- What you pick up, find or make slides in at the right edge with its picture and how many you have now.
+- The morning after a horde tells you what came of it: zombies down, pieces broken, what your home lost.
+- Horde nights have a rusty moon and haze, and the army's old siren warns you.
+- All menus, the bars and the title screen in one darker, industrial look with their own lettering (Barlow Condensed). Pictures of things no longer sit on black squares.
+- Sound: throats instead of buzzing for the infected (moans, snarls, growls), footsteps on grass, gravel, boards and hard floors that follow your pace, and different surroundings for the forest, Millbrook, the farm, rooms and bunkers. Rain drums on the roof when you are inside, engines hum near machines.
+- Early morning is brighter.
+
+**For whoever works on it**
+- `ambience.js` (everything around you) was split from `sound.js`. `gains.js` draws the list and the report.
+
 ## 0.27: A new look, part 2: outdoors (Jan 1)
 
 **New**

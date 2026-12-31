@@ -1,6 +1,6 @@
 // The screens around the game: main menu, new game, saves, settings, credits, pause and the end.
 
-const GAME_VERSION="0.27.0";
+const GAME_VERSION="0.28.0";
 let screenName="title", screenBefore="title", newChoice={difficulty:"Survivor",rules:{}}, settingsTab="Graphics", waitingForKey="", sureOf="";
 
 const timeText=s=>s<3600?Math.max(1,Math.round(s/60))+" min":(s/3600).toFixed(1)+" h";
@@ -65,7 +65,8 @@ const SCREENS={
       <div class="options">${settingsHTML()}</div><div class="choices"><button class="main" data-do="back">Done</button></div>`;
   },
   credits:()=>`<h2>Credits</h2><p>DEADWIRE: HORDE PROTOCOL is an original game. Its owner decides what it becomes, and AI helpers write the code.</p>
-    <p>All models, surfaces, sounds and music are made in the game's own code.</p>
+    <p>Buildings, weapons, surfaces, sounds and music are made in the game's own code. The bodies and clothes start from MakeHuman's public domain figures.</p>
+    <p>Lettering: Barlow Condensed by The Barlow Project Authors, SIL Open Font License.</p>
     <p>3D library: three.js, used under the MIT license. Copyright 2010 to 2026 three.js authors.</p>
     <div class="choices"><button data-do="back">Back</button></div>`,
   pause:()=>`<h2>Paused</h2><p>Day ${game.day} · ${hordeDay()?"horde night":daysToHorde()+(daysToHorde()===1?" day":" days")+" to the horde"}</p>

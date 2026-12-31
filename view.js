@@ -123,6 +123,7 @@ function showEvent({ type, x, z, more }) {
   if (type==="thump") puff(x,.9,z,0xa58a62,4,5,.08);
   if (type==="ouch") { poseOf(game.hero).hit=.22; if (options.shake) lens.shake=Math.max(lens.shake,.12); }
   if (type==="eat") poseOf(game.hero).eat=.5;
+  if ((type==="door" || type==="homedoor") && Math.hypot(x-game.hero.x,z-game.hero.z)<2.6) poseOf(game.hero).open=.75;
   if (type==="strike" && more) { puff(x,SOFT_NODES.has(more)||more==="stones"?.35:1.1,z,NODE_CHIPS[more],SOFT_NODES.has(more)?4:8,5,.09); if (more==="rock"||more==="ore") sparkAt(x,1,z,.5); }
   if (SETTINGS.yields[type]) {
     puff(x,SOFT_NODES.has(type)?.5:.8,z,NODE_CHIPS[type],SOFT_NODES.has(type)?7:14,SOFT_NODES.has(type)?3.5:6,SOFT_NODES.has(type)?.08:.14);
@@ -346,7 +347,7 @@ function takePicture(names) {
   eye.lookAt(ball.center);
   renderer.setPixelRatio(1);
   renderer.setSize(size, size, false);
-  renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(0x1f2425, 1);        // the same as --tile in style.css
   renderer.render(studio, eye);
   const picture = renderer.domElement.toDataURL();
   shared.hero.value.copy(who);

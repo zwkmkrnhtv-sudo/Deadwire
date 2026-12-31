@@ -232,7 +232,7 @@ function frame(now) {
   if (!playing && !redraw && !behind) return;
   redraw=false;
   if (playing && (saveClock+=dt)>SURVIVAL.saveSeconds) writeSave();
-  readInput();
+  readInput(dt);
   clock+=dt;
   if (behind) lens.yawGoal=lens.yaw+dt*.02;
   if (playing) {
@@ -250,6 +250,8 @@ function frame(now) {
   for (const event of game.events.splice(0)) tellPlayer(event);
   drawGame(playing||behind?dt:0,clock,input);
   updateSound(clock);
+  fadeGains(dt);
+  fadeReport(dt);
   drawBars(dt);
 }
 let goalFlash=0, radioCall=3;
@@ -271,13 +273,14 @@ function tellPlayer(event) {
   if (type==="strike") playSound({tree:"chop",rock:"mine",ore:"mine",herbs:"rustle",hay:"rustle",berries:"rustle",mushrooms:"rustle",stones:"mine"}[more]||"clank");
   if (type==="night" && hordeDay()) playSound("warning");
   showEvent(event);
-  if (SETTINGS.yields[type]) say("+"+materials(more));
+  countHorde(type);
+  if (SETTINGS.yields[type]) gained(more);
   if (type==="empty") say("No arrows. Make some under Craft.");
   if (type==="goal") goalFlash=2.5;
-  if (type==="crafted") say("Made: "+itemName(more).toLowerCase());
+  if (type==="crafted") gained({[more]:RECIPES[more]?.makes||1},"Made");
   if (type==="learned") say("Learned: "+TECHS[more].name);
-  if (type==="pulled") say("+"+materials({scrap:roomOf(more.body.kind)*2}));
-  if (type==="food") say(more?"+"+materials(more):"+2 food");
+  if (type==="pulled") gained({scrap:roomOf(more.body.kind)*2});
+  if (type==="food") gained(more||{food:2});
   if (type==="found") {
     say("Found: "+FINDS[more].name);
     if(["log12","memo12","neural"].includes(more)) openMenu("Radio");
@@ -303,7 +306,7 @@ function tellPlayer(event) {
   if (type==="broken") say("Worn out. Fix it with a repair kit.");
   if (type==="warning") say("Horde in "+SETTINGS.warningSeconds+" seconds"+(newTonight().length?" · New: "+newTonight().map(k=>KIND_NAMES[k]).join(", "):""));
   if (type==="night") say(hordeDay()?"The horde is here":"Nightfall");
-  if (type==="dawn") { say((game.day>1 && hordeDay(game.day-1)?"Horde gone · ":"")+"Day "+game.day); writeSave(); }
+  if (type==="dawn") { if (!hordeReport()) say("Day "+game.day); writeSave(); }
   if (type==="down") say("Knocked out");
   if (type==="lost") { letGo(); closeMenu(); showScreen("lost",""); }
 }
