@@ -167,7 +167,6 @@ Object.assign(MODELS,{
 });
 Object.assign(MODELS,{
   steel:repeat(6,i=>["box",[0x8f989a,0x7f888b][i%2],[1.7,.26,.42],[(i%2)*.04,.16+Math.floor(i/2)*.29,(i%2-.5)*.5+(i>3?.0:0)],[0,wobble(i,4),0],"metal"]),
-  jerky:repeat(5,i=>["box",[0x6a3328,0x7a4030,0x55281f][i%3],[.36,1.5+.2*(i%2),.12],[(i-2)*.36,.85,wobble(i,.12)],[wobble(i,6),0,wobble(i+2,7)],"cloth"]),
 });
 PIECE_MODELS.tower=["tower","towerRoof","towerLadder"];
 PIECE_MODELS.sawmill=["sawmill"];
