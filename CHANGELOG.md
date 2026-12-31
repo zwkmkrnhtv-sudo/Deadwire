@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.29: Companions that move like a group (Jan 1)
+
+**New**
+- Companions walk around you in loose rings, slow down as they come close, hurry when they fall behind and step aside when you walk into them. Before, four of them stood on the same spot most of the time. The same goes for the spot they guard.
+- Once they stand, they stand still.
+- Horde nights are easier to read: a warm moon over a blue yard.
+- Flat roofs have less moss. Colors for companions are calmer in the menus.
+
+**For whoever works on it**
+- `settle` and `makeRoom` in `rules.js`. A test checks that they stand apart and still.
+
 ## 0.28: How it feels, menus and sound (Jan 1)
 
 **New**

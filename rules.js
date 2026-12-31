@@ -464,12 +464,12 @@ function throughDoor(hero,was,moveX,moveZ,step) {
   const to=hero[side]+Math.sign(off)*Math.min(Math.abs(off),step*.9), x=door.flat?to:hero.x, z=door.flat?hero.z:to;
   if(!walkBlocked(x,z,.5)) { hero.x=x; hero.z=z; }
 }
-function crewWalk(c,goal,dt,stop) {
+function crewWalk(c,goal,dt,stop,ease=1) {
   if(isUnder(c.x)) return walkUnder(c,goal,dt,stop);
   if(gap(c,goal)<=stop && sameRoom(c,goal)) { c.path=[]; return true; }
   if(c.path?.length && gap(c,c.path.at(-1))<.13) c.path.pop();
   const next=c.path?.at(-1)||cabinDoor(c,goal)||wayTo(c,goal), dx=next.x-c.x,dz=next.z-c.z;
-  const ratio=Math.min(1,paceOf(c)*dt/(Math.hypot(dx,dz)||1));
+  const ratio=Math.min(1,paceOf(c)*ease*dt/(Math.hypot(dx,dz)||1));
   c.angle=Math.atan2(dx,dz);
   const x=c.x+dx*ratio,z=c.z+dz*ratio;
   if(crewClear(x,z)) {
@@ -524,7 +524,7 @@ function runWorker(c,dt) {
 }
 function updateCrew(dt) {
   const limit=Math.max(LEAD_ALWAYS,crewLimit());
-  let led=0;
+  const ranks={}; let led=0;
   for(const c of game.crew) {
     const signal=c.special || led++<limit;
     if(c.away) {
@@ -560,6 +560,30 @@ function updateCrew(dt) {
         continue;
       }
     }
-    if(crewWalk(c,goal,dt,c.order==="Follow"?1.8:.65) && c.order==="Home") issueOrder(c,"Cancel");
+    const spot=c.order==="Follow"?"you":Math.round(goal.x)+","+Math.round(goal.z), rank=ranks[spot]=(ranks[spot]??-1)+1;
+    if(settle(c,goal,rank,dt,c.order==="Follow"?1.8:.65) && c.order==="Home") issueOrder(c,"Cancel");
+  }
+  makeRoom(dt);
+}
+// Around you, or around the spot they keep, in loose rings: they slow down as they come close, hurry when they
+// fall behind, and once they stand they stay until you really leave. True when it stands where it should.
+function settle(c,goal,rank,dt,close) {
+  const ring=close+.6*Math.floor(Math.sqrt(rank)), far=gap(c,goal);
+  if(c.stands && far<ring+.9 && sameRoom(c,goal)) return true;
+  return c.stands=crewWalk(c,goal,dt,ring,far>5 && close>1?CREW.hurry:Math.min(1,.25+(far-ring)/1.1));
+}
+// They keep out of each other's way and step aside for you. Whoever is on a way around something, or in a door, goes first.
+function makeRoom(dt) {
+  const all=game.crew.filter(c=>!c.away && !c.dash), hero=game.hero, step=CREW.aside*dt;
+  for(const c of all) {
+    if(c.path?.length || c.order==="Gather" || c.order==="Haul" || doorsNear(c.x,c.z,1.2).length || Math.abs(flatX(c.x))<1 && Math.abs(c.z-2.9)<1.2) continue;
+    let px=0, pz=0;
+    const from=(o,room)=>{ let dx=c.x-o.x, dz=c.z-o.z, far=Math.hypot(dx,dz); if(far>=room) return; if(far<.02) { const a=all.indexOf(c)*2.4; dx=Math.sin(a); dz=Math.cos(a); far=1; } const push=(room-far)/room; px+=dx/far*push; pz+=dz/far*push; };
+    from(hero,1.05);
+    for(const o of all) if(o!==c) from(o,.95);
+    const strong=Math.hypot(px,pz);
+    if(strong<.06) continue;
+    const go=Math.min(1,strong*2)*step/strong, x=c.x+px*go, z=c.z+pz*go;
+    if(crewClear(x,z)) { c.x=x; c.z=z; } else if(crewClear(x,c.z)) c.x=x; else if(crewClear(c.x,z)) c.z=z;
   }
 }

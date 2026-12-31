@@ -48,5 +48,5 @@ const RIGS={
   ram:{name:"The Ram's power",need:"Ram",cost:{scrap:15,circuit:2},about:"Runs through a whole group"},
   howl:{name:"The Howler's voice",need:"Howl",cost:{scrap:15,circuit:2},about:"Its shout makes a group stand still"}
 };
-const CREW={slots:5,reach:5,pace:4,fast:6,capacity:40,expanded:100,
+const CREW={hurry:1.6, aside:3.4, slots:5,reach:5,pace:4,fast:6,capacity:40,expanded:100,
   workRadius:12,workTime:2,damage:18,service:{scrap:3},scan:.4};
