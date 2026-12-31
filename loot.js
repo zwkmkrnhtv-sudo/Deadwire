@@ -16,13 +16,21 @@ const PLACE_LOOT={
   camp:{ food:9, rope:6, cloth:5, bandage:5, cell:5, tape:5, arrow:4, cable:3, nails:3, shovel:1.2, papers:1.5 },
   army:{ bandage:7, kit:2.5, arrow:6, cell:6, cable:5, sheet:4, bolts:4, filter:4, circuit:3, papers:4, drive:1.5, food:5 },
   lab:{ papers:12, drive:5, circuit:6, cable:5, fuse:5, glass:5, filter:5, cleaner:4, kit:2, manual:1, motor:2 },
+  // Rooms in a home, and a few that look the same in every building
+  kitchen:{ food:14, pot:4, cleaner:6, plastic:6, glass:5, filter:3, lightbulb:3, tube:2.5, cloth:2, motor:1.2, feed:1 },
+  bathroom:{ bandage:10, cleaner:12, kit:2.5, cloth:5, plastic:5, tube:4, glass:3, lightbulb:3 },
+  bedroom:{ cloth:14, sewing:4, cell:5, lightbulb:5, hide:3, papers:2, bandage:2, tape:2, food:1 },
+  living:{ cell:7, lightbulb:6, cable:6, cloth:5, glass:5, papers:3, glue:3, fuse:3, seed:2, circuit:1.5, food:3, manual:.8 },
+  office:{ papers:11, cell:6, tape:6, cable:5, lightbulb:5, glue:4, fuse:4, manual:2.5, circuit:2, drive:1.6 },
+  storeroom:{ nails:10, bolts:6, rope:6, tape:6, glue:5, plastic:5, sheet:4, tube:4, oil:3, filter:2, mallet:2.5, saw:2, shovel:2, food:4, toolbox:.25 },
+  lockerroom:{ cloth:6, arrow:5, bandage:5, cell:5, tape:4, rope:3, papers:2, driver:1.5, wrench:1.5, helmet:.5 },
   street:{ nails:4, plastic:5, sheet:4, cable:3, glass:3, tape:2, cloth:3, oil:2, bearing:1.5, tube:3 },
 };
 // Which list a building uses. Some have a name of their own.
 const LOOT_PLACE={ cabin:"house", familyhouse:"house", oldhouse:"house", hillhouse:"house", apartments:"house", garage:"garage", workshop:"factory", warehouse:"factory", store:"grocer",
   grocer:"grocer", diner:"diner", clinic:"clinic", police:"police", church:"church", radioshop:"electric", lab:"lab", relayVault:"lab", "Crossroads Hardware":"hardware" };
 const PLACE_WORDS={ house:"homes", garage:"garages", hardware:"the hardware store at Crossroads", grocer:"grocers", diner:"diners", clinic:"clinics", farm:"farms", factory:"warehouses and workshops", electric:"the radio shop",
-  police:"the police station", church:"the church", camp:"camps", army:"military sites", lab:"labs", street:"wrecks and rubble" };
+  police:"the police station", church:"the church", camp:"camps", kitchen:"kitchens", bathroom:"bathrooms", bedroom:"bedrooms", living:"living rooms", office:"offices", storeroom:"storerooms", lockerroom:"locker rooms", army:"military sites", lab:"labs", street:"wrecks and rubble" };
 
 // rolls: how many different things, least and most. fits: these kinds are three times as likely. only: nothing else goes in.
 const BOXES={
@@ -42,6 +50,11 @@ const BOXES={
 function lootPlace(node) {
   if (isUnder(node.x)) return "army";
   const house=siteInside(node.x,node.z);
+  if (house) {
+    // In a home every room has its own things. Elsewhere only the rooms that every building has.
+    const own=LOOT_PLACE[house.name]||LOOT_PLACE[house.plan.kind.replace("North","")]||"house", room=roomHere(node.x,node.z)?.loot;
+    if (room && (own==="house" || ["kitchen","bathroom","bedroom","office","lockerroom"].includes(room))) return room;
+  }
   if (house) return LOOT_PLACE[house.name]||LOOT_PLACE[house.plan.kind.replace("North","")]||"house";
   const x=flatX(node.x), z=node.z;
   if (outside(PLACES.farm,x,z)<4) return "farm";

@@ -49,6 +49,8 @@ parts.facade=[
     timber(beam,.12,1.05,.12,s*1.32,2.6,3.95,-46),
   ]),
   timber(beam,2.05,.5,.24,0,3.02,2.86),
+  // The doorway: posts close to the leaf, boards beside and above it.
+  ...sides.flatMap(s=>[timber(beam,.12,2.12,.24,s*.62,1.33,2.88),...repeat(9,i=>timber([old,pale][i%2],.3,.27,.13,s*.8,.42+i*.25,2.87))]),timber(beam,1.36,.13,.24,0,2.4,2.88),...repeat(2,i=>timber([pale,old][i],1.9,.18,.13,0,2.55+i*.17,2.87)),
   timber(beam,2.95,.15,.15,0,2.9,4.3),
   ...repeat(3,i=>tin(fixed?[0x5a655f,0x606b64,0x56615c][i]:[0x6b706b,0x7f7a6e,0x74604f][i],1.02,.05,1.9,i*1-1,3.14+.012*i,3.62,11,0,wobble(i,1))),
   ...repeat(4,i=>timber([old,pale,0x786450][i%3],2.76,.09,.33,0,.24-i*.012,3.06+i*.35)),
@@ -101,7 +103,7 @@ MODELS.homeStuff=[
   ...repeat(5,i=>["tube",[0xb0743a,0x7a4438,0x5c6649][i%3],[.19,.25,.19],[1.3+i*.24,1.32,-6.2],[0,0,0],"metal"]),canvas(0x8c7857,.5,.2,.34,2.05,1.3,-5.98,0,12),
   ...MODELS.crate.map(([sh,c,sz,[x,y,z],r,k])=>[sh,c,sz,[1.78+x,.27+y,-4.35+z],r,k]),
 ];
-MODELS.homeDoor=[
+const OLD_DOOR=[
   timber(0x3b4a40,1.8,2.54,.12,.9,1.51,0),
   ...repeat(5,i=>timber([0x4a5b4e,0x435346,0x51614f][i%3],.345,2.48,.17,.18+i*.36,1.51,0)),
   plainBox(0x1d2626,1.05,.62,.2,.9,2.12,0),timber(0x3b4a40,1.12,.07,.23,.9,2.12,0),timber(0x3b4a40,.07,.66,.23,.9,2.12,0),
@@ -110,7 +112,7 @@ MODELS.homeDoor=[
 ];
 MODELS.bulb=[["ball",0xffd08a,[.2,.28,.2],[0,0,0],[0,0,0],"plain"]];
 MODELS.homeGlow=WINDOWS;
-MODELS.door=MODELS.homeDoor.map(([sh,c,size,[x,y,z],r,k])=>[sh,c,size,[x-.9,y-.24,z],r,k]);
+MODELS.door=OLD_DOOR.map(([sh,c,size,[x,y,z],r,k])=>[sh,c,size,[x-.9,y-.24,z],r,k]);
 
 // ---------- The old places ----------
 

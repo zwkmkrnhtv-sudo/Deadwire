@@ -45,7 +45,7 @@ function road(x,z) {
 function district(x,z) {
   if (isUnder(x)) return bunkerAt(x).name+" · Below";
   const level=levelOf(x), inside=siteInside(x,z);
-  if (inside) return inside.name+(level<0?" · Cellar":level?" · Floor "+(level+1):"");
+  if (inside) { const room=roomHere(x,z); return inside.name+(level<0?" · Cellar":level?" · Floor "+(level+1):"")+(room?" · "+room.name:""); }
   x=flatX(x);
   if (Math.hypot(x,z)<16) return "Homestead";
   if (game.base && !levelOf(x) && !siteInside(x,z) && fromBase(x,z)<16) return "Your base";
@@ -111,8 +111,8 @@ function growBlock(a,b) {
     if (mine(cx-1,cz)) add("crate",cx-1,cz);
     if (risk>=3 && mine(cx+1,cz+1)) add("cache",cx+1,cz+1);
   }
-  for (const house of HOUSES) for (const floor of house.plan.floors) for (const [kind,i,j,side] of floor.plan.loot) {
-    const cx=(house.ox+floor.level*PAGE)/2+i, cz=house.oz/2+j;
+  for (const house of HOUSES) for (const floor of house.plan.floors) for (const [kind,i,j,side,wasI=i,wasJ=j] of floor.plan.loot) {
+    const cx=(house.ox+floor.level*PAGE)/2+wasI, cz=house.oz/2+wasJ;
     if (!mine(Math.floor(cx),Math.floor(cz))) continue;
     const at=standAt(kind,i,j,side);
     add(kind,Math.floor(cx),Math.floor(cz),{x:house.ox+floor.level*PAGE+at.x,z:house.oz+at.z,turn:at.yaw});
@@ -195,7 +195,7 @@ const SITE_BLOCKS={ farmhouse:[[-3,-2.35,.48,.33],[.6,-1,.85,.5],[2.95,.4,.3,.3]
 function homeWall(x,z,radius) {
   if (Math.abs(x)>3+radius || z>3+radius || z< -7-radius) return false;
   return homeFurniture(x,z,radius*.6) || Math.abs(x)+radius>2.72 || z-radius< -6.72 ||
-    (z+radius>2.7 && (!game.doorOpen || Math.abs(x)+radius>.94));
+    (z+radius>2.7 && (!game.doorOpen || Math.abs(x)+Math.min(radius,.34)>DOOR_HALF));
 }
 // Only resource nodes have a footprint. Scattered ground cover stays passable.
 function solidNode(x,z,size) {

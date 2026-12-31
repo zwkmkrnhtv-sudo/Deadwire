@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","stance","sight","headquarters","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","stance","sight","rooms","furnishings","headquarters","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -465,6 +465,45 @@ test("The land is the same after walking away and back",()=>{
   Object.assign(game.hero,{x:0,z:4}); growLand();
   expect(list()===before,"different land");
 });
+// ---------- Added in 0.21: rooms, doors and line of sight ----------
+
+test("You slide into a doorway when you walk at it a little off, in every building and at home",()=>{
+  let bad=[]; const walk=(x,z,a,b,n=100)=>{ Object.assign(game.hero,{x,z,stamina:100}); for(let i=0;i<n;i++) updateGame(1/60,{moveX:a,moveZ:b,aimX:x+a*9,aimZ:z+b*9}); };
+  game.animals=[]; game.doorOpen=true; walk(.7,5,0,-1); expect(homeInterior(game.hero.x,game.hero.z),"home: "+game.hero.x+","+game.hero.z);
+  for(const house of HOUSES) { const d=house.plan.doors.find(d=>d.type==="main"), [a,b]=SIDE_WAY[d.side]; game.zombies=[]; game.openDoors.add(doorKey(house,d.n)); game.nodes.clear(); growLand(house.x,house.z);
+    walk(house.ox+d.x+a*1.6+b*.6,house.oz+d.z+b*1.6+a*.6,-a,-b,70); if(siteInside(game.hero.x,game.hero.z)!==house) bad.push(house.name); }
+  expect(!bad.length,"not in: "+bad.join());
+});
+test("Every room has a name and a door that fits, and every door has a model name",()=>{
+  for(const house of HOUSES) for(const floor of house.plan.floors) { floor.rooms.forEach((row,j)=>[...row].forEach((c,i)=>{ if(c!==" ") { const t=roomTypes(house.plan.kind,floor.level-house.plan.low); expect(ROOMS[t[c]],house.kind+" "+floor.level+" room "+c); } }));
+    for(const d of house.plan.doors) if(!d.outer) expect(doorStyle(house,d)!=="plain" || /hall|stairs/i.test(roomAt(house,d.level,(d.x-SIDE_WAY[d.side][0])/2,(d.z-SIDE_WAY[d.side][1])/2).name),house.kind+" plain door"); }
+});
+
+test("They beat on the door only when they know you are there, and it takes them a while",()=>{
+  const house=HOUSES.find(h=>h.name==="Blue house"), d=house.plan.doors.find(d=>d.type==="main"), [a,b]=SIDE_WAY[d.side]; game.animals=[]; game.nodes.clear(); game.openDoors.clear(); game.elapsed=5; roomFor=()=>null;
+  const heard=[], old=happened; happened=(t,...r)=>{ heard.push(t); old(t,...r); };
+  try {
+    const put=more=>{ game.zombies=[]; heard.length=0; game.openDoors.clear(); poundings.clear(); const z=addZombie("walker",house.ox+d.x+a*1.2,house.oz+d.z+b*1.2,{rising:0,roam:true,originX:house.ox+d.x+a*3,originZ:house.oz+d.z+b*3,idle:9,...more}); Object.assign(game.hero,{x:house.ox+d.x-a*2,z:house.oz+d.z-b*2,hp:100}); return z; };
+    const quiet={...still,sneak:true}; put({}); for(let i=0;i<360;i++) updateGame(1/60,quiet); expect(!heard.includes("pound"),"it doesn't know, but beats on the door");
+    put({after:4}); run(6); const blows=heard.filter(t=>t==="pound").length; expect(blows>=4 && blows<=7,"blows: "+blows); expect(!doorOpenAt(house,d.n),"open too soon"); run(7); expect(heard.includes("doorbreak") && doorOpenAt(house,d.n),"it never gives way: "+heard.filter(t=>t==="pound").length);
+    put({after:4}); Object.assign(game.hero,{x:house.ox+2,z:house.oz}); for(let i=0;i<900;i++) updateGame(1/60,quiet); expect(!heard.includes("doorbreak"),"it never loses interest");
+  } finally { happened=old; }
+});
+
+test("Everything you find is good for something you build, or for a tool, a meal or a wound",()=>{
+  const built=new Set(Object.values(SETTINGS.pieces).filter(s=>s.cat).flatMap(s=>Object.keys(s.cost))), all=new Set(Object.values(PLACE_LOOT).flatMap(l=>Object.keys(l)));
+  const idle=[...all].filter(k=>["Parts","Materials","Supplies"].includes(ITEMS[k].kind) && !built.has(k) && !ITEMS[k].life && !["arrow","feed","manual"].includes(k)); expect(!idle.length,"no use in building: "+idle);
+  for(const k of all) expect(usesOf(k).length || ITEMS[k].eat || ITEMS[k].heal || ITEMS[k].kind==="Tools" || ITEMS[k].kind==="Clothing" || ["arrow","feed","seed"].includes(k),k+" has no use at all");
+});
+test("Finished rooms help: kitchen, bathroom, bedroom, living room, office and workshop",()=>{
+  game.nodes.clear(); game.animals=[]; stockUp(game.slots); setStock("wood",300); setStock("plank",200); setStock("circuit",9); setStock("block",40); setStock("hide",20); setStock("seed",9); setStock("glue",9); setStock("fiber",40); setStock("gears",3);
+  for(const [n,[key,set]] of Object.entries(ROOM_SETS).entries()) { Object.assign(game.hero,{x:20+n*20,z:40}); expect(!hasRoom(key),key+" too early"); set.needs.forEach((kind,i)=>{ Object.assign(game.hero,{x:20+n*20+i*2,z:43}); if(!anyBuilt(kind) || key!=="x") expect(placePiece(kind,10+n*10+i,20),kind+": "+whyNot(kind,10+n*10+i,20)); }); expect(hasRoom(key),key+" isn't finished"); expect(set.gives && roomParts(key).every(p=>p[1]),key); }
+  Object.assign(game.hero,{x:20,z:43,hunger:20}); game.slots[0]=newStack("food",3); game.selected=0; consume(0); expect(Math.abs(game.hero.hunger-20-ITEMS.food.eat*1.5)<.01,"kitchen: "+game.hero.hunger); expect(restInBed() && game.hero.rested===RESTED,"bed");
+  receive({mallet:1}); Object.assign(game.hero,{x:-20,z:43}); expect(placePiece("grinder",-10,20),"grindstone: "+whyNot("grinder",-10,20)); const blunt=newStack("bat"); blunt.life=5; game.slots[0]=blunt; run(5); expect(blunt.life>10,"still blunt: "+blunt.life);
+  const far=[...game.pieces.values()].find(p=>p.kind==="fridge"); forget(far); game.builds++; expect(!hasRoom("kitchen"),"still a kitchen"); game=unpackGame(packGame(game)); expect(hasRoom("office") && anyBuilt("closet"),"saved");
+  for(const [kind,s] of Object.entries(SETTINGS.pieces)) if(s.foot?.[2]) { const p={kind,x:0,z:0,rotation:0}; expect(touches(p,0,-s.foot[2],.3) && !touches(p,0,.9,.3),kind+" stands in the wrong place"); p.rotation=Math.PI/2; expect(touches(p,-s.foot[2],0,.3),kind+" turned"); }
+});
+
 // ---------- Added in 0.20: a headquarters that moves, and buildings you claim ----------
 
 function settle(x,z) {                   // everything learned, a repaired radio, and a station at this square
@@ -517,9 +556,14 @@ test("Inside you see only your room, and the next one when its door is open",()=
   Object.assign(game.hero,{x:house.x,z:house.z+house.deep+6}); expect(!inView(...here),"from outside through closed doors");
   const main=plan.doors.find(d=>d.type==="main"), [c,e]=SIDE_WAY[main.side], step=[house.ox+main.x-c,house.oz+main.z-e]; game.openDoors.add(doorKey(house,main.n)); Object.assign(game.hero,{x:house.ox+main.x+c*2,z:house.oz+main.z+e*2}); expect(inView(...step),"from the street through an open door");
 });
-test("Every building has rooms to discover, and the whole floor shows when all doors are open",()=>{
-  for (const house of HOUSES) for (const floor of house.plan.floors) { const all=floor.rooms.join("").replace(/ /g,"").length, first=floor.rooms.flatMap((r,j)=>[...r].map((c,i)=>c===" "?null:[i,j])).find(Boolean);
-    for (const d of house.plan.doors) game.openDoors.add(doorKey(house,d.n)); expect(squaresSeen(house,floor.level,[first]).size===all,house.kind+" floor "+floor.level+" "+squaresSeen(house,floor.level,[first]).size+"/"+all); }
+test("You need a straight line to see something: an open door shows a slice of the next room",()=>{
+  let slices=0; for (const house of HOUSES) for (const d of house.plan.doors) { if (d.outer || d.level) continue; const [a,b]=SIDE_WAY[d.side]; game.openDoors.clear(); game.openDoors.add(doorKey(house,d.n));
+    const room=side=>floorOf(house,0).room((d.x+a*side)/2,(d.z+b*side)/2), count=()=>[...seenIn(house)].filter(c=>floorOf(house,0).room(...c.split(",").map(Number))===room(1)).length;
+    Object.assign(game.hero,{x:house.ox+d.x-a,z:house.oz+d.z-b}); const all=floorOf(house,0).rooms.join("").split(room(1)).length-1, near=count(); expect(near>0,house.name+": nothing through the door"); if (near<all) slices++;
+    Object.assign(game.hero,{x:house.ox+d.x+a*.7,z:house.oz+d.z+b*.7}); expect(count()>=near,house.name+": less from inside the room"); }
+  expect(slices>8,"only "+slices+" slices");
+  // Your own square room shows whole.
+  const shop=HOUSES.find(h=>h.kind==="grocer"); game.openDoors.clear(); Object.assign(game.hero,{x:shop.ox+8,z:shop.oz+7}); expect([...seenIn(shop)].length===32,"the shop: "+seenIn(shop).size);
 });
 
 if(!inBrowser) test("No two files use the same name for something",()=>{
@@ -594,13 +638,15 @@ test("A tool is needed, isn't used up, and wears a little",()=>{
   receive({toolbox:1}); expect(placePiece("drawers",5,5) && game.slots.find(s=>s?.key==="toolbox").life===ITEMS.toolbox.life-1,"with a toolbox");
   const wood=carried("wood"), plank=carried("plank"); expect(beginRecipe("plank2"),"saw"); run(1.1); expect(carried("plank")===plank+2 && carried("wood")===wood-3,"two planks from three wood");
 });
+const roomSpot=(h,name)=>{ for(const f of h.plan.floors) for(let j=0;j<h.deep;j++) for(let i=0;i<h.wide;i++) if(f.room(i,j) && roomAt(h,f.level,i,j).name===name) return {x:h.ox+i*2+f.level*PAGE,z:h.oz+j*2}; };
 test("What you find fits the place and the container",()=>{
-  const roll=(name,kind,times=250)=>{ const h=HOUSES.find(h=>h.name===name), all={}; for(let i=0;i<times;i++) for(const [k,n] of Object.entries(rollLoot({kind,x:h.ox+.5,z:h.oz+.5}))) all[k]=(all[k]||0)+n; return all; };
-  const shop=roll("Crossroads Hardware","crate"), home=roll("Blue house","cupboard"), ward=roll("Clinic","medbox"), works=roll("Workshop","crate");
+  const roll=(name,kind,room,times=250)=>{ const h=HOUSES.find(h=>h.name===name), all={}, at=roomSpot(h,room); for(let i=0;i<times;i++) for(const [k,n] of Object.entries(rollLoot({kind,...at}))) all[k]=(all[k]||0)+n; return all; };
+  const shop=roll("Crossroads Hardware","crate","Shop"), home=roll("Blue house","cupboard","Kitchen"), ward=roll("Clinic","medbox","Ward"), works=roll("Workshop","crate","Garage");
+  const washed=roll("Blue house","medbox","Bathroom"), slept=roll("Blue house","wardrobe","Bedroom"); expect(washed.cleaner>50 && !washed.food && slept.cloth>100 && !slept.cleaner,"rooms "+JSON.stringify([washed,slept]));
   expect(shop.nails>50 && shop.cable>10 && !shop.food,"hardware store "+JSON.stringify(shop)); expect(home.food>20 && !home.bearing && home.cloth,"home "+JSON.stringify(home));
   expect(ward.bandage>50 && Object.keys(ward).every(k=>BOXES.medbox.only.includes(k)),"clinic"); expect(works.bearing && works.sheet && !works.cloth,"workshop");
   expect(lootPlace({x:SITES[2][2],z:SITES[2][3]})==="camp" && lootPlace({x:PLACES.farm.x,z:PLACES.farm.z+6})!=="house","camp or farm: "+lootPlace({x:PLACES.farm.x,z:PLACES.farm.z+6}));
-  game.rules={...game.rules,loot:2}; const more=Object.keys(roll("Workshop","crate",1)); game.rules={...game.rules,loot:0}; expect(more,"rolls");
+  game.rules={...game.rules,loot:2}; const more=Object.keys(roll("Workshop","crate","Garage",1)); game.rules={...game.rules,loot:0}; expect(more,"rolls");
 });
 test("Two worlds have different finds, and what doesn't fit lies at your feet",()=>{
   const first=seed=>{ newGame(seed); const h=HOUSES.find(h=>h.name==="Workshop"); return JSON.stringify([1,2,3,4,5].map(()=>rollLoot({kind:"cache",x:h.ox+.5,z:h.oz+.5}))); };

@@ -235,7 +235,7 @@ function buildingHTML() {
       <small>${s.about}</small><small>${pieceFacts(kind)}</small></span>${locked?`<i>${lacks?"Find "+FINDS[s.find].name.toLowerCase():"Learn "+TECHS[s.tech].name}</i>`:""}</button>`;
   }).join("");
   return `<div class="tabs"><button data-place="repair">Repair</button><button data-place="upgrade">Upgrade</button><button data-place="remove">Remove</button></div>
-    <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${category==="Structures"?claimHTML()+cabinHTML():""}${cards}</div>`;
+    <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${category==="Structures"?claimHTML()+cabinHTML():category==="Furniture"?roomsHTML():""}${cards}</div>`;
 }
 function techHTML() {
   const banner=game.decoded?`<div class="row big"><button data-go="Companions">${game.crew.length?"Companions":"Laboratory"}</button></div>`:"";

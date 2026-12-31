@@ -1,6 +1,6 @@
 # DEADWIRE: HORDE PROTOCOL: rules for the AI
 
-Read this whole file before you change anything. Then read `DIRECTION.md`: the owner's own words, and the source of truth for what the game becomes.
+Read this whole file before you change anything. Then read `DIRECTION.md` and `PROPERTIES.md`: the owner's own words, and the source of truth for what the game becomes.
 
 ## The game
 A 3D browser survival game. Gather wood, stone and scrap to fortify and repair your house.

@@ -100,6 +100,7 @@ const shared={
   surfaceMap:{value:pictureStack(SURFACES.map(()=>new Uint8Array([128,128,128,60])),1)}, clock:{value:0}, hero:{value:new THREE.Vector3()}, coverRadius:{value:22}, coverCentre:{value:new THREE.Vector2()},
   groundMask:{value:null}, groundMap:{value:pictureStack([0,1,2,3].map(()=>new Uint8Array([84,74,52,128])),1)}, wet:{value:0},
   building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
+  sightMap:{value:null}, sightBox:{value:new THREE.Vector4()}, sightSpan:{value:new THREE.Vector2(999,-999)},     // darkness.js
 };
 
 const WORLD_VERTEX=`
@@ -125,6 +126,11 @@ const GRIME=`
       base=mix(base,vec3(dot(base,vec3(.3,.55,.15))),.22);`;
 // Haze in the distance, and thin mist that lies in the low ground at dawn and at night.
 const HAZE=`#include <opaque_fragment>
+  // Inside a building: dark where you have no line of sight.
+  if(vWorld.y>sightSpan.x && vWorld.y<sightSpan.y) {
+    vec2 plan=(vWorld.xz-sightBox.xy)*sightBox.zw;
+    if(plan.x>0. && plan.y>0. && plan.x<1. && plan.y<1.) gl_FragColor.rgb*=mix(.045,1.,smoothstep(.06,.94,texture2D(sightMap,plan).r));
+  }
   float hazeDepth=smoothstep(hazeSpan.x,hazeSpan.y,length(vViewPosition));
   float low=mist.a*exp(-max(0.,vWorld.y+1.6)*.42)*smoothstep(7.,34.,length(vWorld.xz-hero.xz));
   gl_FragColor.rgb=mix(gl_FragColor.rgb,mist.rgb,1.-(1.-low)*(1.-hazeDepth*hazeDepth*.94));`;
@@ -135,7 +141,7 @@ function patch(material,key,change) {
     Object.assign(shader.uniforms,shared);
     shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vWorld;");
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>",
-      "#include <common>\nvarying vec3 vWorld;\nuniform vec3 hero;\nuniform vec4 mist;\nuniform vec2 hazeSpan;");
+      "#include <common>\nvarying vec3 vWorld;\nuniform vec3 hero;\nuniform vec4 mist;\nuniform vec2 hazeSpan;\nuniform sampler2D sightMap;\nuniform vec4 sightBox;\nuniform vec2 sightSpan;");
     change(shader);
     shader.vertexShader=shader.vertexShader.replace("#include <project_vertex>","#include <project_vertex>"+WORLD_VERTEX);
     shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",HAZE);

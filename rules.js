@@ -187,9 +187,10 @@ function updateGame(dt, controls) {
 
 function survival(dt, controls) {
   const hero = game.hero;
-  hero.hunger = Math.max(0, hero.hunger - dt * SURVIVAL.hungerPerSecond * game.rules.needs * gearFactor("hunger"));
+  hero.hunger = Math.max(0, hero.hunger - dt * SURVIVAL.hungerPerSecond * game.rules.needs * gearFactor("hunger") * (hasRoom("living") ? .5 : 1));
+  hero.rested = Math.max(0, (hero.rested || 0) - dt);
   updateStance(controls);
-  const rate = hero.running ? -SURVIVAL.staminaPerSecond : game.swing ? 0 : SURVIVAL.recovery;
+  const rate = hero.running ? -SURVIVAL.staminaPerSecond * (hero.rested > 0 ? .67 : 1) : game.swing ? 0 : SURVIVAL.recovery;
   hero.stamina = Math.min(100, Math.max(0, hero.stamina + dt * rate));
   if (hero.stamina === 0) hero.exhausted = true;
   if (hero.stamina > 20) hero.exhausted = false;
@@ -203,7 +204,7 @@ function updateHero(dt, controls) {
     return;
   }
   hero.calm -= dt;                       // you heal quickly once nothing has hit you for a while
-  hero.hp = Math.min(spec.hp, hero.hp + spec.heal * dt * (hero.calm > 0 ? .2 : 1) * (nursed() ? 4 : 1) * (hero.hunger > 0 ? 1 : .2));
+  hero.hp = Math.min(spec.hp, hero.hp + spec.heal * dt * (hero.calm > 0 ? .2 : 1) * (nursed() ? 4 : hasRoom("bathroom") ? 3 : byCabinet() ? 2 : 1) * (hero.hunger > 0 ? 1 : .2));
 
   let { moveX, moveZ } = controls;
   if (hero.tower) {                      // on the watchtower you only turn and shoot
@@ -224,6 +225,7 @@ function updateHero(dt, controls) {
   const was0 = { x: hero.x, z: hero.z };
   if (!walkBlocked(x, hero.z, 0.5) && !atPit(x, hero.z, hero.x, hero.z)) hero.x = x;
   if (!walkBlocked(hero.x, z, 0.5) && !atPit(hero.x, z, hero.x, hero.z)) hero.z = z;
+  if (moveX || moveZ) throughDoor(hero, was0, moveX, moveZ, step);
   if (hero.x === was0.x && hero.z === was0.z && (moveX || moveZ)) stepClear(hero);      // never stuck for good
   const was = hero.x;
   if (climb(hero)) { controls.aimX += hero.x - was; happened("climb", hero.x, hero.z); }
@@ -444,11 +446,29 @@ function detour(c,goal) {
   while(best.prev) { path.push(crewPoint(best)); best=best.prev; }
   return path;
 }
+// In or out of your cabin: line up with the door, then straight through.
+function cabinDoor(who,goal) {
+  const inside=homeInterior(who.x,who.z);
+  if(levelOf(who.x) || levelOf(goal.x) || inside===homeInterior(goal.x,goal.z) || !game.doorOpen || Math.hypot(who.x,who.z)>14) return null;
+  const lined=Math.abs(who.x)<.14 && (inside?who.z>1.9:who.z<3.9);
+  return {x:0,z:lined===inside?3.8:2};
+}
+// Doorways are narrow. Walk at one a little beside its middle and you slide in instead of catching on the frame.
+function throughDoor(hero,was,moveX,moveZ,step) {
+  let door=null;
+  if(!levelOf(hero.x) && game.doorOpen && Math.abs(hero.x)<1.3 && Math.abs(hero.z-2.86)<1.2) door={x:0,z:2.86,flat:true};
+  else { const d=doorsNear(hero.x,hero.z,1.6).find(d=>d.open); if(d) door={x:d.x,z:d.z,flat:d.door.flat}; }
+  if(!door) return;
+  const along=door.flat?"z":"x", side=door.flat?"x":"z", go=door.flat?moveZ:moveX, off=door[side]-hero[side];
+  if(Math.abs(go)<.35 || Math.abs(hero[along]-was[along])>step*.2 || (door[along]-hero[along])*go<-.5 || Math.abs(off)<.02 || Math.abs(off)>1) return;
+  const to=hero[side]+Math.sign(off)*Math.min(Math.abs(off),step*.9), x=door.flat?to:hero.x, z=door.flat?hero.z:to;
+  if(!walkBlocked(x,z,.5)) { hero.x=x; hero.z=z; }
+}
 function crewWalk(c,goal,dt,stop) {
   if(isUnder(c.x)) return walkUnder(c,goal,dt,stop);
   if(gap(c,goal)<=stop && sameRoom(c,goal)) { c.path=[]; return true; }
   if(c.path?.length && gap(c,c.path.at(-1))<.13) c.path.pop();
-  const next=c.path?.at(-1)||wayTo(c,goal), dx=next.x-c.x,dz=next.z-c.z;
+  const next=c.path?.at(-1)||cabinDoor(c,goal)||wayTo(c,goal), dx=next.x-c.x,dz=next.z-c.z;
   const ratio=Math.min(1,paceOf(c)*dt/(Math.hypot(dx,dz)||1));
   c.angle=Math.atan2(dx,dz);
   const x=c.x+dx*ratio,z=c.z+dz*ratio;
