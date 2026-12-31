@@ -22,5 +22,5 @@ What the owner asked for on the evening of Dec 31, shortened. It adds to `DIRECT
 - [x] Camera: distance, angle, walls and trees that fade, stairs
 - [x] Animation: blending, turning, no sliding feet
 - [x] Interactions, searching, building feedback
-- [ ] Companions, hordes
-- [ ] Menus, sound, icon, speed
+- [x] Companions, hordes
+- [x] Menus, sound, icon, speed

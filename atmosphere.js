@@ -75,7 +75,7 @@ const HOURS={
 };
 for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);
 const air={sun:new THREE.Color(),sky:new THREE.Color(),ground:new THREE.Color(),air:new THREE.Color(),power:0,fill:0,mist:0,wind:0};
-const greyAir=new THREE.Color(), RUSTY={moon:new THREE.Color(0xffa27a),haze:new THREE.Color(0x4a2f2a),sky:new THREE.Color(0xa08468)};
+const greyAir=new THREE.Color(), RUSTY={moon:new THREE.Color(0xffa27a),haze:new THREE.Color(0x4a2f2a)};
 const sunWay=new THREE.Vector3(), sideWay=new THREE.Vector3(), upWay=new THREE.Vector3(), spotAt=new THREE.Vector3();
 
 function blendHours(shares) {
@@ -99,7 +99,7 @@ function drawLight(dt, time) {
   blendHours(day?{dawn,sunset:dusk*(1-dark),night:dark,day:1-dawn-dusk*(1-dark)-dark}:
     {sunset:step01(.07,0,fraction)*.5,dawn:step01(.93,1,fraction)*.8,night:1-step01(.07,0,fraction)*.5-step01(.93,1,fraction)*.8});
   // On a horde night the moon comes up rusty behind the smoke.
-  if(alert) { const deep=step01(.02,.14,fraction)*step01(1,.94,fraction); air.sun.lerp(RUSTY.moon,.5*deep); air.air.lerp(RUSTY.haze,.6*deep); air.sky.lerp(RUSTY.sky,.45*deep); air.mist+=.1*deep; }
+  if(alert) { const deep=step01(.02,.14,fraction)*step01(1,.94,fraction); air.sun.lerp(RUSTY.moon,.36*deep); air.air.lerp(RUSTY.haze,.18*deep); air.power*=1+.55*deep; air.fill*=1+.12*deep; }
   // Clouds take the sun and turn everything a little grey; lightning lights it all up for a moment.
   updateWeather(dt);
   const {cloud,fog,rain,flash}=weather, dull=Math.max(cloud,fog*.7);

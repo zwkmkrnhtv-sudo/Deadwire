@@ -185,7 +185,7 @@ function roofOver(layout,look,floor,high,out,shade) {
     // Tar strips with their seams, patches, moss along the edge and grit that the rain washed together.
     for (const s of [-.5,.5]) out.push(roofBit(0x2f302e,2.02,.05,x,.0,z+s,0,high)); if (houseRoll(i,j,71)>.5) out.push(roofBit(0x33342f,.05,2.02,x+houseRoll(j,i,72)-.5,.001,z,0,high));
     if (houseRoll(i,j,73)>.62) out.push(roofBit(mixColor(c,0x1f201e,.62),1.1+houseRoll(i,j,74),.8,x,.004,z,houseRoll(i,j,75)>.5?90:4,high));
-    if (houseRoll(i,j,76)>.55) for (let k=0;k<4;k++) out.push(Object.assign(roofBit([0x5b6040,0x4f5638,0x66644a][k%3],.35+.3*houseRoll(k,i,77),.3+.25*houseRoll(k,j,78),x+(houseRoll(i,k,79)-.5)*1.5,.006+k*.001,z+(houseRoll(j,k,80)-.5)*1.5,k*50+i*20,high,"cloth"),{0:"disc"}));
+    if (houseRoll(i,j,76)>.55) for (let k=0;k<4;k++) out.push(Object.assign(roofBit([0x55573f,0x4b4e3a,0x5c5845][k%3],.2+.24*houseRoll(k,i,77),.16+.2*houseRoll(k,j,78),x+(houseRoll(i,k,79)-.5)*1.5,.006+k*.001,z+(houseRoll(j,k,80)-.5)*1.5,k*50+i*20,high,"cloth"),{0:"disc"}));
     if (houseRoll(i,j,81)>.7) for (let k=0;k<6;k++) out.push(["rockS",[0x7b786f,0x65635b][k%2],[.09,.05,.08],[x+(houseRoll(k,i,82)-.5)*1.7,high+.13,z+(houseRoll(k,j,83)-.5)*1.7],[0,k*50,0],"stone"]);
     for (const side of "NESW") { const [a,b]=SIDE_WAY[side]; if (floor.room(i+a,j+b)) continue;
       const own=floor.room(i,j)===NEW_ROOM; out.push(own?timber(shade(SKINS.plank[1],i+j),a?.24:2.26,.5,b?.24:2.26,x+a,high+.33,z+b):look.wall===timber?timber(look.c,a?.24:2.26,.5,b?.24:2.26,x+a,high+.33,z+b):look.wall(look.c,a?.26:2.26,.5,b?.26:2.26,x+a,high+.33,z+b),cement(STONE,a?.38:2.36,.1,b?.38:2.36,x+a,high+.62,z+b)); }

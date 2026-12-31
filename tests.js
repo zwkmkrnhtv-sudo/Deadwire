@@ -683,6 +683,16 @@ if(!inBrowser) test("No two files use the same name for something",()=>{
 // ---------- Added in 0.19: control after the first horde, teams, carriers and scouts ----------
 
 const friend=(modules=[],more={})=>{ const c={...newSubject("walker",5,100),modules:["link",...modules],x:game.hero.x+2,z:game.hero.z,angle:0,wait:0,scan:0,path:[],order:"Hold",anchor:{x:game.hero.x+2,z:game.hero.z},...more}; game.crew.push(c); return c; };
+test("Companions keep out of each other's way and stand still when you do", () => {
+  game.nodes=new Map(); game.animals=[]; Object.assign(game.hero,{x:0,z:30}); game.crew=[];
+  for (let i=0;i<5;i++) friend([],{order:"Follow",special:true,x:game.hero.x,z:game.hero.z+3});
+  if (game.crew.length<5) return expect(false,"five friends");
+  for (let i=0;i<600;i++) { game.zombies=[]; updateCrew(1/60); }
+  const near=Math.min(...game.crew.flatMap((a,i)=>game.crew.slice(0,i).map(b=>gap(a,b))));
+  expect(near>.6,"they stand apart, "+near.toFixed(2)+" m"); expect(game.crew.every(c=>gap(c,game.hero)>.8 && gap(c,game.hero)<4.5),"around you");
+  const at=game.crew.map(c=>c.x+c.z); for (let i=0;i<120;i++) { game.zombies=[]; updateCrew(1/60); }
+  expect(game.crew.every((c,i)=>Math.abs(c.x+c.z-at[i])<.08),"and they stand still");
+});
 test("Surviving the first horde brings the signal, and no amplifier is needed",()=>{
   newGame(5); game.radio.fixed=true; listen(); expect(waitingSignal()===null || waitingSignal()?.id!=="echo12","too early");
   game.day=hordeEvery(); expect(waitingSignal()?.id!=="echo12","before the horde"); game.day=hordeEvery()+1;
