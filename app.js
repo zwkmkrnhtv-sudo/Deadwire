@@ -108,7 +108,7 @@ function useNearby(target) {
   if (item.slots && item.kind!=="pickup") return openMenu("Storage",item);
   if (SETTINGS.pieces[item.kind]?.grid) return openMenu("Production");
   if (item.kind==="bed") { hero.stamina=100; return say("Rested"); }
-  if (item.kind==="radio") return openRadio();
+  if (item.kind==="radio" || item.kind==="radioPost") { askMove=null; return openRadio(); }
   if (item.kind==="find") {
     if(item.key==="neural" && !heard("echo12")) return say("Locked. Listen to your cabin radio first");
     if(item.key==="neural" && !game.wardenDown) return say("Warden lock · Defeat the Warden first");
@@ -206,7 +206,7 @@ function useTool() {                     // while it is held, so you can draw a 
     return upgradePiece(cx,cz,side)?say("Upgraded"):no("Need "+materials(cost));
   }
   if (tool==="remove") {
-    if (!removePiece(cx,cz,side)) no(topPiece(cx,cz,side)?.subject || topPiece(cx,cz,side)?.slots?.some(Boolean) || topPiece(cx,cz,side)?.caught?.length?"Empty it first":"Nothing here");
+    if (!removePiece(cx,cz,side)) no(topPiece(cx,cz,side)?.subject || topPiece(cx,cz,side)?.slots?.some(Boolean) || topPiece(cx,cz,side)?.caught?.length?"Empty it first":topPiece(cx,cz,side) && topPiece(cx,cz,side)===basePost()?"You live here":"Nothing here");
   } else {
     const why=whyNot(tool,cx,cz,side);
     if (why) return no(why==="Need more"?"Need "+materials(priceOf(tool)):why);
@@ -288,6 +288,8 @@ function tellPlayer(event) {
   if (type==="speaker") say(more?"Cable cut. "+more+" to go":"All cut. Now it feels your blows");
   if (type==="choked") say("You broke its shout. Hit it now");
   if (type==="scouted") say(more);
+  if (type==="moved") say("Your headquarters is now "+(more==="cabin"?"your cabin":more==="base"?"here":"the "+more));
+  if (type==="claimed") say(more+" is yours");
   if (type==="ambush") say("It never saw you");
   if (type==="orders") say((more[0]?"Team "+more[0]:"Everyone")+": "+({Home:"return home",Hold:"wait here"}[more[1]]||more[1].toLowerCase()));
   if (type==="roar" && more==="call") say("It calls for help");
@@ -313,7 +315,7 @@ function drawStance(dt) {
 const pad=n=>String(n).padStart(2,"0");
 function drawBars(dt) {
   const hero=game.hero, day=game.phase==="day";
-  setBar("houseBar",game.houseHp/houseMost());
+  setBar("houseBar",baseHp());
   setBar("heroBar",hero.hp/SETTINGS.hero.hp);
   setBar("hungerBar",hero.hunger/100);
   setBar("staminaBar",hero.stamina/100);
@@ -327,9 +329,9 @@ function drawBars(dt) {
   setText("hordeLabel",active?"Horde":"Next horde");
   el("hordeBox").classList.toggle("alert",active||seconds<=SETTINGS.warningSeconds);
   el("hordeBox").classList.toggle("near",hordeDay());
-  const me=surfaceSpot(), far=Math.hypot(me.x,me.z);
+  const home=baseSpot(), far=farTo(home.x,home.z);
   drawCrewChip();
-  setText("way",far>14?`Home ${arrowTo(0,0)} ${Math.round(far)} m · ${walkText(far)}`:"");
+  setText("way",far>14?`Home ${arrowTo(home.x,home.z)} ${Math.round(far)} m · ${walkText(far)}`:"");
   const item=localAction(), inHand=ITEMS[input.tool];
   setText("task",game.swing?"":game.jobs[0]?itemName(game.jobs[0].key)+" · "+Math.ceil(game.jobs[0].left)+" s":item?.planted?"Crop "+Math.floor(item.growth*100)+"%":"");
   setBar("swingBar",game.swing?1-game.swing/swingTime():0);
@@ -337,6 +339,7 @@ function drawBars(dt) {
   const eats=!item && inHand && (inHand.eat||inHand.heal);
   const action=eats?(inHand.eat?"Eat":"Use"):["gate","door","houseDoor","entry","siteDoor"].includes(item?.kind)?(item.open?"Close":"Open"):
     item?.slots && item.kind!=="pickup"?"Open":({bank:"Power",solarRack:"Power",conveyor:"Inspect",scopeDesk:"Research",cell12:"Inspect",rigBench:"Modify",tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",greenhouse:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",tower:hero.tower?"Climb down":"Climb up",bench:"Craft",find:"Take",hatch:"Go down",stairs:"Go up",generator:"Switch on",console:found(bunkerNow()?.note)?"Open door":"Read",card:"Take",cardDoor:bunkerNow() && bunkerState(bunkerNow().key).card?"Open":"Look",speaker:"Cut cable",cell:found("helmet")?"Fit helmet":"Look",cage:item?cageNeeds(item)||"Baited":"",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
+      radioPost:waitingSignal() && game.radio.fixed?"Listen":"Radio",
       radio:!game.radio.fixed?(RADIO_PARTS.every(found)?"Fix":"Look"):waitingSignal()?"Listen":"Radio"})[item?.kind]||(item?trapNeeds(item)||"Salvage":"");
   el("action").hidden=!action;
   setText("actionKey",keyName(keyFor("use")));
@@ -351,7 +354,7 @@ function drawBars(dt) {
   el("goal").classList.toggle("hot",!!goal.hot);
   lookAround();
   // The radio calls until you listen.
-  if ((radioCall-=dt)<=0) { radioCall=5; if (waitingSignal() && far<30) playSound("call",...RADIO); }
+  if ((radioCall-=dt)<=0) { radioCall=5; if (waitingSignal() && far<30) playSound("call",...(game.base?[home.x,home.z]:RADIO)); }
   const weapon=inHand && (inHand.gun||inHand.throw||inHand.melee);
   setText("attack",inHand?.gun?"Shoot":inHand?.throw?"Throw":weapon?"Attack":"Punch");
   messageTimer-=dt;

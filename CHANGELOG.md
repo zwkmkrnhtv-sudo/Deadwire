@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20: Somewhere better (Dec 31)
+**New**
+- Settling, a new technology after Carpentry and Zombie control. It gives the radio station: a radio with its own mast that you can build anywhere, also indoors.
+- A radio station can become your headquarters. Hordes go there, you wake up there, and the map and the arrow home point there. The game asks first. Everything at the old place stays, and you can move back to the cabin.
+- Claim an old building once every floor is clear. Then you can put storage, benches and furniture inside, upstairs too, and nobody moves back in.
+- Two new goals for it at the end of the list.
+
+**Changed**
+- If your headquarters is somewhere else and it falls, you dig out there. The empty cabin can't be lost any more.
+- The infected no longer appear within 21 metres of your headquarters, wherever it is.
+
 ## 0.19.1: Closed doors (Dec 31)
 From the owner's playtest.
 

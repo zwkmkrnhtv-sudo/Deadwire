@@ -1,6 +1,6 @@
 // The screens around the game: main menu, new game, saves, settings, credits, pause and the end.
 
-const GAME_VERSION="0.19.1";
+const GAME_VERSION="0.20.0";
 let screenName="title", screenBefore="title", newChoice={difficulty:"Survivor",rules:{}}, settingsTab="Graphics", waitingForKey="", sureOf="";
 
 const timeText=s=>s<3600?Math.max(1,Math.round(s/60))+" min":(s/3600).toFixed(1)+" h";
@@ -71,7 +71,7 @@ const SCREENS={
   pause:()=>`<h2>Paused</h2><p>Day ${game.day} · ${hordeDay()?"horde night":daysToHorde()+(daysToHorde()===1?" day":" days")+" to the horde"}</p>
     <div class="choices"><button class="main" data-do="resume">Carry on</button><button data-do="save">Save game</button><button data-do="load">Load game</button>
     <button data-do="settings">Settings</button><button data-do="quit">Main menu</button></div>${helpHTML()}`,
-  lost:()=>`<h2>The house fell</h2><p>You held out until day ${game.day}. The horde has moved on, and what you built and stored is still here.</p>
+  lost:()=>`<h2>${game.base?"Your base fell":"The house fell"}</h2><p>You held out until day ${game.day}. The horde has moved on, and what you built and stored is still here.</p>
     <div class="choices"><button class="main" data-do="rebuild">Dig out and rebuild</button><button data-do="load">Load game</button><button data-do="quit">Main menu</button></div>`,
 };
 const logo=()=>`<h1>DEADWIRE<span>HORDE PROTOCOL</span></h1><p class="tag">Build. Survive. Adapt. Control.</p>`;

@@ -15,6 +15,7 @@ const TECHS = {
   Survival:{ name:"Field training", branch:"Survival", about:"Harvest 30% faster.", cost:{scrap:5} },
   Construction:{ name:"Masonry", branch:"Construction", about:"New stone walls get 100 more health.", cost:{stone:10,scrap:5}, needs:["Survival"] },
   Carpentry:{ name:"Carpentry", branch:"Construction", about:"Storage sheds and watchtowers. You need it to build a bigger cabin.", cost:{plank:15,scrap:15}, needs:["Construction"] },
+  Settling:{ name:"Settling", branch:"Construction", about:"Claim old buildings, build a radio station, and move your headquarters there.", cost:{plank:20,cable:4,papers:1}, needs:["Carpentry","Control"] },
   Traps:{ name:"Trap making", branch:"Construction", about:"Jaw traps, swinging logs and fire trenches.", cost:{wood:25,scrap:10}, needs:["Survival"] },
   Grid:{name:"Settlement power",branch:"Electricity",about:"Solar racks, wood generators and battery banks. Power links automatically within ten metres.",cost:{scrap:18,circuit:1,manual:1},needs:["Machines"]},
   Lines:{name:"Production lines",branch:"Automation",about:"Conveyors, powered fabrication and machine upgrades.",cost:{steel:2,circuit:1,manual:1,drive:1},needs:["Grid"]},

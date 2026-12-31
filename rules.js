@@ -17,6 +17,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     slots: emptySlots(SETTINGS.belt + SETTINGS.pockets), selected: 0,
     gear: { head: null, torso: null, legs: null, feet: null, back: null, extra: null },
     learned: new Set(), jobs: [],
+    base: "", claimed: [], visitedBases: 0,       // where you live and which buildings are yours: headquarters.js
     houseHp: HOUSE_LEVELS[0].hp, houseLevel: 0, doorOpen: false,
     hero: { hunger: 100, stamina: 100, x: -1.2, z: -.6, angle: -.7, hp: SETTINGS.hero.hp, wait: 0, resting: 0, calm: 0, attack: null },
     pieces: new Map(),       // "cx,cz" -> piece
@@ -114,8 +115,7 @@ function recover() {
   for (const key in game.places) sleepPlace(key);
   if (bunkerNow()) clearBunker(bunkerNow());
   game.zombies = []; game.toSpawn = []; game.bullets = [];
-  game.houseHp = houseMost() * .2;
-  Object.assign(game.hero, { x: 0, z: 4, hp: 50, resting: 0, tower: null });
+  patchBase();
   game.phase = "night";
   dawn();
 }
@@ -128,20 +128,23 @@ function addZombie(kind, x, z, more = {}) {
 }
 // They come from outside your base, however big it is.
 function spawnEdge() {
+  const { x, z } = baseSpot();
   let far = 0;
-  for (const map of [game.pieces, game.edges]) for (const p of map.values()) if (!levelOf(p.x)) { const r = Math.max(Math.abs(p.x), Math.abs(p.z)); if (r < 60 && r > far) far = r; }
+  for (const map of [game.pieces, game.edges]) for (const p of map.values()) if (!levelOf(p.x)) { const r = Math.max(Math.abs(p.x - x), Math.abs(p.z - z)); if (r < 60 && r > far) far = r; }
   return Math.min(SETTINGS.spawnMost, Math.max(SETTINGS.spawnRadius, far + 9));
 }
 function spawnZombie(kind) {
   const edge = spawnEdge();
   const along = (random() * 2 - 1) * edge;
   let [x, z] = [[along, -edge], [along, edge], [-edge, along], [edge, along]][Math.floor(random() * 4)];
-  // Spawn outside a wall even if the player fortified the whole spawn ring.
-  while (solidAt(x, z, 0.45)) {
+  // Spawn outside a wall even if the player fortified the whole spawn ring, and never inside a building.
+  const base = baseSpot(), wall = () => solidAt(base.x + x, base.z + z, .45) || siteWall(base.x + x, base.z + z, .45) || siteInside(base.x + x, base.z + z);
+  while (wall() && Math.max(Math.abs(x), Math.abs(z)) < edge + 40) {
     if (Math.abs(x) >= Math.abs(z)) x += Math.sign(x) * SETTINGS.cell;
     else z += Math.sign(z) * SETTINGS.cell;
   }
-  addZombie(kind, x, z);
+  const end = SETTINGS.gridHalf * SETTINGS.cell - 1, within = v => Math.max(-end, Math.min(end, v));
+  addZombie(kind, within(base.x + x), within(base.z + z));
 }
 
 // ---------- One step of the game ----------
@@ -175,8 +178,8 @@ function updateGame(dt, controls) {
   updateBursts(dt);
   updateCrew(dt);
 
-  if (game.houseHp <= 0) {
-    game.houseHp = 0;
+  if (baseFell()) {
+    game.houseHp = Math.max(0, game.houseHp);
     game.phase = "lost";
     happened("lost");
   }
@@ -230,6 +233,7 @@ function updateHero(dt, controls) {
 }
 
 function updateZombies(dt) {
+  const home = baseSpot(), homeRoom = baseHouse();
   const hero = game.hero;
   for (const zombie of game.zombies) {
     if (zombie.rising > 0) { zombie.rising -= dt; continue; }
@@ -263,8 +267,9 @@ function updateZombies(dt) {
     const heroNear = hero.resting <= 0 && (zombie.roam ? zombie.after > 0 || zombie.mad > 0 : gap(hero, zombie) < (zombie.mad > 0 ? 14 : 6 * noticeNow()));
     // A noisy can draws them away, unless you stand right there.
     const lure = cage || !zombie.roam && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 2.6) && game.lures.find(l => Math.hypot(l.x - zombie.x, l.z - zombie.z) < 17);
-    let goal = wayTo(zombie, lure || (heroNear ? hero : { x: 0, z: 0 }));
-    if (!goal.x && !goal.z && !lure && !heroNear) { marchStuck(zombie, dt); goal = marchStep(zombie) || goal; }
+    const target = lure || (heroNear ? hero : home);
+    let goal = wayTo(zombie, target);
+    if (goal === home && !(homeRoom && inRing(homeRoom, zombie.x, zombie.z))) { marchStuck(zombie, dt); goal = marchStep(zombie) || goal; }
     const toX = goal.x - zombie.x, toZ = goal.z - zombie.z;
     const far = Math.hypot(toX, toZ) || 1;
     zombie.angle = Math.atan2(toX, toZ);
@@ -361,7 +366,7 @@ function hurtHero(damage) {
   hero.tower = null;
   hero.resting = SETTINGS.hero.restTime;
   if (bunkerNow()) clearBunker(bunkerNow());
-  for (const [x, z] of [[0, 4], [0, -8], [4, 0], [-4, 0], [0, 2], [2, 0], [0, -2], [-2, 0]])
+  for (const [x, z] of [[0, 4], [0, -8], [4, 0], [-4, 0], [0, 2], [2, 0], [0, -2], [-2, 0]].map(([a, b]) => { const at = baseSpot(); return [at.x + a, at.z + b]; }))
     if (!solidAt(x, z, 0.5)) { hero.x = x; hero.z = z; break; }
   happened("down");
 }

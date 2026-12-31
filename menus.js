@@ -235,7 +235,7 @@ function buildingHTML() {
       <small>${s.about}</small><small>${pieceFacts(kind)}</small></span>${locked?`<i>${lacks?"Find "+FINDS[s.find].name.toLowerCase():"Learn "+TECHS[s.tech].name}</i>`:""}</button>`;
   }).join("");
   return `<div class="tabs"><button data-place="repair">Repair</button><button data-place="upgrade">Upgrade</button><button data-place="remove">Remove</button></div>
-    <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${category==="Structures"?cabinHTML():""}${cards}</div>`;
+    <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${category==="Structures"?claimHTML()+cabinHTML():""}${cards}</div>`;
 }
 function techHTML() {
   const banner=game.decoded?`<div class="row big"><button data-go="Companions">${game.crew.length?"Companions":"Laboratory"}</button></div>`:"";
@@ -266,6 +266,7 @@ const ACT={
   sortBox:()=>{ sortSlots(openBox.slots); chosen=null; },
   takeAll:()=>{ openBox.slots.forEach((_,i)=>sendStack(i,openBox.slots,game.slots)); chosen=null; },
   feed:()=>{ const wants=SETTINGS.pieces[openBox.kind].makes.flatMap(m=>Object.keys(m.needs)); let any=false; game.slots.forEach((s,i)=>{ if (s && wants.includes(s.key)) any=sendStack(i,game.slots,openBox.slots)||any; }); if (!any) note="You have nothing it can use."; chosen=null; },
+  claim:()=>{ const no=whyNotClaim(buildingHere()); if (no) note=no; else claimHouse(); },
   cabin:()=>{ const no=whyNotHouse(); if (no) note=no; else if (upgradeHouse()) { closeMenu(); say(HOUSE_LEVELS[game.houseLevel].name+". "+HOUSE_LEVELS[game.houseLevel].gives); } },
   match:()=>{ stashMatching(openBox.slots); chosen=null; },
 };

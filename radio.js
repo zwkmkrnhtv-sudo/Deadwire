@@ -27,6 +27,7 @@ let shownSignal="";
 function radioHTML() {
   const {fixed,amp}=game.radio, picture=key=>flat?`<i class="letter">${FINDS[key].name.slice(0,2)}</i>`:`<img alt="" src="${pictures["find:"+key]||=(pictureTaken=true,takePicture([FINDS[key].model]))}">`;
   const partHTML=(key,where)=>`<div class="entry ${found(key)?"done":"off"}">${picture(key)}<span><b>${FINDS[key].name}</b><small>${found(key)?FINDS[key].about:where}</small></span><i>${found(key)?"Here":"Missing"}</i></div>`;
+  if (!fixed && stationHere()) return `<div class="radio"><p class="static">It hisses. It needs the frequency from the radio in your cabin. Fix that one first.</p></div>`;
   if (!fixed) {
     const ready=RADIO_PARTS.every(found);
     return `<div class="radio"><p class="static">Nothing. The battery is flat and the antenna wire is gone.</p><h3>What it needs</h3><div class="list">${RADIO_PARTS.map(key=>partHTML(key,`Try ${FINDS[key].where}, ${arrowTo(FINDS[key].x,FINDS[key].z)} ${roughly(farTo(FINDS[key].x,FINDS[key].z))} m from here`)).join("")}</div>
@@ -37,6 +38,7 @@ function radioHTML() {
   return `<div class="radio">${signal?`<div class="signal"><small>Signal from</small><b>${signal.from}</b>${signal.text.map(t=>`<p>${t}</p>`).join("")}</div>`:`<p class="static">Only static right now.</p>`}
     ${["log12","memo12","neural","tape"].filter(found).map(key=>`<div class="signal"><b>${FINDS[key].name}</b><p>${FINDS[key].about}</p></div>`).join("")}
     ${game.decoded?'<div class="row"><button data-go="Technology">Zombie research</button></div>':""}
+    ${hqHTML()}
     ${found("amp") && !amp?`<div class="row big"><button data-radio="mend">Fit the amplifier</button></div>`:""}
     ${lines.length?`<h3>Leads<span class="row"><button data-go="Map">Open the map</button></span></h3><div class="list">${lines.map(leadHTML).join("")}</div>`:""}
     ${old.length?`<h3>Heard before</h3><div class="row">${old.map(s=>`<button data-radio="${s.id}">${s.from}</button>`).join("")}</div>`:""}</div>`;
@@ -47,6 +49,7 @@ function leadHTML(l) {
 }
 // What the radio's own buttons do.
 function radioPressed(what) {
+  if (what.startsWith("hq:")) return hqPressed(what);
   if (what==="mend") {
     const done=mendRadio();
     if (done==="stronger") say("The radio hears much further now");
@@ -92,7 +95,7 @@ function landSVG() {
 }
 function mapHTML() {
   lookAround();
-  const h={...game.hero,...surfaceSpot()}, crew=game.crew.map(c=>({...c,...surfaceSpot(c)})), seen=(x,z)=>game.seen.has(Math.floor(x/SEEN)+","+Math.floor(z/SEEN)), list=leads(), around=[[0,0,45],[h.x,h.z,45],...list.map(l=>[l.x,l.z,l.size+22]),...game.pins.map(p=>[p.x,p.z,10]),...crew.map(c=>[c.x,c.z,12]),...[...game.seen].map(k=>k.split(",").map(n=>(+n+.5)*SEEN)).map(([x,z])=>[x,z,10])];
+  const h={...game.hero,...surfaceSpot()}, crew=game.crew.map(c=>({...c,...surfaceSpot(c)})), seen=(x,z)=>game.seen.has(Math.floor(x/SEEN)+","+Math.floor(z/SEEN)), list=leads(), around=[[0,0,45],[HOME.x,HOME.z,30],[h.x,h.z,45],...list.map(l=>[l.x,l.z,l.size+22]),...game.pins.map(p=>[p.x,p.z,10]),...crew.map(c=>[c.x,c.z,12]),...[...game.seen].map(k=>k.split(",").map(n=>(+n+.5)*SEEN)).map(([x,z])=>[x,z,10])];
   // Only as much land as there is something to see on, in a square.
   const west=Math.min(...around.map(a=>a[0]-a[2])), east=Math.max(...around.map(a=>a[0]+a[2])), north=Math.min(...around.map(a=>a[1]-a[2])), south=Math.max(...around.map(a=>a[1]+a[2]));
   const wide=Math.min(MAP*2,Math.max(180,east-west,south-north)), left=Math.max(-MAP,Math.min(MAP-wide,(west+east-wide)/2)), top=Math.max(-MAP,Math.min(MAP-wide,(north+south-wide)/2)), k=wide/400;
@@ -106,10 +109,10 @@ function mapHTML() {
   const seconds=Math.ceil(secondsToHorde()), time=seconds>=100?Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"):seconds+" s";
   return `<div class="split map"><div class="main"><svg id="map" viewBox="${left} ${top} ${wide} ${wide}" style="font-size:${(15*k).toFixed(1)}px" role="img" aria-label="Map">${landSVG()}${spots}${big}${rings}${crew.map(c=>`<circle cx="${flatX(c.x)}" cy="${c.z}" r="${4*k}" fill="#9ad7c8"/>${label(flatX(c.x),c.z,clean(c.name),"#9ad7c8",17)}`).join("")}
       ${pinSymbols(h,k)}
-      <path transform="scale(${k})" d="M0 -14 11 -4V9H-11V-4Z" fill="#ff963e" stroke="#15191a" stroke-width="2"/>
+      ${game.base?`<path transform="scale(${k*.8})" d="M0 -14 11 -4V9H-11V-4Z" fill="#8a8d86" stroke="#15191a" stroke-width="2"/>`:""}<path transform="translate(${game.base?HOME.x:0} ${game.base?HOME.z:0}) scale(${k})" d="M0 -14 11 -4V9H-11V-4Z" fill="#ff963e" stroke="#15191a" stroke-width="2"/>
       <path d="M0 -11 8 9 0 4 -8 9Z" transform="translate(${h.x.toFixed(1)} ${h.z.toFixed(1)}) rotate(${(180-h.angle*57.3).toFixed(0)}) scale(${k})" fill="#fff" stroke="#15191a" stroke-width="2"/></svg></div>
     <div class="side">${pinPanel()}${game.crew.length?'<div class="row"><button data-go="Companions">Companions</button></div>':""}<h3>Where to go</h3><div class="list">${list.map(leadHTML).join("")||`<p class="static">${game.radio.fixed?"No leads right now. The radio will call.":"The radio in your cabin could tell you about places. It's broken."}</p>`}</div>
-      <h3>Home</h3><div class="entry"><em>${farTo(0,3)<12?"•":arrowTo(0,3)}</em><span><b>${farTo(0,3)<12?"You're home":walkText(farTo(0,3))+" on foot"}</b><small>${game.phase==="night" && hordeDay()?"The horde is there now":"The next horde comes in "+time}</small></span></div></div></div>`;
+      ${claimHTML()}<h3>Home${game.base?" · "+clean(baseHouse()?.name||"Radio station"):""}</h3><div class="entry"><em>${farTo(HOME.x,HOME.z)<12?"•":arrowTo(HOME.x,HOME.z)}</em><span><b>${farTo(HOME.x,HOME.z)<12?"You're home":walkText(farTo(HOME.x,HOME.z))+" on foot"}</b><small>${game.phase==="night" && hordeDay()?"The horde is there now":"The next horde comes in "+time}</small></span></div></div></div>`;
 }
 
 function pinSymbols(me,k) {

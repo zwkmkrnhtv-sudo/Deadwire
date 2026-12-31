@@ -48,6 +48,7 @@ function district(x,z) {
   if (inside) return inside.name+(level<0?" · Cellar":level?" · Floor "+(level+1):"");
   x=flatX(x);
   if (Math.hypot(x,z)<16) return "Homestead";
+  if (game.base && !levelOf(x) && !siteInside(x,z) && fromBase(x,z)<16) return "Your base";
   const place=PLACES[placeAt(x,z)];
   if (place) return place.name+" · Risk "+place.risk;
   for (const {0:name,2:sx,3:sz,4:danger,pad=6} of sitesNear(x,z))
@@ -241,7 +242,7 @@ function explore(dt) {
   const h=game.hero;
   game.placeWait=(game.placeWait||0)-dt;
   if (game.placeWait<=0) { game.placeWait=.3; visitPlaces(); homeWarning(); wakeWarden(); game.cages=[...game.pieces.values()].filter(p=>p.kind==="cage"); }
-  if (game.phase!=="day" || levelOf(h.x) || Math.hypot(h.x,h.z)<21) return;
+  if (game.phase!=="day" || levelOf(h.x) || Math.hypot(h.x,h.z)<21 || fromBase(h.x,h.z)<21) return;
   game.scoutDelay=(game.scoutDelay||0)-dt;
   if (game.scoutDelay>0) return;
   game.scoutDelay=.25;

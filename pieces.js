@@ -39,6 +39,7 @@ SETTINGS.pieces = {
   chair:{ name:"Chair", cat:"Furniture", about:"Take a seat.", cost:{wood:4}, hp:40, foot:[.3,.3], indoors:true },
   bed:{ name:"Bed", cat:"Furniture", about:"Rest here and your stamina comes back at once.", cost:{wood:10,fiber:8}, hp:80, foot:[.62,.98], indoors:true },
   rug:{ name:"Rug", cat:"Furniture", about:"Makes it a home.", cost:{fiber:6}, hp:30, layer:"rug" },
+  radioPost:{ name:"Radio station", cat:"Structures", tech:"Settling", about:"A radio with its own mast. It works like the one in your cabin, and it can become your headquarters.", cost:{plank:12,sheet:3,cable:6,circuit:2,cell:2,tube:4}, tools:["driver","wrench"], hp:900, solid:true, indoors:true },
   shed:{ name:"Storage shed", cat:"Storage", size:[3,2], about:"Room for everything you bring home.", cost:{plank:24,block:8,nails:20}, tools:["mallet"], hp:320, solid:true, slots:48, tech:"Carpentry" },
   armory:{ name:"Armory", cat:"Storage", size:[2,2], about:"Weapons, tools and armor you hang in here mend by themselves.", cost:{plank:16,steel:4,bolts:6}, tools:["mallet"], hp:280, solid:true, slots:12, cares:1.5, tech:"Weapons" },
   tower:{ name:"Watchtower", cat:"Defense", size:[2,2], about:"Climb up. They can't reach you there, and your arrows fly much further.", cost:{wood:40,plank:14,nails:16,rope:2}, tools:["mallet"], hp:420, solid:true, climbs:true, reach:1.5, fall:15, tech:"Carpentry" },
