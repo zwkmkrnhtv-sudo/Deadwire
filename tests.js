@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","stance","sight","rooms","furnishings","headquarters","properties","renovate","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","stance","sight","rooms","furnishings","headquarters","properties","renovate","dressing","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -630,7 +630,7 @@ test("You claim a cleared building, furnish it, and live there",()=>{
   settle(-40,30); const house=HOUSES.find(h=>h.kind==="grocer"), spot=(i,j)=>[house.ox/2+i,house.oz/2+j]; Object.assign(game.hero,{x:house.ox+4,z:house.oz+8}); growLand(); game.nodes.clear();
   expect(whyNot("locker",...spot(0,5))==="Claim this building first","before: "+whyNot("locker",...spot(0,5))); const z=addZombie("walker",house.ox+10,house.oz+8,{rising:0,roam:true,originX:0,originZ:0,idle:9}); expect(/floor/.test(whyNotClaim(house)) && !claimHouse(house),"with one inside"); z.hp=0; game.zombies=[];
   expect(claimHouse(house) && claimed(house) && !claimHouse(house),"claim: "+whyNotClaim(house)); expect(whyNot("locker",...spot(3,5))==="Keep the doorway free" && whyNot("locker",...spot(0,3))==="Furniture in the way" && whyNot("wall",...spot(1,4))==="Not indoors",[whyNot("locker",...spot(3,5)),whyNot("locker",...spot(0,3)),whyNot("wall",...spot(1,4))].join());
-  Object.assign(game.hero,{x:house.ox+14,z:house.oz+4}); expect(placePiece("radioPost",...spot(0,5)),"station inside: "+whyNot("radioPost",...spot(0,5))); const post=pieceAt(...spot(0,5)); expect(moveBase(post) && baseHouse()===house && baseName()==="grocer","headquarters");
+  Object.assign(game.hero,{x:house.ox+14,z:house.oz+4}); const free=house.plan.floors[0].squares.map(([i,j])=>spot(i,j)).find(s=>{ Object.assign(game.hero,{x:s[0]*2+(s[0]*2>house.x?-2:2),z:s[1]*2}); return !whyNot("radioPost",...s); }); expect(free && placePiece("radioPost",...free),"station inside: "+free); const post=pieceAt(...free); expect(moveBase(post) && baseHouse()===house && baseName()==="grocer","headquarters");
   Object.assign(game.hero,{x:0,z:0}); game.phase="night"; game.day=3; for (let i=0;i<8;i++) spawnZombie("walker"); const hp=post.hp; run(75); expect(post.hp<hp,"they never got in: "+game.zombies.map(z=>[Math.round(z.x-house.ox),Math.round(z.z-house.oz)]).join(" "));
   for (let i=0;i<40;i++) { const r=roomFor("town"); expect(!r || siteInside(r.x,r.z)!==house,"somebody moved in"); }
 });

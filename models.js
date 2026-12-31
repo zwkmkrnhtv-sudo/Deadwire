@@ -88,21 +88,21 @@ function guessSurface(hex) {
 // Each corner also knows its surface picture, and how far it is from the edges of its part.
 function buildModel(parts) {
   let total=0;
-  const list=parts.map(([shape,hex,size,at,turn=[0,0,0],surface,joined])=>{
+  const list=parts.map(([shape,hex,size,at,turn=[0,0,0],surface,joined,fate])=>{
     const source=SHAPES[shape].index?SHAPES[shape].toNonIndexed():SHAPES[shape];
     total+=source.attributes.position.count;
-    return {shape,hex,size,at,turn,source,joined,made:SHAPES[shape].made,kind:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
+    return {shape,hex,size,at,turn,source,joined,fate,made:SHAPES[shape].made,kind:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
   });
   const positions=new Float32Array(total*3),normals=new Float32Array(total*3),colors=new Float32Array(total*3);
   const surf=new Float32Array(total*3),edge=new Float32Array(total*4).fill(9);
   const color=new THREE.Color(),moss=new THREE.Color(0x4f5a33),p=new THREE.Vector3(),n=new THREE.Vector3(),place=new THREE.Matrix4(),turned=new THREE.Quaternion();
   let o=0;
-  list.forEach(({shape,hex,size,at,turn,source,kind,made,joined},index)=>{
+  list.forEach(({shape,hex,size,at,turn,source,kind,made,joined,fate},index)=>{
     const where=source.attributes.position,facing=source.attributes.normal,flat=shape!=="tube" && !made,rock=shape.startsWith("rock");
     turned.setFromEuler(new THREE.Euler(...turn.map(d=>d*Math.PI/180)));
     place.compose(new THREE.Vector3(...at),turned,new THREE.Vector3(...size));
     // No two planks are quite the same shade.
-    const luck=((index*7919+hex)%97)/97, tile=TILE_METRES[kind]||1, shiftU=luck*7.3, shiftV=((index*31)%17)/17;
+    const luck=(fate??(index*7919+hex)%97)/97, tile=TILE_METRES[kind]||1, shiftU=luck*7.3, shiftV=((index*31)%17)/17;
     color.set(hex).multiplyScalar(["wood","stone","sheet"].includes(SURFACES[kind])?.84+.32*luck:1);
     const longest=made?made.grain:size[1]>=size[0]&&size[1]>=size[2]?1:size[0]>=size[2]?0:2;
     for(let i=0;i<where.count;i++,o++) {
@@ -123,7 +123,9 @@ function buildModel(parts) {
         if(kind===6) { const t=surf[o*3]; surf[o*3]=surf[o*3+1]; surf[o*3+1]=t; }
       } else { surf[o*3]=spot[u]/tile+shiftU; surf[o*3+1]=spot[v]/tile+(kind===7?0:shiftV); }
       surf[o*3+2]=kind;
-      if(shape==="box" && !joined) {     // joined: part of a longer wall, so no worn edge where two meet
+      if(shape==="box" && joined==="ends") {        // a board that goes on in the next square
+        edge[o*4+1]=(p.getComponent(v)+.5)*size[v]; edge[o*4+3]=(.5-p.getComponent(v))*size[v];
+      } else if(shape==="box" && !joined) {     // joined: part of a longer wall, so no worn edge where two meet
         edge[o*4]=(p.getComponent(u)+.5)*size[u]; edge[o*4+1]=(p.getComponent(v)+.5)*size[v];
         edge[o*4+2]=(.5-p.getComponent(u))*size[u]; edge[o*4+3]=(.5-p.getComponent(v))*size[v];
       }
@@ -131,6 +133,7 @@ function buildModel(parts) {
       if(own) color.setRGB(own[0],own[1],own[2]);
       p.applyMatrix4(place);
       n.set(n.x/size[0],n.y/size[1],n.z/size[2]).normalize().applyQuaternion(turned);
+      if(joined==='flat') { const up=Math.abs(n.y)>.7; surf[o*3]=(up?p.x:p.x+p.z)/tile; surf[o*3+1]=(up?p.z:p.y)/tile; }       // one picture across all squares
       positions.set([p.x,p.y,p.z],o*3); normals.set([n.x,n.y,n.z],o*3);
       let shade=n.y< -.5?.6:1, green=0;
       if(rock && kind===3) green=clamp01((n.y-.45)*1.9)*step01(.35,.65,worldNoise(p.x*1.7+hex%13,p.z*1.7+index*3))*(shape==="rockS"?.25:.7);

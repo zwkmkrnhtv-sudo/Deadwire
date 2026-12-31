@@ -9,6 +9,7 @@ const lens={
   toEyeX:0, toEyeZ:1,                    // from the player to the camera, on the ground
   tilt:.88,
 };
+const LENS=29;                           // a long lens from far away: buildings stand straight, and the world reads like a map
 const ZOOM={least:.5, most:1.9}, TILT={least:38, most:72};
 const setZoom=v=>{ options.zoom=Math.max(ZOOM.least,Math.min(ZOOM.most,v)); };
 const setTilt=v=>{ options.tilt=Math.max(TILT.least,Math.min(TILT.most,v)); };
@@ -35,7 +36,7 @@ function moveCamera(dt) {
   lens.toEyeX=Math.sin(lens.yaw); lens.toEyeZ=Math.cos(lens.yaw);
   const housed=homeInterior(who.x,who.z)||!!siteInside(who.x,who.z);
   indoors+=((housed?1:0)-indoors)*(1-Math.exp(-dt*5));
-  const far=24.4*(1-.2*indoors)*(1+.3*lens.high)*options.zoom*(camera.aspect<1?1.12:1);        // stand back on a tall phone screen
+  const far=33.5*(1-.16*indoors)*(1+.3*lens.high)*options.zoom*(camera.aspect<1?1.26:1);        // stand back on a tall phone screen
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
   const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=isUnder(who.x)?0:landHeight(lens.x,lens.z)+lens.up;
   const jx=jolt*lens.toEyeZ, jz=-jolt*lens.toEyeX;

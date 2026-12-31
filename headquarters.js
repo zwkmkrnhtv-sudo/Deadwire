@@ -67,7 +67,7 @@ function whyNotClaim(house) {
 function claimHouse(house=buildingHere()) {
   if (whyNotClaim(house) || !pay(claimCost())) return false;
   useTools(CLAIM.tools);
-  game.homes[house.name]={name:house.name,day:game.day,reach:0};
+  game.homes[house.name]={name:house.name,day:game.day,reach:0,dressed:true};
   planHouse(house);
   happened("claimed",game.hero.x,game.hero.z,house.name);
   return true;

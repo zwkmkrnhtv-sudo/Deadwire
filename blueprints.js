@@ -128,8 +128,10 @@ const FURNITURE = {
   cupboard:[.8,.33], medbox:[.45,.25], footlocker:[.67,.37], wardrobe:[.6,.32], desk:[.7,.35], safe:[.38,.36], crate:[.7,.7], cache:[.7,.7], debris:[.7,.6], salvage:[.7,.6],
 };
 
-BLUEPRINTS.oldhouse = { ...BLUEPRINTS.familyhouse, look:"oldhouse" };
-BLUEPRINTS.hillhouse = { ...BLUEPRINTS.familyhouse, look:"hillhouse" };
+// Same plan, other people: each has a furniture list of its own.
+const likeIt = (kind, look) => ({ ...BLUEPRINTS[kind], look, floors:BLUEPRINTS[kind].floors.map(f => ({ ...f, stuff:f.stuff.map(s => [...s]), loot:f.loot.map(s => [...s]) })) });
+BLUEPRINTS.oldhouse = likeIt("familyhouse", "oldhouse");
+BLUEPRINTS.hillhouse = likeIt("familyhouse", "hillhouse");
 
 // ---------- The same building, turned to the other side of the street ----------
 

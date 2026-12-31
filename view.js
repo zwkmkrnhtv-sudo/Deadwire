@@ -40,7 +40,7 @@ function setUpView(canvas) {
   scene = new THREE.Scene();
   scene.background = new THREE.Color();
   scene.fog = new THREE.Fog(0xffffff, 45, 95);
-  camera = new THREE.PerspectiveCamera(45, 1, 4, 170);
+  camera = new THREE.PerspectiveCamera(LENS, 1, 6, 190);
 
   sky = new THREE.HemisphereLight(0xffffff, 0x6a6a50, 1.2);
   sun = new THREE.DirectionalLight(0xffffff, 2.4);
