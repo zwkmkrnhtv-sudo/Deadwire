@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","stance","sight","rooms","furnishings","headquarters","properties","renovate","dressing","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","places","scenery","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","stance","sight","rooms","furnishings","headquarters","properties","renovate","dressing","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -1066,6 +1066,15 @@ test("An older save joins the story at the radio, not at the first axe",()=>{
   const old=unpackValueDeep(packGame(game)); old.version=3; for (const k of ["found","radio","places","supply","seen"]) delete old[k]; old.goal=15; old.day=5;
   game=makeWhole(old); growLand(); run(1);
   expect(game.radio && !game.radio.fixed && /radio|battery|wire/i.test(goalNow().text),"asks for: "+goalNow().text);
+});
+test("What stands in the streets leaves the way to every door and every find free",()=>{
+  freshGame(); const wrong=[];
+  for (const key in PLACES) for (const [x,z,w,d] of PLACES[key].blocks) {
+    for (const h of HOUSES) { for (const door of h.plan.doors) if (door.outer && !door.level && Math.abs(h.ox+door.x-x)<w+1.1 && Math.abs(h.oz+door.z-z)<d+1.1) wrong.push(h.name+" door "+x+","+z);
+      if (Math.abs(h.x-x)<h.wide+w-.1 && Math.abs(h.z-z)<h.deep+d-.1 && h.plan.floors.find(f=>f.level===0).squares.some(([i,j])=>Math.abs(h.ox+i*2-x)<w+1 && Math.abs(h.oz+j*2-z)<d+1)) wrong.push("in "+h.name+" "+x+","+z); }
+    for (const [kind,nx,nz] of PLACES[key].nodes) if (Math.abs(nx-x)<w+.5 && Math.abs(nz-z)<d+.5) wrong.push(kind+" "+nx+","+nz);
+  }
+  expect(!wrong.length,wrong.join(" | "));
 });
 test("Buildings: closed doors, stairs, and walls nothing goes through",()=>{
   const house=HOUSES.find(h=>h.name==="Clinic"), door=house.plan.doors[0], x=house.ox+door.x, z=house.oz+door.z;

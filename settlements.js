@@ -1,50 +1,14 @@
 // The farm, the town and the radio: buildings, props, things to search and the few things there is only one of.
 
-// ---------- Buildings: eight by six metres, open to the south ----------
-
-// All of them share one shell. The back wall is tall, the sides step down, so you can look in.
-function shell({ wall, c, high=3.6, floor=0x6e6c65, planks=false, trim=0x5c4a38, second=0, inner, roof=0x6b706b }) {
-  const stuff=wall, out=[cement(0x6e6c65,8.1,.18,6.1,0,0,0)], post=wall===timber?timber:masonry;
-  out.push(...(planks?repeat(9,i=>timber([floor,floor+0x080604,floor-0x0a0806][i%3],7.6,.06,.62,0,.12,i*.64-2.56)):[cement(floor,7.55,.05,5.55,0,.11,0)]));
-  const tall=high+second;
-  out.push(...repeat(4,i=>stuff(c,2.02,tall-(second&&i===3?.9:0),.26,i*2-3,(tall-(second&&i===3?.9:0))/2,-3)));
-  if (inner) out.push(...repeat(4,i=>canvas(inner,1.86,high-.5,.03,i*2-3,(high-.5)/2+.2,-2.84)));
-  out.push(...sides.flatMap(s=>[[high,-2],[high*.8,0],[high*.42,2]].map(([h,z],i)=>stuff(c,.26,h-(s>0&&i===1?.35:0),2.02,s*3.9,(h-(s>0&&i===1?.35:0))/2,z))));
-  out.push(...sides.map(s=>stuff(c,2.44,1.05,.26,s*2.77,.52,3)),...sides.map(s=>cement(0x8a867a,2.56,.1,.38,s*2.77,1.1,3)));
-  out.push(...sides.flatMap(s=>[post(trim,.3,tall+.1,.34,s*3.9,tall/2,-2.98),post(trim,.28,high*.45+.1,.34,s*3.9,high*.22,2.98),post(trim,.22,1.25,.36,s*1.56,.62,3)]));
-  out.push(post(trim,8.2,.22,.4,0,tall+.02,-3));
-  if (second) out.push(...repeat(4,i=>timber([0x6d5a48,0x786450][i%2],1.9,.12,1.5-.5*(i%2),i*2-3,high,-2.1+.2*(i%2),2)),...[-2,1].flatMap(x=>windowFrame(x,high+second*.48,-2.8,{boarded:x>0})));
-  out.push(...repeat(4,i=>tin([roof,0x7f7a6e,0x7a5b46][i%3],2.0,.06,[1.8,1.1,1.6,.8][i],i*2-3,tall+.12,-3+[1.8,1.1,1.6,.8][i]/2,5+wobble(i,3),0,wobble(i,2))));
-  out.push(...repeat(9,i=>["rockS",[0x807d74,0x6f6d66,c][i%3],[.34,.2,.3],[wobble(i,3.3),.16,i%2?-2.4+wobble(i+3,.2):2.5+wobble(i,.2)],[0,i*55,0],"stone"]));
-  return out;
-}
 const legs=(x,z,w,d,h,c=0x5b4734)=>sides.flatMap(a=>sides.map(b=>timber(c,.08,h,.08,x+a*w/2,h/2+.12,z+b*d/2)));
 const tableAt=(x,z,w,d,h=.8,c=0x87755c)=>[timber(c,w,.07,d,x,h+.12,z),...legs(x,z,w-.16,d-.16,h)];
-const signBoard=(c,edge,y=3.55,w=3.4)=>[steel(edge,w+.16,1.0,.1,0,y,3.02),plainBox(c,w,.84,.13,0,y,3.03),...sides.map(s=>steel(0x3f4546,.1,y+.1,.1,s*(w/2+.05),y/2,3.0))];
-siteLights.farmhouse=[-1.2,3.0,-2.3]; siteLights.barn=[0,3.6,-2.2];
-
 const RED=0x8c3b2a, RED2=0x7a3226;
-Object.assign(MODELS,{
-  farmhouse:[...shell({wall:timber,c:0xb9b3a0,high:3.4,second:1.7,planks:true,floor:0x7a6650,trim:0x7f7a6a,inner:0x8d9a84,roof:0x4e5f52}),
-    // Porch posts, a stove with a pipe, a kitchen table, a cupboard and a rocking chair.
-    ...sides.flatMap(s=>[timber(0xa9a28e,.16,2.6,.16,s*3.7,1.3,4.6),timber(0xa9a28e,.12,.1,1.5,s*3.7,2.55,3.85)]),timber(0xa9a28e,7.6,.14,.16,0,2.62,4.6),...repeat(6,i=>timber([0x7a6650,0x6d5a48][i%2],7.5,.08,.27,0,.1,3.35+i*.28)),
-    ...repeat(5,i=>tin([0x4e5f52,0x5a6a58,0x6b5a45][i%3],1.52,.05,1.7,i*1.5-3,2.78,3.85,14,0,wobble(i,2))),
-    steel(0x3a3f40,.95,.8,.65,-3,.52,-2.35),steel(0x23282a,.4,.32,.04,-3,.5,-2.0),pipe(0x3a3f40,.18,2.6,-3,2.2,-2.45),["tube",0x8f7a4a,[.3,.24,.3],[-3.15,1.05,-2.3],[0,0,0],"metal"],
-    ...tableAt(.6,-1,1.7,1),plainBox(0xc9c2ae,.28,.03,.28,.3,.97,-1),["tube",0x7a4438,[.12,.15,.12],[.9,1.02,-.8],[0,0,0],"plain"],...tableAt(2.95,.4,.6,.6,.42,0x7a4438),timber(0x7a4438,.6,.8,.07,2.95,.9,.68,-10)],
-  barn:[...shell({wall:timber,c:RED,high:4.3,second:1.1,planks:true,floor:0x6d5a45,trim:0xc9c2ae,roof:0x6b5f56}),
-    // The gable, white crosses on the walls, a hay loft and two stalls.
-    ...repeat(6,i=>timber([RED,RED2][i%2],7.4-i*1.25,.34,.24,0,5.55+i*.33,-3)),...sides.map(s=>timber(0xc9c2ae,4.6,.2,.34,s*1.98,6.6,-2.98,0,0,-s*27)),
-    ...sides.flatMap(s=>[-2,0].flatMap(z=>[timber(0xc9c2ae,.06,.14,2.5,s*4.05,1.5,z,38),timber(0xc9c2ae,.06,.14,2.5,s*4.05,1.5,z,-38)])),
-    timber(0x5b4734,7.4,.12,1.9,0,3.0,-2.0),...[-3.2,-1.1,1.1,3.2].map(x=>timber(0x4f3f30,.2,3,.2,x,1.5,-1.1)),...repeat(5,i=>canvas([0xb59a54,0xa88c48][i%2],1.3,.62,.9,i*1.45-2.9,3.4,-2.1,0,wobble(i,9))),
-    ...sides.flatMap(s=>repeat(3,i=>timber(0x7d6b57,.07,.16,2.6,s*1.15,.45+i*.42,-1.6))),...repeat(10,i=>["ball",[0xb59a54,0xa88c48][i%2],[.9,.16,.8],[wobble(i,3),.16,wobble(i+4,1.9)],[0,i*40,0],"cloth"]),
-    timber(0x6d5a45,.07,3.1,.12,2.2,1.55,-.95,14),timber(0x6d5a45,.07,3.1,.12,2.75,1.55,-.95,14),...repeat(7,i=>timber(0x6d5a45,.55,.06,.07,2.47,.4+i*.4,-.72-i*.1))],
-});
 
 // ---------- Cars ----------
 
 const wheel=(x,z,flatTyre=0)=>[["tube",0x1e1d1b,[.68-flatTyre*.1,.24,.68],[x,.33-flatTyre*.06,z],[0,0,90],"plain"],["tube",0x7f8684,[.34,.26,.34],[x,.33-flatTyre*.06,z],[0,0,90],"metal"]];
 function carParts(c,{rust=.45,burnt=false,long=2.1,bus=false}={}) {
-  const paint=(p,n)=>{ const w=step01(.72-rust*.5,.95-rust*.45,noisy(p.x*.4,p.y*.5,p.z*.4,5)), low=step01(.5,.2,p.y); return blend(blend(shade(c,.85+.3*noisy(p.x,p.y,p.z,3)),shade(burnt?0x2a2522:0x6f4026,.7+.6*noisy(p.x,p.y,p.z,9)),Math.max(w,low*.7)),shade(0x1b1a19),burnt?.45:0); };
+  const paint=(p,n)=>{ const w=step01(.72-rust*.5,.95-rust*.45,noisy(p.x*.4,p.y*.5,p.z*.4,5)), low=step01(.5,.2,p.y); return blend(blend(shade(c,.85+.3*noisy(p.x,p.y,p.z,3)),shade(burnt?0x2a2522:0x5c3b28,.7+.6*noisy(p.x,p.y,p.z,9)),Math.max(w*.62,low*.55)),shade(0x1b1a19),burnt?.45:0); };
   const row=(z,w,h,y)=>softBox(w,h,.13).map(([a,b])=>[a,b+y,z]), roof=(z,w,h,t)=>[[w,0],[w-.05,h*.5],[t,h],[-t,h],[-w+.05,h*.5],[-w,0]].map(([a,b])=>[a,b+.86,z]);
   const L=long, out=[part(skin([row(-L,.7,.17,.62),row(-L+.12,.82,.26,.62),row(-L*.55,.86,.3,.62),row(L*.45,.86,.28,.6),row(L*.8,.84,.24,.56),row(L-.1,.8,.2,.52),row(L,.68,.13,.5)],{sharp:34,fine:1,grain:2,paint}),0xffffff,"metal"),
     part(skin([roof(-L*.72,.74,.03,.66),roof(-L*.45,.78,.52,.6),roof(L*.08,.78,.55,.6),roof(L*.42,.76,.04,.68)],{sharp:20,fine:1,grain:2,paint:p=>p.y>1.36?paint(p):shade(burnt?0x141313:0x26302f,.8+.5*noisy(p.x,p.y,p.z,6))}),0xffffff,"metal"),
@@ -82,8 +46,8 @@ Object.assign(MODELS,{
   phoneBox:[steel(0x9a3426,.95,.12,.95,0,2.4,0),steel(0x9a3426,.95,.1,.95,0,.06,0),...sides.flatMap(a=>sides.map(b=>steel(0x9a3426,.09,2.3,.09,a*.42,1.2,b*.42))),...repeat(3,i=>steel(0x9a3426,.86,.05,.05,0,.7+i*.6,-.42)),plainBox(0x2b3532,.8,2.1,.02,0,1.2,-.41),steel(0x23282a,.3,.42,.16,0,1.35,-.3)],
   // The farm
   silo:[part(lathe([[0,1.95],[.1,2.0],[6.6,2.0],[6.7,2.08],[7.3,1.7],[7.9,.9],[8.15,.2]],{n:22,sharp:24,fine:1,paint:(p,n)=>rusty(0xa3aaa4,.5)({x:p.x*.14,y:p.y*.06,z:p.z*.14},n)}),0xffffff,"sheet"),...repeat(6,i=>["tube",0x6a706e,[4.06,.06,4.06],[0,.8+i*1.15,0],[0,0,0],"metal"]),...repeat(14,i=>steel(0x4c5355,.5,.05,.06,0,.5+i*.46,2.12)),...sides.map(s=>steel(0x4c5355,.06,6.6,.06,s*.25,3.4,2.12))],
-  haystack:[["ball",0xb59a54,[3,2.3,2.2],[0,.75,0],[0,0,0],"cloth"],["ball",0xa88c48,[2.2,1.9,1.8],[.3,1.25,.1],[0,40,0],"cloth"],...repeat(16,i=>pipe([0xc9ae68,0xa88c48][i%2],.03,.7,Math.sin(i*2.4)*1.1,.9+.7*((i*5)%7)/7,Math.cos(i*2.4)*.8,60*Math.cos(i*2.4),0,-60*Math.sin(i*2.4),"plain")),pipe(0x6d5a48,.05,1.7,1.1,1.6,.5,0,0,-24,"wood")],
-  scarecrow:[pipe(0x6d5a48,.09,2.2,0,1.1,0,0,0,0,"wood"),pipe(0x6d5a48,.07,1.7,0,1.45,0,0,0,88,"wood"),canvas(0x6b4a38,.62,.8,.3,0,1.25,0),...sides.map(s=>canvas(0x6b4a38,.62,.2,.22,s*.5,1.46,0,0,0,s*-4)),["ball",0xb7a274,[.36,.4,.36],[0,1.95,0],[0,0,0],"cloth"],["cone",0x8a7444,[.62,.4,.62],[0,2.25,0],[0,0,6],"cloth"],["tube",0x8a7444,[.8,.04,.8],[0,2.08,0],[0,0,6],"cloth"],...repeat(8,i=>pipe(0xc9ae68,.02,.3,(i%2?1:-1)*(.8+.02*i),1.42,wobble(i,.06),wobble(i,40),0,70,"plain"))],
+  haystack:[part(lathe([[0,1.42],[.2,1.5],[.55,1.42],[1.0,1.18],[1.5,.78],[1.85,.36],[2.0,.04]],{n:18,sharp:60,fine:2,paint:(p)=>blend(shade(0x6f6341,.75+.5*noisy(p.x*2,p.y*7,p.z*2,3)),shade(0x5f5334),step01(.6,.1,p.y)*.7)}),0xffffff,"cloth"),...repeat(26,i=>{ const a=i*2.4, y=.1+1.5*((i*7)%26)/26, r=1.42*Math.sqrt(Math.max(.05,1-(y/2.05)**1.6)); return pipe([0x8f8159,0x6f623f,0x6f6240][i%3],.022,.5,Math.sin(a)*r,y,Math.cos(a)*r,70*Math.cos(a)+wobble(i,30),0,-70*Math.sin(a),"plain"); }),pipe(0x6d5a48,.05,1.7,1.1,1.3,.5,0,0,-24,"wood")],
+  scarecrow:[pipe(0x6d5a48,.09,2.2,0,1.1,0,0,0,0,"wood"),pipe(0x6d5a48,.07,1.7,0,1.45,0,0,0,88,"wood"),canvas(0x6b4a38,.62,.8,.3,0,1.25,0),...sides.map(s=>canvas(0x6b4a38,.62,.2,.22,s*.5,1.46,0,0,0,s*-4)),["ball",0xb7a274,[.36,.4,.36],[0,1.95,0],[0,0,0],"cloth"],["cone",0x8a7444,[.62,.4,.62],[0,2.25,0],[0,0,6],"cloth"],["tube",0x8a7444,[.8,.04,.8],[0,2.08,0],[0,0,6],"cloth"],...repeat(8,i=>pipe(0x8f8159,.02,.3,(i%2?1:-1)*(.8+.02*i),1.42,wobble(i,.06),wobble(i,40),0,70,"plain"))],
   trough:[timber(0x6d5a48,2.2,.5,.08,0,.35,.35,-10),timber(0x6d5a48,2.2,.5,.08,0,.35,-.35,10),...sides.map(s=>timber(0x5b4734,.1,.55,.8,s*1.1,.32,0)),plainBox(0x3d5550,2.1,.03,.55,0,.46,0)],
   windpump:[...sides.flatMap(a=>sides.map(b=>steel(0x6a706e,.09,7.4,.09,a*.75,3.6,b*.75,-b*5,0,a*5))),...repeat(4,i=>[steel(0x6a706e,1.5-i*.28,.05,.05,0,1+i*1.6,.85-i*.16),steel(0x6a706e,.05,.05,1.5-i*.28,.85-i*.16,1+i*1.6,0)]).flat(),steel(0x8a5630,.05,.8,1.3,0,7.3,-1.3),steel(0x59605f,.08,.08,1.6,0,7.3,-.4)],
   windWheel:repeat(12,i=>steel([0x9aa09c,0x8a7a6a][i%2],.26,.95,.03,Math.sin(i*.5236)*.72,Math.cos(i*.5236)*.72,0,0,22,-i*30)).concat([["tube",0x59605f,[.26,.12,.26],[0,0,0],[90,0,0],"metal"]]),
@@ -96,7 +60,7 @@ Object.assign(MODELS,{
 // ---------- Things to search ----------
 
 Object.assign(MODELS,{
-  hay:[canvas(0xb59a54,1.5,.75,.95,0,.38,0,0,8),canvas(0xa88c48,1.45,.7,.9,.1,1.1,.05,0,-10),...[-.4,.4].flatMap(x=>[canvas(0x7a6a3a,.04,.77,.97,x,.38,0,0,8),canvas(0x7a6a3a,.04,.72,.92,x+.1,1.1,.05,0,-10)]),...repeat(10,i=>pipe(0xc9ae68,.022,.5,wobble(i,.7),.1+.13*i,.5*(i%2?1:-1),wobble(i,60),i*40,60,"plain"))],
+  hay:[canvas(0x7c6e4a,1.5,.75,.95,0,.38,0,0,8),canvas(0x6f623f,1.45,.7,.9,.1,1.1,.05,0,-10),...[-.4,.4].flatMap(x=>[canvas(0x7a6a3a,.04,.77,.97,x,.38,0,0,8),canvas(0x7a6a3a,.04,.72,.92,x+.1,1.1,.05,0,-10)]),...repeat(10,i=>pipe(0x8f8159,.022,.5,wobble(i,.7),.1+.13*i,.5*(i%2?1:-1),wobble(i,60),i*40,60,"plain"))],
   cupboard:[timber(0x87755c,1.5,.9,.6,0,.5,0),timber(0x6d5a48,1.6,.07,.68,0,.98,0),timber(0x87755c,1.5,.9,.4,0,1.95,-.12),...sides.flatMap(s=>[timber(0x9a8a6c,.66,.76,.04,s*.36,.5,.31),timber(0x9a8a6c,.66,.76,.04,s*.36-(s>0?0:.0),1.95,.1,0,s>0?-38:0),steel(0xc9b27a,.05,.12,.05,s*.1,.55,.35)]),...repeat(4,i=>["tube",[0xb0743a,0x7a4438,0x5c6649][i%3],[.16,.22,.16],[i*.2+.1,1.1,-.05],[0,0,0],"metal"])],
   medbox:[steel(0xb9bbb0,.9,1.5,.5,0,.8,0),plainBox(0x2f7a4a,.34,.11,.03,0,1.2,.26),plainBox(0x2f7a4a,.11,.34,.03,0,1.2,.26),steel(0xb9beb8,.04,1.3,.03,.32,.8,.26),canvas(0xe2dfd2,.4,.16,.3,-.1,1.62,0,0,14),["tube",0x7fa396,[.12,.22,.12],[.26,1.66,.05],[0,0,0],"plain"]],
   footlocker:[steel(0x566772,1.3,.55,.7,0,.35,0),steel(0x4d5d68,1.34,.14,.74,0,.68,0,-6),...sides.map(s=>steel(0x2b3336,.08,.6,.74,s*.42,.36,0)),steel(0xc9b27a,.14,.16,.05,0,.56,.37)],
@@ -110,15 +74,15 @@ Object.assign(MODELS,{
   wireRoll:[...repeat(7,i=>["tube",[0xb8682c,0xc9783a][i%2],[.62+.05*Math.sin(i*2),.05,.62+.05*Math.sin(i*2)],[0,.08+i*.05,0],[wobble(i,3),i*20,0],"metal"]),["tube",0x5b4734,[.3,.44,.3],[0,.22,0],[0,0,0],"wood"],["tube",0x6d5a48,[.76,.05,.76],[0,.03,0],[0,0,0],"wood"],["tube",0x6d5a48,[.76,.05,.76],[0,.44,0],[0,0,0],"wood"],part(cord([[.3,.3,.1],[.55,.2,.2],[.7,.05,.1],[.95,.03,.3]],.03,10),0xc9783a,"metal")],
   amp:[steel(0x4c5355,.85,.42,.55,0,.24,0),plainBox(0x23282a,.8,.34,.02,0,.24,.28),...repeat(3,i=>["tube",0xb9beb8,[.1,.05,.1],[-.27+i*.17,.2,.3],[90,0,0],"metal"]),plainBox(0xffb04a,.2,.12,.02,.24,.28,.295),...repeat(4,i=>["tube",0xd9d2c0,[.1,.24,.1],[-.27+i*.18,.55,-.05],[0,0,0],"plain"]),...repeat(4,i=>["ball",0xffb871,[.06,.1,.06],[-.27+i*.18,.55,.0],[0,0,0],"plain"]),...sides.map(s=>steel(0x8d9294,.05,.2,.3,s*.45,.3,0))],
   board:[plainBox(0x2a5a44,.7,.04,.5,0,.34,0,24),...repeat(5,i=>plainBox([0x14191b,0x2f3a3c][i%2],.14,.07,.14,(i%3)*.2-.2,.37-(i>2?-.08:.02),(i>2?-.14:.1),24)),...repeat(6,i=>plainBox(0xd9b44a,.05,.02,.12,i*.1-.25,.27,.21,24)),["tube",0x3a3f40,[.2,.2,.2],[.24,.45,-.02],[24,0,0],"metal"],["tube",0xc4402a,[.13,.03,.13],[.24,.56,.03],[24,0,0],"plain"],steel(0x59605f,.8,.1,.55,0,.06,0)],
-  henCrate:[...repeat(3,j=>[...sides.map(s=>timber(0x87755c,1.3,.07,.05,0,.1+j*.27,s*.42)),...sides.map(s=>timber(0x87755c,.05,.07,.84,s*.65,.1+j*.27,0))]).flat(),...sides.flatMap(a=>sides.map(b=>timber(0x6d5a48,.08,.72,.08,a*.64,.36,b*.42))),...repeat(7,i=>pipe(0x9a8a6c,.03,.84,i*.2-.6,.7,0,90,0,0,"wood")),canvas(0xb59a54,1.2,.06,.76,0,.08,0)],
+  henCrate:[...repeat(3,j=>[...sides.map(s=>timber(0x87755c,1.3,.07,.05,0,.1+j*.27,s*.42)),...sides.map(s=>timber(0x87755c,.05,.07,.84,s*.65,.1+j*.27,0))]).flat(),...sides.flatMap(a=>sides.map(b=>timber(0x6d5a48,.08,.72,.08,a*.64,.36,b*.42))),...repeat(7,i=>pipe(0x9a8a6c,.03,.84,i*.2-.6,.7,0,90,0,0,"wood")),canvas(0x7c6e4a,1.2,.06,.76,0,.08,0)],
   hen:[part(skin([[-.2,.02,.34],[-.17,.07,.31],[-.08,.105,.25],[.03,.115,.24],[.12,.085,.27],[.17,.055,.33],[.2,.05,.4],[.225,.045,.445],[.25,.015,.45]].map(([z,r,y])=>circle(9,r,r*1.05).map(([a,b])=>[a,b+y,z])),{sharp:70,fine:4,paint:p=>p.y>.4?shade(0xb0683a):blend(shade(0xa8622f),shade(0x4e2c18),step01(-.05,-.2,p.z))}),0xffffff,"cloth"),
     ...sides.map(s=>part(slab([[.1,-.1,.03,.012],[.0,-.13,.06,.02],[-.09,-.08,.03,.01]]),0x8a4a24,"cloth",[s*.105,.25,.02],[0,0,s*10])),["cone",0x3a2014,[.05,.2,.14],[0,.42,-.22],[-38,0,0],"cloth"],
     ["cone",0xd9a23a,[.035,.07,.035],[0,.44,.28],[96,0,0],"plain"],plainBox(0xb32a1e,.015,.05,.09,0,.505,.22),plainBox(0xb32a1e,.03,.05,.02,0,.4,.25),...sides.map(s=>["ball",0x14100c,[.018,.02,.018],[s*.036,.46,.235],[0,0,0],"plain"]),...sides.map(s=>pipe(0xc9923a,.018,.17,s*.05,.09,.02,0,0,0,"plain")),...sides.map(s=>plainBox(0xc9923a,.05,.012,.09,s*.05,.01,.04))],
   coop:[...sides.flatMap(a=>sides.map(b=>timber(0x5b4734,.12,.7,.12,a*.72,.35,b*.5-.15))),timber(0x87755c,1.66,.09,1.24,0,.7,-.15),...repeat(4,i=>timber([RED,RED2][i%2],1.6,.26,.07,0,.88+i*.25,-.74)),...sides.flatMap(s=>repeat(4,i=>timber([RED2,RED][i%2],.07,.26,1.2,s*.78,.88+i*.25,-.15))),
     ...sides.map(s=>timber(RED,.5,1.0,.07,s*.54,1.26,.43)),timber(RED,.6,.35,.07,0,1.58,.43),plainBox(0x17110c,.56,.62,.03,0,1.05,.41),...sides.map(s=>timber(0xc9c2ae,.08,1.06,.1,s*.32,1.24,.45)),timber(0xc9c2ae,.72,.08,.1,0,1.4,.45),
-    ...sides.map(s=>tin([0x6b706b,0x7a5b46][s>0?1:0],1.12,.05,1.6,s*.47,2.0,-.13,0,0,-s*28)),timber(0x7d6b57,.42,.05,1.1,0,.36,.92,36),...repeat(5,i=>timber(0x5b4734,.4,.05,.05,0,.14+i*.13,1.28-i*.18,36)),canvas(0xb59a54,1.4,.08,1.05,0,.77,-.15),...repeat(12,i=>pipe(0xc9ae68,.02,.4,wobble(i,.7),.06,.8+wobble(i+2,.5),90,i*33,0,"plain"))],
+    ...sides.map(s=>tin([0x6b706b,0x7a5b46][s>0?1:0],1.12,.05,1.6,s*.47,2.0,-.13,0,0,-s*28)),timber(0x7d6b57,.42,.05,1.1,0,.36,.92,36),...repeat(5,i=>timber(0x5b4734,.4,.05,.05,0,.14+i*.13,1.28-i*.18,36)),canvas(0x7c6e4a,1.4,.08,1.05,0,.77,-.15),...repeat(12,i=>pipe(0x8f8159,.02,.4,wobble(i,.7),.06,.8+wobble(i+2,.5),90,i*33,0,"plain"))],
   nestEgg:[["ball",0xe6d8bc,[.13,.17,.13],[0,.08,0],[70,0,0],"plain"]],
-  egg:[...[[-.5,0],[.45,.3],[.05,-.5]].map(([x,z],i)=>["ball",[0xe6d8bc,0xd9b996,0xeee4cf][i],[.8,1.05,.8],[x,.45,z],[70,i*70,0],"plain"]),...repeat(14,i=>pipe(0xb59a54,.05,1.4,wobble(i,.7),.1,wobble(i+4,.7),90,i*31,0,"plain"))],
+  egg:[...[[-.5,0],[.45,.3],[.05,-.5]].map(([x,z],i)=>["ball",[0xe6d8bc,0xd9b996,0xeee4cf][i],[.8,1.05,.8],[x,.45,z],[70,i*70,0],"plain"]),...repeat(14,i=>pipe(0x7c6e4a,.05,1.4,wobble(i,.7),.1,wobble(i+4,.7),90,i*31,0,"plain"))],
   friedegg:[["tube",0x2f3435,[2,.16,2],[0,.1,0],[0,0,0],"metal"],pipe(0x3a3f40,.2,1.4,1.6,.16,.4,90,68,0),...[[-.3,.1],[.35,-.25]].flatMap(([x,z],i)=>[["ball",0xf0ebdc,[1.0,.16,.9],[x,.2,z],[0,i*50,0],"plain"],["ball",0xe09a2a,[.4,.26,.4],[x,.28,z],[0,0,0],"plain"]])],
 });
 FINDS.battery.model="battery"; FINDS.wire.model="wireRoll"; FINDS.hens.model="henCrate"; FINDS.amp.model="amp"; FINDS.board.model="board";

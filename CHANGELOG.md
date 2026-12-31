@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.27: A new look, part 2: outdoors (Jan 1)
+
+**New**
+- Millbrook: asphalt with cracks, tar patches, worn paint and drains. Abandoned cars, an ambulance and a police car in the queue to the barricades. Dumpsters, shopping carts, traffic lights, street trees, front gardens with fences and swings, and a churchyard. Lawns around the homes.
+- Hollow Farm has a real farmhouse with two floors and a real barn. Both are closed now, with rooms, doors and things to find. The hens are in the barn as before.
+- Flat roofs have seams, moss, skylights and ducts. Boards on the walls of a house run through instead of ending every two metres.
+- The forest floor: saplings, brambles, stumps, small flowers.
+- Your starter cabin looks lived in: coats, boots, firewood, a map on the wall.
+
+**Fixed**
+- Three wrecked cars in Millbrook blocked the way beside themselves, not where they stood.
+- Doors and finds can't be blocked by things in the street. A test checks it.
+
+**Speed**
+- In the middle of Millbrook a frame takes 6.4 ms of script on Medium on the test computer (4.8 before), because there is much more to see.
+
 ## 0.26: A new look, part 1 (Jan 1)
 The first part of the overnight overhaul, see `OVERNIGHT.md`.
 

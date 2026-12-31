@@ -89,6 +89,10 @@ const BLUEPRINTS = {
   cabin:{ look:"cabin", floors:[
     { rooms:["BLLL","BLLL","KKLL"], doors:["3,2,S main","1,1,W","2,2,W"], loot:[["cache",0,0,"N"],["cupboard",0,2,"W"],["wardrobe",0,1,"S"]],
       stuff:[["fireplaceOld",2,0,"N"],["sofa",3,1,"E"],["stove",1,2,"S"],["rug",2.4,.9,"n"]] } ] },
+  barnhall:{ look:"barnhall", floors:[
+    { rooms:["WWWTT","WWWTT","WWWWW","WWWWW","WWWWW"], doors:["2,4,S gate","3,1,S","0,2,W main"],
+      loot:[["crate",0,0,"N"],["footlocker",4,0,"E"],["cache",4,4,"E"],["wardrobe",3,0,"N"]],
+      stuff:[["hayBales",1,0,"N"],["hayBales",0,3.2,"W"],["feedBin",4,2,"E"]] } ] },
   store:{ look:"store", floors:[
     { rooms:["KKKOO","SSSSS","SSSSS","SSSSS"], doors:["2,3,S main","1,1,N","2,0,E","0,0,W main"],
       loot:[["cache",0,3,"S"],["crate",0,0,"N"],["cupboard",0,2,"W"],["safe",4,0,"E"]],
@@ -132,6 +136,7 @@ const FURNITURE = {
 const likeIt = (kind, look) => ({ ...BLUEPRINTS[kind], look, floors:BLUEPRINTS[kind].floors.map(f => ({ ...f, stuff:f.stuff.map(s => [...s]), loot:f.loot.map(s => [...s]) })) });
 BLUEPRINTS.oldhouse = likeIt("familyhouse", "oldhouse");
 BLUEPRINTS.hillhouse = likeIt("familyhouse", "hillhouse");
+BLUEPRINTS.farmstead = likeIt("familyhouse", "farmstead");
 
 // ---------- The same building, turned to the other side of the street ----------
 

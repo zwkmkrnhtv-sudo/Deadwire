@@ -6,7 +6,7 @@
 // nodes: things to search, at even spots. blocks: x, z, half as wide, half as deep. props: model, x, z, turn.
 const PLACES = {
   farm:{ name:"Hollow Farm", x:-178, z:-16, a:27, b:20, risk:2, infected:{walker:9,runner:1,big:1},
-    nodes:[["hay",-164,-10],["hay",-162,-12],["hay",-176,-24],["hay",-168,-24],["cupboard",-194,-24],["cupboard",-190,-24],["wreck",-198,-6],["herbs",-184,0],["herbs",-180,-2],["herbs",-176,0],["herbs",-172,-2],["berries",-200,-16],["berries",-202,-20],["crate",-160,-22],["debris",-186,-14]],
+    nodes:[["hay",-164,-10],["hay",-162,-12],["hay",-182,-28],["hay",-164,-26],["wreck",-198,-6],["herbs",-184,0],["herbs",-180,-2],["herbs",-176,0],["herbs",-172,-2],["berries",-200,-16],["berries",-202,-20],["crate",-160,-22],["debris",-186,-14]],
     blocks:[[-159.5,-26,2.1,2.1],[-187,-4,1.2,2],[-166,-13.5,1.5,1]],
     props:[["silo",-159.5,-26,0],["tractor",-187,-4,.5],["haystack",-166,-13.5,.2],["scarecrow",-178,2,.3],["trough",-180,-19,.1],["windpump",-200,-28,.4],...[0,1,2,3,4,5,6].map(i=>["furrow",-184+i*2.2,-1,0]),...[0,1,2,3,4,5,6,7,8,9,10,11,12].map(i=>["farmFence",-203+i*4,4.2,0]),...[0,1,2,3,4,5].map(i=>["farmFence",-205,2-i*4,1.571])] },
   town:{ name:"Millbrook", x:192, z:-62, a:46, b:46, risk:3, infected:{walker:24,runner:8,big:2}, indoors:.5,
@@ -28,7 +28,7 @@ const PLACES = {
 };
 // Buildings: name, kind, x, z of the middle, risk, the place they belong to. Kinds are in blueprints.js.
 const PLACE_SITES = [
-  ["Farmhouse","farmhouse",-192,-23,0,"farm"],["Barn","barn",-172,-24,0,"farm"],
+  ["Farmhouse","farmstead",-192,-23,0,"farm"],["Barn","barnhall",-172,-24,0,"farm"],
   ["Clinic","clinic",157,-74,0,"town"],["Police station","police",176,-74,0,"town"],["Grocer","grocer",207,-75,0,"town"],["Diner","diner",227,-74,0,"town"],
   ["Blue house","familyhouse",154,-94,0,"town"],["Old house","oldhouse",174,-94,0,"town"],["Church","church",208,-96,0,"town"],["Hill house","hillhouse",228,-96,0,"town"],
   ["Radio shop","radioshopNorth",160,-51,0,"town"],["Elm Court","apartmentsNorth",177,-50,0,"town"],["Workshop","workshopNorth",208,-50,0,"town"],["Corner house","familyhouseNorth",226,-50,0,"town"],["Garden house","hillhouse",160,-34,0,"town"],

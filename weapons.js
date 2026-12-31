@@ -72,7 +72,7 @@ const noisy=(x,y,z,s)=>worldNoise((x+z*.7)*s+31,(y+z*.6)*s+7);
 const shades={}, shade=(hex,v=1)=>{ const c=shades[hex]||=new THREE.Color(hex); return [c.r*v,c.g*v,c.b*v]; };
 const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 // Steel with rust in patches, and a bright rim where it is ground.
-const rusty=(steelHex,rust=.4,bright=()=>0)=>(p,n)=>blend(blend(shade(steelHex),shade(0x7a4325,.75+.5*noisy(p.x,p.y,p.z,31)),step01(.72-rust*.5,.95-rust*.45,noisy(p.x*2,p.y,p.z,17))*.85),shade(0xdfe4e2),bright(p,n));
+const rusty=(steelHex,rust=.4,bright=()=>0)=>(p,n)=>blend(blend(shade(steelHex),shade(0x643a27,.75+.5*noisy(p.x,p.y,p.z,31)),step01(.72-rust*.5,.95-rust*.45,noisy(p.x*2,p.y,p.z,17))*.74),shade(0xdfe4e2),bright(p,n));
 const gripWood=(hex,dark,from,to)=>p=>blend(shade(hex,.86+.28*noisy(p.x*3,p.y*.35,p.z*3,16)),shade(dark),step01(to,from,p.y)*.75);
 
 // ---------- Spiked bat ----------

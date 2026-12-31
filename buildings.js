@@ -24,6 +24,9 @@ HOUSE_LOOKS.relayVault={...HOUSE_LOOKS.lab,c:0x626963,inner:0x76807a,trim:0x3639
 HOUSE_LOOKS.oldhouse={ ...HOUSE_LOOKS.familyhouse, door:0x4a7050, c:0x8f8468, trim:0x5f6a5c, roof:0x5a4638, boarded:2 };
 HOUSE_LOOKS.hillhouse={ ...HOUSE_LOOKS.familyhouse, door:0x3f6a80, c:0x7c4a3c, trim:0xa9a28e, roof:0x3f4446, boarded:3 };
 
+HOUSE_LOOKS.farmstead={ ...HOUSE_LOOKS.familyhouse, door:0x4a5f3c, c:0xa39f8c, trim:0x5f6a5c, roof:0x4e5a50, boarded:3 };
+HOUSE_LOOKS.barnhall={ door:0x9a9684, wall:timber, c:0x74382b, trim:0x9a9684, inner:0x7a5a44, roof:0x55534c, leaf:"wood", planks:0x6b5a45, boarded:1, high:3.5, tops:[{level:0,i:0,j:0,w:5,d:5,along:"z",rise:3.1}] };
+
 // Letters for the signs, five dots high.
 const LETTERS={ A:"25755", B:"65656", C:"34443", D:"65556", E:"74647", F:"74644", G:"34553", H:"55755", I:"72227", K:"55655", L:"44447", M:"57755", N:"65555", O:"25552", P:"65644", R:"65655", S:"34216", T:"72222", U:"55557", 1:"26227", 2:"61247", 9:"75711", " ":"00000" };
 function writing(text,c,size,put) {
@@ -55,12 +58,12 @@ function buildHouse(kind) {
   const shade=(c,k)=>c+[0,0x080706,-0x0b0a09,0x10100e][k&3];
   for (const floor of layout.floors) {
     const L=floor.level, name=part=>`${kind}:${L}:${part}`, under=L<0, wall=under?masonry:look.wall, wc=under?0x6b6860:look.c, tall=high, ground=into(name("floor")), low=into(name("low")), shell=into(name("shell"));
-    let skin=wall, tone=wc;
-    const solid=(put,u,w,y0,y1)=>{ if (w<.02||y1-y0<.02) return; if (skin===timber) for (let y=y0,n=Math.round(u*3+L*7);y<y1-.01;y+=.28,n++) put(timber,shade(tone,n*3+(n>>2)),u,y+Math.min(.28,y1-y)/2,w,Math.min(.285,y1-y),.2+.02*(n%2&1)); else { put(skin,tone,u,(y0+y1)/2,w,y1-y0,.26); seamless(); }; };
+    let skin=wall, tone=wc, edge0=[0,0];
+    const solid=(put,u,w,y0,y1)=>{ if (w<.02||y1-y0<.02) return; if (skin===timber) for (let y=y0;y<y1-.01;y+=.28) { const n=Math.round((y+tall*L)/.28), k=n*7+(edge0[0]*3+edge0[1]*5+(n%4===1?1:0)>>1)*(n%3===0?11:0); put(timber,shade(tone,k+(k>>2)),u,y+Math.min(.28,y1-y)/2,w+.012,Math.min(.285,y1-y),.2+.02*(n%2&1)); last[last.length-1][6]="ends"; last[last.length-1][7]=(n*29+(k&7)*13)%97; } else { put(skin,tone,u,(y0+y1)/2,w,y1-y0,.26); seamless(); }; };
     const isRoom=(i,j)=>floor.room(i,j), hole=(i,j)=>floor.hole&&((i===floor.hole.i&&j===floor.hole.j)||(i===floor.hole.i+floor.hole.a&&j===floor.hole.j+floor.hole.b));
     // Walls
     for (const [key,edge] of floor.edges) {
-      const [i,j,side]=key.split(","), I=+i, J=+j, x=I*2+(side==="E"?1:0), z=J*2+(side==="S"?1:0);
+      const [i,j,side]=key.split(","), I=(edge0=[+i,+j])[0], J=+j, x=I*2+(side==="E"?1:0), z=J*2+(side==="S"?1:0);
       if (edge.type==="rail") {
         const g=placer(ground,x,z,side==="E"?1:0,side==="S"?1:0), flight=floor.plan.stairs&&layout.stairs.find(s=>s.level===L);
         const mine=flight&&[0,1].some(k=>[[0,0],[side==="E"?1:0,side==="S"?1:0]].some(([a,b])=>I+a===flight.i+flight.a*k&&J+b===flight.j+flight.b*k));
@@ -170,6 +173,7 @@ function rubbleAt(put,c) {
   for (const s of sides) for (let k=0;k<5;k++) put(plainBox,[c,c-0x0f0e0c,c+0x0a0908][k%3],s*(.62+(k%2)*.1),.24+k*.46,.2+(k%3)*.13,.44,.22,0,s*k*3);
   for (let k=0;k<6;k++) put(masonry,[c,0x6b665c][k%2],k*.3-.75,.06,.24,.14,.2,(k%3)*.28-.25);
 }
+const roofBit=(c,w,d,x,up,z,turn,high,surface="concrete")=>["flat",c,[w,1,d],[x,high+.113+up,z],[0,turn,0],surface];
 function roofOver(layout,look,floor,high,out,shade) {
   const L=floor.level, above=layout.floors[L-layout.low+1], tops=(look.tops||[]).map(t=>layout.plan.north?{...t,j:layout.baseD-t.j-t.d}:t).filter(t=>t.level===L), c=look.roof;
   const bare=(i,j)=>floor.room(i,j)&&!above?.room(i,j), pitched=(i,j)=>tops.some(t=>i>=t.i&&j>=t.j&&i<t.i+t.w&&j<t.j+t.d);
@@ -177,11 +181,18 @@ function roofOver(layout,look,floor,high,out,shade) {
     if (!bare(i,j)) continue;
     const x=i*2, z=j*2, roll=houseRoll(i,j,L+20);
     if (pitched(i,j)) { out.push(plainBox(0x2a2520,2.02,.06,2.02,x,high-.03,z)); continue; }
-    out.push(cement(c+[0,0x030303,-0x040404,0x020202][Math.floor(roll*4)],2.02,.18,2.02,x,high+.02,z)); out[out.length-1][6]=true;
+    out.push(["box",mixColor(c,0x3a3a37,.42),[2.02,.18,2.02],[x,high+.02,z],[0,0,0],"concrete","flat"]);
+    // Tar strips with their seams, patches, moss along the edge and grit that the rain washed together.
+    for (const s of [-.5,.5]) out.push(roofBit(0x2f302e,2.02,.05,x,.0,z+s,0,high)); if (houseRoll(i,j,71)>.5) out.push(roofBit(0x33342f,.05,2.02,x+houseRoll(j,i,72)-.5,.001,z,0,high));
+    if (houseRoll(i,j,73)>.62) out.push(roofBit(mixColor(c,0x1f201e,.62),1.1+houseRoll(i,j,74),.8,x,.004,z,houseRoll(i,j,75)>.5?90:4,high));
+    if (houseRoll(i,j,76)>.55) for (let k=0;k<4;k++) out.push(Object.assign(roofBit([0x5b6040,0x4f5638,0x66644a][k%3],.35+.3*houseRoll(k,i,77),.3+.25*houseRoll(k,j,78),x+(houseRoll(i,k,79)-.5)*1.5,.006+k*.001,z+(houseRoll(j,k,80)-.5)*1.5,k*50+i*20,high,"cloth"),{0:"disc"}));
+    if (houseRoll(i,j,81)>.7) for (let k=0;k<6;k++) out.push(["rockS",[0x7b786f,0x65635b][k%2],[.09,.05,.08],[x+(houseRoll(k,i,82)-.5)*1.7,high+.13,z+(houseRoll(k,j,83)-.5)*1.7],[0,k*50,0],"stone"]);
     for (const side of "NESW") { const [a,b]=SIDE_WAY[side]; if (floor.room(i+a,j+b)) continue;
       const own=floor.room(i,j)===NEW_ROOM; out.push(own?timber(shade(SKINS.plank[1],i+j),a?.24:2.26,.5,b?.24:2.26,x+a,high+.33,z+b):look.wall===timber?timber(look.c,a?.24:2.26,.5,b?.24:2.26,x+a,high+.33,z+b):look.wall(look.c,a?.26:2.26,.5,b?.26:2.26,x+a,high+.33,z+b),cement(STONE,a?.38:2.36,.1,b?.38:2.36,x+a,high+.62,z+b)); }
     if (roll<.1) out.push(steel(0x7d837d,1.2,.75,.95,x,high+.5,z),["tube",0x33393a,[.74,.06,.74],[x,high+.89,z],[0,0,0],"metal"],steel(0x59605f,.3,.24,1.1,x+.7,high+.24,z+.1));
     else if (roll<.2) out.push(pipe(0x6a706e,.2,.95,x+.3,high+.55,z-.3),["cone",0x59605f,[.42,.2,.42],[x+.3,high+1.08,z-.3],[0,0,0],"metal"]);
+    else if (roll<.245) out.push(steel(0x59605f,1.5,.3,1.2,x,high+.22,z),...repeat(3,k=>plainBox(k===1?0x1d2424:0x39494a,.44,.05,1.06,x+k*.48-.48,high+.4,z,k===1?0:5)),...repeat(2,k=>steel(0x6a706e,.05,.07,1.2,x+k*.48-.24,high+.41,z)));
+    else if (roll<.33 && roll>.28) out.push(steel(0x757c78,.6,.42,2.02,x,high+.42,z),steel(0x59605f,.66,.05,.1,x,high+.65,z-.6),steel(0x59605f,.66,.05,.1,x,high+.65,z+.6),...sides.map(s=>steel(0x4b504d,.08,.2,.08,x+s*.2,high+.16,z)));
     else if (roll<.28) out.push(canvas(0x5f6a5e,1.6,.05,1.3,x,high+.13,z,0,roll*200),...sides.map(s=>timber(0x6d5a48,.1,.08,1.3,x+s*.6,high+.18,z,0,roll*200)));
     for (let k=0;k<7;k++) if (houseRoll(i,j,k+31)>.55) out.push(canvas([0x4f5236,0x5a4f3c,0x6b5a3c][k%3],.13+.08*(k%3),.02,.09+.05*(k%2),x+(houseRoll(i,j,k+50)-.5)*1.8,high+.125,z+(houseRoll(j,i,k+60)-.5)*1.8,wobble(k,9),i*40+k*70,wobble(k+3,9)));
   }

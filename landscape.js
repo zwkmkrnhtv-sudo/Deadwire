@@ -19,14 +19,16 @@ function groundAt(x,z) {
   // The big places: trodden yards on the farm, dust and rubble in the town.
   const farm=outside(PLACES.farm,x,z), town=outside(PLACES.town,x,z);
   if(farm<4) site=Math.max(site,step01(4,-3,farm)*(.34+.5*step01(.4,.66,n1)));
+  const tended=farm<2?.3:1;
   const base=Math.min(outside(PLACES.nine,x,z),outside(PLACES.four,x,z));
   if(base<5) site=Math.max(site,step01(5,-3,base)*(.42+.5*step01(.35,.6,n1)));
   if(town<6) site=Math.max(site,step01(6,-3,town)*(.5+.45*step01(.35,.6,n1)));
+  if(town<0) site*=1-.8*lawnAt(x,z);
   const bald=step01(.62,.8,n1*.62+n3*.42)*.85;
   const wood=Math.max(step01(-10,-30,x),step01(.16,.45,Math.sin(x*.135)*Math.cos(z*.11)));
   soil.dirt=clamp01(Math.max(worn,yard,site*.75,bald));
   soil.gravel=clamp01(Math.max(site*.8*step01(.25,.6,n2+site*.2),step01(34,48,x)*step01(.42,.7,n1)*.9,step01(2.4,1,path)*step01(.62,.85,n2)*.7));
-  soil.litter=clamp01(wood*step01(.28,.62,n1*.6+n2*.4)*1.05-worn);
+  soil.litter=clamp01(wood*step01(.28,.62,n1*.6+n2*.4)*1.05*tended-worn);
   soil.tone=clamp01(n3*.62+n1*.26+n2*.16-.02);
   return soil;
 }
@@ -125,7 +127,7 @@ function slope(x,z) {
 // ---------- Drawing many of one thing at once ----------
 
 const batches=new Map(), transform=new THREE.Object3D();
-const NO_SHADOW=new Set(["contact","contactBox","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassMid","grassLow","ivy","windowGlow","lampGlow","ripe","pitMouth","pitWalls","pitCover","pitRim"]);
+const NO_SHADOW=new Set(["papers","pathStone","kerbWeed","kerbGrass","cones","gardenBed","pumpkins","heath","bikeDown","cartDown","luggage","picketDown","tyres","contact","contactBox","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassMid","grassLow","ivy","windowGlow","lampGlow","ripe","pitMouth","pitWalls","pitCover","pitRim"]);
 function batchFor(kind,room=128) {
   let batch=batches.get(kind);
   if(!batch) {
@@ -194,6 +196,10 @@ const COVER={
   litter:{many:.09,grow:s=>s.litter*1.2,size:[.8,1],flat:true},
   pebbles:{many:.24,grow:s=>s.dirt*.55+s.gravel*.7,size:[.7,.9]},
   twig:{many:.036,grow:s=>.25+s.litter,size:[.6,.6]},
+  sapling:{many:.016,grow:(s,n)=>s.litter*(1-s.dirt*2)*step01(.3,.6,n),size:[.6,.9]},
+  bramble:{many:.03,grow:(s,n,m)=>(.25+s.litter)*(1-s.dirt*2)*step01(.45,.62,m),size:[.7,.7]},
+  heath:{many:.09,grow:(s,n,m)=>(1-s.dirt*1.4)*(1-s.litter*.7)*step01(.56,.7,n),size:[.6,.5]},
+  stump:{many:.006,grow:s=>(.2+s.litter)*(1-s.dirt*2),size:[.8,.5]},
   log:{many:.0045,grow:s=>s.litter*(1-s.dirt*2),size:[.8,.35]},
   brickbits:{many:.09,grow:(s,n,m,near)=>near,size:[.8,.6]},
   tyre:{many:.012,grow:(s,n,m,near)=>near*(1-s.gravel*.3),size:[.8,.2]},

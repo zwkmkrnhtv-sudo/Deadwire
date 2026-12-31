@@ -303,7 +303,7 @@ const FLORA={
   fir:()=>growFir(3), fir2:()=>growFir(19,{tall:8.6,wide:1.8,tiers:13,color:0x576b52}),
   fir3:()=>growFir(41,{tall:5.4,wide:1.75,tiers:9,color:0x6b7b4d}), firOld:()=>growFir(77,{tall:7.6,wide:1.7,tiers:10,color:0x74734a,bare:.45,arms:6}),
   oak:()=>growBroad(5), oak2:()=>growBroad(23,{tall:6.4,wide:2,color:0x5b6539,second:0x6c6c44,balls:15}),
-  gold:()=>growBroad(61,{color:0x857450,second:0x6f6546,balls:15,tall:5.9}),
+  gold:()=>growBroad(61,{color:0x7a7256,second:0x676448,balls:15,tall:5.9}),
   birch:()=>growBroad(9,{tall:6.6,wide:1.15,color:0x777845,second:0x686b40,cell:LEAF.small,birch:true,balls:13,ball:.8}),
   deadTree:()=>growDead(8), deadTree2:()=>growDead(31,6.4),
   firFar:()=>growFir(3,{tiers:6,arms:5,wide:2.3}), oakFar:()=>growBroad(5,{balls:4,cards:6,ball:1.7}),

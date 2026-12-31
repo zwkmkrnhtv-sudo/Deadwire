@@ -53,3 +53,13 @@ Object.assign(MODELS,{
   boiler:[["tube",0xb4b3a6,[.56,1.4,.56],[0,.85,0],[0,0,0],"metal"],...[.2,.9,1.5].map(y=>["tube",CHROME,[.58,.04,.58],[0,y,0],[0,0,0],"metal"]),...sides.map(s=>pipe(0x9c6a46,.05,.9,s*.13,2.0,0)),steel(0x59605f,.2,.24,.06,0,.35,.28),...fourLegsOf(0x3a3f40,.4,.4,.18,steel,.05)],
   benchSeat:[timber(OAK,1.4,.06,.34,0,.46,0),...sides.map(s=>steel(0x4b5352,.06,.44,.3,s*.55,.22,0)),canvas(0xb8b09a,.3,.06,.22,.3,.52,0,0,20)],
 });
+
+// ---------- For the barn ----------
+
+const HAY=0x7c6e4a, HAY2=0x6f623f;
+const bale=(x,y,z,turn=0,c=HAY)=>[canvas(c,.68,.42,.44,x,y+.21,z,0,turn),...[-.17,.17].map(o=>canvas(0x5f5232,.02,.43,.45,x+o*Math.cos(turn/57.3),y+.21,z-o*Math.sin(turn/57.3),0,turn)),...repeat(5,i=>pipe(0x8f8159,.012,.2,x+wobble(i,.3),y+.3+wobble(i+3,.12),z+(i%2?.22:-.22),wobble(i,50),i*40,60,"plain"))];
+Object.assign(MODELS,{
+  hayBales:[...bale(-.36,0,0,3),...bale(.36,0,.02,-4,HAY2),...bale(-.3,.42,-.02,-5,HAY2),...bale(.38,.42,0,8),...bale(.05,.84,0,2)],
+  feedBin:[...sides.map(s=>timber(0x6d5a48,1.24,.5,.05,0,.36,s*.27,s*8)),...sides.map(s=>timber(0x5b4734,.06,.62,.6,s*.6,.31,0)),plainBox(0x7a6a42,1.14,.04,.46,0,.5,0),steel(0x7d8684,.26,.24,.26,.3,.62,.02,0,20)],
+  stallRail:[...[-.92,0,.92].map((x,i)=>timber(0x5b4734,.12,1.35,.12,x,.67,0,0,0,wobble(i,2))),...repeat(3,i=>timber([0x7d6b57,0x6d5a48][i%2],1.95,.17,.05,0,.35+i*.38,.08,0,0,wobble(i,2))),part(cord([[-.5,1.2,.1],[-.42,.85,.16],[-.3,.75,.16],[-.2,.95,.14],[-.24,1.2,.1]],.03,12),0x6a5638,"cloth")],
+});

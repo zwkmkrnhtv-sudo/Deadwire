@@ -27,7 +27,7 @@ const PLACE_LOOT={
   street:{ nails:4, plastic:5, sheet:4, cable:3, glass:3, tape:2, cloth:3, oil:2, bearing:1.5, tube:3 },
 };
 // Which list a building uses. Some have a name of their own.
-const LOOT_PLACE={ cabin:"house", familyhouse:"house", oldhouse:"house", hillhouse:"house", apartments:"house", garage:"garage", workshop:"factory", warehouse:"factory", store:"grocer",
+const LOOT_PLACE={ cabin:"house", familyhouse:"house", oldhouse:"house", hillhouse:"house", farmstead:"house", barnhall:"farm", apartments:"house", garage:"garage", workshop:"factory", warehouse:"factory", store:"grocer",
   grocer:"grocer", diner:"diner", clinic:"clinic", police:"police", church:"church", radioshop:"electric", lab:"lab", relayVault:"lab", "Crossroads Hardware":"hardware" };
 const PLACE_WORDS={ house:"homes", garage:"garages", hardware:"the hardware store at Crossroads", grocer:"grocers", diner:"diners", clinic:"clinics", farm:"farms", factory:"warehouses and workshops", electric:"the radio shop",
   police:"the police station", church:"the church", camp:"camps", kitchen:"kitchens", bathroom:"bathrooms", bedroom:"bedrooms", living:"living rooms", office:"offices", storeroom:"storerooms", lockerroom:"locker rooms", army:"military sites", lab:"labs", street:"wrecks and rubble" };

@@ -17,9 +17,9 @@ What the owner asked for on the evening of Dec 31, shortened. It adds to `DIRECT
 - [x] Player: proportions, layered clothes, gear that sits right
 - [x] Infected: different people, not one with other colors
 - [x] Companions: gear that shows their job
-- [ ] Building outsides: roofs, gutters, trim, foundations
-- [ ] Outdoors: trees, undergrowth, ground, roads, a different mix for forest, town, farm and industry
-- [ ] Camera: distance, angle, walls and trees that fade, stairs
+- [x] Building outsides: roofs, gutters, trim, foundations
+- [x] Outdoors: trees, undergrowth, ground, roads, a different mix for forest, town, farm and industry
+- [x] Camera: distance, angle, walls and trees that fade, stairs
 - [ ] Animation: blending, turning, no sliding feet
 - [ ] Interactions, searching, building feedback
 - [ ] Companions, hordes
