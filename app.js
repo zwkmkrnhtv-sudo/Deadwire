@@ -114,6 +114,7 @@ function useNearby(target) {
   }
   if (["hatch","stairs","generator","console","cell","card","cardDoor","speaker"].includes(item.kind)) { const what=useBunker(item); return BUNKER_WORDS[what] && say(BUNKER_WORDS[what]); }
   if (item.kind==="cage") { const what=useCage(item); return BUNKER_WORDS[what] && say(BUNKER_WORDS[what]); }
+  if (item.kind==="coop" && !item.eggs && carried("feed") && found("hens") && !item.fed) return interact(item) && say("Fed. Twice as many eggs in the morning");
   if (item.kind==="coop" && !item.eggs) return say(found("hens")?"The hens lay their eggs at night":"Empty. There might be hens on a farm");
   if (["scopeDesk","cell12","rigBench"].includes(item.kind)) return openMenu("Technology");
   if (item.kind==="bench") return openMenu("Crafting");
@@ -123,6 +124,7 @@ function useNearby(target) {
   if (SETTINGS.pieces[item.kind]?.crop) {
     const seeds=cropOf(item.kind).seeds;
     if (!item.planted) return say(interact(item)?"Seeds planted":seeds>1?"You need "+seeds+" seeds":"You need seeds. Herbs have them.");
+    if (item.growth<1 && !item.fed && carried("fertilizer")) return interact(item) && say("Fertilized. "+Math.floor(item.growth*100)+"% grown");
     if (item.growth<1) return say("Growing "+Math.floor(item.growth*100)+"%");
   }
   if (item.kind==="pickup") {
@@ -285,7 +287,7 @@ function tellPlayer(event) {
   if (type==="choked") say("You broke its shout. Hit it now");
   if (type==="orders") say("Everyone: "+({Home:"return home",Hold:"hold here"}[more]||more.toLowerCase()));
   if (type==="roar" && more==="call") say("It calls for help");
-  if (type==="full") say("Pack full");
+  if (type==="full") say(more==="spill"?"Pack full. The rest lies at your feet":"Pack full");
   if (type==="worn") say("Something wore out. Check your gear.");
   if (type==="broken") say("Worn out. Fix it with a repair kit.");
   if (type==="warning") say("Horde in "+SETTINGS.warningSeconds+" seconds"+(newTonight().length?" · New: "+newTonight().map(k=>KIND_NAMES[k]).join(", "):""));
@@ -320,7 +322,7 @@ function drawBars(dt) {
   el("swing").hidden=!game.swing;
   const eats=!item && inHand && (inHand.eat||inHand.heal);
   const action=eats?(inHand.eat?"Eat":"Use"):["gate","door","houseDoor","entry","siteDoor"].includes(item?.kind)?(item.open?"Close":"Open"):
-    item?.slots && item.kind!=="pickup"?"Open":({bank:"Power",solarRack:"Power",conveyor:"Inspect",scopeDesk:"Research",cell12:"Inspect",rigBench:"Modify",tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",greenhouse:item?.planted?(item.growth<1?"Growing":"Harvest"):"Plant",tower:hero.tower?"Climb down":"Climb up",bench:"Craft",find:"Take",hatch:"Go down",stairs:"Go up",generator:"Switch on",console:found(bunkerNow()?.note)?"Open door":"Read",card:"Take",cardDoor:bunkerNow() && bunkerState(bunkerNow().key).card?"Open":"Look",speaker:"Cut cable",cell:found("helmet")?"Fit helmet":"Look",cage:item?cageNeeds(item)||"Baited":"",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
+    item?.slots && item.kind!=="pickup"?"Open":({bank:"Power",solarRack:"Power",conveyor:"Inspect",scopeDesk:"Research",cell12:"Inspect",rigBench:"Modify",tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",greenhouse:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",tower:hero.tower?"Climb down":"Climb up",bench:"Craft",find:"Take",hatch:"Go down",stairs:"Go up",generator:"Switch on",console:found(bunkerNow()?.note)?"Open door":"Read",card:"Take",cardDoor:bunkerNow() && bunkerState(bunkerNow().key).card?"Open":"Look",speaker:"Cut cable",cell:found("helmet")?"Fit helmet":"Look",cage:item?cageNeeds(item)||"Baited":"",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
       radio:!game.radio.fixed?(RADIO_PARTS.every(found)?"Fix":"Look"):waitingSignal()?"Listen":"Radio"})[item?.kind]||(item?trapNeeds(item)||"Salvage":"");
   el("action").hidden=!action;
   setText("actionKey",keyName(keyFor("use")));

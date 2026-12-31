@@ -79,7 +79,7 @@ function careFor(piece,dt) {
 const cropOf=kind=>SETTINGS.pieces[kind].crop;
 function growRate(piece) {
   const house=cropOf(piece.kind), rain=weatherNow().rain && !house.inside;
-  let rate=(game.learned.has("Agriculture")?BONUS.crops:1)*(carried("hoe")?BONUS.hoe:1)*(rain?BONUS.rain:1)*(house.rate||1);
+  let rate=(game.learned.has("Agriculture")?BONUS.crops:1)*(carried("hoe")?BONUS.hoe:1)*(carried("sprinkler")?BONUS.sprinkler:1)*(rain?BONUS.rain:1)*(house.rate||1);
   for (const p of game.pieces.values()) if (p.kind==="tank" && farFrom(p,piece.x,piece.z)<SETTINGS.pieces.tank.reach) { rate*=BONUS.water; break; }
   return rate;
 }

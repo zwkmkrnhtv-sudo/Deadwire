@@ -187,4 +187,5 @@ summary { min-height:40px; padding:9px 0; cursor:pointer; color:#ffbd7a; }
 .row.lab {margin:8px 0}
 .row.lab input,.row.lab select {width:150px;max-width:100%;font-size:16px;padding:7px;background:#1f2729;color:#eee;border:1px solid var(--line);border-radius:5px}
 .row.lab button {min-height:42px}
+.uses { margin:4px 0; font-size:13px; opacity:.86 } .uses b { color:#ffbd7a; font-weight:600 } .where { color:#9ad7c8 !important }
 #map { cursor:crosshair } #map [data-pin] { cursor:pointer } .map .entry {overflow-wrap:anywhere}

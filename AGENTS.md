@@ -31,6 +31,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `index.html`, `style.css` | The page, and how its bars, buttons and menus look |
 | `settings.js` | Numbers: health, speeds, days and hordes, difficulty |
 | `items.js` | Everything you can carry, and every recipe |
+| `supplies.js`, `supplylook.js` | Everyday supplies and tools, recipes that use them, what a thing is good for. Their pictures |
+| `loot.js` | What lies where: a list for each kind of place and container |
 | `pieces.js` | Everything you can build |
 | `techs.js` | Everything you can learn |
 | `world.js` | The land: hills, roads, old places, what grows where, walls you bump into |

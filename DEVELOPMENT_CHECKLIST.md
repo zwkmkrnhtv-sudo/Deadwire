@@ -1,5 +1,15 @@
 # Development checklist
 
+## The new direction (DIRECTION.md, section 30)
+- [x] Priority 1: changes since 0.15 checked, one-axe start locked by tests, new icon
+- [x] Priority 2: everyday supplies, loot by place and container, working tools, wider recipes, what a thing is good for. Missing: a filter for big stores
+- [ ] Priority 3: zombie control after the first horde, first companion, modification, management, roles. Parts exist from 0.13 to 0.16, but still behind the town's amplifier
+- [ ] Priority 4: moving the headquarters, claiming buildings, building anywhere, a radio that moves
+- [~] Priority 5: power, conveyors and a press exist. Missing: powered lights and research, more machines, larger groups
+- [ ] Priority 6: more places, vehicles, several settlements
+
+## The first plan, section by section
+
 Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` not started. Updated with every version.
 
 ## Graphics (3 to 10)
@@ -23,7 +33,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 16 Six clothing places with something for each, and condition. Missing: quality levels
 
 ## Survival and gathering (17 to 21)
-- [~] 17 Real items, no currency. Circuit boards and hide are in. Steel from a smelter. Mechanical parts come from the press. Missing water
+- [~] 17 Real items, no currency. 35 everyday supplies with uses, steel, circuit boards, hide. Missing: water
 - [x] 18 Chopping in two blows, falling trees, mining, picking berries and mushrooms, salvage, hunting
 - [~] 19 Health, hunger, stamina, difficulty. Missing: sleep
 - [~] 20 Recipes, time, groups, a line of six, stations. Missing: more recipes and stations
@@ -41,7 +51,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 28 304 by 304 metres, made in blocks as you walk. One town with 13 buildings. Missing: industry, more regions
 - [~] 29 Thirteen old places including Site Twelve, Site Nine and Site Four
 - [~] 30 Interiors: rooms, doors, stairs, 40 pieces of furniture, 15 kinds of things to search. A card door in Site Four. Missing: locked doors elsewhere
-- [~] 31 Loot tables: crates, junk and caches sometimes hold extra. Missing: tables for each kind of place
+- [x] 31 Loot tables by place (14 lists) and container (11 kinds), other finds in every world
 - [~] 32 Wandering infected near old places. Missing: survivors, events, signals
 - [x] 33 Explored surface, coverage percentage, radio leads, home, companions, eight named pins and optional tracking
 

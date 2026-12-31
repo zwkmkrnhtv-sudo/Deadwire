@@ -11,6 +11,9 @@ const TABS={
 const itemName=key=>ITEMS[key]?.name||SETTINGS.pieces[key]?.name||({repair:"Repair",remove:"Remove",upgrade:"Upgrade"})[key]||key;
 const materials=cost=>Object.entries(cost).map(([key,n])=>n+" "+itemName(key).toLowerCase()).join(" + ");
 const needsHTML=cost=>Object.entries(cost).map(([key,n])=>`<span class="${have(key)>=n?"":"short"}">${itemName(key)} ${have(key)}/${n}</span>`).join(" ");
+const toolsHTML=tools=>(tools||[]).map(key=>`<span class="${toolFor(key)?"":"short"}">${itemName(key)}</span>`).join(" ");
+// What is short, and where to look for it.
+const lookFor=cost=>{ const key=Object.keys(cost).find(k=>have(k)<cost[k] && whereIs(k)); return key?`<small class="where">${itemName(key)}: look in ${whereIs(key)}</small>`:""; };
 const percent=v=>Math.round(v*100)+"%";
 
 let panel="", category="Defense", chosen=null, openBox=null, note="", lastBelt="", craftGroup="All", drawnJobs="";
@@ -153,7 +156,13 @@ function detailHTML(at) {
   }
   if (item.life && stack.life<item.life) buttons.push(act("fix","Fix"+(have("patch")?"":" · needs a repair kit")));
   return `<div class="detail"><b class="r${item.rare}">${item.name}${stack.n>1?" ×"+stack.n:""}</b> <small>${item.kind} · ${RARITY[item.rare]}</small>
-    <p>${item.about}</p><p class="facts">${facts.join(" · ")}</p>${note?`<p class="note">${note}</p>`:""}<div class="row">${buttons.join("")}</div></div>`;
+    <p>${item.about}</p><p class="facts">${facts.join(" · ")}</p>${usesHTML(stack.key)}${note?`<p class="note">${note}</p>`:""}<div class="row">${buttons.join("")}</div></div>`;
+}
+// What you can do with it now, and what comes later. And where there is more.
+function usesHTML(key) {
+  const all=usesOf(key), now=all.filter(u=>knows(u.tech)).map(u=>u.name), later=all.length-now.length, where=whereIs(key), tool=ITEMS[key].job;
+  return (now.length?`<p class="uses"><b>${tool?"Needed for":"Good for"}</b> ${now.slice(0,6).join(", ")}${now.length>6?" and "+(now.length-6)+" more":""}${later?" · "+later+" more to learn":""}</p>`:later?`<p class="uses"><b>Good for</b> things you haven't learned yet</p>`:"")
+    +(where?`<p class="uses"><b>Look in</b> ${where}</p>`:"");
 }
 function inventoryHTML() {
   const used=game.slots.slice(SETTINGS.belt).filter(Boolean).length;
@@ -182,15 +191,16 @@ const jobShare=job=>job?1-job.left/RECIPES[job.key].time:0;
 function craftingHTML() {
   const known=Object.entries(RECIPES).filter(([,r])=>knows(r.tech)), groups=["All",...new Set(known.map(([,r])=>r.group))];
   if (!groups.includes(craftGroup)) craftGroup="All";
-  const list=known.filter(([,r])=>craftGroup==="All"||r.group===craftGroup).map(([key,r])=>{
-    const no=whyNotCraft(key), item=ITEMS[key];
+  // What you can make right now comes first.
+  const list=known.filter(([,r])=>craftGroup==="All"||r.group===craftGroup).sort(([a],[b])=>!!whyNotCraft(a)-!!whyNotCraft(b)).map(([key,r])=>{
+    const no=whyNotCraft(key), item=ITEMS[madeBy(key)];
     let most=0;
     if (!no) for (most=1;most<10 && affordable(scaled(r.needs,most+1));) most++;
-    return `<div class="entry ${no?"off":""}">${itemIcon(key)}<span><b class="r${item.rare}">${item.name}${r.makes>1?" ×"+r.makes:""}</b><small>${needsHTML(r.needs)}</small>
-      <small>${item.about}${item.melee||item.gun?" Damage "+(item.melee||item.gun).damage+".":""} ${r.time}s${r.at?" · "+pieceName(r.at):""}</small></span>
+    return `<div class="entry ${no?"off":""}">${itemIcon(madeBy(key))}<span><b class="r${item.rare}">${item.name}${r.makes>1?" ×"+r.makes:""}</b><small>${needsHTML(r.needs)}${r.tools?" · With "+toolsHTML(r.tools):""}</small>
+      <small>${item.about}${item.melee||item.gun?" Damage "+(item.melee||item.gun).damage+".":""} ${r.time}s${r.at?" · "+pieceName(r.at):""}</small>${no==="Need more"?lookFor(r.needs):""}</span>
       <span class="buy">${no?`<i>${no}</i>`:`<button data-craft="${key}" data-n="1">Make</button>${most>1?`<button data-craft="${key}" data-n="${most}">×${most}</button>`:""}`}</span></div>`;
   }).join("");
-  const queue=game.jobs.map((job,i)=>`<button class="job" data-cancel="${i}" title="Tap to cancel">${itemIcon(job.key)}<b>${job.n}</b>${i?"":`<s data-job style="width:${percent(jobShare(job))}"></s>`}</button>`).join("");
+  const queue=game.jobs.map((job,i)=>`<button class="job" data-cancel="${i}" title="Tap to cancel">${itemIcon(madeBy(job.key))}<b>${job.n}</b>${i?"":`<s data-job style="width:${percent(jobShare(job))}"></s>`}</button>`).join("");
   return `<div class="queue">${queue||"<small>Nothing being made. Up to "+QUEUE+" jobs can wait here.</small>"}${queue?"<small>Tap a job to cancel it</small>":""}</div>
     <div class="tabs">${groups.map(g=>`<button data-group="${g}" aria-pressed="${g===craftGroup}">${g}</button>`).join("")}</div><div class="list">${list}</div>`;
 }
@@ -213,15 +223,15 @@ function cabinHTML() {
   if (!next) return `<div class="entry done"><span><b>${now.name}</b><small>${now.about}</small></span><i>Finished</i></div>`;
   const step=game.houseLevel+1, no=whyNotHouse();
   if (step>1 && !flat) houseModels("cabin"+step);
-  return `<button class="entry ${no?"off":""}" data-act="cabin">${pieceIcon("home"+step)}<span><b>Your cabin: ${next.name.toLowerCase()}</b><small>${needsHTML(houseCost())}</small>
+  return `<button class="entry ${no?"off":""}" data-act="cabin">${pieceIcon("home"+step)}<span><b>Your cabin: ${next.name.toLowerCase()}</b><small>${needsHTML(houseCost())}${next.tools?" · With "+toolsHTML(next.tools):""}</small>${no==="Need more"?lookFor(houseCost()):""}
     <small>${next.about}</small><small>${next.gives} · Health ${next.hp}</small></span><i>${no==="Need more"?"":no||"Build it"}</i></button>${note?`<p class="note">${note}</p>`:""}`;
 }
 function buildingHTML() {
   const all=Object.entries(SETTINGS.pieces).filter(([,s])=>s.cat), tabs=CATEGORIES.filter(c=>all.some(([,s])=>s.cat===c));
   if (!tabs.includes(category)) category=tabs[0];
   const cards=all.filter(([,s])=>s.cat===category).map(([kind,s])=>{
-    const lacks=s.find && !found(s.find), locked=!knows(s.tech) || lacks, ok=!locked && affordable(priceOf(kind));
-    return `<button class="entry ${ok?"":"off"}" data-place="${kind}" ${locked?"disabled":""}>${pieceIcon(kind)}<span><b>${s.name}</b><small>${needsHTML(priceOf(kind))}</small>
+    const lacks=s.find && !found(s.find), locked=!knows(s.tech) || lacks, ok=!locked && affordable(priceOf(kind)) && !missingTool(s.tools);
+    return `<button class="entry ${ok?"":"off"}" data-place="${kind}" ${locked?"disabled":""}>${pieceIcon(kind)}<span><b>${s.name}</b><small>${needsHTML(priceOf(kind))}${s.tools?" · With "+toolsHTML(s.tools):""}</small>${locked?"":lookFor(priceOf(kind))}
       <small>${s.about}</small><small>${pieceFacts(kind)}</small></span>${locked?`<i>${lacks?"Find "+FINDS[s.find].name.toLowerCase():"Learn "+TECHS[s.tech].name}</i>`:""}</button>`;
   }).join("");
   return `<div class="tabs"><button data-place="repair">Repair</button><button data-place="upgrade">Upgrade</button><button data-place="remove">Remove</button></div>
@@ -237,7 +247,7 @@ function techHTML() {
     return `<h3>${branch}</h3><div class="list">`+list.map(([key,t])=>{
       const no=whyNotLearn(key), needs=(t.needs||[]).filter(n=>!game.learned.has(n)).map(n=>TECHS[n].name);
       return `<button class="entry ${no==="Learned"?"done":no?"off":""}" data-tech="${key}" ${no?"disabled":""}><span><b>${t.name}</b><small>${t.about}</small>
-        <small>${no==="Learned"?"":needs.length?"First: "+needs.join(", "):t.find && !found(t.find)?"First find: "+FINDS[t.find].name.toLowerCase():needsHTML(techCost(key))}</small></span><i>${no==="Learned"?"Learned":no==="Locked"?"Locked":no||"Learn"}</i></button>`;
+        <small>${no==="Learned"?"":needs.length?"First: "+needs.join(", "):t.find && !found(t.find)?"First find: "+FINDS[t.find].name.toLowerCase():needsHTML(techCost(key))}</small>${no==="Need more"?lookFor(techCost(key)):""}</span><i>${no==="Learned"?"Learned":no==="Locked"?"Locked":no||"Learn"}</i></button>`;
     }).join("")+"</div>";
   }).join("");
 }
