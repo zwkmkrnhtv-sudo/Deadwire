@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.22: A house of your own (Dec 31)
+The first two parts of `PROPERTIES.md`.
+
+**New**
+- Stand in any building and the build menu tells you about it: what kind it is, where it stands and what that place is good for, its floors, rooms, condition and land, and what it still needs before it can be yours.
+- Every property has land around it. An orange line on the ground shows where it ends, while you build or when you ask for it. On the map your land is marked too.
+- Renovate, in the build menu, once a building is yours. Point at a wall, a door, a window, the floor or a piece of furniture and choose: mend it, change it, or take it out. Taking something out asks twice and gives material back.
+- Five kinds of wall, four kinds of window, four kinds of door and an opening without one, and four floors. Stronger walls and doors hold longer.
+- Take out a wall and two rooms become one. Put one in and one room becomes two. Paths, sight and the infected follow at once. A wall that would close off a room can't be built, a door can.
+- A claimed building shows its damage: missing boards, bare plaster, rubble. Mending it raises its condition.
+- When no door is on their way, the infected break through the walls of a building that is yours. The hole stays until you close it.
+- The boundary post makes open land yours.
+
+**Changed**
+- Workshops, walls, farms and furniture belong on your own land now: around the cabin, a claimed building or a boundary post. Campfires, storage boxes, palisades and traps go anywhere. Whatever already stood somewhere in an old save got land of its own.
+
+**Not yet**
+- The starter cabin is improved in its three steps, not wall by wall. Roofs, more floors and bigger land come later.
+
 ## 0.21: Every room (Dec 31)
 From the owner's second playtest.
 

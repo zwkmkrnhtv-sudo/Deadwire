@@ -123,7 +123,7 @@ const FLOOR_PAGES=[0,-32,32,64];         // the same blocks on the other floors:
 // Makes the blocks around you, and forgets the ones far behind.
 function growLand(x=flatX(game.hero.x),z=game.hero.z,wide=3) {
   const a=Math.floor(x/2/BLOCK),b=Math.floor(z/2/BLOCK),at=a+","+b;
-  if (land.game!==game) { Object.assign(land,{game,blocks:new Map(),at:""}); game.nodes=new Map(); }
+  if (land.game!==game) { planHouses(); Object.assign(land,{game,blocks:new Map(),at:""}); game.nodes=new Map(); }
   if (land.at===at) return;
   land.at=at;
   for (let i=a-wide;i<=a+wide;i++) for (let j=b-wide;j<=b+wide;j++)

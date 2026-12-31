@@ -207,7 +207,7 @@ function beatDoor(zombie) {
   if (!p || p.game!==game || Math.abs(now-p.at)>12) poundings.set(key,p={game,n:0});
   p.n+=sizeOf(zombie)>1.4?3:1; p.at=now;
   if (inside && zombie.roam && !(hero.sneaking && gap(hero,at)>5)) zombie.after=Math.max(zombie.after||0,3.2);
-  if (p.n>=DOOR_BLOWS[at.door.outer?"outer":"inner"]) { poundings.delete(key); useSiteDoor(at); happened("doorbreak",at.x,at.z,{inside}); }
+  if (p.n>=(at.door.blows||DOOR_BLOWS[at.door.outer?"outer":"inner"])) { poundings.delete(key); useSiteDoor(at); happened("doorbreak",at.x,at.z,{inside}); }
   else happened("pound",at.x,at.z,{inside,first:p.n<=3,metal:["metal","lab","bars","ward"].includes(at.door.outer?"":doorStyle(at.house,at.door))});
   return true;
 }
@@ -219,6 +219,7 @@ function beatDoor(zombie) {
 const wayKey=(house,level,i,j)=>(level-house.plan.low)*4096+(j+1)*64+i+1;
 function openStep(house,level,i,j,side) {
   const edge=house.plan.edgeAt(level,i,j,side), type=edge?.type;
+  if (type==="wall" && !house.trial && !house.home && claimed(house) && !(edge.outer && level)) return 24;      // yours: they can break through
   return !type || type==="way"?1:type==="door"?3:0;
 }
 // Furniture in the middle of a square: better go round it.

@@ -52,14 +52,13 @@ function patchBase() {
 // ---------- Claiming a building ----------
 
 const CLAIM={ cost:{plank:20,nails:20,sheet:2}, tools:["mallet"], tech:"Settling" };
-const claimed=house=>!!house && (house.home || game.claimed.includes(house.name));
 const claimCost=()=>scaled(CLAIM.cost,game.rules.buildCost);
 const infectedIn=house=>game.zombies.filter(z=>z.hp>0 && siteInside(z.x,z.z)===house).length;
 const buildingHere=()=>{ const h=siteInside(game.hero.x,game.hero.z); return h && !h.home?h:null; };
 function whyNotClaim(house) {
   if (!house) return "Go inside a building";
   if (claimed(house)) return "It's yours";
-  if (house.kind==="relayVault") return "Nobody can live here";
+  if (PROTECTED.has(house.plan.kind)) return "Nobody can live here";
   if (!knows(CLAIM.tech)) return "Learn "+TECHS[CLAIM.tech].name.toLowerCase()+" first";
   if (infectedIn(house)) return "Clear every floor first";
   return !affordable(claimCost())?"Need more":missingTool(CLAIM.tools)?needTool(CLAIM.tools):"";
@@ -67,7 +66,8 @@ function whyNotClaim(house) {
 function claimHouse(house=buildingHere()) {
   if (whyNotClaim(house) || !pay(claimCost())) return false;
   useTools(CLAIM.tools);
-  game.claimed.push(house.name);
+  game.homes[house.name]={name:house.name,day:game.day,reach:0};
+  planHouse(house);
   happened("claimed",game.hero.x,game.hero.z,house.name);
   return true;
 }

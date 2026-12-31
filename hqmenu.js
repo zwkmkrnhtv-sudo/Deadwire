@@ -18,14 +18,18 @@ function hqPressed(what) {
   askMove=null;
   if (op==="go") moveBase(key?game.pieces.get(key):null);
 }
-// Shown at the top of the build menu and beside the map while you stand in an old building.
+// The building you stand in: what it is, what it needs before it can be yours, and where its land ends.
+// Shown at the top of the build menu and beside the map.
+let shownLand=null;                      // {id, left}: a boundary you asked to see
 function claimHTML() {
   const house=buildingHere();
-  if (!house || !knows("Settling")) return "";
-  if (claimed(house)) return `<div class="entry done"><span><b>${clean(house.name)}</b><small>Yours. You can put storage, benches and furniture inside.</small></span><i>Claimed</i></div>`;
-  const no=whyNotClaim(house);
-  return `<button class="entry ${no?"off":""}" data-act="claim"><span><b>Claim this building: ${clean(house.name)}</b><small>${needsHTML(claimCost())} · With ${toolsHTML(CLAIM.tools)}</small>${no==="Need more"?lookFor(claimCost()):""}
-    <small>Then you can furnish it, and nobody moves back in.</small></span><i>${no==="Need more"?"":no||"Claim it"}</i></button>`;
+  if (!house) return "";
+  if (PROTECTED.has(house.plan.kind)) return `<div class="entry off"><span><b>${clean(house.name)}</b><small>Nobody can live here. Too much happened in it.</small></span><i></i></div>`;
+  const a=aboutHouse(house), mine=claimed(house), no=whyNotClaim(house), {land}=a;
+  const facts=[["Type",a.kind],["Where",a.region.name+", "+a.region.type.toLowerCase()],["Floors",a.floors-(a.cellar?1:0)+(a.cellar?" and a cellar":"")],["Rooms",a.rooms.map(([n,k])=>k>1?k+" × "+n.toLowerCase():n.toLowerCase()).join(", ")],["Condition",a.condition+"%"],["Land",`${Math.round(land.x1-land.x0)} by ${Math.round(land.z1-land.z0)} m`]];
+  return `<div class="property ${mine?"mine":""}"><h3>${clean(a.name)}<em>${mine?"Yours":"Nobody's"}</em></h3><dl>${facts.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><p class="facts">${a.region.good}</p>
+    ${mine?"":`<p class="needs">${a.needs.map(([text,done])=>`<span class="${done?"done":""}">${done?"✓":"○"} ${text}</span>`).join("")}</p><small>${needsHTML(claimCost())} · With ${toolsHTML(CLAIM.tools)}</small>${no==="Need more"?lookFor(claimCost()):""}`}
+    <div class="row big">${mine?"":`<button data-act="claim" ${no?"disabled":""}>${no && no!=="Need more"?no:"Claim it"}</button>`}<button data-act="land">Show its land</button></div></div>`;
 }
 // What a finished room needs, and what it gives. Shown above the furniture in the build menu.
 function roomsHTML() {

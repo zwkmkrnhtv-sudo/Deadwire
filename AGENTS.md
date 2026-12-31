@@ -56,7 +56,10 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `teams.js` | How many companions you can lead (`LEAD`), teams, carriers (`haulStep`) and scouts (`sendScout`) |
 | `stance.js` | Walking, running, sneaking and how far you are noticed (`noticeNow`) |
 | `headquarters.js` | Where you live: `baseSpot()`, moving it (`moveBase`), and claiming buildings. Never write 0,0 for home, use `baseSpot()` or `HOME` |
-| `hqmenu.js` | Both of those in the menus |
+| `properties.js` | Land: regions, how far a property reaches (`landOf`), where you may build (`whyNotLand`), facts about a building (`aboutHouse`) |
+| `renovate.js` | Changing a claimed building: `partAt`, `partOptions`, `changePart`, and the plan made from it (`ownPlan`). A new wall, window, door or floor is one line in the lists at its top |
+| `renovatemenu.js`, `landlook.js` | The renovate panel, and the line where your land ends |
+| `hqmenu.js` | Headquarters and claiming in the menus |
 | `sight.js` | What you can see inside a building (`inView`, `spotSeen`): straight lines on the floor plan |
 | `darkness.js` | Draws that: a small picture of the floor that every surface looks itself up in |
 | `rooms.js` | What each letter on a floor plan is (`ROOM_PLANS`), its name, door and loot (`ROOMS`). A new building needs a line here |

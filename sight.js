@@ -28,7 +28,7 @@ function eyeIn(house) {
   if (!mine && (levelOf(h.x) || !houseOpen(house) || Math.hypot(house.x-h.x,house.z-h.z)>18+house.wide)) return null;
   return {x:flatX(h.x)-house.ox,z:h.z-house.oz,level:mine?levelOf(h.x):0,mine};
 }
-const houseOpen=house=>house.plan.doors.some(d=>d.outer && doorOpenAt(house,d.n));
+const houseOpen=house=>!!house.plan.open || house.plan.doors.some(d=>d.outer && doorOpenAt(house,d.n));
 // Can you see this spot, or something this wide around it?
 function spotSeen(house,x,z,wide=0) {
   const eye=eyeIn(house);

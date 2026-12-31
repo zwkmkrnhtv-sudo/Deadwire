@@ -19,6 +19,7 @@ function start() {
     flat=true;
   }
   setUpInput(el("view"));
+  setUpRenovate();
   setupMenus();
   setUpScreens();
   el("run").onclick=()=>{ el("run").classList.toggle("active"); setSneak(false); };
@@ -185,6 +186,7 @@ function aimTarget() {
 }
 function useTool() {                     // while it is held, so you can draw a row of walls
   if (!input.using || game.hero.resting>0 || !building()) return;
+  if (input.tool==="renovate") { if (lastCell!=="picked") { lastCell="picked"; pickPart(); } return; }
   const {cx,cz,side}=aimTarget(), cell=cx+","+cz+(side||"");
   if (cell===lastCell) return;
   const first=lastCell==="";

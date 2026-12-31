@@ -8,8 +8,8 @@
 - [ ] Still open from sections 15 to 17: direct control of one companion, companions that repair, more than five at once
 - [x] Priority 4: moving the headquarters, claiming buildings, building anywhere, a radio that moves (0.20; not tried on a real device yet)
 - [x] Playtest of Dec 31, 22:11 (0.21): line of sight in rooms, narrow doors for each kind of room, hinges, beating on doors, furniture and loot for every room. Not tried on a real device yet; the sounds were only checked in code, nobody has listened to them
-- [ ] PROPERTIES.md 1: property details, boundaries, claiming (claiming itself works since 0.20)
-- [ ] PROPERTIES.md 2: walls, doors, windows and furniture of a claimed building can be removed, restored and replaced
+- [x] PROPERTIES.md 1 (0.22): property details, boundaries, claiming, boundary posts for open land
+- [x] PROPERTIES.md 2 (0.22): walls, doors, windows, floors and furniture of a claimed building can be removed, restored and replaced; paths, sight and saves follow. Not in it: the starter cabin, roofs, moving old furniture around (it can only be taken apart). Not tried on a real device
 - [ ] PROPERTIES.md 3: building around it, a bigger area, renovation menus
 - [ ] PROPERTIES.md 4: settlement technologies, headquarters through them
 - [ ] PROPERTIES.md 5: settlement menu, groundwork for moving goods, old saves

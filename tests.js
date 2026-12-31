@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","stance","sight","rooms","furnishings","headquarters","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","stance","sight","rooms","furnishings","headquarters","properties","renovate","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -20,6 +20,7 @@ function freshGame() {
   game.slots[4]={key:"food",n:2}; game.slots[5]={key:"seed",n:2};
   receive({wood:40,stone:20,scrap:10,arrow:240});
   game.learned.add("Turrets");
+  game.homes.yard={name:"Test yard",x:0,z:0,half:900,day:1,reach:0};       // build wherever a test wants to
   stockUp();
 }
 // Tools and small parts in the trunk, for tests that are about something else.
@@ -55,7 +56,7 @@ if(!inBrowser) test("Loading another save with the same seed and discovery count
 
 if(!inBrowser) test("The radio lead and the discovered garage share one map label",()=>{
   const vm=require("vm"), context=vm.createContext({game,SETTINGS,STANCE,SEEN,MAP,placeAt,PLACES,HOUSES,SITES,leads,flatX,
-    HOME,baseHouse,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,MAP_PINS,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1});
+    HOME,baseHouse,landOf,houseOf,homeName,clean:t=>t,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,MAP_PINS,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1});
   vm.runInContext(require("fs").readFileSync(__dirname+"/radio.js","utf8"),context);
   game.seen.add("-3,0");
   const map=vm.runInContext("mapHTML()",context).split("</svg>")[0];
@@ -465,6 +466,75 @@ test("The land is the same after walking away and back",()=>{
   Object.assign(game.hero,{x:0,z:4}); growLand();
   expect(list()===before,"different land");
 });
+// ---------- Added in 0.22: renovating ----------
+
+function ownHouse(name) {                 // stand in it, everything learned, a full pack
+  for (const h of HOUSES) if (h.basePlan) { h.plan=h.basePlan; h.kind=h.baseKind; h.ways=new Map(); }
+  for (const t of Object.keys(TECHS)) game.learned.add(t);
+  const house=HOUSES.find(h=>h.name===name); game.zombies=[]; game.animals=[]; game.homes[name]={name,day:1,reach:0}; planHouse(house);
+  Object.assign(game.hero,{x:house.x,z:house.z+90}); growLand(house.x,house.z);
+  game.slots=emptySlots(300); receive({plank:900,nails:900,block:900,stone:900,wood:900,sheet:300,bolts:300,glass:90,steel:90,motor:5,mallet:1});
+  return house;
+}
+const partNear=(h,level,x,z)=>partAt(h,h.ox+x+level*PAGE,h.oz+z);
+const wallOf=(h,level,test)=>{ for (const [key,e] of floorOf(h,level).edges) if (e.type==="wall" && test(e,key)) { const [i,j,s]=key.split(","), [a,b]=SIDE_WAY[s]; const p=partNear(h,level,+i*2+a,+j*2+b); if (p?.type==="edge" && !partOptions(p)[0]?.no?.includes("Stairs")) return p; } };
+test("A wall inside your house can go, come back in stone, and paths and sight follow",()=>{
+  const h=ownHouse("Blue house"), p=wallOf(h,0,e=>!e.outer), [a,b]=SIDE_WAY[p.side], before={x:p.x-a*.7,z:p.z-b*.7}, after={x:p.x+a*.7,z:p.z+b*.7};
+    expect(houseWall(h,p.x,p.z,.3,false) && !sameRoom(before,after),"no wall there"); const planks=carried("wood");
+    expect(changePart(p,"remove"),"remove "+JSON.stringify(partOptions(p).find(o=>o.id==="remove"))); expect(!houseWall(h,p.x,p.z,.3,false) && sameRoom(before,after),"still solid"); expect(carried("wood")>planks,"gives nothing back");
+    const q=partAt(h,p.x,p.z); expect(q?.type==="edge" && !q.edge,"can't pick the gap"); expect(changePart(q,"wall:brick"),"brick: "+partOptions(q).find(o=>o.id==="wall:brick").no); expect(houseWall(h,p.x,p.z,.3,false) && !sameRoom(before,after) && partInfo(partAt(h,p.x,p.z)).name==="Brick wall","brick wall");
+    const other=HOUSES.find(o=>o!==h && (o.baseKind||o.kind)===h.baseKind); expect(!other || !other.plan.changed,"changed another house");
+});
+test("Doors: a new one opens and closes, holds as long as its kind, and nobody can wall up a room",()=>{
+  const h=ownHouse("Blue house"), p=wallOf(h,0,(e,k)=>!e.outer && ["door:wooden","door:metal"].every(id=>true)); let done=null;
+    for (const [key,e] of floorOf(h,0).edges) { if (e.type!=="wall") continue; const [i,j,s]=key.split(","), [a,b]=SIDE_WAY[s], q=partNear(h,0,+i*2+a,+j*2+b); if (q?.type==="edge" && partOptions(q).some(o=>o.id==="door:metal" && !o.no) && changePart(q,"door:metal")) { done=q; break; } }
+    expect(done,"no place for a door"); const near=doorsNear(done.x,done.z,.5)[0]; expect(near && !near.open && near.door.blows===18,"door "+near?.door.blows); useSiteDoor(near); expect(!houseWall(h,done.x,done.z,.3,false),"doesn't open");
+    const saved=unpackGame(packGame(game)); expect(saved.openDoors.has(doorKey(h,near.door.n)),"saved open door");
+    for (const d of [...h.plan.doors]) { const q=partAt(h,h.ox+d.x+d.level*PAGE,h.oz+d.z); if (q?.type==="edge") for (const o of partOptions(q)) if (o.id.startsWith("wall:") && !o.no) changePart(q,o.id); }
+    const all=h.plan.floors.reduce((n,f)=>n+f.rooms.join("").replace(/ /g,"").length,0); expect(squaresReached(h,h.plan)===all,"closed off: "+squaresReached(h,h.plan)+" of "+all);
+});
+test("Furniture goes and the floor changes, and it is all there after loading",()=>{
+  const h=ownHouse("Blue house"), s=h.plan.floors[0].plan.stuff.find(s=>standAt(...s).wide), at=standAt(...s), n=h.plan.floors[0].plan.stuff.length, p=partNear(h,0,at.x,at.z); expect(p.type==="stuff","picked "+p?.type);
+    expect(changePart(p,"remove") && h.plan.floors[0].plan.stuff.length===n-1 && !houseWall(h,p.x,p.z,.1),"still there");
+    const f=wallOf(h,0,e=>!e.outer), square=[...floorOf(h,0).rooms].flatMap((r,j)=>[...r].map((c,i)=>[c,i,j])).map(([c,i,j])=>partNear(h,0,i*2,j*2)).find(q=>q?.type==="floor"); expect(changePart(square,"floor:tile") && Object.keys(game.homes["Blue house"].floors).length>0,"floor "+JSON.stringify(partOptions(square).slice(0,2)));
+    changePart(f,"wall:metal"); const kind=h.kind; game=unpackGame(packGame(game)); plannedFor=null; planHouses(); expect(h.kind!==kind && h.plan.floors[0].plan.stuff.length===n-1 && partInfo(partAt(h,f.x,f.z)).name==="Metal wall" && h.plan.floors[0].covers.size>0,"after loading");
+    newGame(3); planHouses(); expect(h.plan===h.basePlan && h.plan.floors[0].plan.stuff.length===n,"a new world starts clean");
+});
+test("Damaged parts can be mended, and mending all of them makes the house whole",()=>{
+  const h=ownHouse("Creek House"), from=conditionOf(h); expect(from<95,"already whole"); let n=0;
+    for (const f of h.plan.floors) for (const [key,e] of [...f.edges]) if (e.worn) { const [i,j,s]=key.split(","), [a,b]=SIDE_WAY[s]; const p={type:"edge",house:h,level:f.level,id:partId(f.level,key),key,edge:h.plan.floors[f.level-h.plan.low].edges.get(key),i:+i,j:+j,side:s,x:h.ox+i*2+a+f.level*PAGE,z:h.oz+j*2+b}; if (changePart(p,"fix")) n++; }
+    expect(n>0 && conditionOf(h)>from && conditionOf(h)>=97,"condition "+from+" to "+conditionOf(h)+" after "+n);
+});
+test("The infected break through a wall of yours when there's no other way, and you can close the hole",()=>{
+  const h=ownHouse("Creek House"), p=wallOf(h,0,e=>e.outer && e.face==="S"||e.outer && e.face==="E"), [a,b]=SIDE_WAY[p.edge.face];
+    const z={kind:"walker",x:p.x+a*.6,z:p.z+b*.6,angle:Math.atan2(-a,-b),wait:0}; let n=0; while(n<400 && h.plan.edgeAt(0,p.i,p.j,p.side).type==="wall") { z.wait=0; if(!beatWall(z)) break; n++; }
+    const q=partAt(h,p.x,p.z); expect(q.edge.hole && n>8,"after "+n+" blows: "+q.edge.type); expect(changePart(q,"fix") && partAt(h,p.x,p.z).edge.type==="wall","close it");
+    expect(!beatWall({...z,x:HOUSES.find(o=>!claimed(o)).x,z:HOUSES.find(o=>!claimed(o)).z}),"beats on others' walls");
+});
+
+// ---------- Added in 0.22: property of your own ----------
+
+const ownNothing=()=>{ game.homes={}; };
+test("Every building has facts, land of its own and a region, and no land reaches into another building",()=>{
+  ownNothing();
+  for(const h of HOUSES) { const a=aboutHouse(h), l=a.land; expect(PROTECTED.has(h.plan.kind) || a.region.type && a.region.good && a.kind!=="Building" && a.rooms.length && a.condition>35 && a.condition<95,h.name+" facts "+JSON.stringify([a.kind,a.region.name,a.rooms,a.condition]));
+    expect(l.x0<=h.ox-1 && l.x1>=h.ox+h.wide*2-1 && l.z0<=h.oz-1 && l.z1>=h.oz+h.deep*2-1,h.name+" is bigger than its land"); if(!PROTECTED.has(h.plan.kind)) expect(a.size>=300,h.name+" has too little land: "+a.size);
+    for(const o of HOUSES) if(o!==h) expect(l.x1<=o.ox-1 || l.x0>=o.ox+o.wide*2-1 || l.z1<=o.oz-1 || l.z0>=o.oz+o.deep*2-1,h.name+" reaches into "+o.name); }
+  expect(landSize(landOf("Creek House",2))>landSize(landOf("Creek House",0)),"doesn't grow");
+});
+test("You build on your own land. Elsewhere only a camp, traps and palisades",()=>{
+  ownNothing(); game.nodes.clear(); game.animals=[]; for(const t of Object.keys(TECHS)) game.learned.add(t); stockUp(game.slots); setStock("wood",300); setStock("plank",200);
+  const at=(k,x,z)=>{ Object.assign(game.hero,{x:x*2+2.4,z:z*2}); return whyNot(k,x,z); };
+  expect(!at("table",8,8) && !at("foundation",-10,12),"at home"); expect(at("table",-30,-42)==="Not your land" && at("plankWall",-30,-42)==="Not your land","anywhere: "+at("table",-30,-42)); for(const k of ["campfire","wall","spikes","locker"]) expect(at(k,-30,-42)!=="Not your land",k);
+  expect(at("claimPost",8,8)==="Already your land" && at("claimPost",22,-80)==="Nobody can settle here","posts: "+at("claimPost",22,-80));
+  Object.assign(game.hero,{x:-57,z:-84}); if(!pieceAt(-30,-42)) expect(placePiece("claimPost",-30,-42),"post: "+whyNot("claimPost",-30,-42)); expect(!at("table",-27,-40) && homeName(ownLandAt(-54,-80))==="Camp 1","your own camp");
+  game=unpackGame(packGame(game)); game.nodes.clear(); expect(!at("table",-27,-40) && at("table",-10,-42)==="Not your land","saved"); expect(removePiece(-30,-42) && at("table",-27,-40)==="Not your land","given up");
+});
+test("A 0.21 save keeps its claimed buildings, and what stands outside gets land of its own",()=>{
+  ownNothing(); const old={...game,version:7,claimed:["Grocer","Nowhere"]}; delete old.homes; for(const [cx,cz] of [[-30,-42],[-31,-42],[60,-20]]) old.pieces.set(cx+","+cz,{kind:"table",cx,cz,x:cx*2,z:cz*2,angle:0,wait:0,rotation:0,hp:60,maxHp:60});
+  game=makeWhole(unpackGame.length?old:old); expect(game.homes.Grocer && !game.homes.Nowhere && !("claimed" in game),"claims "+JSON.stringify(game.homes)); expect(ownLandAt(-60,-84)!==null && ownLandAt(-62,-84)!==null && ownLandAt(120,-40)!==null,"land"); expect(Object.keys(game.homes).length===3,"camps: "+Object.keys(game.homes)); expect(game.pieces.size>=3,"pieces");
+});
+
 // ---------- Added in 0.21: rooms, doors and line of sight ----------
 
 test("You slide into a doorway when you walk at it a little off, in every building and at home",()=>{

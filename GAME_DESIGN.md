@@ -70,7 +70,9 @@ The player can keep eight named pins per save. Direction and walking time are es
 
 ## Buildings of your own
 
-The plan is in [PROPERTIES.md](PROPERTIES.md), in the owner's words. Built so far: claiming a cleared building, furnishing it, living there.
+The plan is in [PROPERTIES.md](PROPERTIES.md), in the owner's words. Built so far: claiming a cleared building, furnishing it, living there, and changing it part by part.
+
+`game.homes` holds every property by its name: land (`reach`), and what you changed. A part has a name that never changes: `0:3,2,E` is the east edge of square 3,2 on floor 0, `0:s4` the fourth piece of furniture there. `renovate.js` makes the building's own floor plan out of the blueprint and these changes, and everything else (walls you bump into, sight, paths, models) reads that plan. So a new kind of change belongs in `ownPlan`, nowhere else. Only the parts that look different get a new model.
 
 ## Supplies, tools and loot
 

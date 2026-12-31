@@ -25,6 +25,7 @@ function whyNot(kind, cx, cz, side, turn = game.rotation) {
   if (!spec) return "Unknown";
   if (!knows(spec.tech)) return "Not learned yet";
   if (spec.find && !found(spec.find)) return "You need " + FINDS[spec.find].name.toLowerCase();
+  if (!siteInside(cx * 2, cz * 2)) { const no = whyNotLand(kind, cx, cz); if (no) return no; }
   if (spec.edge) return Math.max(Math.abs(cx), Math.abs(cz)) > SETTINGS.gridHalf ? "Too far out" : whyNotEdge(kind, cx, cz, side || "z");
   const cells = spec.size ? cellsOf(kind, cx, cz, turn) : [[cx, cz]];
   for (const [a, b] of cells) { const no = whyNotHere(spec, a, b); if (no) return no; }
@@ -71,6 +72,7 @@ function placePiece(kind, cx, cz, side) {
   if (side) game.edges.set(cx + "," + cz + "," + side, piece);
   else if (spec.layer) game.layers.set(spec.layer + ":" + cx + "," + cz, piece);
   else game.pieces.set(cx + "," + cz, piece);
+  if (kind === "claimPost") addPost(piece);
   game.builds++;
   happened("build", piece.x, piece.z);
   return true;
@@ -101,6 +103,7 @@ const refundOf = kind => Object.fromEntries(Object.entries(priceOf(kind)).map(([
 function removePiece(cx, cz, side) {     // gives half of the materials back
   const piece = topPiece(cx, cz, side);
   if (!piece || piece === basePost() || piece.subject || piece.slots?.some(Boolean) || piece.caught?.length || piece.kind === "tower" && towerOf(game.hero) === piece || !receive(refundOf(piece.kind))) return false;
+  if (piece.kind === "claimPost") delete game.homes["post:" + cx + "," + cz];      // you give the land up
   forget(piece);
   happened("remove", piece.x, piece.z);
   return true;

@@ -93,6 +93,10 @@ function landSVG() {
   landDrawn={key,svg,seen:game.seen};
   return svg;
 }
+// Your properties on the map: the land, and what you call it.
+function yourLand(label) {
+  return ["",...Object.keys(game.homes)].map(id=>{ const l=landOf(id); return l.x1-l.x0>400?"":`<rect x="${l.x0}" y="${l.z0}" width="${l.x1-l.x0}" height="${l.z1-l.z0}" fill="#e0954a22" stroke="#e0954a" stroke-width="1.6" stroke-dasharray="6 3"/>${id && !houseOf(id)?label(game.homes[id].x,game.homes[id].z,clean(homeName(id)),"#ffc48a"):""}`; }).join("");
+}
 function mapHTML() {
   lookAround();
   const h={...game.hero,...surfaceSpot()}, crew=game.crew.map(c=>({...c,...surfaceSpot(c)})), seen=(x,z)=>game.seen.has(Math.floor(x/SEEN)+","+Math.floor(z/SEEN)), list=leads(), around=[[0,0,45],[HOME.x,HOME.z,30],[h.x,h.z,45],...list.map(l=>[l.x,l.z,l.size+22]),...game.pins.map(p=>[p.x,p.z,10]),...crew.map(c=>[c.x,c.z,12]),...[...game.seen].map(k=>k.split(",").map(n=>(+n+.5)*SEEN)).map(([x,z])=>[x,z,10])];
@@ -107,7 +111,7 @@ function mapHTML() {
   const big=Object.entries(PLACES).filter(([,p])=>game.visited[p.name]).map(([,p])=>`<rect x="${p.x-p.a}" y="${p.z-p.b}" width="${p.a*2}" height="${p.b*2}" fill="none" stroke="#c9bfa6" stroke-width="2"/>${list.some(l=>l.name===p.name)?"":label(p.x,p.z-p.b,p.name)}`).join("");
   const rings=list.map(l=>`<circle cx="${l.x}" cy="${l.z}" r="${l.size}" fill="${l.main?"#ff963e33":"#7fc4d833"}" stroke="${l.main?"#ff963e":"#7fc4d8"}" stroke-width="2.5" stroke-dasharray="7 5"/>${label(l.x,l.z-l.size,l.name,l.main?"#ffc48a":"#a9dcea",-7)}`).join("");
   const seconds=Math.ceil(secondsToHorde()), time=seconds>=100?Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"):seconds+" s";
-  return `<div class="split map"><div class="main"><svg id="map" viewBox="${left} ${top} ${wide} ${wide}" style="font-size:${(15*k).toFixed(1)}px" role="img" aria-label="Map">${landSVG()}${spots}${big}${rings}${crew.map(c=>`<circle cx="${flatX(c.x)}" cy="${c.z}" r="${4*k}" fill="#9ad7c8"/>${label(flatX(c.x),c.z,clean(c.name),"#9ad7c8",17)}`).join("")}
+  return `<div class="split map"><div class="main"><svg id="map" viewBox="${left} ${top} ${wide} ${wide}" style="font-size:${(15*k).toFixed(1)}px" role="img" aria-label="Map">${landSVG()}${yourLand(label)}${spots}${big}${rings}${crew.map(c=>`<circle cx="${flatX(c.x)}" cy="${c.z}" r="${4*k}" fill="#9ad7c8"/>${label(flatX(c.x),c.z,clean(c.name),"#9ad7c8",17)}`).join("")}
       ${pinSymbols(h,k)}
       ${game.base?`<path transform="scale(${k*.8})" d="M0 -14 11 -4V9H-11V-4Z" fill="#8a8d86" stroke="#15191a" stroke-width="2"/>`:""}<path transform="translate(${game.base?HOME.x:0} ${game.base?HOME.z:0}) scale(${k})" d="M0 -14 11 -4V9H-11V-4Z" fill="#ff963e" stroke="#15191a" stroke-width="2"/>
       <path d="M0 -11 8 9 0 4 -8 9Z" transform="translate(${h.x.toFixed(1)} ${h.z.toFixed(1)}) rotate(${(180-h.angle*57.3).toFixed(0)}) scale(${k})" fill="#fff" stroke="#15191a" stroke-width="2"/></svg></div>
