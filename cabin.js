@@ -71,4 +71,4 @@ const homeUpstairs=(x,z)=>levelOf(x)===1 && nearHome(flatX(x),z) && !!siteInside
 // Squares upstairs where you can put your own things: the workroom, except right behind its door.
 const LOFT=[[0,0],[0,1],[1,-1],[1,0],[1,1]];
 const loftSpot=(cx,cz)=>game.houseLevel===3 && LOFT.some(([a,b])=>cx===PAGE/2+a && cz===b);
-const fitsHome=who=>!homeInterior(who.x,who.z) || !siteWall(who.x,who.z,.45) && !(game.houseLevel===3 && who.x< -.6 && who.z> -1.4);
+const fitsHome=who=>!homeInterior(who.x,who.z) || !siteWall(who.x,who.z,.45) && !homeFurniture(who.x,who.z,.3) && !(game.houseLevel===3 && who.x< -.6 && who.z> -1.4);

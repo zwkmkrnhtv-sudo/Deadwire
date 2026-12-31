@@ -326,7 +326,8 @@ function scatterBlock(list,hero,far,back) {
     if((spot.site||levelOf(item.x)||below) && !inView(item.x,z)) continue;
     if(item.returnDay) {
       if(topPiece(item.cx,item.cz)) continue;
-      if(item.kind==="berries") addMatrix("berries",spot.matrix);           // the bush stays, the berries grow back
+      if(spot.site && STANDS.has(item.kind)) addMatrix(spot.kind,spot.matrix);      // empty now
+      else if(item.kind==="berries") addMatrix("berries",spot.matrix);           // the bush stays, the berries grow back
       else if(item.kind==="tree") instance("stump",x,spot.y,z,spot.yaw);
       else if(item.kind==="rock"||item.kind==="ore") instance("rubble",x,spot.y,z,spot.yaw);
       continue;

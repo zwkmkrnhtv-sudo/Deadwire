@@ -34,7 +34,7 @@ const BLUEPRINTS = {
   grocer:{ look:"grocer", floors:[
     { rooms:["KKKKKOOO","KKKKKOOO","SSSSSSSS","SSSSSSSS","SSSSSSSS","SSSSSSSS"],
       doors:["3,5,S main","4,5,S main","1,2,N","4,0,E","2,0,N main"], tiles:"SO",
-      loot:[["cupboard",0,3,"W"],["cupboard",0,4,"W"],["cupboard",7,3,"E"],["crate",0,0,"N"],["crate",3,0,"N"],["cache",4,1,"S"],["desk",6,0,"N"],["safe",7,0,"E"]],
+      loot:[["cupboard",0,3,"W"],["cupboard",0,4,"W"],["cupboard",7,3,"E"],["crate",0,0,"N"],["footlocker",3,0,"N"],["cache",2,1,"S"],["desk",6,0,"N"],["safe",7,0,"E"]],
       stuff:[["aisle",2,3,"n"],["aisle",3.6,3,"n"],["aisle",5.2,3,"n"],["checkout",6.3,4.7,"n"],["fridges",5,2,"N"],["fridges",3,2,"N"],["trolley",1,5,"W"],["pallets",1,0,"N"],["shelves",0,1,"W"],["cabinet",5,0,"N"],["sofa",7,1,"E"]] } ] },
 
   diner:{ look:"diner", floors:[
@@ -59,14 +59,14 @@ const BLUEPRINTS = {
 
   radioshop:{ look:"radioshop", floors:[
     { rooms:["WWSSS","FFFSS","FFFFF","FFFFF"], stairs:"3,0,W",
-      doors:["2,3,S main","3,3,S main","4,1,S way","0,1,N"], loot:[["crate",0,0,"N"],["desk",1,0,"N"],["cupboard",4,0,"E"]],
+      doors:["2,3,S main","3,3,S main","4,1,S way","0,1,N"], loot:[["footlocker",0,0,"N"],["desk",1,0,"N"],["cupboard",4,0,"E"]],
       stuff:[["radios",0,1,"W"],["radios",0,2,"W"],["counter",2.4,1.3,"s"],["radios",4,3,"E"],["tv",0,3,"W"]] },
     { rooms:["LLLLL","BLLLL","BAAAA","BAAAA"], doors:["1,1,W","2,1,S"], loot:[["wardrobe",0,2,"W"],["cupboard",4,0,"E"],["desk",3,3,"S"]],
       stuff:[["bed",0,3,"S"],["radios",4,2,"E"],["radios",1,3,"S"],["bookcase",4,1,"E"],["workbench",1.5,2,"N"],["plant",0,0,"N"]] } ] },
 
   workshop:{ look:"workshop", floors:[
     { rooms:["TTOOPPP","GGGGPPP","GGGGPPP","GGGG   ","GGGG   "],
-      doors:["1,4,S gate","2,4,S gate","2,1,N","0,1,N","3,1,E","6,2,S main"], loot:[["crate",0,1,"W"],["cache",0,3,"W"],["desk",2,0,"N"],["salvage",3,4,"E"],["crate",6,0,"E"],["safe",3,0,"E"],["debris",4,2,"W"]],
+      doors:["1,4,S gate","2,4,S gate","2,1,N","0,1,N","3,1,E","6,2,S main"], loot:[["crate",0,4,"W"],["cache",0,3,"W"],["desk",2,0,"N"],["salvage",3,4,"E"],["crate",6,0,"E"],["safe",3,0,"E"],["debris",4,2,"W"]],
       stuff:[["workbench",0,2,"W"],["tyres",3,3,"E"],["carLift",1.5,2.4,"n"],["toolRack",1,1,"N"],["toilet",0,0,"N"],["sink",1,0,"N"],["shelves",4,0,"N"],["shelves",5,0,"N"],["pallets",6,1,"E"],["barrel",3,2,"E"],["cabinet",2,0,"W"]] } ] },
 
   church:{ look:"church", floors:[
@@ -91,7 +91,7 @@ const BLUEPRINTS = {
       stuff:[["fireplaceOld",2,0,"N"],["sofa",3,1,"E"],["stove",1,2,"S"],["rug",2.4,.9,"n"]] } ] },
   store:{ look:"store", floors:[
     { rooms:["KKKOO","SSSSS","SSSSS","SSSSS"], doors:["2,3,S main","1,1,N","2,0,E","0,0,W main"],
-      loot:[["cache",3,0,"N"],["crate",0,0,"N"],["cupboard",0,2,"W"],["safe",4,0,"E"]],
+      loot:[["cache",0,3,"S"],["crate",0,0,"N"],["cupboard",0,2,"W"],["safe",4,0,"E"]],
       stuff:[["aisle",1.5,2.1,"n"],["counter",3.6,1.2,"s"],["fridges",2,1,"N"],["shelves",1,0,"N"],["pallets",4,3,"E"]] } ] },
   garage:{ look:"garage", floors:[
     { rooms:["GGGOO","GGGOO","GGGOO"], doors:["1,2,S gate","2,1,E","4,2,S main"], loot:[["cache",3,0,"N"],["crate",0,1,"W"],["desk",4,0,"E"]],
@@ -124,7 +124,7 @@ const FURNITURE = {
   bunk:[.45,.95], bars:[], barrel:[.3,.3], crates:[.55,.5], lockers:[.65,.26], tableSet:[.55,.4], sofa:[.85,.4], aisle:[.38,1.7], checkout:[.45,.9], fridges:[.9,.34], pallets:[.6,.5],
   stove:[.36,.34], stools:[], booth:[.55,.8], bed:[.6,.95], rug:[], mail:[.6,.1], bicycle:[.8,.15], tv:[.55,.26], bath:[.75,.36], bookcase:[.6,.2], radios:[.85,.28], workbench:[.95,.35],
   tyres:[.45,.42], carLift:[1.0,2.0], toolRack:[.8,.12], altar:[.9,.4], pews:[.8,.25], organ:[.8,.4], candles:[.3,.2], fireplaceOld:[.75,.38], rack:[1.9,.45], servers:[.5,.4], labTable:[.8,.4],
-  // Things to search. They stand against a wall but never block the way.
+  // Things to search. You walk around those named in STANDS in floors.js.
   cupboard:[.8,.33], medbox:[.45,.25], footlocker:[.67,.37], wardrobe:[.6,.32], desk:[.7,.35], safe:[.38,.36], crate:[.7,.7], cache:[.7,.7], debris:[.7,.6], salvage:[.7,.6],
 };
 

@@ -712,7 +712,9 @@ test("House walls stand on the edges of squares, with a door you can use",()=>{
   expect(game.hero.z<18.4 && game.hero.z>15.4,"inside "+game.hero.z);
   run(1,{...still,moveX:-1});
   expect(game.hero.x>15.5,"left through a wall");
+  expect(whyNot("table",8,8)==="Someone is there","a table on your feet"); Object.assign(game.hero,{x:18,z:18});
   expect(placePiece("roof",8,8) && placePiece("table",8,8),"roof and furniture");
+  expect(walkBlocked(16,16,.5) && !walkBlocked(16,17.2,.5),"a table is as big as it looks");
   expect(upgradePiece(8,7,"z")===false && receive({block:9}) && upgradePiece(8,7,"z") && edgeAt(8,7,"z").kind==="brickWall","brick");
   expect(removePiece(8,7,"z") && game.edges.size===7,"remove");
 });

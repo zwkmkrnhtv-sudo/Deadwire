@@ -20,6 +20,11 @@ function armsOf(piece) {
 const THICK=.3;
 // Does something of this size, standing at x and z, touch the piece in this square?
 function touches(piece,x,z,size) {
+  const foot=SETTINGS.pieces[piece.kind].foot;
+  if (foot) {                            // furniture only fills its own shape, not the whole square
+    const turned=Math.abs(Math.sin(piece.rotation||0))>.7, [w,d]=turned?[foot[1],foot[0]]:foot;
+    return Math.abs(x-piece.x)<w+size*.6 && Math.abs(z-piece.z)<d+size*.6;
+  }
   if (piece.open || !SETTINGS.pieces[piece.kind].solid) return false;
   if (!JOINS.has(piece.kind)) return true;
   const a=x-piece.x, b=z-piece.z, bits=armsOf(piece), t=THICK+size;

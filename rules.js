@@ -149,7 +149,7 @@ function spawnZombie(kind) {
 // controls: { moveX, moveZ, aimX, aimZ, shooting, sprint }
 let clearedFor = null;
 function updateGame(dt, controls) {
-  if (clearedFor !== game) { clearedFor = game; if (!homeUpstairs(game.hero.x, game.hero.z)) stepClear(game.hero); }        // an old save can put you inside a new wall
+  if (clearedFor !== game) { clearedFor = game; if (!game.hero.tower) stepClear(game.hero); for (const c of game.crew) if (!c.away) stepClear(c, .32); }        // an old save can put you inside something solid
   if (game.phase === "lost") return;
   game.played += dt;
   tickTime(dt);
@@ -218,8 +218,10 @@ function updateHero(dt, controls) {
     hero.angle = Math.atan2(controls.aimX - hero.x, controls.aimZ - hero.z);
     return updateAttack(dt, controls);
   }
+  const was0 = { x: hero.x, z: hero.z };
   if (!walkBlocked(x, hero.z, 0.5) && !atPit(x, hero.z, hero.x, hero.z)) hero.x = x;
   if (!walkBlocked(hero.x, z, 0.5) && !atPit(hero.x, z, hero.x, hero.z)) hero.z = z;
+  if (hero.x === was0.x && hero.z === was0.z && (moveX || moveZ)) stepClear(hero);      // never stuck for good
   const was = hero.x;
   if (climb(hero)) { controls.aimX += hero.x - was; happened("climb", hero.x, hero.z); }
 

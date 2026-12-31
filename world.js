@@ -173,6 +173,7 @@ function siteWall(x,z,radius=0) {
   for (const site of sitesNear(flatX(x),z)) {
     if (site.house) { if (Math.abs(flatX(x)-site.house.x)<site.house.wide+1+radius && Math.abs(z-site.house.z)<site.house.deep+1+radius && houseWall(site.house,x,z,radius*.8)) return true; continue; }
     const [,kind,sx,sz]=site, a=Math.abs(x-sx), b=z-sz;
+    if (SITE_BLOCKS[kind]?.some(([i,j,w,d])=>Math.abs(x-sx-i)<w+radius*.6 && Math.abs(b-j)<d+radius*.6)) return true;
     if (kind==="camp" || a>4.1+radius || Math.abs(b)>3.2+radius) continue;
     if (a+radius>3.75 || b-radius< -2.85 || (b+radius>2.85 && a+radius>1.55)) return true;
   }
@@ -184,9 +185,15 @@ function siteWall(x,z,radius=0) {
 function homeInterior(x,z) {
   return Math.abs(x)<3 && z<3 && z> -7;
 }
+// What stands in your cabin: the bed, the radio's table, the trunk, and the side table until the stairs take its place.
+// Middle, half as wide, half as deep.
+const HOME_BLOCKS=[[-1.69,-4.94,.84,1.5],[1.78,-6.18,.73,.36],[1.78,-4.35,.62,.45],[-2.2,.55,.48,.75]];
+const homeFurniture=(x,z,r)=>HOME_BLOCKS.some(([a,b,w,d],i)=>!(i===3 && game.houseLevel===3) && Math.abs(x-a)<w+r && Math.abs(z-b)<d+r);
+// Furniture and fireplaces out in the places without rooms, measured from their middle.
+const SITE_BLOCKS={ farmhouse:[[-3,-2.35,.48,.33],[.6,-1,.85,.5],[2.95,.4,.3,.3]], barn:[[-1.15,-1.6,.06,1.3],[1.15,-1.6,.06,1.3],[-3.2,-1.1,.1,.1],[3.2,-1.1,.1,.1]], camp:[[1.7,1,.6,.6]] };
 function homeWall(x,z,radius) {
   if (Math.abs(x)>3+radius || z>3+radius || z< -7-radius) return false;
-  return Math.abs(x)+radius>2.72 || z-radius< -6.72 ||
+  return homeFurniture(x,z,radius*.6) || Math.abs(x)+radius>2.72 || z-radius< -6.72 ||
     (z+radius>2.7 && (!game.doorOpen || Math.abs(x)+radius>.94));
 }
 // Only resource nodes have a footprint. Scattered ground cover stays passable.
