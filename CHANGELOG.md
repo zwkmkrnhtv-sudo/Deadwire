@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.21: Every room (Dec 31)
+From the owner's second playtest.
+
+**New**
+- Real line of sight inside buildings. You see what has a straight line to your eyes: an open door shows a slice of the next room, not all of it. The rest lies in the dark, with a soft edge. Whatever is there stays hidden, the infected included.
+- Doors are as wide as a person now. Bathrooms, bedrooms, kitchens, offices, labs, storerooms and cells each have their own design. A door swings on its hinges, away from whoever opens it, and settles. Your cabin's door too. Walk at a doorway a little off and you slide in.
+- When the infected know you are inside, they beat on the door. You hear every blow, the door shakes, and it gives way after ten blows, or six for a door inside. Several of them are faster. Sneak away from the door and they lose interest.
+- Every room has a name, and its own things to find: food and pots in kitchens, bandages and cleaner in bathrooms, cloth in bedrooms, papers in offices.
+- 16 pieces of furniture to build, made of what you find: stove, fridge, sink, bathtub, medicine cabinet, wardrobe, floor lamp, sofa, bookcase, television, house plant, desk, filing cabinet, tool wall, steel lockers and a grindstone. Most of them store things.
+- Finished rooms help you: kitchen, bathroom, bedroom, living room, office and workshop. The build menu shows what each one needs and gives.
+
+**Changed**
+- Every part, material and supply you find is now used for something you build.
+- Furniture in the old buildings no longer stands in front of doors.
+
 ## 0.20: Somewhere better (Dec 31)
 **New**
 - Settling, a new technology after Carpentry and Zombie control. It gives the radio station: a radio with its own mast that you can build anywhere, also indoors.

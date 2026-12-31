@@ -68,6 +68,10 @@ A private research group tried to restore damaged nerves with a signal. It faile
 
 The player can keep eight named pins per save. Direction and walking time are estimates. No route is guaranteed safe. The map stays unexplored until you visit the area. A horde warning temporarily overrides tracking.
 
+## Buildings of your own
+
+The plan is in [PROPERTIES.md](PROPERTIES.md), in the owner's words. Built so far: claiming a cleared building, furnishing it, living there.
+
 ## Supplies, tools and loot
 
 `supplies.js` holds the things, their recipes and the tool rules. `loot.js` holds one weighted list for each kind of place, and one line for each kind of container: how many rolls, and which kinds fit in it. A container gives its few fixed things (`SETTINGS.yields`), rare gear (`SETTINGS.finds`), then its rolls. Loot in the rules setting changes the number of rolls. A tool in the pack or in storage close by counts, and a toolbox stands in for five. Two tests keep it honest: everything has a use and a source, and all tools can be made from what lies outside.

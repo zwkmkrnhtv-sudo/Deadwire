@@ -21,7 +21,7 @@ function updateDarkness(dt) {
   if (!darkHouse) { shared.sightSpan.value.set(999,-999); DARK.key=""; return; }
   const {house,eye}=darkHouse, {size,step,goal,now,data}=DARK, floor=floorOf(house,eye.level);
   darkHouse=null;
-  const place=house.name+house.kind+eye.level+eye.mine, key=place+Math.round(eye.x*12)+","+Math.round(eye.z*12)+house.plan.doors.map(d=>doorOpenAt(house,d.n)?1:0).join("");
+  const place=house.name+house.kind+eye.level+eye.mine, key=place+Math.round(eye.x*7)+","+Math.round(eye.z*7)+house.plan.doors.map(d=>doorOpenAt(house,d.n)?1:0).join("");
   if (key!==DARK.key) {
     const far=lookAroundIn(house,eye), w=Math.min(size,(house.wide*2+4)/step), d=Math.min(size,(house.deep*2+4)/step), room=(x,z)=>floor.room(Math.round(x/2),Math.round(z/2));
     for (let j=0;j<size;j++) for (let i=0;i<size;i++) {
