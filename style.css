@@ -202,9 +202,9 @@ summary { min-height:40px; padding:9px 0; cursor:pointer; color:#ffbd7a; }
 .property dl { display:grid; grid-template-columns:auto 1fr; gap:3px 14px; margin:0 0 8px; font-size:.86em; }
 .property dt { opacity:.62; }
 .property dd { margin:0; }
-.property .needs { display:flex; flex-wrap:wrap; gap:4px 14px; margin:8px 0; font-size:.86em; }
-.property .needs span { opacity:.75; }
-.property .needs .done { color:#a4d39f; opacity:1; }
+.needs { display:flex; flex-wrap:wrap; gap:4px 14px; margin:8px 0; font-size:.86em; }
+.needs span { opacity:.75; }
+.needs .done { color:#a4d39f; opacity:1; }
 
 /* Renovating a building of yours */
 #renovate { position:absolute; right:calc(var(--rightEdge)); top:calc(var(--topEdge) + 76px); width:300px; max-height:calc(100vh - var(--topEdge) - var(--base) - var(--slot) - 170px); display:flex; flex-direction:column; border-radius:10px; background:var(--dark); border:1px solid var(--accent); overflow:hidden; }
@@ -222,3 +222,8 @@ summary { min-height:40px; padding:9px 0; cursor:pointer; color:#ffbd7a; }
   #renovate { left:8px; right:8px; width:auto; top:auto; bottom:calc(var(--base) + var(--slot) + 62px); max-height:38vh; }
   body.partOpen #stick, body.partOpen #placing { display:none; }
 }
+
+#content .entry.picked { border-color:var(--accent); }
+.property .row.lab { margin:0 0 8px; }
+.row.lab input { min-height:40px; box-sizing:border-box; padding:4px 10px; font-size:16px; color:inherit; background:#0d1213; border:1px solid var(--line); border-radius:6px; min-width:0; flex:0 1 220px; }
+#content button:disabled { opacity:.45; cursor:default; }

@@ -56,7 +56,7 @@ if(!inBrowser) test("Loading another save with the same seed and discovery count
 
 if(!inBrowser) test("The radio lead and the discovered garage share one map label",()=>{
   const vm=require("vm"), context=vm.createContext({game,SETTINGS,STANCE,SEEN,MAP,placeAt,PLACES,HOUSES,SITES,leads,flatX,
-    HOME,baseHouse,landOf,houseOf,homeName,clean:t=>t,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,MAP_PINS,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1});
+    HOME,baseHouse,landOf,houseOf,homeName,settlementOpen:()=>false,clean:t=>t,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,MAP_PINS,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1});
   vm.runInContext(require("fs").readFileSync(__dirname+"/radio.js","utf8"),context);
   game.seen.add("-3,0");
   const map=vm.runInContext("mapHTML()",context).split("</svg>")[0];
@@ -537,6 +537,17 @@ test("The starter cabin can be changed inside from the first day, and keeps it t
 test("The ground is even where a house can grow, and has no steps in it",()=>{
   let worst=0, bad=[]; for(const h of HOUSES) { const y=landHeight(h.x,h.z); for(let x=h.box.x0-5;x<=h.box.x1+5;x+=1) for(let z=h.box.z0-5;z<=h.box.z1+5;z+=1) worst=Math.max(worst,Math.abs(landHeight(x,z)-y)); if(worst>.6) { bad.push(h.name+" "+worst.toFixed(2)); worst=0; } }
   let step=0,where=""; for(let x=-190;x<190;x+=2.5) for(let z=-190;z<190;z+=2.5) { const d=Math.abs(landHeight(x,z)-landHeight(x+.05,z)); if(d>step) { step=d; where=x+","+z; } } expect(!bad.length && step<.08,"uneven: "+bad.join()+" step "+step.toFixed(2)+" at "+where);
+});
+
+// ---------- Added in 0.24: settlement technologies ----------
+
+test("The settlement technologies come one after another, and an old save that knew Settling knows them all",()=>{
+  for (const k of ["Settling","Expansion","Renovation","Portable","Relocation"]) expect(TECHS[k].branch==="Settlement",k); expect(BRANCHES.includes("Settlement"),"branch");
+  game.learned=new Set(["Survival","Construction","Carpentry","Settling"]); const h=HOUSES.find(h=>h.name==="Blue house"); game.zombies=[]; stockUp(game.slots); game.slots=[...game.slots,...emptySlots(80)]; receive({mallet:1,plank:300,nails:300,sheet:40,stone:90,rope:9}); game.homes={}; Object.assign(game.hero,{x:h.x,z:h.z});
+  expect(!whyNotClaim(h) && claimHouse(h),"claim: "+whyNotClaim(h)); expect(/property expansion/.test(whyNotMoreLand(h.name)),"land"); expect(whyNot("radioPost",h.ox/2-2,h.oz/2+1)==="Not learned yet","radio");
+  const lot=partAt(h,h.ox-2,h.oz+4); expect(/property expansion/.test(partOptions(lot)[0].no),"rooms: "+partOptions(lot)[0].no); const metal=HOUSES[0]&&[...floorOf(h,0).edges].find(([k,e])=>e.outer&&e.type==="wall")[0], [i,j,s]=metal.split(","), [a,b]=SIDE_WAY[s], q=partAt(h,h.ox+i*2+a,h.oz+j*2+b); expect(/advanced renovation/.test(partOptions(q).find(o=>o.id==="wall:metal").no) && !/Learn/.test(partOptions(q).find(o=>o.id==="wall:plank").no),"walls");
+  game.learned.add("Portable"); const post={kind:"radioPost",cx:-27,cz:-40,hp:9,maxHp:9}; game.radio.fixed=true; expect(/settlement relocation/.test(whyNotMove(post)),"moving: "+whyNotMove(post));
+  const asOld=g=>packGame(g).replace(/"version":\d+/,'"version":8'); const old={...game,learned:new Set(["Settling","Carpentry"])}; const up=unpackGame(asOld(old)); expect(up.learned.has("Relocation") && up.learned.has("Expansion"),"old save "+[...up.learned]); const none=unpackGame(asOld({...game,learned:new Set(["Survival"])})); expect(!none.learned.has("Relocation"),"given for nothing");
 });
 
 // ---------- Added in 0.22: property of your own ----------

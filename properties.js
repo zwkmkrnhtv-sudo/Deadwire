@@ -91,6 +91,7 @@ const MORE_LAND=[{plank:15,nails:15,rope:1},{plank:30,nails:30,bolts:8},{plank:5
 const moreLandCost=id=>MORE_LAND[game.homes[id]?.reach]?scaled(MORE_LAND[game.homes[id].reach],game.rules.buildCost):null;
 function whyNotMoreLand(id) {
   const cost=moreLandCost(id), now=landOf(id), next=cost && landOf(id,game.homes[id].reach+1);
+  if (!knows("Expansion")) return "Learn "+TECHS.Expansion.name.toLowerCase()+" first";
   if (!cost) return "As big as it gets";
   if (landSize(next)<=landSize(now)) return "No free land around it";
   return !affordable(cost)?"Need more":missingTool(CLAIM.tools)?needTool(CLAIM.tools):"";

@@ -109,7 +109,7 @@ function closeMenu() {
   lastBelt="";
   redraw=true;
 }
-const MENUS={Production:productionHTML,Companions:labHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML};
+const MENUS={Production:productionHTML,Companions:labHTML,Settlement:settlementHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML};
 function renderMenu() {
   const names=Object.entries(TABS);
   el("tabs").innerHTML=names.map(([key,[label,path]])=>`<button data-go="${key}" aria-pressed="${panel===key}" title="${label} (${keyName(keyFor(key))})"><svg viewBox="0 0 24 24">${path}</svg><span>${label}</span></button>`).join("");
@@ -235,7 +235,7 @@ function buildingHTML() {
     return `<button class="entry ${ok?"":"off"}" data-place="${kind}" ${locked?"disabled":""}>${pieceIcon(kind)}<span><b>${s.name}</b><small>${needsHTML(priceOf(kind))}${s.tools?" · With "+toolsHTML(s.tools):""}</small>${locked?"":lookFor(priceOf(kind))}
       <small>${s.about}</small><small>${pieceFacts(kind)}</small></span>${locked?`<i>${lacks?"Find "+FINDS[s.find].name.toLowerCase():"Learn "+TECHS[s.tech].name}</i>`:""}</button>`;
   }).join("");
-  return `<div class="tabs"><button data-place="repair">Repair</button><button data-place="upgrade">Upgrade</button><button data-place="remove">Remove</button><button data-place="renovate" ${yourHouse()?"":"disabled"}>Renovate</button></div>
+  return `<div class="tabs"><button data-place="repair">Repair</button><button data-place="upgrade">Upgrade</button><button data-place="remove">Remove</button><button data-place="renovate" ${yourHouse()?"":"disabled"}>Renovate</button>${settlementOpen()?'<button data-go="Settlement">Your places</button>':""}</div>
     <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${category==="Structures"?claimHTML()+cabinHTML():category==="Furniture"?roomsHTML():""}${cards}</div>`;
 }
 function techHTML() {
@@ -343,6 +343,7 @@ function setupMenus() {
       if (scrollToMember) { scrollToMember=false; el("content").querySelector(".who")?.scrollIntoView?.(); }
       return;
     }
+    if (button.dataset.home) { homePressed(button); for (const event of game.events.splice(0)) tellPlayer(event); return; }
     if (box) return tapSlot({box,i},e.shiftKey);
     note="";
     playSound("click");

@@ -1,7 +1,7 @@
 // Turns the running game into one line of text and back, for saves and for save files you can share.
 // Old saves are brought up to date here, one version at a time, so they keep working.
 
-const STATE_VERSION = 8;
+const STATE_VERSION = 9;
 
 const typeOf = value => Object.prototype.toString.call(value).slice(8, -1);
 const packValue = (key, value) => typeOf(value) === "Map" ? { $map: [...value] } : typeOf(value) === "Set" ? { $set: [...value] } : value;
@@ -67,6 +67,8 @@ const UPGRADES = {
   // 0.13 has new goals between the old ones. Go past everything that is done already.
   5(old) { return { ...old, version: 6, goal: Math.min(old.goal || 0, 22), goalSkip: old.goalSkip || old.goal > 21 }; },
   // 0.19 puts the research site right after the first horde, and has the goals in a new order.
+  // 0.24 splits Settling into five. Whoever had it knows them all.
+  8(old) { const known = [...(old.learned || [])]; return { ...old, version: 9, learned: new Set(known.includes("Settling") ? [...known, "Expansion", "Renovation", "Portable", "Relocation"] : known) }; },
   // 0.22 gives every building and piece of land you own an entry of its own.
   7(old) { return { ...old, version: 8, landDue: true, claimed: undefined, homes: { ...old.homes, ...Object.fromEntries((old.claimed || []).map(name => [name, { name, day: old.day || 1, reach: 0 }])) } }; },
   6(old) { return { ...old, version: 7, older: fromOldStart(old), goal: Math.min(old.goal || 0, 6), goalSkip: (old.goal || 0) > 5 || !!old.goalSkip, searched: (old.goal || 0) > 5 || old.goalSkip ? 3 : 0 }; },

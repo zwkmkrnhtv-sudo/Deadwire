@@ -11,8 +11,9 @@
 - [x] PROPERTIES.md 1 (0.22): property details, boundaries, claiming, boundary posts for open land
 - [x] PROPERTIES.md 2 (0.22): walls, doors, windows, floors and furniture of a claimed building can be removed, restored and replaced; paths, sight and saves follow. Not in it: the starter cabin, roofs, moving old furniture around (it can only be taken apart). Not tried on a real device
 - [x] PROPERTIES.md 3 (0.23): rooms onto a claimed building, more land in three steps, open land with boundary posts, the starter cabin in Renovate. Not in it: more floors, opening the cabin's outer walls. Not tried on a real device
-- [ ] PROPERTIES.md 4: settlement technologies, headquarters through them
-- [ ] PROPERTIES.md 5: settlement menu, groundwork for moving goods, old saves
+- [x] PROPERTIES.md 4 (0.24): five settlement technologies, headquarters, radio and hordes follow them
+- [x] PROPERTIES.md 5 (0.24): the places menu, names, old saves. Every place has an id in `game.homes`
+- [ ] PROPERTIES.md later: settlement logistics (carriers between places), several places working at once, more floors
 - [~] Priority 5: power, conveyors and a press exist. Missing: powered lights and research, more machines, larger groups
 - [ ] Priority 6: more places, vehicles, several settlements
 

@@ -59,6 +59,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `properties.js` | Land: regions, how far a property reaches (`landOf`), where you may build (`whyNotLand`), facts about a building (`aboutHouse`) |
 | `renovate.js` | Changing a claimed building: `partAt`, `partOptions`, `changePart`, and the plan made from it (`ownPlan`). A new wall, window, door or floor is one line in the lists at its top |
 | `renovatemenu.js`, `landlook.js` | The renovate panel, and the line where your land ends |
+| `homesmenu.js` | The menu of your places (`homeFacts`) and moving from there |
 | `hqmenu.js` | Headquarters and claiming in the menus |
 | `sight.js` | What you can see inside a building (`inView`, `spotSeen`): straight lines on the floor plan |
 | `darkness.js` | Draws that: a small picture of the floor that every surface looks itself up in |

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.24: Settlements (Dec 31)
+Parts 4 and 5 of `PROPERTIES.md`.
+
+**New**
+- A Settlement branch in the technologies. Property management: claim buildings and open land. Property expansion: new rooms and more land. Advanced renovation: concrete and metal walls, strong doors, reinforced windows. Portable communications: the radio station. Settlement relocation: move your headquarters.
+- Your places, a menu for everything you own. Open it from the build menu, the map, or with H. It shows each place with its land, condition, storage, workplaces, radio and companions. Give places names, let the map lead you there, and move your headquarters from here. It says what is missing, and asks before it moves.
+
+**Changed**
+- Settling is now called Property management. You can learn it before you control infected, so a house of your own comes earlier. Whoever knew Settling already knows all five.
+- Moving never changes the countdown to the next horde, and doesn't work while one is outside. A test watches both.
+
+**Not yet**
+- Companions don't carry goods from one place to another, and nobody works at a place you are far away from.
+
 ## 0.23: Room to grow (Dec 31)
 Part 3 of `PROPERTIES.md`.
 

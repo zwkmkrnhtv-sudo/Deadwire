@@ -56,7 +56,7 @@ function keyPressed(code) {              // called by input.js
   if (action==="callTeam" && playing && !panel) return void (orderAll(nextOrder()) || say("No companions yet"));
   if (panel) {
     if (code==="Escape" || action===panel) closeMenu();
-    else if (TABS[action] || action==="Companions") openMenu(action);
+    else if (TABS[action] || action==="Companions" || action==="Settlement" && settlementOpen()) openMenu(action);
     return;
   }
   if (!playing) {
@@ -67,7 +67,7 @@ function keyPressed(code) {              // called by input.js
     return;
   }
   if (code==="Escape") return building()?equip(game.selected):pause();
-  if (TABS[action] || action==="Companions") return openMenu(action);
+  if (TABS[action] || action==="Companions" || action==="Settlement" && settlementOpen()) return openMenu(action);
   if (action==="turnPiece" && building()) turnPiece();
   if (action==="sound") { soundOn=!soundOn; applyVolume(); say(soundOn?"Sound on":"Sound off"); }
   if (action==="speed") el("fps").hidden=!el("fps").hidden;

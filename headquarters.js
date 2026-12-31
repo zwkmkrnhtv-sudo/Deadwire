@@ -20,6 +20,7 @@ const atRadio=()=>homeInterior(game.hero.x,game.hero.z) || !!nearPost(game.hero.
 // Why this can't become your headquarters right now, in a few words. Empty when it can.
 function whyNotMove(post) {
   if (post && game.base===post.cx+","+post.cz || !post && !game.base) return "You live here";
+  if (post && !knows("Relocation")) return "Learn "+TECHS.Relocation.name.toLowerCase()+" first";
   if (!game.radio.fixed) return "Fix the cabin's radio first";
   if (game.phase==="night" && hordeDay()) return "Not while a horde is out there";
   if (post && post.hp<post.maxHp*.5) return "Repair it first";
