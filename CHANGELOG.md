@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.17: Back to one axe (Dec 31)
+**Checked**
+- Every version since 0.7 was compared: a new game has never given out weapons since then. Worlds that began in 0.5 or 0.6 did start with every tool, and "Continue" still opens them that way.
+- No number in the rules changed between 0.15 and 0.16.2. Power, conveyors, map pins and farm crews were added on top and stay.
+
+**New**
+- The menu says when a world comes from an older version and keeps its tools. Nothing is taken out of a saved world.
+- The New game screen says what you start with. Tests now lock the start on every difficulty.
+- New cover for the Home Screen, the browser tab and the menu: DEADWIRE in red with the game's own infected.
+- DIRECTION.md holds the owner's whole direction. It wins over older plans.
+
 ## 0.16.2 — Farm crews
 
 - Research Irrigation and fit a worker interface. Stand by your plots, choose a component store and order the companion to Tend crops. It brings seeds from the store and carries meals back. A full store pauses deliveries without losing the harvest.

@@ -1,6 +1,6 @@
 # DEADWIRE: HORDE PROTOCOL: rules for the AI
 
-Read this whole file before you change anything.
+Read this whole file before you change anything. Then read `DIRECTION.md`: the owner's own words, and the source of truth for what the game becomes.
 
 ## The game
 A 3D browser survival game. Gather wood, stone and scrap to fortify and repair your house.
@@ -153,9 +153,11 @@ done, half done or missing. `GAME_DESIGN.md` is the plan in short. `CHANGELOG.md
 Update the last three in the same change, and never tick something that isn't finished.
 
 ## Decisions
-- PC is the primary target. Keep iPhone testing usable. The home screen needs a distinctive icon with both initials or a recognizable scene.
+- PC is the primary target. Keep iPhone testing usable.
 The owner's choices, newest first. Add a line when they decide something, so it isn't asked again.
 
+- Every game starts with one axe on the cabin's table and a little food. Never put tools or weapons into a new game, not even for testing. `tests.js` checks it.
+- The icon shows the full name DEADWIRE in red with the game's own infected around it.
 - 0.13 joined Site Nine with Project REANIMATION: there is one companion system (`game.crew`), one menu for it, and new bosses give modules.
 - Project REANIMATION builds on the 0.12 cabin and Millbrook. Discover control through Site Twelve and the radio, then build a laboratory. Keep companions persistent and modification non-graphic.
 - v0.6: from here on the owner's master plan is in GAME_DESIGN.md. The horde stays every third day, scrap stays a material, the house stays home, building, backpack and technology stay separate menus, and the bottom of the screen is for equipment. PC becomes the main platform later; phones must keep working.

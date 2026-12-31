@@ -13,4 +13,6 @@ Outside work in this game. Everything else (code, rules, models, painted picture
 - CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 - Add a line here for anything new from outside, with its license, before it goes in.
 
-The four original icon concepts (icon-*.png) were generated for DEADWIRE using OpenAI image generation.
+- The cover (cover-*.png) is drawn from the game's own models by the scripts in `tools/icon`. Its letters are made for this game.
+
+The four earlier icon concepts (icon-*.png, no longer used) were generated for DEADWIRE using OpenAI image generation.

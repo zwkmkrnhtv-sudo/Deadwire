@@ -114,6 +114,13 @@ function makeWhole(state) {
   return whole;
 }
 
+// Up to 0.6 every game began with all tools and a weapon. Such a world keeps them, so the menu says so.
+// Worlds from 0.7 to 0.12 can't be told apart from those once they were saved again, so they count as old too.
+function fromOldStart(state) {
+  const text = typeof state === "string" ? state : JSON.stringify(state, packValue), version = +(/"version":(\d+)/.exec(text)?.[1] || 1);
+  return version < 3 || version > 5 && text.includes('"goalSkip"');
+}
+
 // ---------- A save as a file ----------
 
 const FILE_MARK = "DEADWIRE-SAVE";
