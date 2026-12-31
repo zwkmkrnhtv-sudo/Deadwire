@@ -183,11 +183,10 @@ function boneMaterial(level,bones,pictures) {
       .replace("#include <begin_vertex>",BONE_MOVE+"\nvFate=cellAt("+(ROW-1)+").yz;")
       .replace("#include <color_vertex>","#include <color_vertex>\nif(dye>.5) vColor.rgb*=cellAt("+(BONE_COUNT*3-1)+"+int(dye+.5)).rgb;");
     // A flash when hit, and falling apart into dust at the end.
-    shader.uniforms.dark=shared.dark;
-    shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vFate; uniform float dark;")
+    shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vFate;")
       .replace("#include <color_fragment>",`#include <color_fragment>
         if(vFate.y>.001 && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<vFate.y) discard;`)
-      .replace("#include <opaque_fragment>","outgoingLight+=vec3(1.,.72,.42)*vFate.x;\n      outgoingLight*=1.+dark*.75;       // at night people stand out a little from the ground\n      outgoingLight+=(mist.rgb*.5+.1+dark*vec3(.3,.34,.38))*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6)*.27;       // a pale edge, so nobody gets lost against the ground\n#include <opaque_fragment>");
+      .replace("#include <opaque_fragment>","outgoingLight+=vec3(1.,.72,.42)*vFate.x;\n      outgoingLight*=1.+dark*.35;       // at night people stand out a little from the ground\n      outgoingLight+=(mist.rgb*.12+dark*vec3(.10,.13,.16))*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.)*.3;       // a pale edge, so nobody gets lost against the ground\n#include <opaque_fragment>");
   };
   material.customProgramCacheKey=()=>"bones"+level+!!pictures;
   return material;

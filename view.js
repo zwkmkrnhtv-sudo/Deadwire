@@ -40,7 +40,7 @@ function setUpView(canvas) {
   scene = new THREE.Scene();
   scene.background = new THREE.Color();
   scene.fog = new THREE.Fog(0xffffff, 45, 95);
-  camera = new THREE.PerspectiveCamera(45, 1, 4, 170);
+  camera = new THREE.PerspectiveCamera(LENS, 1, 6, 190);
 
   sky = new THREE.HemisphereLight(0xffffff, 0x6a6a50, 1.2);
   sun = new THREE.DirectionalLight(0xffffff, 2.4);
@@ -59,7 +59,7 @@ function setUpView(canvas) {
     lampPool.push(lamp);
     scene.add(lamp);
   }
-  houseGlow = new THREE.PointLight(0xffb545, 0, 24, 1.5);
+  houseGlow = new THREE.PointLight(0xffc078, 0, 17, 1.5);
   houseGlow.position.set(0,2.5,4.2);
   scene.add(houseGlow);
   setUpDust();

@@ -47,7 +47,10 @@ function buildHouse(kind) {
   const layout=readPlan(kind), look=HOUSE_LOOKS[layout.plan.look], single=layout.floors.length===1, high=single&&look.high||STOREY, top=layout.floors[layout.floors.length-1].level;
   const made={}, into=name=>made[name]||=[];
   // One edge of a square as a place to put things: u along the wall, out toward the outside.
-  const placer=(list,cx,cz,a,b)=>(make,c,u,y,w,h,d,out=0,tilt=0)=>{ last=list; list.push(b?make(c,w,h,d,cx+u*b,y,cz+out*b,0,0,tilt*b):make(c,d,h,w,cx+out*a,y,cz-u*a,-tilt*a,0,0)); };
+  const placer=(list,cx,cz,a,b)=>(make,c,u,y,w,h,d,out=0,tilt=0,joined)=>{ last=list; const part=b?make(c,w,h,d,cx+u*b,y,cz+out*b,0,0,tilt*b):make(c,d,h,w,cx+out*a,y,cz-u*a,-tilt*a,0,0); if (joined) part[6]=joined; list.push(part); };
+  // The same for the inside of a room: out is away from the wall, toward you, and u still runs along it.
+  const inward=(list,cx,cz,a,b,face)=>{ const put=placer(list,cx,cz,a,b); return (make,c,u,y,w,h,d,out=0,tilt=0,joined)=>put(make,c,u,y,w,h,d,-face-out-d/2*(d>.03?0:0),tilt,joined); };
+  const rooms=new Map(), lookAt=(floor,i,j)=>{ const c=floor.room(i,j), key=floor.level+c; if (!rooms.has(key)) rooms.set(key,roomLook(kind,floor.level-layout.low,c)); return rooms.get(key); };
   let last=null; const seamless=()=>{ last[last.length-1][6]=true; };
   const shade=(c,k)=>c+[0,0x080706,-0x0b0a09,0x10100e][k&3];
   for (const floor of layout.floors) {
@@ -70,7 +73,7 @@ function buildHouse(kind) {
         [skin,tone]=SKINS[edge.style]||[wall,wc];
         const open=edge.type==="way", door=edge.door!==undefined?layout.doors.find(d=>d.n===edge.door):open?edge:null, street=edge.face==="S"||edge.face==="N"&&layout.plan.north;
         const shop=look.shop&&street&&L===0, inside=isRoom(I,J)||isRoom(I+(side==="E"?1:0),J+(side==="S"?1:0));
-        const has=edge.window?edge.window!=="none" && !door && !under:!door && !under && (shop&&inside!=="K" || look.glass==="tall"?(I+J)%2===0||shop:roll>.34);
+        const has=edge.window?edge.window!=="none" && !door && !under:!door && !under && !(edge.blind && !(shop && street)) && (shop&&inside!=="K" || look.glass==="tall"?(I+J)%2===0||shop:roll>.34);
         const own=edge.window && edge.window!=="none", win=!has?null:own?(edge.window==="wide"?{w:1.6,low:.72,top:2.4}:{w:1.05,low:.95,top:2.25}):shop?{w:1.7,low:.62,top:2.55}:look.glass==="wide"?{w:1.5,low:1.0,top:2.3}:look.glass==="tall"?{w:.9,low:1.2,top:3.7}:look.glass==="slit"?{w:1.6,low:1.7,top:2.2}:{w:1.05,low:.95,top:2.25};
         edge.seenWindow=!!win;
         const gate=door?.type==="gate" || open && !edge.hole, bare=edge.bare, dw=bare?1:gate?.94:DOOR_WIDE/2+.03, dh=bare?2.7:gate?2.36:DOOR_TALL+.03, gap=door?{w:dw*2,low:0,top:dh}:win;
@@ -93,16 +96,22 @@ function buildHouse(kind) {
         if (edge.worn && !door) wornAt(put,win,tall,skin===timber,roll);
         if (!under) { if (L===0 && !open) put(masonry,0x716f64,door?0:0,door?-.15:.1,2.02,door?.2:.5,.34); if (look.wall===timber||look.wall===cement) put(look.wall===timber?timber:cement,look.trim,0,tall-.05,2.02,.16,.32); else if (look.wall===bricks) put(cement,STONE,0,tall-.06,2.02,.14,.32); }
         shell.push(...parts); cut.push(...parts);
-        const inner=placer(cut,x,z,a,b), paper=(u,w,y0,y1)=>{ if (w>.03&&y1-y0>.03) { inner(canvas,under?0x64625a:look.inner,u,(y0+y1)/2,w,y1-y0,.02,-.145); seamless(); } };
+        const inner=placer(cut,x,z,a,b), mine=a+b>0?[I,J]:[I+(side==="E"?1:0),J+(side==="S"?1:0)], room=look.home?null:lookAt(floor,...mine), wallIn=inward(cut,x,z,a,b,.145), paper=(u,w,y0,y1)=>{ if (w>.03&&y1-y0>.03) { if (room && !under) return paintWall(wallIn,room,u,w,y0,y1); inner(canvas,under?0x64625a:look.inner,u,(y0+y1)/2,w,y1-y0,.02,-.145); seamless(); } };
+        cut.push(b?plainBox(0x2e2b27,2.3,.03,.3,x,tall+.015,z):plainBox(0x2e2b27,.3,.03,2.3,x,tall+.015,z));
         if (!gap) paper(0,2,0,tall-.04); else { for (const s of sides) paper(s*(1+gap.w/2+.1)/2,.9-gap.w/2,0,tall-.04); paper(0,gap.w,0,gap.low-.02); paper(0,gap.w,gap.top+.12,tall-.04); }
         inner(timber,look.trim,0,.09,door?.01:2,.17,.05,-.15); if (edge.worn && !door) wornInside(inner,!!win,roll);
+        if (room && win) { curtainsAt(wallIn,room,win); if (roll>.5 && !shop && !floor.blocks.some(([p,q,w,d])=>Math.abs(p-x+a*.6)<w+.5 && Math.abs(q-z+b*.6)<d+.5)) HANGINGS.radiator(wallIn); }
+        else if (room && !door && !edge.bare && !open) hangOn(wallIn,room,houseRoll(I+3,J+5,L+a*2+b));
         if (!door) placer(ground,x,z,a,b)(wall===timber?cement:wall,wall===timber?0x716f64:wc,0,.14,2.2,.32,.2);
         continue;
       }
       // Inside: the lower metre always shows, the rest only when it is not in your way.
       const tops=into(name(side==="S"?"X"+J:"Z"+I)), lowPut=placer(low,x,z,side==="E"?1:0,side==="S"?1:0), topPut=placer(tops,x,z,side==="E"?1:0,side==="S"?1:0), [mk,c]=SKINS[edge.style]||(under?[masonry,0x64625a]:[canvas,look.inner]);
-      const span=(u,w)=>{ lowPut(mk,c,u,.5,w,1,.14); seamless(); lowPut(plainBox,0x3a342c,u,1.005,w,.012,.145); lowPut(timber,look.trim,u,.09,w,.16,.18); topPut(mk,c,u,(1+tall-.06)/2,w,tall-1.06,.14); seamless(); };
-      if (edge.type==="wall") { span(0,2.12); if (edge.worn) for (const s of sides) { const roll=houseRoll(I,J,L+s); lowPut(plainBox,0x3d362d,roll-.5,.45+roll*.3,.5+roll*.3,.34,.012,s*.078); topPut(plainBox,0x453d33,.4-roll,1.7+roll*.4,.4+roll*.4,.5,.012,s*.078); } }
+      const p=side==="E"?1:0, q=side==="S"?1:0, own=edge.style||look.home||under, here=!own && isRoom(I,J) && lookAt(floor,I,J), there=!own && isRoom(I+p,J+q) && lookAt(floor,I+p,J+q);
+      const faces=own?[]:[[here,p,q],[there,-p,-q]].filter(f=>f[0]).map(([room,a,b])=>[room,inward(low,x,z,a,b,.075),inward(tops,x,z,a,b,.075)]);
+      const span=(u,w)=>{ lowPut(own?mk:plainBox,own?c:0x57524a,u,.5,w,1,.14); seamless(); lowPut(plainBox,0x2e2b27,u,1.005,w,.012,.185); lowPut(timber,look.trim,u,.09,w,.16,.2); topPut(own?mk:plainBox,own?c:0x57524a,u,(1+tall-.06)/2,w,tall-1.06,.14); seamless(); topPut(plainBox,0x2e2b27,u,tall-.045,w,.03,.19);
+        for (const [room,lowIn,topIn] of faces) { const s=Math.sign(room===here?1:-1); paintWall(lowIn,room,u*s*(faces.length?1:1),w,0,1); paintWall(topIn,room,u*s,w,1,tall-.06); } };
+      if (edge.type==="wall") { span(0,2.12); for (const [room,,topIn] of faces) hangOn((make,c,u,y,w,h,d,out,tilt)=>y-h/2>.98 && topIn(make,c,u,y,w,h,d,out,tilt),room,houseRoll(I+(room===here?1:9),J+7,L+p*3)); if (edge.worn) for (const s of sides) { const roll=houseRoll(I,J,L+s); lowPut(plainBox,0x3d362d,roll-.5,.45+roll*.3,.5+roll*.3,.34,.012,s*.078); topPut(plainBox,0x453d33,.4-roll,1.7+roll*.4,.4+roll*.4,.5,.012,s*.078); } }
       else if (edge.hole) { for (const s of sides) span(s*.86,.4); rubbleAt(lowPut,0x6d5a48); }
       else {
         const leaf=edge.type==="door" && edge.half<.9, w=leaf?DOOR_WIDE/2+.03:.93, h=leaf?DOOR_TALL+.03:2.28, side=1.06-w-.1;
@@ -127,9 +136,13 @@ function buildHouse(kind) {
       const cover=COVERS[floor.covers?.get(i+","+j)];
       if (cover) return void ground.push(...cover(x,z));
       if (look.own) return;
-      if (tiled&&!boards) { if (look.checker&&r==="D") for (let k=0;k<4;k++) ground.push(plainBox((k+(k>>1))%2?0x34332f:0xa39e8e,.995,.06,.995,x-.5+(k%2),-.03,z-.5+(k>>1))); else ground.push(cement(shade(under?0x5f5d55:look.floor||0x7f7d74,Math.floor(houseRoll(i,j,L)*4)),1.985,.06,1.985,x,-.03,z)); }
-      else for (let k=0;k<4;k++) ground.push(timber(shade(look.planks,i*3+j*5+k*7+(k>>1)),2.0,.06,.485,x,-.03+.004*((i+k)%2),z-.75+k*.5));
-      for (let k=0;k<2;k++) if (houseRoll(i,j,k+9)>.72) ground.push(["ball",[0x6a6254,0x615a4d][k],[.4+houseRoll(i,j,k)*.8,.016,.3+houseRoll(j,i,k)*.5],[x+wobble(i*3+j+k,.6),.004,z+wobble(j*5+i+k,.6)],[0,k*60+i*30,0],"cloth"]);
+      if (!under && !look.home) {
+        const room=lookAt(floor,i,j), f=room.look.floor;
+        ground.push(...room.carpet && f==="boards"?FLOORS.carpet(x,z,{tones:[room.carpet,mixColor(room.carpet,0x2c2820,.05)]}):FLOORS[f](x,z,room,look),...litterOn(x,z,room,i,j));
+        return;
+      }
+      if (under) return void ground.push(["box",0x7a786f,[2,.06,2],[x,-.03,z],[0,0,0],"concrete","flat"],...litterOn(x,z,{type:"store",seed:L*9+5},i,j));
+      ground.push(...FLOORS.boards(x,z,null,look));
       if (houseRoll(i,j,5)>.7) ground.push(...repeat(3,k=>["rockS",[0x807d74,0x6d5a48][k%2],[.16,.09,.14],[x+wobble(i+k*3,.8),.03,z+wobble(j+k*5,.8)],[0,k*50,0],"stone"]));
     });
     // The flight of stairs, with a handrail on each side

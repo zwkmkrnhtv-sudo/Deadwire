@@ -74,7 +74,7 @@ function leafPictures() {
       const x=128+(r()-.5)*96,lean=(r()-.5)*120,tall=120+120*r(),v=100+130*r();
       c.strokeStyle=grey(v,1); c.lineWidth=heads?1.8:1.5+1.2*r();
       c.beginPath(); c.moveTo(x,255); c.quadraticCurveTo(x+lean*.2,255-tall*.6,x+lean,255-tall); c.stroke();
-      if(heads) for(let k=0;k<11;k++) leaf(x+lean+(r()-.5)*9,255-tall+k*3.6-12,3.6,2,r()*3,grey(150+90*r(),2.5));
+      if(heads) for(let k=0;k<11;k++) leaf(x+lean+(r()-.5)*9,255-tall+k*3.6-12,3.6,2,r()*3,grey(150+80*r(),1.1));
       if(heads && i%2) leaf(x+lean*.3,255-tall*.45,20,5,lean>0?-.7:.7,grey(v*.9));
     }
   };
@@ -303,16 +303,16 @@ const FLORA={
   fir:()=>growFir(3), fir2:()=>growFir(19,{tall:8.6,wide:1.8,tiers:13,color:0x576b52}),
   fir3:()=>growFir(41,{tall:5.4,wide:1.75,tiers:9,color:0x6b7b4d}), firOld:()=>growFir(77,{tall:7.6,wide:1.7,tiers:10,color:0x74734a,bare:.45,arms:6}),
   oak:()=>growBroad(5), oak2:()=>growBroad(23,{tall:6.4,wide:2,color:0x5b6539,second:0x6c6c44,balls:15}),
-  gold:()=>growBroad(61,{tall:5.3,color:0x8c7443,second:0x75653f,balls:13}),
+  gold:()=>growBroad(61,{color:0x857450,second:0x6f6546,balls:15,tall:5.9}),
   birch:()=>growBroad(9,{tall:6.6,wide:1.15,color:0x777845,second:0x686b40,cell:LEAF.small,birch:true,balls:13,ball:.8}),
   deadTree:()=>growDead(8), deadTree2:()=>growDead(31,6.4),
   firFar:()=>growFir(3,{tiers:6,arms:5,wide:2.3}), oakFar:()=>growBroad(5,{balls:4,cards:6,ball:1.7}),
-  berries:()=>growBush(31,0x55733a,0x6d8547,LEAF.small,.62,6),
-  bush:()=>growBush(4,0x5f6e3f,0x717b46,LEAF.small), bushDry:()=>growBush(12,0x857748,0x6f6a40,LEAF.sprig,.5,4),
-  fern:()=>growRing(2,{cell:LEAF.fern,count:7,long:.95,wide:.27,rise:.42,color:0x7b8a4e,bend:.45}),
+  berries:()=>growBush(31,0x4d6138,0x5c6b40,LEAF.small,.62,6),
+  bush:()=>growBush(4,0x58633f,0x687047,LEAF.small), bushDry:()=>growBush(12,0x7d7454,0x6a6746,LEAF.sprig,.5,4),
+  fern:()=>growRing(2,{cell:LEAF.fern,count:7,long:.95,wide:.27,rise:.42,color:0x6d7a4c,bend:.45}),
   reeds:()=>growRing(6,{cell:LEAF.reeds,count:4,long:1,wide:.5,rise:.88,color:0x8f8d66,bend:.2}),
-  weed:()=>growRing(7,{cell:LEAF.weed,count:3,long:1.1,wide:.36,rise:.95,color:0x7f7d56,bend:.1}),
-  herbs:()=>growRing(13,{cell:LEAF.weed,count:7,long:1.25,wide:.36,rise:.85,color:0xa8965e,bend:.2}),
+  weed:()=>growRing(7,{cell:LEAF.weed,count:3,long:1.1,wide:.36,rise:.95,color:0x78785f,bend:.1}),
+  herbs:()=>growRing(13,{cell:LEAF.weed,count:7,long:1.25,wide:.36,rise:.85,color:0x8c8260,bend:.2}),
   litter:()=>flatCard(), fallen:()=>flatCard(0x7d6647), ivy:growIvy,
   grass:()=>growTuft(3,13,.36,.0085), grassMid:()=>growTuft(3,11,.36,.013,false), grassLow:()=>growTuft(3,6,.38,.03,false),
 };

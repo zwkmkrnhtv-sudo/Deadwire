@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.26: A new look, part 1 (Jan 1)
+The first part of the overnight overhaul, see `OVERNIGHT.md`.
+
+**New**
+- The camera has a longer lens, so buildings stand straight, as in an isometric game.
+- Light and color: natural daylight, longer readable shadows, blue moonlit nights with warm light only near lamps. Rooms out of sight are dim and cold instead of black. Infected in them stay hidden.
+- Every kind of room has its own paint, tiles and floor. Boards and bricks run on from one wall piece to the next instead of starting over.
+- 32 new pieces of furniture, and rooms that are furnished the way people lived and worked there: about 20 things on each floor. The way to every door and every find stays free, a test checks it.
+- The survivor: smaller head, cargo trousers with pockets and knee patches, laced boots, calmer colors.
+- Twelve different infected instead of seven, with plaid, striped and torn clothes, caps, hoods and bags they still carry.
+- Companions wear worn steel instead of white plastic, with smaller lights.
+- Bushes, ferns, weeds and autumn trees in natural colors. Berries are berries now.
+
+**Good to know**
+- Houses claimed before this version keep the furniture they had.
+- Drawing takes as long as before on the test computer: 3.8 ms of script for a frame on Medium (3.6 before). Not tried on a real phone.
+
 ## 0.25: Power you can see (Dec 31)
 The first part of Priority 5 in `DIRECTION.md`.
 

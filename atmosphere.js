@@ -57,21 +57,21 @@ function drawLess() {
 // Bright spots roll off softly, shadows lean cool and light leans warm. It costs nothing extra to draw.
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace(
   "vec3 CustomToneMapping( vec3 color ) { return color; }",`vec3 CustomToneMapping(vec3 color) {
-    vec3 x=max(color*toneMappingExposure*.98,0.);
-    vec3 film=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);
+    vec3 x=max(color*toneMappingExposure*1.12,0.);
+    vec3 film=(x*(2.35*x+.09))/(x*(2.3*x+.62)+.15);       // a little light stays in the shadows
     float light=dot(film,vec3(.2126,.7152,.0722));
-    film=mix(vec3(light),film,.82);
-    film*=mix(vec3(.96,.995,1.05),vec3(1.02,1.,.965),smoothstep(.04,.55,light));
+    film=mix(vec3(light),film,1.0);
+    film*=mix(vec3(.965,.995,1.04),vec3(1.02,1.,.965),smoothstep(.04,.5,light));
     return clamp(film,0.,1.);
   }`);
 
 // ---------- Sun, moon, mist ----------
 
 const HOURS={
-  day:    {sun:0xf3eadb, power:3.7, sky:0xaebccb, ground:0x6d6558, fill:1.7, air:0x8f999e, mist:.14, wind:1.1},
-  dawn:   {sun:0xf5c59c, power:3.5, sky:0xa9a8b2, ground:0x5e5142, fill:1.3,  air:0xa99c8c, mist:.45, wind:.7},
-  sunset: {sun:0xf6ab72, power:4.6, sky:0xa49da6, ground:0x62554a, fill:1.45, air:0xa3876d, mist:.2,  wind:1.1},
-  night:  {sun:0x8fabe0, power:2.5, sky:0x6f88b0, ground:0x434a4e, fill:3.2, air:0x26334c, mist:.4,  wind:.8},
+  day:    {sun:0xffedd0, power:5.0, sky:0xb6cbe2, ground:0x8c7c60, fill:2.35, air:0xa3b0b4, mist:.08, wind:1.1},
+  dawn:   {sun:0xffc890, power:4.4, sky:0xb2b2c0, ground:0x7a684f, fill:2.0,  air:0xb8a892, mist:.32, wind:.7},
+  sunset: {sun:0xffa866, power:5.2, sky:0xaba2b0, ground:0x7a6450, fill:2.0,  air:0xb08c6a, mist:.14, wind:1.1},
+  night:  {sun:0x8fb2f2, power:3.1, sky:0x6f92d2, ground:0x44546c, fill:3.9,  air:0x2a3b58, mist:.22, wind:.8},
 };
 for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);
 const air={sun:new THREE.Color(),sky:new THREE.Color(),ground:new THREE.Color(),air:new THREE.Color(),power:0,fill:0,mist:0,wind:0};
@@ -101,8 +101,8 @@ function drawLight(dt, time) {
   // Clouds take the sun and turn everything a little grey; lightning lights it all up for a moment.
   updateWeather(dt);
   const {cloud,fog,rain,flash}=weather, dull=Math.max(cloud,fog*.7);
-  air.power*=1-.72*dull; air.fill*=1+.22*dull*(1-night)+flash*1.6;
-  for(const key of ["sky","ground","air"]) { const c=air[key], g=c.r*.3+c.g*.55+c.b*.15; c.lerp(greyAir.setRGB(g*.97,g,g*1.05),dull*.6); }
+  air.power*=1-.6*dull; air.fill*=1+.22*dull*(1-night)+flash*1.6;
+  for(const key of ["sky","ground","air"]) { const c=air[key], g=c.r*.3+c.g*.55+c.b*.15; c.lerp(greyAir.setRGB(g*.97,g,g*1.05),dull*.4); }
   air.air.multiplyScalar(1-.16*rain); air.mist=Math.min(.95,air.mist+fog*.7+rain*.18); air.wind*=1+rain*.7+weather.storm*.8;
   const cellar=levelOf(game.hero.x)<0;    // no sky down there, only what falls down the stairs
   if(cellar) { air.power=1.3; air.fill=1.7; air.mist=0; air.sun.setHex(0xd8cbb0); air.sky.setHex(0x8f8a7c); air.ground.setHex(0x3a3630); air.air.setHex(0x060707); }
@@ -135,10 +135,10 @@ function drawLight(dt, time) {
   scene.fog.color.copy(air.air);
   scene.fog.near=eye+8; scene.fog.far=eye+reach+14;
   const flame=1+.05*Math.sin(time*9)+.04*Math.sin(time*23.7);
-  houseGlow.color.set(alert?0xff6a35:0xffb066);
-  houseGlow.intensity=night*(alert?74:62)*flame*(game.houseHp>0?1:0);
-  materialOf("halo").opacity=night*.6*flame;
-  materialOf("warmth").opacity=.13+night*.3;
+  houseGlow.color.set(alert?0xff6a35:0xffc48a);
+  houseGlow.intensity=night*(alert?34:26)*flame*(game.houseHp>0?1:0);
+  materialOf("halo").opacity=night*.34*flame;
+  materialOf("warmth").opacity=.13+night*.2;
   materialOf("glow").color.setScalar(.75+.5*night);
   if(isUnder(game.hero.x)) underLight(); else materialOf("halo").color.setHex(0xffa551);
   updateDust(time); if(cellar) dust.visible=false;
@@ -233,9 +233,9 @@ function setUpDepthPass() {
         }
         vec3 color=texture2D(picture,at).rgb;
         float dim=clamp(sum/all,0.,1.);
-        color*=mix(vec3(.24,.2,.17),vec3(1.),dim);
+        color*=mix(vec3(.34,.31,.29),vec3(1.),dim);
         vec2 corner=at-.5;
-        color*=1.-.3*smoothstep(.2,.62,corner.x*corner.x+corner.y*corner.y);
+        color*=1.-.14*smoothstep(.2,.62,corner.x*corner.x+corner.y*corner.y);
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

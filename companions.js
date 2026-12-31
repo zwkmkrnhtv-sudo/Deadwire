@@ -30,11 +30,11 @@ Object.assign(MODELS,{
   uChain:chain(10,[0,.03,-.9],[0,0,.095]).map((p,i)=>[p[0],p[1],[1.25,1.25,1.25],[.05*Math.sin(i),.03,p[3][2]],[90,i%2?12:-8,i%2?70:0],p[5]]),
   ramArmL:shoulder(1), ramArmR:shoulder(-1), ramFistL:cuff(1), ramFistR:cuff(-1),
   // A friend: a steel cap with a visor and an aerial, and a small pack on its back.
-  rig:[part(plates([[1.722,.103,.133,.05],[1.735,.11,.14,.05],[1.755,.108,.138,.05],[1.79,.104,.132,.048],[1.825,.09,.114,.046],[1.853,.062,.08,.044],[1.868,.022,.03,.042]],18,{sharp:50,fine:2,paint:rusty(0x7d8a88,.22)}),0xffffff,"metal"),
+  rig:[part(plates([[1.722,.103,.133,.05],[1.735,.11,.14,.05],[1.755,.108,.138,.05],[1.79,.104,.132,.048],[1.825,.09,.114,.046],[1.853,.062,.08,.044],[1.868,.022,.03,.042]],18,{sharp:50,fine:2,paint:rusty(0x4f5957,.3)}),0xffffff,"metal"),
     part(sweep([[-.108,1.735,.03],[-.09,1.735,.13],[0,1.735,.196],[.09,1.735,.13],[.108,1.735,.03]],()=>circle(6,.012),{steps:20,sharp:80}),0x2b3336,"metal"),steel(0x59605f,.02,.02,.24,0,1.866,.045,4),
     ...sides.flatMap(s=>[part(ROUND,0x2b3336,"metal",[s*.112,1.7,.045],[0,0,90],[.075,.03,.075]),part(cord([[s*.108,1.69,.05],[s*.088,1.6,.07],[s*.045,1.555,.115],[0,1.548,.135]],.014,12),0x2f261d,"plain")]),
     pipe(0x59605f,.01,.27,.122,1.84,.03,-4,0,-3),...rivets([[-.07,1.81,.12],[.07,1.81,.12],[-.085,1.8,-.01],[.085,1.8,-.01]])],
-  rigLight:[part(sweep([[-.094,1.708,.115],[-.055,1.704,.165],[0,1.702,.184],[.055,1.704,.165],[.094,1.708,.115]],()=>[[-.004,-.014],[.004,-.014],[.004,.014],[-.004,.014]].map(([a,b])=>[a,b]),{steps:12,side:[0,0,1],sharp:30}),0x59d0e8,"glow"),["ball",0x7fe4f6,[.032,.032,.032],[.128,1.98,.02]]],
+  rigLight:[part(sweep([[-.094,1.708,.115],[-.055,1.704,.165],[0,1.702,.184],[.055,1.704,.165],[.094,1.708,.115]],()=>[[-.004,-.014],[.004,-.014],[.004,.014],[-.004,.014]].map(([a,b])=>[a,b]),{steps:12,side:[0,0,1],sharp:30}),0x3c93a8,"glow"),["ball",0x59b4c6,[.032,.032,.032],[.128,1.98,.02]]],
   rigPack:[...PACK_STRAPS,steel(0x4b5a57,.2,.26,.09,0,1.3,-.175),canvas(0x454634,.23,.12,.11,0,1.19,-.175),steel(0x2b3336,.14,.09,.02,.01,1.36,-.225),part(cord([[.05,1.42,-.17],[.07,1.53,-.2],[.05,1.66,-.1],[.03,1.73,-.075]],.018,12),0x1e2324,"plain"),part(cord([[-.05,1.42,-.17],[-.03,1.54,-.21],[-.02,1.68,-.1]],.014,12),0x7a3226,"plain"),...rivets([[-.08,1.41,-.222],[.08,1.41,-.222],[-.08,1.26,-.222],[.08,1.26,-.222]])],
   rigPackLight:[["box",0x59d0e8,[.1,.03,.01],[.01,1.36,-.238]]],
   ramKit:[...sides.flatMap(s=>[ramHorn(s,.034,.5,7),part(ROUND,0x454b49,"metal",[s*.106,1.78,.02],[0,0,90],[.08,.03,.08])])],
@@ -167,8 +167,8 @@ function drawCrew(hero,far,dt,time) {
     if (c.away || gap(c,hero)>far || !inView(c.x,c.z)) return;
     animateFriend(c,dt,time);
     addMatrix("contact",flatMatrix(c.x,c.z,0,.62,.62,.05));
-    const ring=markMesh("friend"+i,flatRing(.93,1),0x59d0e8,.42), pulse=1+.05*Math.sin(time*3);
-    ring.material.color.setHex(c.condition>0?0x59d0e8:0xd9782c);
+    const ring=markMesh("friend"+i,flatRing(.93,1),0x8fc4cc,.24), pulse=1+.05*Math.sin(time*3);
+    ring.material.color.setHex(c.condition>0?0x8fc4cc:0xd9782c);
     ring.position.set(flatX(c.x),elevation(c.x,c.z)+.07,c.z); ring.scale.setScalar(.85*pulse);
   });
 }

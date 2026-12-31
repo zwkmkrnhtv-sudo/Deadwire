@@ -50,7 +50,7 @@ function ownPlan(house,home) {
   const base=house.basePlan||house.plan, edgeKey=(i,j,side)=>side==="N"?i+","+(j-1)+",S":side==="W"?(i-1)+","+j+",E":i+","+j+","+side;
   const doors=base.doors.map(d=>({...d})), plan={...base,doors,changed:true,front:base.doors.find(d=>d.type!=="door")};
   plan.floors=base.floors.map(f=>({...f,edges:new Map([...f.edges].map(([k,e])=>[k,{...e}])),clutter:undefined,covers:new Map(),plan:{...f.plan,
-    stuff:f.plan.stuff.map((s,n)=>Object.assign([...s],{id:partId(f.level,"s"+n)})).filter(s=>!home.gone?.[s.id]),loot:f.plan.loot.map((s,n)=>Object.assign([...s],{id:partId(f.level,"l"+n)})).filter(s=>!home.gone?.[s.id])}}));
+    stuff:f.plan.stuff.map((s,n)=>Object.assign([...s],{id:partId(f.level,"s"+n),auto:s.auto})).filter(s=>!home.gone?.[s.id] && (!s.auto || home.dressed)),loot:f.plan.loot.map((s,n)=>Object.assign([...s],{id:partId(f.level,"l"+n)})).filter(s=>!home.gone?.[s.id])}}));
   const more=Object.keys(home.added||{}).map(id=>id.slice(id.indexOf(":")+1).split(",").map(Number));
   if (more.length) {
     const f=plan.floors[-plan.low], old=f.room, extra=new Set(more.map(String));
