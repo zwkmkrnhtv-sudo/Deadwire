@@ -664,6 +664,12 @@ test("Inside you see only your room, and the next one when its door is open",()=
   Object.assign(game.hero,{x:house.x,z:house.z+house.deep+6}); expect(!inView(...here),"from outside through closed doors");
   const main=plan.doors.find(d=>d.type==="main"), [c,e]=SIDE_WAY[main.side], step=[house.ox+main.x-c,house.oz+main.z-e]; game.openDoors.add(doorKey(house,main.n)); Object.assign(game.hero,{x:house.ox+main.x+c*2,z:house.oz+main.z+e*2}); expect(inView(...step),"from the street through an open door");
 });
+test("In a bunker walls and shut blast doors block your view too",()=>{
+  enterBunker("nine"); const b=BUNKERS.nine, s=bunkerState("nine"), at=(i,j)=>{ const [x,z]=spotOf(b,i,j); return {x,z}; }, seen=(i,j)=>inView(...spotOf(b,i,j));
+  Object.assign(game.hero,at(9,19)); s.power=false;
+  expect(seen(9,21) && seen(7,18),"not even your own room"); expect(!seen(9,15),"through the shut door"); expect(!seen(1,18),"through the wall of the bunks");
+  s.power=true; expect(seen(9,15),"the open door shows nothing"); expect(!seen(9,5),"through the lower door"); s.lower=true; expect(seen(9,5),"the hall stays hidden");
+});
 test("You need a straight line to see something: an open door shows a slice of the next room",()=>{
   let slices=0; for (const house of HOUSES) for (const d of house.plan.doors) { if (d.outer || d.level) continue; const [a,b]=SIDE_WAY[d.side]; game.openDoors.clear(); game.openDoors.add(doorKey(house,d.n));
     const room=side=>floorOf(house,0).room((d.x+a*side)/2,(d.z+b*side)/2), count=()=>[...seenIn(house)].filter(c=>floorOf(house,0).room(...c.split(",").map(Number))===room(1)).length;

@@ -120,6 +120,7 @@ function drawUnder(hero,dt,time,lights) {
     if (c==="t") instance("uTable",x,0,z,.2);
     if (c==="b") for (let q=0;q<4;q++) instance("uChain",x+Math.sin(q*1.57+.6)*1.9,0,z+Math.cos(q*1.57+.6)*1.9,q*1.57+.6);
   }
+  darkenHouse(underHouse(b),levelOf(hero.x),0);
   // The two lamps closest to you really shine.
   lamps.sort((a,c)=>(a[0]-hero.x)**2+(a[1]-hero.z)**2-(c[0]-hero.x)**2-(c[1]-hero.z)**2);
   lamps.forEach(([x,z,gx,gz],i)=>{
