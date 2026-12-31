@@ -25,8 +25,8 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.16.2 | Companion planting, harvesting and food delivery | done |
 | 0.17 | **Priority 1, restoration:** check of all changes since 0.15, axe-only start locked by tests, new cover and Home Screen icon | done |
 | 0.18 | **Priority 2, exploration and survival:** everyday supplies, loot by place and container, tools with a use, recipes that need them, better backpack | done |
-| 0.19 | **Priority 3, signature:** zombie control after the first horde, first companion, modification, management, worker roles | next |
-| 0.20 | **Priority 4, settlement freedom:** move the headquarters, claim buildings, build anywhere, move the radio | planned |
+| 0.19 | **Priority 3, signature:** zombie control after the first horde, first companion, modification, management, worker roles | done, live after the tests |
+| 0.20 | **Priority 4, settlement freedom:** move the headquarters, claim buildings, build anywhere, move the radio | next |
 | 0.21 | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
 | Later | **Priority 6:** more places, vehicles, several settlements, robots, desktop package | planned |
 

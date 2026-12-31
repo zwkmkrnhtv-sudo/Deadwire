@@ -11,7 +11,7 @@ const priceOf = kind => scaled(SETTINGS.pieces[kind].cost, game.rules.buildCost)
 
 function occupied(cx, cz) {
   const close = who => Math.abs(who.x - cx * SETTINGS.cell) < 1.5 && Math.abs(who.z - cz * SETTINGS.cell) < 1.5;
-  return close(game.hero) || game.zombies.some(close) || game.crew.some(close);
+  return close(game.hero) || game.zombies.some(close) || game.crew.some(c=>!c.away && close(c));
 }
 // Why this can't stand here, in two or three words. Empty when it can.
 function whyNot(kind, cx, cz, side, turn = game.rotation) {
@@ -184,7 +184,7 @@ function interact(item = nearby()) {
   const hero = game.hero;
   if (!item || game.swing || hero.resting > 0) return false;
   if (item.kind === "entry") {
-    if (game.doorOpen && (Math.abs(hero.z - 2.85) < .7 || game.crew.some(c=>Math.abs(c.x)<1.4 && Math.abs(c.z-2.85)<.7))) return false;
+    if (game.doorOpen && (Math.abs(hero.z - 2.85) < .7 || game.crew.some(c=>!c.away && Math.abs(c.x)<1.4 && Math.abs(c.z-2.85)<.7))) return false;
     game.doorOpen = !game.doorOpen;
     happened("build", 0, 3);
   } else if (item.kind === "pickup") return takeDrop(item);
@@ -261,6 +261,7 @@ function harvest(dt) {
     game.spilled = true;
   }
   if (SETTINGS.tools[item.kind]) wearDown(held());
+  if (BOXES[item.kind]) game.searched = (game.searched || 0) + 1;
   takeNode(item);
   happened(item.kind, item.x, item.z, goods);
   if (game.spilled) happened("full", game.hero.x, game.hero.z, "spill");
@@ -365,6 +366,7 @@ function contain() {
 }
 const subjects=()=>[...pods().filter(p=>p.subject).map(p=>p.subject),...game.crew];
 const paceOf=c=>c.modules.includes("drive")?CREW.fast:CREW.pace;
+const workTime=c=>CREW.workTime*(c.modules.includes("grip")?.6:1);
 const loadOf=c=>Object.values(c.cargo).reduce((a,b)=>a+b,0);
 const limitOf=c=>c.modules.includes("cargo")?CREW.expanded:CREW.capacity;
 function fitRig(c,key) {
@@ -392,7 +394,7 @@ function fitRig(c,key) {
 function detachRig(c,key) {
   if(!game.crew.includes(c) || !labReady() || gap(c,game.hero)>CREW.reach || key==="link" || !c.modules.includes(key)) return false;
   if(key==="cargo" && loadOf(c)>CREW.capacity) return false;
-  if(key==="worker" && c.order==="Gather") issueOrder(c,"Cancel");
+  if(key==="worker" && c.order==="Gather" || key==="hauler" && c.order==="Haul") issueOrder(c,"Cancel");
   c.modules.splice(c.modules.indexOf(key),1);
   return true;
 }

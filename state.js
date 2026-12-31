@@ -1,7 +1,7 @@
 // Turns the running game into one line of text and back, for saves and for save files you can share.
 // Old saves are brought up to date here, one version at a time, so they keep working.
 
-const STATE_VERSION = 6;
+const STATE_VERSION = 7;
 
 const typeOf = value => Object.prototype.toString.call(value).slice(8, -1);
 const packValue = (key, value) => typeOf(value) === "Map" ? { $map: [...value] } : typeOf(value) === "Set" ? { $set: [...value] } : value;
@@ -66,6 +66,8 @@ const UPGRADES = {
   4(old) { return { ...old, version: 5, coopDue: true }; },
   // 0.13 has new goals between the old ones. Go past everything that is done already.
   5(old) { return { ...old, version: 6, goal: Math.min(old.goal || 0, 22), goalSkip: old.goalSkip || old.goal > 21 }; },
+  // 0.19 puts the research site right after the first horde, and has the goals in a new order.
+  6(old) { return { ...old, version: 7, older: fromOldStart(old), goal: Math.min(old.goal || 0, 6), goalSkip: (old.goal || 0) > 5 || !!old.goalSkip, searched: (old.goal || 0) > 5 || old.goalSkip ? 3 : 0 }; },
 };
 
 // Whatever a save doesn't have yet gets the value of a new game. Things this version doesn't know are left out.
@@ -117,8 +119,9 @@ function makeWhole(state) {
 // Up to 0.6 every game began with all tools and a weapon. Such a world keeps them, so the menu says so.
 // Worlds from 0.7 to 0.12 can't be told apart from those once they were saved again, so they count as old too.
 function fromOldStart(state) {
-  const text = typeof state === "string" ? state : JSON.stringify(state, packValue), version = +(/"version":(\d+)/.exec(text)?.[1] || 1);
-  return version < 3 || version > 5 && text.includes('"goalSkip"');
+  if (typeof state !== "string") return (state.version || 1) < 3 || !!state.older || state.version === 6 && "goalSkip" in state;
+  const version = +(/"version":(\d+)/.exec(state)?.[1] || 1);
+  return version < 3 || version === 6 && state.includes('"goalSkip"') || state.includes('"older":true');
 }
 
 // ---------- A save as a file ----------

@@ -80,15 +80,15 @@ function takeFind(key) {
 // It stands in the cabin and is broken at first. Each signal comes in once its time is there, and waits until you listen.
 const RADIO = [2.05, -.4];
 const SIGNALS = [
-  { id:"echo12", from:"Repeating carrier · 12", when:()=>heard("twelve"),
-    text:["Three clicks. A voice reading your call sign, over and over.","Bearing southwest, beyond Freight Depot. Go downstairs. Silence the Warden and bring the neural control plans back to this radio."] },
+  { id:"echo12", from:"Repeating carrier · 12", when:()=>game.day>hordeEvery() || heard("twelve"),
+    text:["Three clicks. Then a voice, over and over: they walked past us. They walked past us and went for your lights.","It comes from the southwest, beyond Freight Depot. Somebody there found out how to make them listen.","Go downstairs. Beware of the Warden. Bring the control plans back to this radio."] },
   { id:"farm", from:"Hollow Farm", when:()=>true, place:"farm",
     text:["This is Hollow Farm, west of the pines, on the long road.","The fences are down and we had to run. The hens are still in the barn.","If anyone hears this: take them. Please don't let them have the hens."] },
   { id:"town", from:"Millbrook", when:()=>found("hens") || game.day > hordeEvery() + 1, place:"town",
     text:["Millbrook calling, east of the quarry. The power is gone and the streets are full.","The radio shop keeps an amplifier upstairs. With that you could hear the army channel.","The police locked a drone in their cellar, too. Somebody clever could use its eyes."] },
-  { id:"twelve", from:"Site Twelve", when:()=>game.radio.amp,
+  { id:"twelve", from:"Site Twelve", when:()=>game.radio.amp && !heard("echo12"),
     text:["...all stations. Site Twelve is lost. The test subject is awake.","It was supposed to listen to us. It doesn't listen to anybody.","Do not open the lower door. I say again, do not..."] },
-  { id:"nine", from:"Site Nine", when:()=>game.decoded && game.crew.length>0, place:"nine",
+  { id:"nine", from:"Site Nine", when:()=>game.decoded && game.crew.length>0 && game.radio.amp, place:"nine",
     text:["...anyone. This is Site Nine, far north, past the old lab. We heard Twelve go quiet.","One of ours listens. We call it Seven. The other one we only made strong. Too strong.","It is loose in the lower hall. If you come for Seven, bring something heavy and stay near the pillars."] },
   { id:"after", from:"Unknown", when:()=>found("ramcoil"),
     text:["Somebody beat the Ram? Then listen well. There are more sites than Nine and Twelve.","Each one has a thing in it that went wrong, and each one went wrong in its own way.","I will find them for you. Give me time."] },
@@ -219,6 +219,8 @@ function decodePlans() {
   game.decoded=true;
   return true;
 }
+
+const SEEN=20, MAP=SETTINGS.gridHalf*2;                    // the map is made of squares this wide
 
 // Pins are surface coordinates. Never store a view object or a second reference.
 const trackedPin=()=>game.pins.find(p=>p.id===game.tracking);

@@ -9,7 +9,7 @@ let game;
 function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules = {} } = {}) {
   seed = Math.abs(Math.floor(seed)) % 2147483647 || 1;
   game = {
-    version: 6, name, difficulty,
+    version: 7, name, difficulty,
     rules: { ...DIFFICULTIES[difficulty], ...rules },
     phase: "day",            // "day", "night", "lost"
     day: 1, elapsed: 0, played: 0,
@@ -385,14 +385,22 @@ function spreadOut() {
 const crewPoint=p=>({x:p.x,z:p.z});
 function issueOrder(c,order,resource,store) {
   if(!game.crew.includes(c)) return false;
+  if(c.away) {                           // out there it hears you, and turns around
+    if(order==="Scout") return false;
+    c.away.left=Math.min(c.away.left,SCOUT.back); c.away.after=order; return true;
+  }
+  if(order==="Scout") return sendScout(c);
   if(["Guard","Home"].includes(order) && !knows("Command")) return false;
   if(order==="Gather") {
     if(!c.modules.includes("worker") || !["tree","rock","farm"].includes(resource) || (resource==="farm" && !knows("Agriculture")) || game.pieces.get(store)?.kind!=="partsBin" || levelOf(game.hero.x)) return false;
     c.job={resource,store,area:crewPoint(game.hero)};
+  } else if(order==="Haul") {
+    if(!c.modules.includes("hauler") || !game.pieces.get(store)?.slots || !game.pieces.get(resource)?.slots || store===resource) return false;
+    c.job={resource:"haul",store,target:resource,trips:0};
   } else if(!["Hold","Follow","Guard","Home","Cancel"].includes(order)) return false;
   else delete c.job;
   c.anchor=crewPoint(order==="Cancel"?c:game.hero);
-  c.role=order==="Gather"?(resource==="farm"?"Farmer":"Worker"):order==="Guard"?"Guard":"Escort";
+  c.role=order==="Gather"?(resource==="farm"?"Farmer":"Worker"):order==="Haul"?"Carrier":order==="Guard"?"Guard":"Escort";
   c.order=order==="Cancel"?"Hold":order;
   c.task=c.order;
   c.delay=0;
@@ -401,10 +409,10 @@ function issueOrder(c,order,resource,store) {
   return true;
 }
 // One word for the whole team. Workers keep working, unless you call everybody to you.
-function orderAll(order) {
+function orderAll(order,team=0) {
   let n=0;
-  for(const c of game.crew) if((c.order!=="Gather" || order==="Follow") && issueOrder(c,order)) n++;
-  if(n) happened("orders",game.hero.x,game.hero.z,order);
+  for(const c of inTeam(team)) if((!["Gather","Haul","Scout"].includes(c.order) || order==="Follow") && issueOrder(c,order)) n++;
+  if(n) happened("orders",game.hero.x,game.hero.z,[team,order]);
   return n;
 }
 const nextOrder=()=>game.crew.some(c=>c.order==="Follow")?"Hold":"Follow";
@@ -478,7 +486,7 @@ function runWorker(c,dt) {
   c.task=j.resource==="tree"?"Gathering wood":"Gathering stone";
   if(!crewWalk(c,node,dt,1.8)) return;
   j.progress+=dt;
-  if(j.progress<CREW.workTime) return;
+  if(j.progress<workTime(c)) return;
   const goods=yieldOf(node.kind);
   for(const [key,n] of Object.entries(goods)) {
     const fit=Math.min(n,limitOf(c)-loadOf(c));
@@ -489,6 +497,11 @@ function runWorker(c,dt) {
 }
 function updateCrew(dt) {
   for(const c of game.crew) {
+    if(c.away) {
+      const after=c.away.after;
+      if(after && c.away.left<=dt) { scoutBack(c,true); issueOrder(c,after); } else scoutStep(c,dt);
+      continue;
+    }
     if(solidNode(c.x,c.z,.32)) clearNode(c);
     c.wait=Math.max(0,c.wait-dt);
     c.scan-=dt;
@@ -496,7 +509,8 @@ function updateCrew(dt) {
     if(c.dash>0) { ramOn(c,dt); continue; }
     if(c.delay>0) { c.delay-=dt; continue; }
     if(c.order==="Gather" && (c.condition>0 || loadOf(c))) { runWorker(c,dt); continue; }
-    if(c.order==="Gather") issueOrder(c,"Hold");
+    if(c.order==="Haul" && (c.condition>0 || loadOf(c))) { haulStep(c,dt); continue; }
+    if(["Gather","Haul"].includes(c.order)) issueOrder(c,"Hold");
     const goal=c.order==="Home"?HOME:c.order==="Follow"?game.hero:c.anchor;
     c.task=c.condition>0?c.order:"Needs service · movement only";
     if(c.condition>0 && c.wait<=0 && ["Guard","Follow"].includes(c.order)) {

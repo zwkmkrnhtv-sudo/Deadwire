@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.19: They listen (Dec 31)
+**New**
+- The signal that leads to zombie control now comes right after the first horde you survive. No amplifier is needed any more. It leads to Site Twelve, the Warden and the control plans.
+- How many companions you can lead grows with research: one, two, three, then five with Team control. Seven never counts. Nobody loses a companion they already have.
+- Carriers bring materials from a store to a machine, take back what is finished, or move everything to another store.
+- Scouts leave alone, come back with news of a place, fill in the map and sometimes bring something small. It wears them down.
+- A tool arm makes gathering and farm work faster.
+- Three teams, each with its own orders and a colored band on the arm.
+- What you fit on a companion shows on its body: leg braces, chest plate, tool arm, sensors, scout set, pack frame, tool belt.
+- A new companions menu: a photo of each one, condition, load, where it is, orders, work, team, name and modules.
+
+**Changed**
+- The goals follow the first days: axe, food, search buildings, radio, workbench, palisades, the farm, first horde, signal, Site Twelve, first companion. Town and bunkers come after that. Older saves go on at the first goal that isn't done.
+- The Warden has a little less health, because you meet it earlier.
+- Modules cost fitting supplies, such as tubing, bearings, bolts and rope.
+- The title screen shows only the title, without the icon above it.
+- Save version 7. Older saves are upgraded when they open.
+
 ## 0.18: Worth searching (Dec 31)
 **New**
 - 35 everyday supplies and tools, each with a use and a picture: nails, bolts, sheet metal, tubing, glass, rope, tape, glue, bulbs, batteries, cable, fuses, motors, bearings, oil, filters, cloth, plastic, cleaning supplies, fertilizer, animal feed, bandages, papers, manuals, data drives.

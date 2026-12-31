@@ -52,7 +52,10 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `howlerlook.js` | How Site Four, the Howler and the guards look. A new boss gets a line in `BOSS_LOOKS` |
 | `friends.js` | What companions can do beyond the lab: Seven, underground, the Ram's power, the cage trap. Orders and work are in `rules.js`, modules in `build.js` |
 | `under.js`, `companions.js` | What bunkers, bosses, friends and the cage look like |
-| `crew.js` | The companions sign and the boss bar. The menu is `labHTML` in `menus.js` |
+| `crew.js` | The companions sign and the boss bar. The menu is `labHTML` in `teammenu.js` |
+| `teams.js` | How many companions you can lead (`LEAD`), teams, carriers (`haulStep`) and scouts (`sendScout`) |
+| `crewgear.js` | What each module looks like on a body (`CREW_GEAR`) and the photos for the menu. A new module needs a line in `RIGS` and one here |
+| `teammenu.js` | The companions menu and what its buttons do |
 | `traps.js` | What each trap does |
 | `combat.js` | Blows, arrows, thrown things, what a hit does |
 | `animals.js` | Deer, rabbits, boar: where they live, how they flee and fight |

@@ -13,11 +13,11 @@
 - Technology is industrial machines and mechanical frames. Blueprints and finds unlock it, not only heaps of scrap.
 - The game has no end.
 
-**Changed by this:** zombie control now comes after the first horde (before, it needed the town's amplifier first). That is Priority 3 and not done yet.
+**Changed by this:** zombie control comes after the first horde (before 0.19 it needed the town's amplifier first).
 
 ## Project REANIMATION — first playable loop
 
-The amplified cabin radio picks up a second transmission from Site Twelve. A search area leads to a surface relay and underground rooms. Defeating the Warden releases the blueprint lock. Decode the plans at home to start zombie research. A free containment module can accept a nearby ordinary infected over a fictional link. The workstation powers research and the modification station fits equipment. Three companions can escort, guard and deliver gathered materials. The first implementation keeps workers in the loaded world.
+After the first horde the cabin radio picks up a transmission from Site Twelve. A search area leads to a surface relay and underground rooms. Defeating the Warden releases the blueprint lock. Decode the plans at home to start zombie research. A free containment module can accept a nearby ordinary infected over a fictional link. The workstation powers research and the modification station fits equipment. Three companions can escort, guard and deliver gathered materials. The first implementation keeps workers in the loaded world.
 
 **Site Nine** comes next: a big bunker with the Ram. Each boss from here on leaves a power that becomes a module, and some bunkers hold a special companion like Seven.
 
