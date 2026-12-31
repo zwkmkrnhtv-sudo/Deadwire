@@ -33,6 +33,13 @@ function whyNot(kind, cx, cz, side, turn = game.rotation) {
 }
 function whyNotHere(spec, cx, cz) {      // the same for one square
   const upstairs = levelOf(cx * 2) !== 0;
+  const house = siteInside(cx * 2, cz * 2);
+  if (house && !house.home) {
+    const no = whyNotRoom(spec, house, cx, cz);
+    if (no) return no;
+    if (spec.layer ? game.layers.has(spec.layer + ":" + cx + "," + cz) : pieceAt(cx, cz)) return "Already built";
+    return spec.solid && !spec.foot && occupied(cx, cz) ? "Someone is there" : "";
+  }
   if (upstairs && !(spec.indoors && loftSpot(cx, cz))) return "Not up here";
   if (!upstairs && Math.max(Math.abs(cx), Math.abs(cz)) > SETTINGS.gridHalf) return "Too far out";
   if (atHome(cx, cz) && !(spec.indoors && cz === -1 && Math.abs(cx) === 1)) return "House in the way";
@@ -92,7 +99,7 @@ const healthOf = kind => SETTINGS.pieces[kind].hp + (kind === "stone" && game.le
 const refundOf = kind => Object.fromEntries(Object.entries(priceOf(kind)).map(([k, n]) => [k, Math.floor(n / 2)]));
 function removePiece(cx, cz, side) {     // gives half of the materials back
   const piece = topPiece(cx, cz, side);
-  if (!piece || piece.subject || piece.slots?.some(Boolean) || piece.caught?.length || piece.kind === "tower" && towerOf(game.hero) === piece || !receive(refundOf(piece.kind))) return false;
+  if (!piece || piece === basePost() || piece.subject || piece.slots?.some(Boolean) || piece.caught?.length || piece.kind === "tower" && towerOf(game.hero) === piece || !receive(refundOf(piece.kind))) return false;
   forget(piece);
   happened("remove", piece.x, piece.z);
   return true;
@@ -135,6 +142,7 @@ function upgradePiece(cx, cz, side) {
 function hurtPiece(piece, amount) {
   piece.hp -= amount;
   if (piece.hp > 0) return;
+  if (piece === basePost()) { piece.hp = 0; return; }      // your headquarters: headquarters.js says what happens
   forget(piece);
   if (piece.kind === "tower") towerFell(piece);
   dropAt(piece.x, piece.z, piece.slots || []);
@@ -154,7 +162,7 @@ function solidAt(x, z, size) {
 
 // ---------- Using what is close ----------
 
-const usable = kind => kind in SETTINGS.yields || SETTINGS.pieces[kind]?.crop || SETTINGS.pieces[kind]?.climbs || SETTINGS.pieces[kind]?.opens || SETTINGS.pieces[kind]?.actsAs || kind === "bed" || kind === "jaws" || kind === "fire" || kind === "pit" || kind === "cage" || kind === "coop" || SETTINGS.pieces[kind]?.station || SETTINGS.pieces[kind]?.slots;
+const usable = kind => kind in SETTINGS.yields || SETTINGS.pieces[kind]?.crop || SETTINGS.pieces[kind]?.climbs || SETTINGS.pieces[kind]?.opens || kind==="radioPost" || SETTINGS.pieces[kind]?.actsAs || kind === "bed" || kind === "jaws" || kind === "fire" || kind === "pit" || kind === "cage" || kind === "coop" || SETTINGS.pieces[kind]?.station || SETTINGS.pieces[kind]?.slots;
 function nearby(kind) {
   let best = SETTINGS.reach, target = null;
   const { x, z } = game.hero, up = towerOf(game.hero);

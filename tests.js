@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","stance","sight","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","places","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","stance","sight","headquarters","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -55,7 +55,7 @@ if(!inBrowser) test("Loading another save with the same seed and discovery count
 
 if(!inBrowser) test("The radio lead and the discovered garage share one map label",()=>{
   const vm=require("vm"), context=vm.createContext({game,SETTINGS,STANCE,SEEN,MAP,placeAt,PLACES,HOUSES,SITES,leads,flatX,
-    hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,MAP_PINS,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1});
+    HOME,baseHouse,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,MAP_PINS,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1});
   vm.runInContext(require("fs").readFileSync(__dirname+"/radio.js","utf8"),context);
   game.seen.add("-3,0");
   const map=vm.runInContext("mapHTML()",context).split("</svg>")[0];
@@ -465,6 +465,29 @@ test("The land is the same after walking away and back",()=>{
   Object.assign(game.hero,{x:0,z:4}); growLand();
   expect(list()===before,"different land");
 });
+// ---------- Added in 0.20: a headquarters that moves, and buildings you claim ----------
+
+function settle(x,z) {                   // everything learned, a repaired radio, and a station at this square
+  game.nodes.clear(); game.animals=[]; stockUp(game.slots); game.radio.fixed=true; for (const t of Object.keys(TECHS)) game.learned.add(t); setStock("circuit",9); setStock("plank",200); setStock("wood",200);
+  Object.assign(game.hero,{x:x*2+2.2,z:z*2}); expect(placePiece("radioPost",x,z),"station: "+whyNot("radioPost",x,z)); return pieceAt(x,z);
+}
+test("A radio station becomes your headquarters, and the horde goes there",()=>{
+  const post=settle(-40,30); expect(HOME.x===0 && HOME.z===3 && baseName()==="cabin","before"); expect(moveBase(post) && !moveBase(post) && HOME.x===-80 && HOME.z===60 && walkHome()<3,"moved");
+  expect(!removePiece(-40,30) && atRadio(),"taken down while you live there"); game=unpackGame(packGame(game)); expect(game.base==="-40,30" && basePost()?.kind==="radioPost","saved"); game.nodes.clear();
+  for (let i=0;i<30;i++) spawnZombie("walker"); expect(game.zombies.every(z=>{ const far=Math.max(Math.abs(z.x+80),Math.abs(z.z-60)); return far>=26 && far<100; }),"the horde comes from around the new base");
+  game.zombies=game.zombies.slice(0,6); Object.assign(game.hero,{x:0,z:9}); const house=game.houseHp, hp=basePost().hp; game.phase="night"; game.day=3; run(26); expect(basePost().hp<hp && game.houseHp===house,"they beat on the station: "+basePost().hp+" "+game.zombies.map(z=>[z.x|0,z.z|0]).join(" "));
+  basePost().hp=.5; run(3); expect(game.phase==="lost","lost"); recover(); expect(game.phase==="day" && basePost() && basePost().hp>100 && fromBase(game.hero.x,game.hero.z)<5 && !walkBlocked(game.hero.x,game.hero.z,.5),"back at the new base");
+  game.day=4; Object.assign(game.hero,{x:0,z:0}); expect(moveBase(null) && HOME.x===0 && pieceAt(-40,30),"back to the cabin");
+});
+test("You claim a cleared building, furnish it, and live there",()=>{
+  settle(-40,30); const house=HOUSES.find(h=>h.kind==="grocer"), spot=(i,j)=>[house.ox/2+i,house.oz/2+j]; Object.assign(game.hero,{x:house.ox+4,z:house.oz+8}); growLand(); game.nodes.clear();
+  expect(whyNot("locker",...spot(0,5))==="Claim this building first","before: "+whyNot("locker",...spot(0,5))); const z=addZombie("walker",house.ox+10,house.oz+8,{rising:0,roam:true,originX:0,originZ:0,idle:9}); expect(/floor/.test(whyNotClaim(house)) && !claimHouse(house),"with one inside"); z.hp=0; game.zombies=[];
+  expect(claimHouse(house) && claimed(house) && !claimHouse(house),"claim: "+whyNotClaim(house)); expect(whyNot("locker",...spot(3,5))==="Keep the doorway free" && whyNot("locker",...spot(0,3))==="Furniture in the way" && whyNot("wall",...spot(1,4))==="Not indoors",[whyNot("locker",...spot(3,5)),whyNot("locker",...spot(0,3)),whyNot("wall",...spot(1,4))].join());
+  Object.assign(game.hero,{x:house.ox+14,z:house.oz+4}); expect(placePiece("radioPost",...spot(0,5)),"station inside: "+whyNot("radioPost",...spot(0,5))); const post=pieceAt(...spot(0,5)); expect(moveBase(post) && baseHouse()===house && baseName()==="grocer","headquarters");
+  Object.assign(game.hero,{x:0,z:0}); game.phase="night"; game.day=3; for (let i=0;i<8;i++) spawnZombie("walker"); const hp=post.hp; run(75); expect(post.hp<hp,"they never got in: "+game.zombies.map(z=>[Math.round(z.x-house.ox),Math.round(z.z-house.oz)]).join(" "));
+  for (let i=0;i<40;i++) { const r=roomFor("town"); expect(!r || siteInside(r.x,r.z)!==house,"somebody moved in"); }
+});
+
 // ---------- Added in 0.19.1: solid furniture, rooms, walking and sneaking ----------
 
 test("You walk, run or sneak, and the infected notice each differently",()=>{

@@ -190,9 +190,9 @@ function drawGame(dt, time, input) {
     if (piece.kind==="roof" && Math.hypot(piece.x-hero.x-lens.toEyeX*1.5,piece.z-hero.z-lens.toEyeZ*1.5)<3.4) continue;
     instance(piece.kind,piece.x,elevation(piece.x,piece.z),piece.z,piece.rotation);
   }
-  const far=options.distance+8, floorNow=levelOf(hero.x), onView=p=>below?false:levelOf(p.x)===floorNow || floorNow>0 && !levelOf(p.x) && !homeInterior(p.x,p.z);
+  const far=options.distance+8, floorNow=levelOf(hero.x), hiddenIn=p=>game.claimed.length>0 && !!siteInside(p.x,p.z) && !inView(p.x,p.z), onView=p=>below?false:levelOf(p.x)===floorNow || floorNow>0 && !levelOf(p.x) && !homeInterior(p.x,p.z);
   for (const piece of game.pieces.values()) {
-    if (Math.abs(flatX(piece.x)-here.x)>far || Math.abs(piece.z-hero.z)>far || !onView(piece)) continue;
+    if (Math.abs(flatX(piece.x)-here.x)>far || Math.abs(piece.z-hero.z)>far || !onView(piece) || hiddenIn(piece)) continue;
     const health = piece.hp / piece.maxHp;
     const ground=elevation(piece.x,piece.z), indoors=homeInterior(flatX(piece.x),piece.z), base=ground+(indoors && !levelOf(piece.x)?HOME_FLOOR:0), spread=SETTINGS.pieces[piece.kind].size && footprint(piece.kind,piece.rotation);
     const thin=JOINS.has(piece.kind);

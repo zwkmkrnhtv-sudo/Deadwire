@@ -71,7 +71,7 @@ const SCREENS={
   pause:()=>`<h2>Paused</h2><p>Day ${game.day} · ${hordeDay()?"horde night":daysToHorde()+(daysToHorde()===1?" day":" days")+" to the horde"}</p>
     <div class="choices"><button class="main" data-do="resume">Carry on</button><button data-do="save">Save game</button><button data-do="load">Load game</button>
     <button data-do="settings">Settings</button><button data-do="quit">Main menu</button></div>${helpHTML()}`,
-  lost:()=>`<h2>The house fell</h2><p>You held out until day ${game.day}. The horde has moved on, and what you built and stored is still here.</p>
+  lost:()=>`<h2>${game.base?"Your base fell":"The house fell"}</h2><p>You held out until day ${game.day}. The horde has moved on, and what you built and stored is still here.</p>
     <div class="choices"><button class="main" data-do="rebuild">Dig out and rebuild</button><button data-do="load">Load game</button><button data-do="quit">Main menu</button></div>`,
 };
 const logo=()=>`<h1>DEADWIRE<span>HORDE PROTOCOL</span></h1><p class="tag">Build. Survive. Adapt. Control.</p>`;

@@ -282,7 +282,7 @@ function slip(zombie,x,z,step) {
 }
 // A free square inside one of a place's buildings, for those who never got out.
 function roomFor(place) {
-  const list=HOUSES.filter(h=>h.site[5]===place), house=list[Math.floor(random()*list.length)];
+  const list=HOUSES.filter(h=>h.site[5]===place && !claimed(h)), house=list[Math.floor(random()*list.length)];
   if (!house) return null;
   const floor=house.plan.floors[Math.floor(random()*house.plan.floors.length)], i=Math.floor(random()*house.wide), j=Math.floor(random()*house.deep);
   const x=house.ox+i*2+floor.level*PAGE, z=house.oz+j*2;

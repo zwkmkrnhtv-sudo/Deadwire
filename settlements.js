@@ -184,6 +184,11 @@ function drawCoop(piece,base,dt,time) {
     addMatrix("contact",flatMatrix(x,z,0,.26,.26,.05));
   }
 }
+// A radio station you built: a desk with a set on it, and its own mast.
+MODELS.radioPost=[timber(0x6d5743,1.5,.08,.8,0,.78,.1),...sides.flatMap(a=>[-.22,.42].map(z=>timber(0x4f3f30,.09,.76,.09,a*.66,.38,z))),steel(0x5b665e,.95,.42,.42,.1,1.03,.02),plainBox(0x15191a,.5,.2,.02,0,1.08,.235),plainBox(0xe0a04a,.12,.05,.02,.42,1.12,.235),
+  ...[.3,.42,.54].map(x=>pipe(0xc9b27a,.05,.04,x,.95,.24,90)),steel(0x3a3f40,.3,.34,.3,-.52,.98,.1),pipe(0x33393a,.05,2.6,-.62,1.7,-.5),...[1.5,2.0,2.5].map((y,i)=>pipe(0x6a706e,.025,1.0-.2*i,-.62,y,-.5,90,0,40)),pipe(0x2b2f30,.02,.9,-.4,1.35,-.25,-50),["ball",0xd8452a,[.08,.08,.08],[-.62,3.03,-.5],[0,0,0],"plain"],
+  steel(0x3f4a48,.42,.3,.34,.45,.18,.1),canvas(0x5f6a60,.34,.03,.26,.52,.84,.3,0,12)];
+PIECE_MODELS.radioPost=["radioPost"];
 function drawRadio(time) {
   const [x,z]=[2.28,-.5], y=1.04, {fixed,amp}=game.radio;
   instance("radioDesk",0,0,0,0);

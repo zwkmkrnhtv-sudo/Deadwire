@@ -2,7 +2,6 @@
 // It only looks at the game. Each step: what it says, when it is done, and where it is.
 const holds=(...keys)=>keys.some(k=>carried(k)>0);
 const built=(...kinds)=>[...game.pieces.values()].some(p=>kinds.includes(p.kind));
-const HOME={x:0,z:3,name:"Home"};
 const findSpot=key=>({x:FINDS[key].x,z:FINDS[key].z,name:FINDS[key].where});
 const placeSpot=key=>({x:PLACES[key].x,z:PLACES[key].z,name:PLACES[key].name,place:key});
 const below=(key="nine")=>bunkerState(key);
@@ -18,13 +17,13 @@ const GOALS=[
   ["Search old buildings. Cupboards, desks and crates hold useful things",()=>(game.searched||0)>=3 || game.day>3],
   ["The radio needs a battery. Try West Garage",()=>found("battery"),()=>findSpot("battery")],
   ["The radio needs copper wire. Try Relay Camp",()=>found("wire"),()=>findSpot("wire")],
-  ["Fix the radio in your cabin",()=>game.radio.fixed,()=>HOME],
+  ["Fix the radio in your cabin",()=>game.radio.fixed,()=>CABIN],
   ["Listen to the radio",()=>heard("farm"),()=>HOME],
   ["Build a workbench",()=>built("bench"),()=>HOME],
   ["Build 6 palisades or stakes around the house",()=>game.day>hordeEvery()*2 || [...game.pieces.values()].filter(p=>JOINS.has(p.kind)||SETTINGS.pieces[p.kind].trap).length>=6,()=>HOME],
   ["Follow the signal to Hollow Farm",()=>found("hens") || game.day>hordeEvery(),()=>placeSpot("farm")],
-  ["Bring the hens home to their coop",()=>Math.hypot(flatX(game.hero.x),game.hero.z)<18 || game.day>hordeEvery(),()=>HOME],
-  ["Get a hammer, nails and glass, and patch up your cabin",()=>game.houseLevel>0 || game.day>hordeEvery(),()=>HOME],
+  ["Bring the hens home to their coop",()=>Math.hypot(flatX(game.hero.x),game.hero.z)<18 || game.day>hordeEvery(),()=>CABIN],
+  ["Get a hammer, nails and glass, and patch up your cabin",()=>game.houseLevel>0 || game.day>hordeEvery(),()=>CABIN],
   ["Learn something: open Tech",()=>game.learned.size>0],
   ["Get through the first horde",()=>game.day>hordeEvery(),()=>HOME],
   ["Something new on the radio. Listen",()=>heard("echo12") || game.decoded,()=>HOME],
@@ -32,7 +31,7 @@ const GOALS=[
   ["Learn Infection Analysis: open Tech",()=>game.learned.has("Analysis")],
   ["Build the workstation, a containment module and the modification station",()=>anyBuilt("scopeDesk") && anyBuilt("cell12") && anyBuilt("rigBench"),()=>HOME],
   ["Make your first companion at the modification station",()=>game.crew.length>0,()=>HOME],
-  ["Patch up your cabin: open Build",()=>game.houseLevel>0,()=>HOME],
+  ["Patch up your cabin: open Build",()=>game.houseLevel>0,()=>CABIN],
   ["Build a campfire and cook a meal",()=>holds("steak","stew","friedegg") || game.day>6,()=>HOME],
   ["Learn Basic Companion Management. Then lead a second one",()=>game.crew.filter(c=>!c.special).length>1,()=>HOME],
   ["A new signal. Listen to the radio",()=>heard("town"),()=>HOME],
@@ -53,9 +52,9 @@ const GOALS=[
   ["Research turrets",()=>game.learned.has("Turrets")],
   ["Build a turret",()=>built("turret"),()=>HOME],
   ["Build a sawmill. Learn First machines",()=>built("sawmill") || game.houseLevel>1,()=>HOME],
-  ["Rebuild your cabin",()=>game.houseLevel>1,()=>HOME],
+  ["Rebuild your cabin",()=>game.houseLevel>1,()=>CABIN],
   ["Make steel in a smelter",()=>have("steel")>0 || game.houseLevel>2,()=>HOME],
-  ["Make your cabin bigger",()=>game.houseLevel>2,()=>HOME],
+  ["Make your cabin bigger",()=>game.houseLevel>2,()=>CABIN],
   ["A new signal. Listen to the radio",()=>heard("four"),()=>HOME],
   ["Find Site Four, far in the southeast",()=>!!game.visited["Site Four below"],()=>placeSpot("four")],
   ["Find the key card",()=>!!below("four").card,()=>underSpot("c","four")],
@@ -64,12 +63,14 @@ const GOALS=[
   ["Beat the Howler. Cut the loudspeakers, hide behind pillars",()=>below("four").boss==="dead",()=>underSpot("b","four")],
   ["Take its voice",()=>found("voicebox"),()=>underSpot("b","four")],
   ["Give a companion the Howler's voice",()=>game.crew.some(c=>c.modules.includes("howl")),()=>HOME],
+  ["Learn Settling, and build a radio station in a better place",()=>!!game.visitedBases || [...game.pieces.values()].some(p=>p.kind==="radioPost")],
+  ["Move your headquarters: use the new radio station",()=>!!game.visitedBases],
 ];
 function goalNow() {
-  if (game.phase==="night" && hordeDay()) return {text:"Defend the cabin",at:HOME,hot:true};
+  if (game.phase==="night" && hordeDay()) return {text:"Defend the "+baseName(),at:HOME,hot:true};
   if (game.phase==="day" && hordeDay() && SETTINGS.daySeconds-game.elapsed<Math.max(50,walkHome()*1.5+30)) return {text:"The horde comes tonight. Be home in time",at:HOME,hot:true};
   if(heard("echo12") && !game.decoded) {
-    if(found("neural")) return {text:"Decode the plans at your cabin radio",at:HOME};
+    if(found("neural")) return {text:"Decode the plans at your radio",at:HOME};
     if(siteInside(game.hero.x,game.hero.z)?.kind==="relayVault")
       return {text:levelOf(game.hero.x)===0?"Look for stairs to isolation":game.wardenDown?"Search the southeast server room":"Silence the Warden"};
     return {text:"Follow the signal to the southwest",at:leads().find(l=>l.id==="echo12")};
