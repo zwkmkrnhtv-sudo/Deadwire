@@ -107,7 +107,7 @@ function useNearby(target) {
   if (!item) return say("Nothing in reach");
   if (item.slots && item.kind!=="pickup") return openMenu("Storage",item);
   if (SETTINGS.pieces[item.kind]?.grid) return openMenu("Production");
-  if (item.kind==="bed") { hero.stamina=100; return say("Rested"); }
+  if (item.kind==="bed") return say(restInBed()?"Well rested. Running takes less out of you for 5 minutes":"Rested");
   if (item.kind==="radio" || item.kind==="radioPost") { askMove=null; return openRadio(); }
   if (item.kind==="find") {
     if(item.key==="neural" && !heard("echo12")) return say("Locked. Listen to your cabin radio first");
@@ -260,9 +260,12 @@ function footsteps() {
   if (walked>(h.running?2.3:1.75)) { walked=0; playSound("step"); }
 }
 
+let knockedAt=-1e9;                       // when you were last told about somebody at the door
 function tellPlayer(event) {
   const {type,x,z,more}=event;
-  playSound(type,x,z);
+  playSound(type==="door" && !more?"doorshut":type==="pound" && more.metal?"poundmetal":type,x,z);
+  if (type==="pound") { beatenDoor(x,z); if (Math.random()<.4) playSound("groan",x,z); if (more.inside && more.first && performance.now()-knockedAt>15000) { knockedAt=performance.now(); say("Something is beating on the door"); } }
+  if (type==="doorbreak" && more.inside) say("They broke the door open");
   if (type==="strike") playSound({tree:"chop",rock:"mine",ore:"mine",herbs:"rustle",hay:"rustle",berries:"rustle",mushrooms:"rustle",stones:"mine"}[more]||"clank");
   if (type==="night" && hordeDay()) playSound("warning");
   showEvent(event);

@@ -52,7 +52,7 @@ function setUpView(canvas) {
   createTerrain();
   home={};
   for (const name of ["house","homeStuff","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","bulb","homeGlow"]) scene.add(home[name]=makeMesh(name));
-  home.homeDoor.position.set(-.9,0,2.88);
+  home.homeDoor.position.set(-HALF_W,.28,2.88);
   home.bulb.position.set(0,2.66,3.1);
   for (let i=0;i<3;i++) {
     const lamp=new THREE.PointLight(0xffcc88,0,13,1.5);
@@ -119,6 +119,7 @@ function showEvent({ type, x, z, more }) {
   if (type==="build") { dustAt(x,.1,z,0xa8977a,7,2.2,1.3,.38); puff(x,.4,z,0xb39a72,7,4,.09); poseOf(game.hero).tap=1; }
   if (type==="cabin") for (const [a,b] of [[-3.4,3],[3.4,3],[-3.4,-2],[3.4,-2],[-3.4,-7],[3.4,-7],[0,4]]) dustAt(a,.4,b,0x94866e,6,2.4,2,.5);
   if (type==="remove" || type==="break") { dustAt(x,.4,z,0x94866e,9,2.2,1.5,.42); puff(x,.9,z,0x7d6348,18,7,.17); }
+  if (type==="pound" || type==="doorbreak") puff(x,1.2,z,0x9a8f7c,type==="pound"?3:14,4,.07);
   if (type==="thump") puff(x,.9,z,0xa58a62,4,5,.08);
   if (type==="ouch") { poseOf(game.hero).hit=.22; if (options.shake) lens.shake=Math.max(lens.shake,.12); }
   if (type==="eat") poseOf(game.hero).eat=.5;
@@ -151,6 +152,7 @@ function drawGame(dt, time, input) {
   scatter(here,dt);
   if (!below) addMatrix("contactBox",homeShadow());
   drawHome(inside,dt);
+  updateDarkness(dt);
   animateHero(dt,time,input);
   if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
   for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z)) {
@@ -203,6 +205,11 @@ function drawGame(dt, time, input) {
       const hearth=piece.kind==="fireplace";
       const back=hearth?-.4:0, turn=piece.rotation;
       drawFire(piece.x+Math.sin(turn)*back,base+(hearth?.24:.12),piece.z+Math.cos(turn)*back,hearth?HEARTH_FIRE:CAMP_FIRE,1,dt,time,hearth?0:1);
+    }
+    if (piece.kind==="floorlamp") {
+      const turn=piece.rotation, back=SETTINGS.pieces.floorlamp.foot[2], lx=piece.x-Math.sin(turn)*back, lz=piece.z-Math.cos(turn)*back;
+      glowAt(lx,base+1.5,lz,.55);
+      if (lights<lampPool.length && Math.hypot(piece.x-hero.x,piece.z-hero.z)<16) { const lamp=lampPool[lights++]; lamp.position.set(flatX(lx)+Math.sin(turn)*.4,base+1.7,lz+Math.cos(turn)*.4); lamp.color.setHex(0xffb870); lamp.intensity=5+night*9; }
     }
     if (piece.kind==="lamp") {
       if (night>.1) { instance("lampGlow",piece.x,base,piece.z,piece.rotation); glowAt(piece.x,base+3,piece.z,1.5); }

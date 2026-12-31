@@ -14,8 +14,9 @@ function occupied(cx, cz) {
   return close(game.hero) || game.zombies.some(close) || game.crew.some(c=>!c.away && close(c));
 }
 // Furniture may stand close to you, just not on you.
-function underFoot([w, d], cx, cz) {
-  const turned = Math.abs(Math.sin(game.rotation)) > .7, on = who => Math.abs(who.x - cx * 2) < (turned ? d : w) + .32 && Math.abs(who.z - cz * 2) < (turned ? w : d) + .32;
+function underFoot([w, d, back = 0], cx, cz) {
+  const turned = Math.abs(Math.sin(game.rotation)) > .7, mx = cx * 2 - Math.sin(game.rotation) * back, mz = cz * 2 - Math.cos(game.rotation) * back;
+  const on = who => Math.abs(who.x - mx) < (turned ? d : w) + .32 && Math.abs(who.z - mz) < (turned ? w : d) + .32;
   return on(game.hero) || game.zombies.some(on) || game.crew.some(c => !c.away && on(c));
 }
 // Why this can't stand here, in two or three words. Empty when it can.
@@ -336,14 +337,14 @@ function cancelJob(i) {                  // gives back what the unmade part cost
 function updateJobs(dt) {
   const job = game.jobs[0];
   if (!job) return;
-  job.left = Math.max(0, job.left - dt * game.rules.craftSpeed);
+  job.left = Math.max(0, job.left - dt * game.rules.craftSpeed * (hasRoom("workshop") ? 1.5 : 1) * (RECIPES[job.key].group === "Food" && hasRoom("kitchen") ? 2 : 1));
   if (job.left > 0 || !receive({ [madeBy(job.key)]: RECIPES[job.key].makes || 1 })) return;
   happened("crafted", game.hero.x, game.hero.z, madeBy(job.key));
   job.left = RECIPES[job.key].time;
   if (!--job.n) game.jobs.shift();
 }
 
-const techCost = key => scaled(TECHS[key].cost, game.rules.researchCost * (anyBuilt("station") ? BONUS.study : 1));
+const techCost = key => scaled(TECHS[key].cost, game.rules.researchCost * (anyBuilt("station") ? BONUS.study : 1) * (hasRoom("office") ? .9 : 1));
 function whyNotLearn(key) {
   const tech = TECHS[key];
   if (game.learned.has(key)) return "Learned";

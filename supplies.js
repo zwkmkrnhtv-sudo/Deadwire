@@ -105,7 +105,7 @@ function toolFor(key) {
 }
 const missingTool=tools=>(tools||[]).find(key=>!toolFor(key))||"";
 const needTool=tools=>"Needs a "+ITEMS[missingTool(tools)].name.toLowerCase();
-const useTools=tools=>{ for (const key of tools||[]) wearDown(toolFor(key)); };
+const useTools=tools=>{ for (const key of tools||[]) wearDown(toolFor(key),hasRoom("workshop")?.5:1); };
 
 // ---------- What a thing is good for, and where it lies ----------
 

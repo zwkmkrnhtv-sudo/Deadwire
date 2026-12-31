@@ -53,7 +53,7 @@ const BLUEPRINTS = {
       loot:[["wardrobe",0,0,"N"],["cupboard",5,0,"E"],["wardrobe",4,4,"S"],["medbox",0,4,"W"],["desk",5,4,"E"]],
       stuff:[["bed",0,1,"W"],["shelves",1,0,"N"],["tableSet",4.5,1.3,"n"],["stove",4,0,"N"],["sofa",5,2,"E"],["bath",1,4,"S"],["sink",2,4,"S"],["bed",3,4,"S"],["plant",0,3,"W"],["crates",5,3,"E"]] },
     { rooms:["AAAABB","AAAABB","AAAABB","HHHHHH","CCDDDD"],
-      doors:["2,2,S way","1,3,N","4,3,N","0,3,S","3,3,S"], tiles:"HC",
+      doors:["2,2,S way","1,3,N","4,3,N","1,3,S","3,3,S"], tiles:"HC",
       loot:[["safe",0,0,"N"],["wardrobe",5,0,"N"],["cupboard",3,0,"N"],["footlocker",5,4,"E"],["desk",5,2,"E"]],
       stuff:[["sofa",0,1,"W"],["tv",1,0,"N"],["bookcase",3,2,"E"],["bed",4,0,"N"],["bath",0,4,"W"],["bed",2,4,"S"],["shelves",4,4,"S"],["plant",5,3,"E"]] } ] },
 
@@ -72,12 +72,12 @@ const BLUEPRINTS = {
   church:{ look:"church", floors:[
     { rooms:["SAAAV","SAAAV","NNNNN","NNNNN","NNNNN","NNNNN","NNNNN","  T  "],
       doors:["2,7,S main","2,7,N way","1,2,N way","2,2,N way","3,2,N way","1,1,W","3,1,E","4,0,E main"], boards:"NA",
-      loot:[["safe",0,0,"N"],["cupboard",4,1,"S"],["wardrobe",0,1,"S"],["footlocker",4,2,"E"]],
+      loot:[["safe",.4,0,"N"],["cupboard",4,1,"S"],["wardrobe",0,0,"W"],["footlocker",4,2,"E"]],
       stuff:[["altar",2,0,"N"],["pews",1,3,"n"],["pews",3,3,"n"],["pews",1,4,"n"],["pews",3,4,"n"],["pews",1,5,"n"],["pews",3,5,"n"],["organ",1,0,"N"],["bookcase",4,0,"N"],["candles",3,0,"N"]] } ] },
 
   familyhouse:{ look:"familyhouse", floors:[
     { rooms:["BBHHH","KKHHH","KKLLL","LLLLL","LLL  "], stairs:"3,0,W",
-      doors:["3,3,S main","4,1,E main","0,1,N","2,1,W","3,2,N way","1,2,E"], tiles:"KB",
+      doors:["3,3,S main","4,1,E main","1,1,N","2,1,W","3,2,N way","1,2,E"], tiles:"KB",
       loot:[["cupboard",0,1,"W"],["cupboard",0,2,"W"],["medbox",1,0,"N"],["desk",4,3,"E"]],
       stuff:[["bath",0,0,"W"],["stove",1,2,"S"],["tableSet",1,1.4,"n"],["sofa",0,4,"S"],["tv",2,4,"E"],["rug",1,3.4,"n"],["bookcase",4,2,"E"],["plant",2,4,"S"]] },
     { rooms:["THHHC","THHHC","AAACC","AAACC","AAA  "], doors:["1,1,W","1,1,S","3,1,E"], tiles:"T",

@@ -27,3 +27,10 @@ function claimHTML() {
   return `<button class="entry ${no?"off":""}" data-act="claim"><span><b>Claim this building: ${clean(house.name)}</b><small>${needsHTML(claimCost())} · With ${toolsHTML(CLAIM.tools)}</small>${no==="Need more"?lookFor(claimCost()):""}
     <small>Then you can furnish it, and nobody moves back in.</small></span><i>${no==="Need more"?"":no||"Claim it"}</i></button>`;
 }
+// What a finished room needs, and what it gives. Shown above the furniture in the build menu.
+function roomsHTML() {
+  return `<h3>Rooms</h3>`+Object.entries(ROOM_SETS).map(([key,set])=>{
+    const done=finishedRooms()[key].length>0, parts=roomParts(key);
+    return `<div class="entry ${done?"done":""}"><span><b>${set.name}</b><small>${set.gives}</small><small>${done?"":parts.map(([kind,has])=>(has?"✓ ":"")+pieceName(kind)).join(", ")+", close together"}</small></span><i>${done?"Finished":parts.filter(p=>p[1]).length+" of "+parts.length}</i></div>`;
+  }).join("")+`<h3>Furniture</h3>`;
+}

@@ -22,8 +22,8 @@ const THICK=.3;
 function touches(piece,x,z,size) {
   const foot=SETTINGS.pieces[piece.kind].foot;
   if (foot) {                            // furniture only fills its own shape, not the whole square
-    const turned=Math.abs(Math.sin(piece.rotation||0))>.7, [w,d]=turned?[foot[1],foot[0]]:foot;
-    return Math.abs(x-piece.x)<w+size*.6 && Math.abs(z-piece.z)<d+size*.6;
+    const turned=Math.abs(Math.sin(piece.rotation||0))>.7, [w,d]=turned?[foot[1],foot[0]]:foot, back=foot[2]||0;
+    return Math.abs(x-piece.x+Math.sin(piece.rotation||0)*back)<w+size*.6 && Math.abs(z-piece.z+Math.cos(piece.rotation||0)*back)<d+size*.6;
   }
   if (piece.open || !SETTINGS.pieces[piece.kind].solid) return false;
   if (!JOINS.has(piece.kind)) return true;

@@ -7,7 +7,7 @@
 const PAGE=1024, STOREY=3.2, SILL=.15, HOME_FLOOR=.27;
 const levelOf=x=>Math.round(x/PAGE), flatX=x=>x-PAGE*Math.round(x/PAGE);
 const SIDE_WAY={ N:[0,-1], S:[0,1], E:[1,0], W:[-1,0] };
-const DOOR_HALF=.93, WALL_HALF=.13;
+const DOOR_HALF=.6, WIDE_HALF=.93, WALL_HALF=.13;      // a door for people, and a gate or an opening without a door
 
 // ---------- Reading a blueprint ----------
 
@@ -32,7 +32,7 @@ function readPlan(kind) {
   floors.forEach(floor=>{
     for (const text of floor.plan.doors) {
       const at=place(text), edge=floor.edges.get(edgeKey(at.i,at.j,at.side)), [a,b]=SIDE_WAY[at.side];
-      edge.type=at.type==="way"?"way":"door";
+      edge.type=at.type==="way"?"way":"door"; edge.half=at.type==="way" || at.type==="gate"?WIDE_HALF:DOOR_HALF;
       if (at.type==="way") continue;
       edge.door=doors.length;
       doors.push({n:doors.length,level:floor.level,x:at.i*2+a,z:at.j*2+b,side:at.side,flat:b!==0,type:at.type,outer:edge.outer});
@@ -47,8 +47,28 @@ function readPlan(kind) {
       up.hole=step;
     }
   });
+  floors.forEach(floor=>keepDoorsFree(layout,floor));
   floors.forEach(floor=>{ for (const [model,i,j,side] of [...floor.plan.stuff,...floor.plan.loot.filter(([kind])=>STANDS.has(kind))]) { const s=standAt(model,i,j,side); if (s.wide) floor.blocks.push([s.x,s.z,s.wide,s.deep]); } });
   return layouts[kind]=layout;
+}
+// Furniture that stands in the way of a door is pushed along its wall, as little as it takes.
+function keepDoorsFree(layout,floor) {
+  const items=[...floor.plan.stuff,...floor.plan.loot.filter(([kind])=>STANDS.has(kind))], block=([model,i,j,side])=>{ const s=standAt(model,i,j,side); return [s.x,s.z,s.wide,s.deep]; };
+  const paths=layout.doors.filter(d=>d.level===floor.level && d.type!=="gate").map(d=>[d.x,d.z,d.flat?.38:1.2,d.flat?1.2:.38]);
+  const meet=([a,b,w,d],[x,z,p,q])=>Math.abs(a-x)<w+p-.01 && Math.abs(b-z)<d+q-.01, home=([x,z])=>floor.room(Math.round(x/2),Math.round(z/2));
+  for (const item of items) {
+    const now=block(item), letter=home(now);
+    if (!now[2] || !paths.some(p=>meet(now,p))) continue;
+    const others=items.filter(o=>o!==item).map(block).filter(b=>b[2]), [,i,j,side]=item, up=side.toUpperCase(), axes=side!==up?["i","j"]:SIDE_WAY[up][0]?["j"]:["i"];
+    let best=null;
+    for (let k=1;k<=24 && !best;k++) for (const axis of axes) for (const way of [1,-1]) {
+      if (best) continue;
+      const by=way*k*.05, tried=[item[0],axis==="i"?i+by:i,axis==="j"?j+by:j,side], b=block(tried);
+      const inside=[[1,1],[1,-1],[-1,1],[-1,-1]].every(([s,t])=>home([b[0]+s*(b[2]+.12),b[1]+t*Math.max(0,b[3]-.05)])===letter && home([b[0]+s*Math.max(0,b[2]-.05),b[1]+t*(b[3]+.0)])===letter);
+      if (inside && !paths.some(p=>meet(b,p)) && !others.some(o=>meet(b,[o[0],o[1],o[2],o[3]]))) best=tried;
+    }
+    if (best) { item[4]=i; item[5]=j; item[1]=best[1]; item[2]=best[2]; }      // it keeps its old square, saves know it by that else (layout.tight||=[]).push(layout.kind+" "+floor.level+" "+item.join());
+  }
 }
 const FLIP_TO={ N:"S", S:"N", E:"W", W:"E" };
 // Where a piece of furniture stands: its back against the wall it is given, or free when the letter is small.
@@ -136,13 +156,13 @@ function houseWall(house,x,z,r,stuff=true) {
     if (east && Math.abs(lx-2*i-1)<(east.type==="rail"?.06+r:T) && meets(house,east,Math.abs(lz-2*j),r)) return true;
     if (south && Math.abs(lz-2*j-1)<(south.type==="rail"?.06+r:T) && meets(house,south,Math.abs(lx-2*i),r)) return true;
   }
-  if (stuff) for (const [a,b,w,d] of floor.blocks) if (Math.abs(lx-a)<w+r*.8 && Math.abs(lz-b)<d+r*.8) return true;
+  if (stuff) for (const [a,b,w,d] of floor.blocks) if (Math.abs(lx-a)<w+r*.6 && Math.abs(lz-b)<d+r*.6) return true;
   return level!==0 && !floor.room(Math.round(lx/2),Math.round(lz/2));
 }
 function meets(house,edge,off,r) {
   if (off>=1+WALL_HALF+r) return false;
   if (edge.type==="wall" || edge.type==="rail" || edge.type==="door" && !doorOpenAt(house,edge.door)) return true;
-  return off+r>DOOR_HALF;
+  return off+Math.min(r,edge.half-.26)>edge.half;      // big ones squeeze through
 }
 // Nothing solid between two spots? For hands, blows and eyes.
 function sameRoom(a,b) {
@@ -173,15 +193,22 @@ function useSiteDoor({house,door,x,z}) {
   happened("door",x,z,game.openDoors.has(key));
   return true;
 }
-// The infected beat on a closed door until it gives way. A door to the street holds longer.
+// Those who know you are in there beat on a closed door until it gives way. You hear every blow. A door to the
+// street holds longer, and several of them are faster than one. Sneak away from the door and they lose interest.
+const DOOR_BLOWS={ outer:10, inner:6 };
+const poundings=new Map();               // by door: how many blows so far, and when the last one was
 function beatDoor(zombie) {
   const at=doorsNear(zombie.x,zombie.z,1.5).find(d=>!d.open);
   if (!at) return false;
   if (zombie.wait>0) return true;
   zombie.wait=1;
-  happened("thump",at.x,at.z);
-  zombie.beats=(zombie.beats||0)+(sizeOf(zombie)>1.4?3:1);
-  if (zombie.beats>=(at.door.outer?5:3)) { zombie.beats=0; useSiteDoor(at); }
+  const hero=game.hero, inside=siteInside(hero.x,hero.z)===at.house, key=doorKey(at.house,at.door.n), now=game.day*1e4+game.elapsed+(game.phase==="night"?5e3:0);
+  let p=poundings.get(key);
+  if (!p || p.game!==game || Math.abs(now-p.at)>12) poundings.set(key,p={game,n:0});
+  p.n+=sizeOf(zombie)>1.4?3:1; p.at=now;
+  if (inside && zombie.roam && !(hero.sneaking && gap(hero,at)>5)) zombie.after=Math.max(zombie.after||0,3.2);
+  if (p.n>=DOOR_BLOWS[at.door.outer?"outer":"inner"]) { poundings.delete(key); useSiteDoor(at); happened("doorbreak",at.x,at.z,{inside}); }
+  else happened("pound",at.x,at.z,{inside,first:p.n<=3,metal:["metal","lab","bars","ward"].includes(at.door.outer?"":doorStyle(at.house,at.door))});
   return true;
 }
 
@@ -258,7 +285,7 @@ function wayTo(who,goal) {
   if (!next) return goal;
   const page=levelOf(who.x)*PAGE, mx=house.ox+i*2, mz=house.oz+j*2, a=next[1]-i, b=next[2]-j, off=a?who.z-mz:flatX(who.x)-mx;
   // Line up with the door first, or a shoulder gets caught on the frame.
-  if (Math.abs(off)>.3 && (house.plan.edgeAt(level,i,j,a>0?"E":a<0?"W":b>0?"S":"N") || inside)) return {x:(a?mx+a*.2:mx)+page,z:(b?mz+b*.2:mz)};
+  if (Math.abs(off)>.16 && (house.plan.edgeAt(level,i,j,a>0?"E":a<0?"W":b>0?"S":"N") || inside)) return {x:(a?mx+a*.2:mx)+page,z:(b?mz+b*.2:mz)};
   return {x:house.ox+next[1]*2+page,z:house.oz+next[2]*2};
 }
 // Outside: is the straight line to the goal clear of the building?

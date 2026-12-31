@@ -39,8 +39,6 @@ function dressHome(layout,look,high,shellOf) {
   for (const s of sides) out.push(steel(dark,.12,.3,.14,x+s*1.12,1.75,z+.24),plainBox(0xb8864a,.09,.18,.1,x+s*1.12,1.74,z+.27),steel(dark,.18,.05,.2,x+s*1.12,1.93,z+.25));
   out.push(canvas(0x5a4a36,1.0,.03,.55,x,-.09,z+.6),timber(PINE,1.3,.07,.42,x+2.1,.32,z+.42),timber(PINE,1.3,.4,.06,x+2.1,.62,z+.24,-8),...sides.map(s=>timber(PINE,.07,.45,.4,x+2.1+s*.55,.1,z+.42)));
 }
-MODELS.leafHome=[...repeat(5,i=>timber([0x3f5548,0x46604f,0x3b4f44][i%3],.36,2.3,.08,.2+i*.365,1.17,0)),...[.35,1.1,2.1].map(y=>timber(0x4a6353,1.8,.13,.12,.93,y,0)),plainBox(0x26302f,.9,.62,.1,.93,1.62,0),timber(0x4a6353,.06,.66,.13,.93,1.62,0),timber(0x4a6353,.95,.06,.13,.93,1.62,0),steel(0xb39a5a,.09,.2,.24,1.66,1.05,0)];
-MODELS.homeDoor1=MODELS.leafHome.map(([sh,c,size,[x,y,z],r,k])=>[sh,c,size,[x-.03,y+.29,z],r,k]);
 // What stands in it from the second step on: a made bed, lamps, shelves and curtains.
 const MADE_BED=[canvas(0x3f5a5f,1.64,.1,1.5,-1.69,1.08,-4.3),canvas(0xb9b09a,1.0,.2,.42,-1.69,1.16,-6.0)];
 const BOOK_SHELF=[timber(PINE,.34,.06,1.6,-2.6,1.95,-1.0),timber(PINE,.34,.06,1.6,-2.6,1.5,-1.0),...repeat(5,i=>canvas([0x7a3f34,0x4c5f54,0x8a7a4c][i%3],.2,.26+.05*(i%2),.1,-2.6,2.12,-1.55+i*.16)),pipe(0x8f7a4a,.18,.24,-2.6,1.66,-.6)];
@@ -84,5 +82,5 @@ function drawHome(inside,dt) {
   home.houseBack.visible=!facing(0,-1);
   home.houseLeft.visible=!facing(-1,0);
   home.houseRight.visible=!facing(1,0);
-  home.homeDoor.rotation.y+=(Number(game.doorOpen)*1.57-home.homeDoor.rotation.y)*Math.min(1,dt*11);
+  home.homeDoor.rotation.y=swingOf("home",game.doorOpen,pushWay(0,2.88,0,1),dt);
 }

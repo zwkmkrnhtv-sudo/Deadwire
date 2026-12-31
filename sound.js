@@ -67,7 +67,13 @@ const SOUNDS={
   ignite:()=>hiss(500,.7,.22,.5,"bandpass",0,1800),
   hunted:()=>{ hiss(300,.25,.16,.8,"lowpass"); tone(520,660,.12,.03,"sine",.12); },
   caw:()=>[0,.24].forEach(d=>{ tone(760,520,.17,.035,"sawtooth",d); hiss(1500,.15,.03,3,"bandpass",d); }),
-  door:()=>{ hiss(420,.16,.12,1.2); tone(150,95,.2,.05,"triangle",.03); hiss(1400,.05,.08,1.4,"bandpass",.16); },
+  // The latch, a creak while it swings, and the latch again when it falls shut
+  door:()=>{ hiss(2300,.03,.12,2.5); tone(260+Math.random()*60,180,.3,.018,"sawtooth",.06); tone(420,300+Math.random()*90,.34,.012,"sawtooth",.1); },
+  doorshut:()=>{ tone(300,230,.24,.014,"sawtooth"); hiss(300,.14,.26,1,"lowpass",.44); tone(120,70,.13,.13,"triangle",.44); hiss(2100,.03,.1,2.5,"bandpass",.47); },
+  // Fists on a door, with the frame rattling after each blow
+  pound:()=>{ [0,.17+Math.random()*.08].forEach((d,i)=>{ const v=i?.6:1; tone(105,48,.17,.42*v,"triangle",d); hiss(210,.13,.6*v,.9,"lowpass",d); hiss(1500,.05,.16*v,3,"bandpass",d+.03); hiss(2600,.04,.09*v,4,"bandpass",d+.08); }); },
+  poundmetal:()=>{ SOUNDS.pound(); tone(330,300,.4,.07,"square"); tone(512,470,.5,.04,"sine",.01); },
+  doorbreak:()=>{ hiss(700,.3,.5,.7,"bandpass",0,180); [0,.05,.12].forEach(d=>hiss(1800-d*4000,.05,.35,2,"bandpass",d)); tone(140,40,.35,.4,"triangle"); tone(90,50,.3,.2,"sawtooth",.05); },
   found:()=>[523,659,784,1047].forEach((n,i)=>tone(n,n,.3,.05,"triangle",i*.09)),
   // Static with somebody behind it, and the radio's call when a signal waits.
   signal:()=>{ hiss(1700,1.6,.1,.6); hiss(2600,.18,.14,2,"bandpass",.1); [0,.24,.42,.75,.9,1.15].forEach((d,i)=>tone(210+60*((i*7)%4),190+50*((i*5)%4),.13,.035,"sawtooth",.15+d)); },
@@ -145,7 +151,7 @@ const SOUNDS={
   fitted:()=>{ SOUNDS.clank(); tone(200,620,.5,.06,"sawtooth",.1); },
   groan:()=>{ const p=70+Math.random()*50; tone(p*1.3,p,.7,.05,"sawtooth"); hiss(p*5,.6,.06,2,"bandpass",.05,p*3); },
 };
-const OFTEN={step:.12, hit:.04, turret:.07, groan:.35};
+const OFTEN={step:.12, hit:.04, turret:.07, groan:.35, pound:.3, poundmetal:.3};
 
 function playSound(type,x,z) {
   if (!audio || !soundOn || !SOUNDS[type]) return;

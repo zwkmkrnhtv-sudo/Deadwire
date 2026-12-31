@@ -201,7 +201,7 @@ function consume(i = game.selected) {
   const hero = game.hero, stack = game.slots[i], item = ITEMS[stack?.key];
   if (!item || !(item.eat || item.heal) || hero.resting > 0) return false;
   if ((!item.heal || hero.hp >= SETTINGS.hero.hp) && (!item.eat || hero.hunger >= 100)) return false;
-  hero.hunger = Math.min(100, hero.hunger + (item.eat || 0));
+  hero.hunger = Math.min(100, hero.hunger + (item.eat || 0) * (hasRoom("kitchen") ? 1.5 : 1));
   hero.hp = Math.min(SETTINGS.hero.hp, hero.hp + (item.heal || 0));
   if (!--stack.n) game.slots[i] = null;
   happened("eat", hero.x, hero.z);

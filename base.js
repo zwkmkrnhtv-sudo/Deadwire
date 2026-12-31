@@ -71,6 +71,11 @@ function runMachine(piece,dt) {
 }
 // The armory looks after what hangs in it.
 function careFor(piece,dt) {
+  if (!piece.slots) {                    // a grindstone: what you hold while you stand at it
+    const s=held(), life=s && (ITEMS[s.key]?.melee || ITEMS[s.key]?.kind==="Tools") && ITEMS[s.key].life;
+    if (life && s.life<life && levelOf(piece.x)===levelOf(game.hero.x) && Math.hypot(piece.x-game.hero.x,piece.z-game.hero.z)<2.2) s.life=Math.min(life,(s.life||0)+dt*SETTINGS.pieces[piece.kind].cares*game.rules.craftSpeed);
+    return;
+  }
   for (const s of piece.slots) { const life=s && ITEMS[s.key]?.life; if (life && s.life<life) s.life=Math.min(life,(s.life||0)+dt*SETTINGS.pieces[piece.kind].cares); }
 }
 

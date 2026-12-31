@@ -85,9 +85,9 @@ Object.assign(MODELS,{
 let openPits=0;
 const leafTurn=new WeakMap();            // doors swing, they don't jump
 function leafAngle(piece,dt) {
-  const now=leafTurn.get(piece)??(piece.open?1:0), next=now+((piece.open?1:0)-now)*Math.min(1,dt*9);
+  const now=leafTurn.get(piece)??(piece.open?1:0), next=Math.max(0,Math.min(1,now+(piece.open?dt/DOOR_OPENS:-dt/DOOR_CLOSES)));
   leafTurn.set(piece,next);
-  return next*1.75;
+  return next*next*(3-2*next)*1.75;
 }
 const ARM_YAW=[0,-Math.PI/2,Math.PI,Math.PI/2];
 // True when this file has drawn the whole piece.

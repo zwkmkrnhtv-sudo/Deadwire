@@ -1,6 +1,6 @@
 # DEADWIRE: HORDE PROTOCOL: rules for the AI
 
-Read this whole file before you change anything. Then read `DIRECTION.md`: the owner's own words, and the source of truth for what the game becomes.
+Read this whole file before you change anything. Then read `DIRECTION.md` and `PROPERTIES.md`: the owner's own words, and the source of truth for what the game becomes.
 
 ## The game
 A 3D browser survival game. Gather wood, stone and scrap to fortify and repair your house.
@@ -57,7 +57,11 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `stance.js` | Walking, running, sneaking and how far you are noticed (`noticeNow`) |
 | `headquarters.js` | Where you live: `baseSpot()`, moving it (`moveBase`), and claiming buildings. Never write 0,0 for home, use `baseSpot()` or `HOME` |
 | `hqmenu.js` | Both of those in the menus |
-| `sight.js` | What you can see inside a building (`inView`, `seenIn`): your room, and others through open doors |
+| `sight.js` | What you can see inside a building (`inView`, `spotSeen`): straight lines on the floor plan |
+| `darkness.js` | Draws that: a small picture of the floor that every surface looks itself up in |
+| `rooms.js` | What each letter on a floor plan is (`ROOM_PLANS`), its name, door and loot (`ROOMS`). A new building needs a line here |
+| `doorlook.js` | Door designs (`DOOR_STYLES`) and how doors swing (`swingOf`) |
+| `furnishings.js`, `homelook.js` | Furniture you build, what a finished room gives (`ROOM_SETS`), and how it looks |
 | `crewgear.js` | What each module looks like on a body (`CREW_GEAR`) and the photos for the menu. A new module needs a line in `RIGS` and one here |
 | `teammenu.js` | The companions menu and what its buttons do |
 | `traps.js` | What each trap does |
