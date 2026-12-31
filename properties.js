@@ -60,7 +60,7 @@ function landNear(x,z,far=40) {
   return best;
 }
 // What you may put up anywhere: a camp for a night, and what keeps you alive.
-const ANYWHERE=new Set(["campfire","locker","claimPost"]);
+const ANYWHERE=new Set(["campfire","locker","claimPost","powerPole"]);
 const needsLand=kind=>{ const s=SETTINGS.pieces[kind]; return !s.trap && !JOINS.has(kind) && !ANYWHERE.has(kind); };
 function whyNotLand(kind,cx,cz) {
   const x=flatX(cx*2), z=cz*2;

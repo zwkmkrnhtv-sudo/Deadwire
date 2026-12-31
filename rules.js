@@ -523,7 +523,10 @@ function runWorker(c,dt) {
   takeNode(node); j.node=null; c.condition--;
 }
 function updateCrew(dt) {
+  const limit=Math.max(LEAD_ALWAYS,crewLimit());
+  let led=0;
   for(const c of game.crew) {
+    const signal=c.special || led++<limit;
     if(c.away) {
       const after=c.away.after;
       if(after && c.away.left<=dt) { scoutBack(c,true); issueOrder(c,after); } else scoutStep(c,dt);
@@ -533,6 +536,7 @@ function updateCrew(dt) {
     c.wait=Math.max(0,c.wait-dt);
     c.scan-=dt;
     if(isUnder(c.x) && !isUnder(game.hero.x)) bringUp(c);
+    if(!signal) { c.task="No signal: a control mast needs power"; continue; }
     if(c.dash>0) { ramOn(c,dt); continue; }
     if(c.delay>0) { c.delay-=dt; continue; }
     if(c.order==="Gather" && (c.condition>0 || loadOf(c))) { runWorker(c,dt); continue; }

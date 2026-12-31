@@ -188,7 +188,8 @@ function drawYard(piece,base,dt,time) {
   if(grid) {
     if(kind==="press") put("pressHead",0,piece.job && piece.powered?1.27+.29*Math.sin(time*5):1.56,0);
     if(kind==="conveyor" && piece.powered) put("parcel",0,.32,1-2*game.powerClock);
-    if(piece.powered && kind!=="conveyor") put("online",0,kind==="press"?.52:.83,kind==="press"?.93:.67);
+    drawPowered(piece,put,time);
+    if(piece.powered && !["conveyor","gridLight","controlMast"].includes(kind)) put("online",0,kind==="press"?.52:.83,kind==="press"?.93:.67);
     return true;
   }
   if (kind==="tower") { put("towerLadder",0,0,0); if (towerOf(game.hero)!==piece) put("towerRoof",0,0,0); }

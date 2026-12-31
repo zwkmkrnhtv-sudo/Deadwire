@@ -1509,6 +1509,19 @@ function plant(kind,x,z,turn=0) {
 function factoryTime(seconds) {
   for(let i=0;i<seconds*60;i++) updateStructures(1/60);
 }
+test("Poles carry power across a field, lights go on at dusk, and every machine makes everything it promises",()=>{
+  gridYard(); for (const t of Object.keys(TECHS)) game.learned.add(t); game.homes.yard={name:"Yard",x:0,z:0,half:900,reach:0}; game.slots=emptySlots(300); receive({wood:900,stone:900,scrap:900,steel:200,cable:200,bolts:200,lightbulb:30,sheet:200,motor:20,bearing:20,block:90,circuit:40,glass:40,plank:90,drive:9,cell:20,plastic:40,oil:9,tube:40,toolbox:1});
+  const put=(k,x,z)=>{ Object.assign(game.hero,{x:x*2,z:z*2+3}); return plant(k,x,z); };
+  game.elapsed=60; const rack=put("solarRack",12,12), bank=put("bank",13,12), lamp=put("gridLight",32,12); factoryTime(2); expect(powerIslands().length===2,"joined through the air");
+  put("powerPole",17,12); put("powerPole",28,12); factoryTime(5); expect(powerIslands().length===1 && cables().length===3,"islands "+powerIslands().length+" cables "+cables().length); expect(!lamp.powered && bank.charge>0,"lamp by day"); game.phase="night"; const c=bank.charge; factoryTime(3); expect(lamp.powered && bank.charge<c,"lamp at night"); game.phase="day"; game.elapsed=60;
+  for (let i=0;i<4;i++) put("solarRack",12+i,14); let k=0; for (const kind of ["crusher","recycler","fabricator","assembler"]) { const m=put(kind,20+2*k++,14); SETTINGS.pieces[kind].makes.forEach((job,n)=>{ m.slots.fill(null); setMachine(m,String(n+1)); for (const [key,x] of Object.entries(job.needs)) { expect(ITEMS[key],key); putIn(m.slots,newStack(key,x)); } bank.charge=360; factoryTime(job.time+3); for (const [key,x] of Object.entries(job.gives)) expect(ITEMS[key] && countBox(m.slots,key)===x,kind+" "+n+" "+key+" "+plantStatusText(m)); }); }
+  function plantStatusText(m) { return JSON.stringify([m.powered,m.job,m.left,m.slots.filter(Boolean)]); }
+});
+test("Powered control masts let you lead more than twenty, and without power the last ones stand still",()=>{
+  gridYard(); for (const t of Object.keys(TECHS)) game.learned.add(t); game.homes.yard={name:"Yard",x:0,z:0,half:900,reach:0}; game.slots=emptySlots(300); receive({steel:200,cable:200,circuit:90,drive:30,scrap:200,glass:90,toolbox:1,cell:60,plastic:40}); const put=(k,x,z)=>{ Object.assign(game.hero,{x:x*2,z:z*2+3}); return plant(k,x,z); }; game.elapsed=60;
+  const base=crewLimit(); for (let i=0;i<4;i++) put("solarRack",12+i,12); const masts=[]; for (let i=0;i<6;i++) masts.push(put("controlMast",12+i,14)); factoryTime(3); expect(base===5 && crewLimit()===5+18,"limit "+base+" "+crewLimit());
+  game.crew=Array.from({length:23},(_,i)=>({name:"E"+i,kind:"walker",look:i,condition:100,modules:["link"],cargo:{},order:"Follow",team:0,xp:0,x:20+i%6*1.5,z:36+Math.floor(i/6)*1.5,angle:0,wait:0,delay:0,scan:0,path:[],anchor:{x:20,z:36},task:""})); Object.assign(game.hero,{x:20,z:60}); game.zombies=[]; updateCrew(.05); expect(!game.crew.some(c=>/No signal/.test(c.task)),"signal"); for (const m of masts) setMachine(m,"pause"); factoryTime(2); updateCrew(.05); expect(game.crew.filter(c=>/No signal/.test(c.task)).length===18,"without power: "+game.crew.filter(c=>/No signal/.test(c.task)).length);
+});
 test("Solar charges only its own island and batteries keep a press running at night",()=>{
   gridYard();
   const rack=plant("solarRack",1,3), bank=plant("bank",2,3), distant=plant("bank",10,3);
