@@ -28,6 +28,7 @@ function applyLook() {
   cover.dirty=true;
   renderer.setPixelRatio(Math.min(devicePixelRatio,look.sharp)*options.sharpness);
   sun.castShadow=options.shadows!=="Off";
+  dressTorch();
   const size=look.level==="Ultra"?4096:options.shadows==="High"?2048:look.level==="Low"?1024:1536;
   if(sun.shadow.mapSize.x!==size) {
     sun.shadow.mapSize.set(size,size);

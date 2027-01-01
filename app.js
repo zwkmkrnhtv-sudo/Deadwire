@@ -263,7 +263,7 @@ function footsteps() {
   if (!feet) return;
   for (const foot of [feet.L,feet.R]) if (foot.landed) {
     foot.landed=false;
-    if (feet.go) playSound("step",foot.x+h.x-flatX(h.x),foot.z,h.running?1.25:h.sneaking?.3:.8);
+    if (feet.go) playSound("step",foot.x+h.x-flatX(h.x),foot.z);
   }
 }
 
