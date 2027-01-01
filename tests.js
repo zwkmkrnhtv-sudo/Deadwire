@@ -795,6 +795,28 @@ test("A carrier brings goods from one of your places to another, and nothing get
   for (let i=0;i<40 && d.away;i++) run(5); expect(!d.away && countIn(box.slots,"wood")===70 && countIn(box.slots,"nails")===0 && countIn(game.chest.slots,"nails")===15,"brought "+countIn(box.slots,"wood")+", "+d.news); expect(d.order==="Hold" && gap(d,game.hero)<12,"back where you sent it");
   expect(sendGoods(d,"post:60,52","") && issueOrder(d,"Follow"),"call back"); run(8); expect(!d.away && d.order==="Follow" && countIn(box.slots,"wood")===70,"comes back empty");
 });
+test("A carrier returns its load safely if its source camp is given up mid-trip",()=>{
+  game.homes={}; game.animals=[]; game.nodes.clear();
+  for(const t of Object.keys(TECHS)) game.learned.add(t);
+  stockUp(game.slots); receive({plank:100,nails:100,wood:100,cloth:8,rope:8,mallet:1});
+  Object.assign(game.hero,{x:-57,z:-84});
+  expect(placePiece("claimPost",-30,-42),"post: "+whyNot("claimPost",-30,-42));
+  const id="post:-30,-42";
+  Object.assign(game.hero,{x:-57,z:-80});
+  expect(placePiece("shelf",-27,-40),"shelf: "+whyNot("shelf",-27,-40));
+  const shelf=pieceAt(-27,-40); shelf.slots[0]=newStack("wood",10);
+  const c=friend(["hauler"]);
+  expect(sendGoods(c,id,"","wood"),"could not send carrier");
+  roadStep(c,c.away.left+.01);
+  expect(c.away.leg==="bring" && units(c.away.load)===10 && !countIn(shelf.slots,"wood"),"cargo not picked up");
+  expect(removePiece(-30,-42) && !isPlace(id),"camp not given up");
+  game=unpackGame(packGame());
+  const back=game.crew[0];
+  const before=game.drops.reduce((n,d)=>n+countIn(d.slots,"wood"),0);
+  roadStep(back,back.away.left+.01);
+  expect(!back.away && back.order==="Hold","carrier did not return");
+  expect(game.drops.reduce((n,d)=>n+countIn(d.slots,"wood"),0)===before+10,"carried goods disappeared");
+});
 test("Teams take orders on their own, and a tool arm works faster",()=>{
   const a=friend(), b=friend(), c=friend(["grip"]); a.team=1; b.team=2; expect(orderAll("Follow",1)===1 && a.order==="Follow" && b.order==="Hold","team 1"); expect(orderAll("Follow")===3,"everyone"); expect(workTime(c)<workTime(a),"tool arm");
 });
