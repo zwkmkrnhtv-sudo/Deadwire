@@ -495,7 +495,7 @@ function scatterRuins(hero,far) {
     if(d.x===tx && d.z===tz) instance("hold_"+d.slots[0].key,d.x+.05,1.09,d.z-.42,1.5,1,0,1.57);
     else if(only) instance("hold_"+d.slots[0].key,d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.32:.08),d.z-.3,2.2,1,0,1.53);
     else {
-      instance(hunted?"bundle":"crate",d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.31:.04),d.z,.4,hunted?1.2:.42);
+      instance(d.bag?"lootBag":hunted?"bundle":"crate",d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.31:.04),d.z,d.bag?d.x*7%6:.4,d.bag?1.15:hunted?1.2:.42);
       addMatrix("contact",flatMatrix(d.x,d.z,0,.7,.7));
     }
   }

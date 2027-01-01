@@ -5,6 +5,11 @@ let folkReady=false;
 function readyFolk() {
   if (folkReady || !PEOPLE.folk1) return folkReady;
   folkReady=true;
+  // The headscarf came in the orange of your own cap. Now everybody has one of their own color.
+  for (const kind of ["folk2","folk2Far"]) {
+    const {build}=FIGURES[kind];
+    FIGURES[kind].build=()=>{ const g=build(), {bone,dye}=g.attributes; for (let i=0;i<dye.count;i++) if (bone.getX(i)===B.head && !dye.getX(i)) dye.setX(i,DYE.trim); return g; };
+  }
   for (const kind of Object.keys(FIGURES)) crowdOf(kind);
   dressCrowds(); buildPrograms();
   return true;

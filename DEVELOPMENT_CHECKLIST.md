@@ -5,7 +5,8 @@
 - [x] Stage 2, movement (0.55): planted feet, the infected's way around things, own pace, camera. Missing: the Ram and the Howler
 - [x] Stage 3, graphics, camera, light (0.56): headlamp cone, fog banks, prints, dust, drifting leaves, coats and torn clothes, wide view past buildings
 - [x] Stage 4, speed and playtests (0.57): light shapes far away, light shadows, programs built in the menu, bosses with planted feet. Open: a real phone
-- [ ] Waiting behind it on the branch `folk-v054`: people who live in the world (PEOPLE.md 2 to 5)
+- [x] People who live in the world, and camps where you trade (0.58, PEOPLE.md 2 and 3)
+- [ ] World events, and exploring that helps the headquarters (PEOPLE.md 4 and 5)
 
 ## The new direction (DIRECTION.md, section 30)
 - [x] Priority 1: changes since 0.15 checked, one-axe start locked by tests, new icon

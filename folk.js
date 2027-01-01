@@ -228,7 +228,10 @@ function raiderFalls(p,by) {
   const f=game.folk, roll=k=>(folkNumber(p.id+k+game.day)%1000)/1000, goods=[["food",1+Math.floor(roll("a")*3)],["scrap",4+Math.floor(roll("b")*9)],["nails",6+Math.floor(roll("c")*10)],["arrow",5+Math.floor(roll("d")*9)],["cloth",2+Math.floor(roll("e")*3)],["patch",1],["ration",1]];
   const take=[...goods].sort((a,b)=>roll(a[0])-roll(b[0])).slice(0,p.role==="boss"?3:2).map(([key,n])=>({...newStack(key),n}));
   if (p.role==="boss") { const key=["kit","circuit","gears","cell","cable"][Math.floor(roll("z")*5)]; take.push({...newStack(ITEMS[key]?key:"kit"),n:ITEMS[key]?.kind==="Parts"?2:1}); }
-  dropAt(p.x,p.z,take);
+  // It falls in front of their feet: they go down backward.
+  const spot=[.9,-1.2,0].map(d=>[p.x+Math.sin(p.angle)*d,p.z+Math.cos(p.angle)*d]).find(([x,z])=>crewClear(x,z))||[p.x,p.z];
+  dropAt(...spot,take);
+  game.drops.at(-1).bag=true;
   if (by!=="hero") return;
   f.beaten++;
   for (const key in PEOPLES) if (!isRaider(key)) earn(key,p.role==="boss"?6:2);

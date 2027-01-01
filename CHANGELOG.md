@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.58: You are not the last one (Jan 1)
+
+Second and third part of "Life beyond the cabin" (`PEOPLE.md`): people, and camps where you trade.
+
+**People**
+- 52 people with names live in the country. They have a place by day and a place by the fire at night, walk, work, sit, talk and keep watch. Old worlds have them too.
+- Four groups are glad of you, or at least let you in: river people, tinkers, growers, and the shore people who would rather be forgotten. Two groups are bandits.
+- Patrols and traders walk the roads, and camp beside them at night.
+- Bandits stop you and ask for a toll, always something you carry, never what is in your hands. Pay, refuse and fight, or walk away fast. Walk with three companions and they run from you. Beaten bandits drop a bag and stay away for some days.
+- Infected go for whoever is closest. Guards defend their camp, the others run for the fire.
+- Nobody living dies. Who goes down gets up again.
+
+**Camps and trade**
+- Six camps, each its own: Sill Landing by the river, the Wagon Yard, Highfold with its vegetable beds and a doctor, the Quiet Shore, and the bandits' Tollhouse and Crow's Nest.
+- Trade thing for thing. Every camp has its own goods, and is short of something it pays more for. "What would you take for it?" makes a fair offer out of your backpack. New goods come every three days, and better ones come out from under the table once they know you.
+- Ask people about places: one a day each, and it goes on your map. Give food, and they remember. The doctor in Highfold patches you up once a day.
+- From the second day the radio leads you to Sill Landing.
+
+**Looks**
+- Trodden ground in the camps, fires and lanterns at night, roofs that lift off when you come close, words over people's heads.
+- Firelight no longer turns faces and clothes yellow and red.
+
+**Tests**
+- The first-horde test plays 48 nights and not 12. With 12 the same game held 7 of them or 10, depending on luck.
+- The check that walks in and out of every building could be told to check none of them. Now it says so.
+
 ## 0.57: Lighter work (Jan 1)
 
 Fourth and last stage of "Impact & immersion" (`IMPACT.md`): speed, measured in a real horde.

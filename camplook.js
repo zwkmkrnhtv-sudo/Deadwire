@@ -21,6 +21,8 @@ const tinCan=(c,x,y,z)=>["tube",c,[.1,.13,.1],[x,y+.065,z],[0,0,0],"metal"];
 const jar=(c,x,y,z)=>[["tube",c,[.1,.14,.1],[x,y+.07,z],[0,0,0],"plain"],["tube",0x8a7a52,[.1,.025,.1],[x,y+.15,z],[0,0,0],"metal"]];
 const mast=(h,c=0x6d5a48)=>pipe(c,.09,h,0,h/2,0,0,0,0,"wood");
 
+MODELS.lootBag=[...campBag(0x5b4b38,0,0,1.25,15),...campBag(0x566044,.42,.18,.7,70),canvas(0x8a7c5a,.5,.03,.34,-.38,.05,.24,0,30)];
+
 // ---------- Tents ----------
 
 function ridgeTent(c,c2,seed) {                 // open in front (+z)
