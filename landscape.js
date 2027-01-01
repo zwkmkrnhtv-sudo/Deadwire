@@ -136,7 +136,7 @@ function batchFor(kind,room=128) {
     batch.receiveShadow=!["halo","flash","flame","warmth","lightPool","bullet","contact","contactBox","lampGlow"].includes(kind);
     batch.frustumCulled=false;
     batch.count=0;
-    batch.heavy=!kind.endsWith("~") && !batch.paintName.match(/glow|blades|leaves/) && cornersOf(batch.geometry)>2100;
+    batch.heavy=!kind.endsWith("~") && batch.paintName==="paint" && cornersOf(batch.geometry)>2100 && longestSide(batch.geometry)<3.2;      // never a house: its windows would melt
     batch.renderOrder=kind==="pitMouth"?-1:kind.startsWith("contact")?1:kind==="warmth"||kind==="lightPool"?2:kind==="halo"||kind==="flash"||kind==="flame"?3:0;
     batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     batches.set(kind,batch);
