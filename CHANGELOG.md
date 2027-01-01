@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.50: The infected, and a land with colors of its own (Jan 1)
+
+**Looks**
+- The infected look sick and worn: gray, blotchy skin, dark eyes, hair that is falling out, mud to the knees, old stains and faded clothes. Their bodies are heavier and bent, with arms that hang unevenly. Only a few still wear a hat.
+- Every region has its own grass and flowers: deep green with heather in Sillmoor, pale hills in Sorrel Downs, bare ground at Halden.
+- Barrow Fields is farmland now, with fields of wheat, plowed earth, stubble and pasture, and hedges between them.
+- Cloud shadows drift over the land on bright days.
+- Walls are splashed and damp near the ground.
+- At night, people near lamps and fires keep their colors without glowing.
+- The map is calmer: names no longer lie on top of each other.
+
+**Tests**
+- All rule tests, all 28 play tests, in and out of all 163 buildings, worlds from 0.25 and 0.47. A horde night takes as long per frame as in 0.49; town on Medium too.
+
 ## 0.49: A country to explore (Jan 1)
 
 **New**
