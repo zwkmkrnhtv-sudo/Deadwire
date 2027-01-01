@@ -21,7 +21,7 @@
 - [x] Priority 5: power, conveyors, machines, powered lights, larger groups through control masts, companions that repair (0.37)
 - [ ] Priority 6: more places, vehicles, several settlements
 
-## The overnight overhaul (OVERNIGHT.md, 0.26 to 0.41)
+## The overnight overhaul (OVERNIGHT.md, 0.26 to 0.42)
 
 - [x] Graphics: light, materials, interiors, player, infected, companions' gear, outdoors, buildings, camera
 - [x] Feel: weight in movement, gaits, doors, searching, what you gain, companions as a group

@@ -218,9 +218,9 @@ function growFir(seed,{tall=7.4,wide=2.1,tiers=12,color=0x586a48,bare=0,arms=8}=
   }
   return plant.geometry();
 }
-function growBroad(seed,{tall=5.6,wide=1.75,color=0x606d4a,second=0x526041,cell=LEAF.broad,birch=false,balls=14,cards=10,ball=1.02}={}) {
-  const plant=new Plant(seed),r=plant.random,bark=tint(birch?0xc9c4b4:0x7a6857),leaves=[tint(color),tint(second)];
-  const thick=birch?.17:.29, fork=V((r()-.5)*.3,tall*.42,(r()-.5)*.3);
+function growBroad(seed,{tall=5.6,wide=1.75,color=0x606d4a,second=0x526041,cell=LEAF.broad,birch=false,balls=14,cards=10,ball=1.02,stout=1}={}) {
+  const plant=new Plant(seed),r=plant.random,bark=tint(birch?0xc9c4b4:0x8d877c),leaves=[tint(color),tint(second)];
+  const thick=(birch?.17:.27)*stout, fork=V((r()-.5)*.3,tall*.42,(r()-.5)*.3);
   plant.tube(V(0,-.2,0),fork,thick*1.25,thick*.8,bark,7,birch);
   for(let k=0;k<4;k++) { const a=k*1.57+r(); plant.tube(V(Math.cos(a)*thick*2.1,-.12,Math.sin(a)*thick*2.1),V(0,.5,0),thick*.42,thick*.5,bark,4,birch); }
   const crown={at:V(fork.x,tall*.62,fork.z),low:tall*.42,high:tall*.56};
@@ -306,7 +306,7 @@ const FLORA={
   fir:()=>growFir(3), fir2:()=>growFir(19,{tall:8.6,wide:1.8,tiers:13,color:0x576b52}),
   fir3:()=>growFir(41,{tall:5.4,wide:1.75,tiers:9,color:0x6b7b4d}), firOld:()=>growFir(77,{tall:7.6,wide:1.7,tiers:10,color:0x74734a,bare:.45,arms:6}),
   oak:()=>growBroad(5), oak2:()=>growBroad(23,{tall:6.4,wide:2,color:0x586745,second:0x676e4d,balls:16}),
-  gold:()=>growBroad(61,{color:0x847852,second:0x716f4c,balls:15,tall:5.9}),
+  gold:()=>growBroad(61,{color:0x757550,second:0x656d47,balls:15,tall:5.9}),
   birch:()=>growBroad(9,{tall:6.6,wide:1.15,color:0x7d7d54,second:0x6b734d,cell:LEAF.small,birch:true,balls:14,ball:.8}),
   deadTree:()=>growDead(8), deadTree2:()=>growDead(31,6.4),
   firFar:()=>growFir(3,{tiers:6,arms:5,wide:2.3}), oakFar:()=>growBroad(5,{balls:4,cards:6,ball:1.7}),

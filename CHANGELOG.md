@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.42: Big things in big rooms (Jan 1)
+
+**New**
+- A forklift, loaded pallets and worn floor lines in the warehouses, a tractor in the barn, a car on the workshop lift, and shopping carts and a fruit stand in the grocer. Like all furniture you can take them apart in a building you own.
+- The relay camps have a mast with a dish, a table with a radio, sandbags and a lantern.
+
+**Better**
+- At night clothes keep their colors instead of turning pale.
+- Trees in town are green and full, and gravel looks like one ground instead of a thousand dots.
+- Signs on warehouses and the gas station stand above the gutter, so you can read them.
+- Roof boards overlap like real ones, without the checkered pattern.
+
 ## 0.41: A closer look (Jan 1)
 
 **New**

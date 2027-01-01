@@ -201,7 +201,7 @@ const HOME_BLOCKS=[[-1.69,-4.94,.84,1.5],[1.78,-6.18,.73,.36],[1.78,-4.35,.62,.4
 const homeBlockStands=i=>!((i===3 || i===5) && game.houseLevel===3) && !(HOME_BLOCKS[i][4] && game.pieces.has(HOME_BLOCKS[i][4]+",-1"));
 const homeFurniture=(x,z,r)=>HOME_BLOCKS.some(([a,b,w,d],i)=>Math.abs(x-a)<w+r && Math.abs(z-b)<d+r && homeBlockStands(i));
 // Furniture and fireplaces out in the places without rooms, measured from their middle.
-const SITE_BLOCKS={ camp:[[1.7,1,.6,.6]] };
+const SITE_BLOCKS={ camp:[[1.7,1,.6,.6],[.1,-4.1,.35,.35],[4,2.1,.7,.35]] };
 function homeWall(x,z,radius) {
   if (Math.abs(x)>3+radius || z>3+radius || z< -7-radius) return false;
   return homeFurniture(x,z,radius*.6) || Math.abs(x)+radius>2.72 || z-radius< -6.72 ||
