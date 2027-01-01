@@ -272,7 +272,7 @@ function materialOf(name) {
   const own=["contact","contactBox","halo","flash","glow","flame","warmth","lightPool","pitMouth"].includes(name)?name:name+look.level;
   return made[own] ||= MATERIALS[name](look.level);
 }
-const TALL=new Set(["uWall","uPillar","uPillarCracked","uFrame","uTank","hatch","watchTower","armyTent","armyTruck","radarDish","wireFence","cage","sawmill","smelter","smokehouse","greenhouse","tank","station","infirmary","shed","armory","tower","towerRoof","towerLadder","pole","sign","lamp","roof","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","houseRoof1","houseBack1","houseLeft1","houseRight1","facade1","silo","waterTower","windpump","bus","streetLamp","phoneBox","coop","plankWall","windowWall","brickWall","brickWindow","houseDoorFrame","houseDoorLeaf","fireplace","shelf","camp","farmhouse","barn"]);
+const TALL=new Set(["uWall","uWallLab","uWallHall","uWallLive","uPillar","uPillarCracked","uFrame","uTank","hatch","watchTower","armyTent","armyTruck","radarDish","wireFence","cage","sawmill","smelter","smokehouse","greenhouse","tank","station","infirmary","shed","armory","tower","towerRoof","towerLadder","pole","sign","lamp","roof","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","houseRoof1","houseBack1","houseLeft1","houseRight1","facade1","silo","waterTower","windpump","bus","streetLamp","phoneBox","coop","plankWall","windowWall","brickWall","brickWindow","houseDoorFrame","houseDoorLeaf","fireplace","shelf","camp","farmhouse","barn"]);
 function paintFor(kind) {
   if(MATERIALS[kind]) return kind;
   if(kind==="greenhouseGlass") return "pane";
