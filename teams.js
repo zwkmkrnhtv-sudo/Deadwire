@@ -23,12 +23,14 @@ const HAUL={ load:20, stock:5 };         // how much at a time, and for how many
 const haulTargets=store=>[...game.pieces].filter(([key,p])=>p.slots && key!==store && p.kind!=="partsBin" || p.kind==="partsBin" && key!==store);
 // What a building wants from the store, and what is ready to be taken out of it.
 function wantsOf(piece) {
-  if (piece.kind==="dynamo") return { wood:HAUL.stock*2 };
+  const burns=SETTINGS.pieces[piece.kind].burns;
+  if (burns) return Object.fromEntries(Object.keys(burns).map(key=>[key,HAUL.stock*2]));
   const list=activeRecipes(piece), wants={};
   for (const job of list||[]) for (const [key,n] of Object.entries(job.needs)) wants[key]=Math.max(wants[key]||0,n*HAUL.stock);
   return wants;
 }
-const readyIn=piece=>activeRecipes(piece) && piece.slots.find(s=>s && !(s.key in wantsOf(piece)));
+// What is finished in there. A tool or a gun that you left in a machine stays: on the way it would turn into a new one.
+const readyIn=piece=>activeRecipes(piece) && piece.slots.find(s=>s && !ITEMS[s.key].life && !(s.key in wantsOf(piece)));
 function haulStep(c,dt) {
   const j=c.job, box=game.pieces.get(j.store), goal=game.pieces.get(j.target);
   if (!box?.slots || !goal?.slots) { c.task="Needs a new place"; return; }
@@ -49,7 +51,7 @@ function haulStep(c,dt) {
     const n=Math.min(room,ready.n); takeFrom(goal.slots,ready.key,n); c.cargo={ [ready.key]:n }; j.out=true;
     return;
   }
-  const machine=!!activeRecipes(goal) || goal.kind==="dynamo", wants=wantsOf(goal);
+  const machine=!!activeRecipes(goal) || !!SETTINGS.pieces[goal.kind].burns, wants=wantsOf(goal);
   const key=machine?Object.keys(wants).find(k=>countBox(goal.slots,k)<wants[k] && countBox(box.slots,k)):box.slots.find(s=>s && !ITEMS[s.key].life && putIn(copySlots(goal.slots),{key:s.key,n:1})===0)?.key;
   if (!key) { if (reach(box,"Waiting for goods")) c.delay=1.5; return; }
   if (!reach(box,"Fetching "+ITEMS[key].name.toLowerCase())) return;

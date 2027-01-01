@@ -27,6 +27,7 @@ companion equipment and modules.
 - Every new item has a useful role. No dozens of pointless materials.
 
 ## Industry
+- [x] Mill, mixer, ammunition press, drill, arc furnace, oil generator, goods depot, belts with corners and sorting, work to order, the machinist's kit, a production page (0.67).
 - Early: scavenging, a simple workbench, wood and stone.
 - Middle: metal, special workstations, electronics, mechanical parts, better repairs, simple automation.
 - Late: powered machines, made-up gunsmithing, advanced parts, production chains, storage networks, companions with special jobs.

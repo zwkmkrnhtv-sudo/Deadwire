@@ -123,7 +123,7 @@ function hearPlace() {
   ambience.where=isUnder(h.x)?"deep":homeInterior(h.x,h.z)||siteInside(h.x,h.z)?"inside":place?{farm:"farm",base:"town",village:"farm"}[PLACES[place].ground]||"town":"forest";
   ambience.near=ambience.where==="deep" || ambience.where==="inside"?0:Math.max(0,1-Math.max(0,shore(x,h.z))/26)**2*(heartEdge(x,h.z)>HEART?1:0);
   let near=99;
-  for (const p of game.pieces.values()) if (p.powered && (p.kind==="dynamo" || SETTINGS.pieces[p.kind]?.makes)) near=Math.min(near,Math.hypot(p.x-x,p.z-h.z)*(p.kind==="dynamo"?1:1.5));
+  for (const p of game.pieces.values()) if (p.powered && (SETTINGS.pieces[p.kind]?.burns || SETTINGS.pieces[p.kind]?.makes)) near=Math.min(near,Math.hypot(p.x-x,p.z-h.z)*(SETTINGS.pieces[p.kind].burns || ["furnace","drill"].includes(p.kind)?1:1.5));
   ambience.machines=ambience.where==="deep"?.22:Math.max(0,1-near/16)**2;
 }
 function updateSound(time) {

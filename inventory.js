@@ -113,7 +113,7 @@ function sortSlots(slots, first = 0) {
   const all = slots.slice(first).filter(Boolean), out = emptySlots(slots.length - first);
   const place = s => KINDS.indexOf(ITEMS[s.key].kind) * 100 + Object.keys(ITEMS).indexOf(s.key);
   all.sort((a, b) => place(a) - place(b) || b.n - a.n);
-  for (const s of all) putIn(out, s);
+  for (const s of all) if (putIn(out, stackMax(s.key) === 1 ? s : { ...s })) return;      // never at the price of losing something
   out.forEach((s, i) => slots[first + i] = s);
 }
 // Sends one whole stack to the other side, as far as it fits.

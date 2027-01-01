@@ -109,7 +109,7 @@ function closeMenu() {
   lastBelt="";
   redraw=true;
 }
-const MENUS={Production:productionHTML,Companions:labHTML,Settlement:settlementHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML,Papers:papersHTML,Talk:talkHTML,Page:pageHTML,Plans:plansHTML};
+const MENUS={Production:()=>productionHTML(),Companions:labHTML,Settlement:settlementHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML,Papers:papersHTML,Talk:talkHTML,Page:pageHTML,Plans:plansHTML};
 function renderMenu() {
   const names=Object.entries(TABS);
   el("tabs").innerHTML=names.map(([key,[label,path]])=>`<button data-go="${key}" aria-pressed="${panel===key}" title="${label} (${keyName(keyFor(key))})"><svg viewBox="0 0 24 24">${path}</svg><span>${label}</span></button>`).join("");
@@ -178,14 +178,6 @@ function inventoryHTML() {
     <div class="cells gear">${Object.keys(WEAR).map(w=>slotHTML(game.gear[w],"gear",w)).join("")}</div>${detailHTML(chosen)}</div>
     <div class="main"><h3>In your hands</h3>${grid(game.slots,"pack",0,SETTINGS.belt)}
     <h3>Backpack · ${used} of ${game.slots.length-SETTINGS.belt}<span class="row"><button data-act="sort">Sort</button></span></h3>${grid(game.slots,"pack",SETTINGS.belt)}</div></div>`;
-}
-// A machine says what it makes and how far it is.
-function machineHTML(box) {
-  const makes=SETTINGS.pieces[box.kind]?.makes, list=goods=>Object.entries(goods).map(([key,n])=>n+" "+itemName(key).toLowerCase()).join(" and ");
-  if(box.kind==="dynamo") return `<div class="detail">Load wood here. One wood fuels 15 seconds of backup power. ${plantControls(box)}</div>`;
-  if (!makes) return "";
-  return `<div class="detail"><p>${makes.map(m=>"Turns "+list(m.needs)+" into "+list(m.gives)+".").join(" ")} It works while you're away.</p>
-    <p class="facts">${plantStatus(box)}</p><div class="row"><button data-act="feed">Fill it from your pack</button></div>${plantControls(box)}</div>`;
 }
 function storageHTML() {
   return `<div class="split even"><div class="main"><h3>${openBox.kind?pieceName(openBox.kind):"House storage"} · ${openBox.slots.filter(Boolean).length} of ${openBox.slots.length}
@@ -275,7 +267,7 @@ const ACT={
   sort:()=>{ sortSlots(game.slots,SETTINGS.belt); chosen=null; },
   sortBox:()=>{ sortSlots(openBox.slots); chosen=null; },
   takeAll:()=>{ openBox.slots.forEach((_,i)=>sendStack(i,openBox.slots,game.slots)); chosen=null; },
-  feed:()=>{ const wants=SETTINGS.pieces[openBox.kind].makes.flatMap(m=>Object.keys(m.needs)); let any=false; game.slots.forEach((s,i)=>{ if (s && wants.includes(s.key)) any=sendStack(i,game.slots,openBox.slots)||any; }); if (!any) note="You have nothing it can use."; chosen=null; },
+  feed:()=>{ const spec=SETTINGS.pieces[openBox.kind], wants=spec.burns?Object.keys(spec.burns):spec.makes.flatMap(m=>Object.keys(m.needs)); let any=false; game.slots.forEach((s,i)=>{ if (s && wants.includes(s.key)) any=sendStack(i,game.slots,openBox.slots)||any; }); if (!any) note="You have nothing it can use."; chosen=null; },
   claim:()=>{ const house=buildingHere(), no=whyNotClaim(house); if (no) note=no; else if (claimHouse()) shownLand={id:house.name,left:14}; },
   raise:()=>{ const house=buildingHere(); if (house && raiseHouse(house)) { closeMenu(); say("There are stairs up to a new floor"); } },
   moreLand:()=>{ const id=buildingHere()?.name||ownLandAt(game.hero.x,game.hero.z); if (growProperty(id)) shownLand={id,left:14}; },
@@ -338,6 +330,7 @@ function setupMenus() {
     chosen=null;
     if (panel) renderMenu();
   });
+  content.addEventListener("change",plantChosen);
   content.onclick=e=>{
     if(panel==="Map" && handleMapClick(e)) return;
     if (panel==="Gun" && !dragged && gunPressed(e)) return;
@@ -376,56 +369,3 @@ function setupMenus() {
   };
 }
 
-// Snapshot of the settlement while menus pause the world.
-function plantStatus(p) {
-  if(p.paused) return "Paused";
-  if(SETTINGS.pieces[p.kind].holds) return Math.floor(p.charge||0)+" / "+SETTINGS.pieces[p.kind].holds+" kJ";
-  if(p.kind==="alarm") return isLive(p)?"Listening":"No power";
-  if(p.kind==="shockwire") return isLive(p)?"Live":"Waiting for somebody";
-  if(p.kind==="solarRack") return game.phase==="day"?"Generating · "+POWER.solar+" kW":"Night · no sunlight";
-  if(p.kind==="dynamo") return (p.powered?"Running":"Backup")+" · "+countBox(p.slots,"wood")+" wood · "+(p.fuel||0)+" s in burner";
-  if(p.kind==="conveyor") {
-    const route=conveyorRoute(p);
-    if(!route) return p.powered?"Moving":"Check alignment or upstream belt";
-    if(route.line.some(b=>b.paused)) return "Line paused";
-    if(!p.powered && !shipment(route)) return "Check input or free space";
-    return (p.powered?"Moving":"Needs power")+" · "+pieceName(route.from.kind)+" → "+pieceName(route.to.kind);
-  }
-  if(p.kind==="powerPole") return "Carries power";
-  if(p.kind==="gridLight") return darkNow()?p.powered?"On":"No power":"Off until dusk";
-  if(p.kind==="controlMast") return p.powered?"Sending · "+MAST.each+" more companions":"No power";
-  const spec=SETTINGS.pieces[p.kind], job=p.job && spec.makes[p.job-1];
-  if(!job && !nextJob(p)) {
-    const missing=Object.entries(activeRecipes(p)[0].needs).filter(([k,n])=>countBox(p.slots,k)<n);
-    return missing.length?"Needs "+missing.map(([k])=>itemName(k)).join(", "):"Output full";
-  }
-  if(spec.kw && !p.powered) return "Waiting for "+spec.kw+" kW";
-  return job?"Working · "+percent(1-Math.max(0,p.left)/job.time):"Starting";
-}
-function plantControls(p) {
-  const spec=SETTINGS.pieces[p.kind], recipes=spec.makes||[];
-  const control=(key,label,off=false)=>`<button data-machine="${key}" data-at="${p.cx},${p.cz}" ${off?"disabled":""}>${label}</button>`;
-  const modes=recipes.length>1?(spec.picks?"":control(0,"Auto",!p.recipe))+recipes.map((r,i)=>control(i+1,spec.name==="Recycling machine"?itemName(Object.keys(r.needs)[0]):itemName(Object.keys(r.gives)[0]),p.recipe===i+1)).join(""):"";
-  const upgrade=recipes.length && knows("Lines") && !p.motor?control("upgrade","Upgrade · "+materials(POWER.upgrade),!affordable(POWER.upgrade)):"";
-  return `<div class="row lab">${control("pause",p.paused?"Resume":"Pause")}${modes}${upgrade}${panel==="Storage"?'<button data-go="Production">Production</button>':""}</div>`;
-}
-function productionHTML() {
-  const card=p=>{
-    const spec=SETTINGS.pieces[p.kind];
-    const rates=spec.makes?activeRecipes(p).map(r=>materials(r.gives)+" / "+(r.time/(p.motor?POWER.boost:1)).toFixed(1)+" s").join(" · "):"";
-    const cargo=p.slots?.filter(Boolean).map(s=>s.n+" "+itemName(s.key)).join(", ");
-    return `<div class="entry"><span><b>${spec.name} · ${p.x}, ${p.z}</b>
-      <small>${plantStatus(p)}</small><small>${rates}</small><small>${cargo||""}</small>${plantControls(p)}</span></div>`;
-  };
-  const networks=powerIslands().map((group,i)=>{
-    const total=fn=>group.reduce((sum,p)=>sum+(p.paused?0:fn(p)),0);
-    const capacity=total(p=>p.kind==="dynamo" && (p.fuel || countBox(p.slots,"wood"))?POWER.generator:p.kind==="solarRack" && game.phase==="day"?POWER.solar:0);
-    const use=total(p=>p.powered?SETTINGS.pieces[p.kind].kw||0:0);
-    return `<h3>Grid ${i+1} · ${use} kW used · ${capacity} kW available · ${Math.floor(total(p=>p.charge||0))} kJ stored</h3><div class="list">${group.map(card).join("")}</div>`;
-  });
-  const manual=[...game.pieces.values()].filter(p=>SETTINGS.pieces[p.kind].makes && !SETTINGS.pieces[p.kind].grid);
-  return `<h3>Settlement production</h3><p class="facts">Power links across 10 m. Solar runs by day. Batteries supply shortages before generators burn wood. Use straight rows of arrows between storage and machines. Rotate before placement. Switching recipes restarts the batch.</p>
-    ${networks.join("") || '<p>Research Settlement power and build a solar rack or wood generator.</p>'}
-    ${manual.length?`<h3>Independent machines</h3><div class="list">${manual.map(card).join("")}</div>`:""}
-    ${game.crew.filter(c=>c.job).map(c=>`<p>${clean(c.name)} · ${clean(c.task)} → store ${clean(c.job.store)}</p>`).join("")}`;
-}

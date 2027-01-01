@@ -42,7 +42,7 @@ const countBox=(slots,key)=>slots.reduce((n,s)=>n+(s?.key===key?s.n:0),0);
 function nextJob(piece) {
   const recipes=SETTINGS.pieces[piece.kind].makes;
   for (const job of piece.recipe ? [recipes[piece.recipe-1]] : recipes)
-    if (Object.entries(job.needs).every(([key,n])=>countBox(piece.slots,key)>=n) && roomInBox(piece.slots,job)) return job;
+    if (Object.entries(job.needs).every(([key,n])=>countBox(piece.slots,key)>=n) && !madeEnough(piece,job) && roomInBox(piece.slots,job)) return job;
   return null;
 }
 function roomInBox(slots,job) {          // the result fits, counting what is used up
@@ -62,7 +62,7 @@ function runMachine(piece,dt) {
   }
   const job=SETTINGS.pieces[piece.kind].makes[piece.job-1];
   if (!job || !Object.entries(job.needs).every(([key,n])=>countBox(piece.slots,key)>=n)) { piece.job=0; return; }
-  piece.left-=dt*(piece.motor?POWER.boost:1)*(knows("Tuning")?BONUS.tuning:1);
+  piece.left-=dt*workPace(piece)*(piece.motor?POWER.boost:1)*(knows("Tuning")?BONUS.tuning:1);
   if (piece.left>0) return;
   piece.job=0; piece.look=0;
   if (!roomInBox(piece.slots,job)) return;
@@ -169,18 +169,12 @@ function powerIslands() {
   return islands;
 }
 
-// A straight line is one transfer. Inspect both ends before reserving power.
-// Machine inputs stay in place, and the receiving recipe determines what moves.
+// A line of belts is one transfer, from the store or machine behind its first tile to the one its last arrow points at.
+// Inspect both ends before reserving power. Machine inputs stay in place, and the receiving recipe determines what moves.
 function conveyorRoute(start) {
-  const turn=quarter(start.rotation), dx=[0,1,0,-1][turn], dz=[1,0,-1,0][turn];
-  const from=pieceAt(start.cx-dx,start.cz-dz);
-  if(!from?.slots || from.kind==="dynamo") return null;
-  const line=[];
-  let to=start;
-  while(to?.kind==="conveyor" && quarter(to.rotation)===turn) {
-    line.push(to);
-    to=pieceAt(to.cx+dx,to.cz+dz);
-  }
+  const [dx,dz]=beltWay(start), from=pieceAt(start.cx-dx,start.cz-dz);
+  if(!from?.slots || SETTINGS.pieces[from.kind].burns) return null;
+  const {line,to}=beltLine(start);
   if(!to?.slots || from===to) return null;
   return {from,to,line};
 }
@@ -194,9 +188,9 @@ function shipment(route) {
   const wants=recipes?.flatMap(r=>Object.keys(r.needs));
   let best=null, least=Infinity;
   for(const s of from.slots) {
-    if(!s || !["Materials","Parts","Supplies","Food","Medical"].includes(ITEMS[s.key].kind)) continue;
+    if(!s || sortsOut(route,s.key) || !["Materials","Parts","Supplies","Food","Medical","Ammunition"].includes(ITEMS[s.key].kind)) continue;
     if(source && (!source.some(r=>r.gives[s.key]) || sourceNeeds.includes(s.key))) continue;
-    if(to.kind==="dynamo" && s.key!=="wood" || wants && !wants.includes(s.key)) continue;
+    if(SETTINGS.pieces[to.kind].burns && !SETTINGS.pieces[to.kind].burns[s.key] || wants && !wants.includes(s.key)) continue;
     const n=countBox(to.slots,s.key);
     if(n>=least || putIn(copySlots(to.slots),{...s,n:1})) continue;
     best=s; least=n;
@@ -204,6 +198,7 @@ function shipment(route) {
   return best;
 }
 // Lights go on at dusk.
+const fuelIn=p=>Object.keys(SETTINGS.pieces[p.kind].burns||{}).find(key=>countBox(p.slots,key));
 const darkNow=()=>game.phase==="night" || game.elapsed>dayLong()*.86 || game.elapsed<dayLong()*.04;
 function powerStep(group) {
   const banks=[], engines=[], loads=[];
@@ -214,7 +209,7 @@ function powerStep(group) {
     if(p.paused) continue;
     if(p.kind==="solarRack" && game.phase==="day") { solar+=POWER.solar; p.powered=true; }
     if(spec.holds) banks.push(p);
-    if(p.kind==="dynamo" && (p.fuel>0 || countBox(p.slots,"wood"))) engines.push(p);
+    if(spec.burns && (p.fuel>0 || fuelIn(p))) engines.push(p);
     if(spec.makes && (p.job || nextJob(p)) || spec.always || spec.guards && fenceBusy(p) || spec.shines && darkNow()) loads.push({cost:spec.kw,p});
   }
   for(const p of group) if(p.kind==="conveyor") {
@@ -222,7 +217,7 @@ function powerStep(group) {
     if(route && route.line.every(b=>!b.paused)) loads.push({cost:route.line.length*SETTINGS.pieces.conveyor.kw,route});
   }
   const stored=banks.reduce((a,b)=>a+(b.charge||0),0);
-  const available=solar+engines.length*POWER.generator+stored/POWER.step;
+  const available=solar+engines.reduce((n,p)=>n+SETTINGS.pieces[p.kind].output,0)+stored/POWER.step;
   let spent=0;
   for(const {cost,p,route} of loads) {
     if(cost+spent>available) continue;
@@ -231,7 +226,7 @@ function powerStep(group) {
       if(!s) continue;
       putIn(route.to.slots,{...s,n:1});
       takeFrom(route.from.slots,s.key,1);
-      for(const b of route.line) b.powered=true;
+      for(const b of route.line) { b.powered=true; b.load=s.key; }
     } else p.powered=true;
     spent+=cost;
   }
@@ -244,12 +239,13 @@ function powerStep(group) {
   for(const engine of engines) {
     if(balance>=0) break;
     if(!engine.fuel) {
-      takeFrom(engine.slots,"wood",1);
-      engine.fuel=POWER.woodSeconds;
+      const key=fuelIn(engine);
+      takeFrom(engine.slots,key,1);
+      engine.fuel=SETTINGS.pieces[engine.kind].burns[key];
     }
     engine.fuel=Math.max(0,engine.fuel-POWER.step);
     engine.powered=true;
-    balance+=POWER.generator*POWER.step;
+    balance+=SETTINGS.pieces[engine.kind].output*POWER.step;
   }
 }
 function updatePower(dt) {

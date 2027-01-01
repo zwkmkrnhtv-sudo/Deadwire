@@ -114,7 +114,7 @@ A wound is a reason to go home, never a death sentence: nothing in `health.js` c
 
 ## Settlement industry
 
-Generation and demand are local. Equipment within ten metres shares a grid. Solar feeds machines before charging banks. Stored power is used before wood. A shortage stops the press without wasting its inputs. Basic machines in older saves keep working without electricity. A component store lets companions feed a powered conveyor into a sawmill. Mechanical parts improve production speed. The next steps are more worker roles, larger growing areas and flexible routing.
+Generation and demand are local. Equipment within ten metres shares a grid. Solar feeds machines before charging banks. Stored power is used before wood. A shortage stops the press without wasting its inputs. Basic machines in older saves keep working without electricity. A component store lets companions feed a powered conveyor into a sawmill. Mechanical parts improve production speed. Belts follow their arrows around corners and can carry one thing only. A goods depot replaces belts close by, for a steady price in power. Machines work to order, so a base never turns all its steel into nails. A drill, a furnace without wood and a strong generator make a late base independent, and each of them needs something from far away first. A companion at a machine is always better than a machine alone.
 
 ## App identity
 

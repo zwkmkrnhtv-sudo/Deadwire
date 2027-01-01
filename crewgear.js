@@ -5,6 +5,7 @@ const KIT_TEAMS=hue(0x808080,0xb0532f,0x4f7f8a,0xb7a55e), KIT_LIGHT=[new THREE.C
 function kitParts(f) {
   let on=0;
   for (const m of f.modules||[]) if (KIT[m] && !(m==="hauler" && f.modules.includes("cargo")) && !(m==="scout" && f.modules.some(k=>k==="hauler"||k==="cargo"))) on+=2**KIT[m];
+  if (f.modules?.includes("tender") && !f.modules.includes("worker")) on+=2**KIT.worker;        // the same tool belt and apron
   if (f.role==="Guard" && !f.modules?.includes("sensor")) on+=2**KIT.guard;
   if (f.team) on+=2**KIT.team;
   return on;

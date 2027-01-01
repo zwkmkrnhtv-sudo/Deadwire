@@ -73,11 +73,10 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.64 | Everybody new: bandits, survivors, companions, infected and you, made the same way (CHARACTERS.md); Onyx's other 13 findings | live |
 | 0.65 | Arsenal and industry 1: seven guns, twelve parts you can see, a page to change them, condition, ammunition, noise, a longer view through a scope | live |
 | 0.66 | Arsenal and industry 2: wounds and medicine, clean water, four crops, four things to wear, medical bench, purifier, alarm, electric fence, big battery | live |
-| next | 3: from hand work to production lines that companions supply | next |
-| then | 4: clearer crafting and backpack menus, nothing lost or doubled | planned |
+| 0.67 | Arsenal and industry 3: seven machines, a goods depot, belts that turn and sort, work to order, companions at machines, a production page | live |
+| next | 4: clearer crafting and backpack menus, nothing lost or doubled | next |
 | Later | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
-| Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
 | Later | Five to ten bosses in laboratories, military sites and bunkers, each with two or three attacks you read from how they move | planned |
 | Later | About five towns of their own kind, one or two military bases, dark bunkers, night vision | planned |
 | Later | Vehicles: repair, build, storage, armor, garages, fuel, companions riding along | planned |

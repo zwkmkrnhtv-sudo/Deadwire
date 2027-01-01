@@ -54,13 +54,16 @@ function memberHTML(c,i,button) {
 function jobsHTML(c,i,button) {
   const spot=p=>clean(pieceName(p.kind))+" · "+whereFrom(p), pick=(id,label,list,now)=>`<label class="pick"><small>${label}</small><select aria-label="${label}" id="${id}${i}">${list.map(([key,p])=>`<option value="${key}" ${key===now?"selected":""}>${spot(p)}</option>`).join("")}</select></label>`;
   const bins=[...game.pieces].filter(([,p])=>p.kind==="partsBin"), store=c.job?.store || bins[0]?.[0], targets=haulTargets(store).filter(([,p])=>p.slots);
-  if (!c.modules.includes("worker") && !c.modules.includes("hauler")) return "";
+  const plants=c.modules.includes("tender")?tendTargets():[], tend=c.modules.includes("tender")?`<p class="facts">It stands at a machine, runs it half as fast again and mends what wears out.</p>
+    <div class="row lab">${plants.length?pick("plant","Its machine",plants,c.order==="Tend"?c.job?.target:undefined)+button("tend","Run it",i,true,c.order==="Tend"):"There is no machine here yet."}</div>`:"";
+  if (!c.modules.includes("worker") && !c.modules.includes("hauler")) return tend && "<h3>Work</h3>"+tend;
+  if (!bins.length && tend) return "<h3>Work</h3>"+tend+'<p class="static">For other work, build component storage first, so it has a place to bring things.</p>';
   if (!bins.length) return '<h3>Work</h3><p class="static">Build component storage first, so it has a place to bring things.</p>';
   return `<h3>Work</h3><div class="row lab">${pick("box","Its store",bins,store)}</div>
     ${c.modules.includes("worker")?`<p class="facts">It works within ${CREW.workRadius} m of where you stand now. For crops, learn Irrigation and put seeds in the store. Repairs reach ${MEND.reach} m and take their materials from the store.</p>
       <div class="row lab orders">${[["tree","Gather wood"],["rock","Gather stone"],["farm","Tend crops"],["mend","Repair things"]].map(([k,t])=>button(k,t,i,k!=="farm" || knows("Agriculture"),c.job?.resource===k)).join("")}</div>`:""}
     ${c.modules.includes("hauler")?`<p class="facts">It fills a machine from its store and brings back what is finished. With another store, it moves everything there.${allHomes().length>1?" To bring goods to another place, open Your places.":""}</p>
-      <div class="row lab">${targets.length?pick("to","Carry to",targets,c.job?.target)+button("haul","Start carrying",i,true,c.order==="Haul"):"There is no machine or other store yet."}</div>`:""}`;
+      <div class="row lab">${targets.length?pick("to","Carry to",targets,c.job?.target)+button("haul","Start carrying",i,true,c.order==="Haul"):"There is no machine or other store yet."}</div>`:""}${tend}`;
 }
 function labPressed(action,i) {
   note="";
@@ -77,6 +80,7 @@ function labPressed(action,i) {
   if (op==="load") { if (carried(key)>=5 && loadOf(c)+5<=limitOf(c)) { takeFrom(game.slots,key,5); c.cargo[key]=(c.cargo[key]||0)+5; } return; }
   if (op==="unload") { if (receive(c.cargo)) c.cargo={}; else note="Your backpack is full"; return; }
   if (op==="haul") { if (!issueOrder(c,"Haul",el("to"+i).value,el("box"+i).value)) note="Pick a machine or another store"; return; }
+  if (op==="tend") { if (!issueOrder(c,"Tend",el("plant"+i).value)) note="Pick a machine"; return; }
   if (["tree","rock","farm","mend"].includes(op)) { if (!issueOrder(c,"Gather",op,el("box"+i).value)) note="Stand outside, near the trees, rocks or crops"; return; }
   if (!issueOrder(c,op)) note=op==="Scout"?c.condition<=SCOUT.wear?"It is too worn. Service it first":"It can't leave from here":"It can't do that now";
 }
