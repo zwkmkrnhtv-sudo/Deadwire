@@ -15,6 +15,7 @@ def strip(n):                 # four pictures side by side: canvas, quilting, le
     for i,(p,q) in enumerate(TILES): im[:,i*STRIP:(i+1)*STRIP]=np.clip(p,0,1); bp[:,i*STRIP:(i+1)*STRIP,:2]=q[...,:2]
     im[...,3]=1; return im,bp
 class Dress:
+    far=False
     def __init__(s,V):
         s.V=V; P,w=V['p'],V['w']; cl=np.isin(V['m'],[1,6]) if 'm' in V else np.isin(V['t'],[0,1,5,13]); arm=w[:,3:7].sum(1); s.body=P[cl&(arm<.35)&(P[:,1]<1.50)]; s.all=P[cl&(P[:,1]<1.50)&(w[:,2]<.6)]; s.skull=P[(w[:,2]>.8)&(P[:,1]>1.56)]; s.neck=P[(P[:,1]>1.46)&(P[:,1]<1.53)&(arm<.2)]; s.P,s.w=P,w; s.out=[]
         s.hm=np.array([0,(s.skull[:,1].max()+1.60)/2+.02,(s.skull[:,2].max()+s.skull[:,2].min())/2])
@@ -128,6 +129,40 @@ class Dress:
                 c=A+(B-A)*t; near=np.abs((q-c)@d); n=q[near<max(.03,np.sort(near)[6])]-c; r=min(.052,np.percentile(np.hypot(n@u,n@v),75)+.004); g.append([c+(u*np.cos(a)+v*np.sin(a))*r for a in np.linspace(0,2*np.pi,11)])
             g=np.array(g); g[1::2]+=(g[1::2]-g[1::2].mean(1,keepdims=True))*.07; s.add(Sew().grid(g,k,flip=True),0,color)
         return s
+    # ---------- what changes the outline: open coats, skirts, rags ----------
+    def both(s,rows,bone,tile,color,dye):       # cloth you can see from outside and from inside
+        R=np.array(rows); mid=np.array([0,1,0])*R; away=R-mid; away/=np.linalg.norm(away*[1,0,1],axis=-1,keepdims=True)+1e-9
+        s.add(Sew().grid(R,bone),tile,color,dye); return s.add(Sew().grid(R-away*.006,bone,flip=True),tile,(0x241f1b if color is None else color),0 if color is None else dye)
+    def legs(s,q):                              # cloth below the belt goes half with the hips and half with the nearer leg
+        y=q[1]; t=float(np.clip((.93-y)/.45,0,1))*.72*float(np.clip(abs(q[0])/.06,.25,1)); return s.trunk(q) if y>.95 else (0,7 if q[0]>0 else 10,t)
+    def coat(s,color=None,low=.60,dye=2,tile=0,out=.022,rag=.07,wide=(.20,.62),shirt=0x8d8672,seed=1,flare=.16):
+        rnd=np.random.default_rng(seed); n,m=(15,7) if s.far else (27,12); rows=[]; jag=rnd.random(n)**1.5*rag*2+rnd.random(n)*rag*.4; jag[1:-1]=np.maximum(jag[1:-1],0)
+        for v in np.linspace(0,1,m):
+            row=[]; y0=1.43+(low-1.43)*v; g=np.interp(y0,[low,1.0,1.43],[wide[1],wide[1]*.72,wide[0]])
+            for i,a in enumerate(np.linspace(g,2*np.pi-g,n)):
+                top=1.34+.125*max(0,-np.cos(a))**.6+.09*max(0,np.cos(a))**.6; y=top+(low-top)*v+(jag[i] if v==1 else jag[i]*.35 if v>.9 else 0); d=max(0,.98-y)
+                fold=.016*np.sin(a*9+seed)*min(1,d*4); edge=1+.9*np.exp(-((min(i,n-1-i))/1.2)**2)*min(1,max(0,(1.35-y)*3)); q=s.radial(max(y,.86),[a-.14,a,a+.14],(out*edge+d*flare+fold)*min(1,.10+v*6),cone=.90,near=.06)[1]; q[1]=y; row.append(q)
+            rows.append(row)
+        s.both(rows,s.legs,tile,color,dye)
+        for x in(.115,-.115): s.add(Sew().strap(s.over(x,1.32,1.30,out*1.0),.085,1,.008,(1,0,0)),tile,color,dye)
+        for side in(1,-1):                      # lapels, turned over
+            g=[[[side*(.030+.075*v),1.455-.30*v,s.front(side*(.03+.075*v),1.455-.30*v,1,out+.012)],[side*(.075+.075*np.sin(v*np.pi)**.7+.03*v),1.45-.27*v,s.front(side*(.09+.05*v),1.45-.27*v,1,out+.020)]] for v in np.linspace(0,1,3 if s.far else 7)]
+            s.add(Sew().grid(g,1,flip=side<0),tile,color,dye)
+        if shirt is not None:                   # a pale shirt under it, so the opening can be seen
+            s.add(Sew().grid([s.radial(y,np.linspace(-.62,.62,5 if s.far else 9),.007) for y in np.linspace(1.42,.93,4 if s.far else 9)],s.trunk),0,shirt)
+        return s
+    def skirt(s,color=None,low=.46,dye=3,tile=0,rag=.05,flare=.20,seed=2,top=1.0,front=1.):
+        rnd=np.random.default_rng(seed); n=15 if s.far else 29; rows=[]; jag=rnd.random(n)**2*rag*2.4; jag[-1]=jag[0]
+        for v in np.linspace(0,1,5 if s.far else 9):
+            y0=top+(low-top)*v; A=np.linspace(-np.pi,np.pi,n); q=s.radial(max(y0,.88),A,.016+(max(0,.97-y0)*flare+.022*np.sin(A*7+seed)*min(1,v*1.6))*(1-(1-front)*np.clip(np.cos(A)*1.6,0,1))); q[:,1]=y0+(jag if v==1 else 0); rows.append(q)
+        return s.both(rows,s.legs,tile,color,dye)
+    def rags(s,color=None,dye=2,many=7,y=.97,long=.20,tile=0,seed=3):   # a shirt that has come apart: strips that hang down
+        rnd=np.random.default_rng(seed)
+        for a in np.linspace(0,2*np.pi,many,endpoint=False)+rnd.random(many)*.5:
+            l=long*(.45+.9*rnd.random()); w=.10+.14*rnd.random(); rows=[]
+            for v in np.linspace(0,1,4): q=s.radial(max(y-l*v,.88),np.linspace(a-w*(1-.55*v),a+w*(1-.55*v),3),.014+.05*v*l/.2); q[:,1]=y-l*v; rows.append(q)
+            s.both(rows,s.legs,tile,color,dye)
+        return s
     # ---------- onto the figure ----------
     def sew(s,I,n,H):                           # n: how wide the sheet was; H: how tall it is now
         V={k:v.copy() for k,v in s.V.items()}; I=list(I)
@@ -151,17 +186,17 @@ class Dress:
             I+=[o+x for t in T for x in t]
         return V,np.array(I)
 KITS=dict(
- dead1=lambda d:d.braces(0x3c2f26).belt(),
- dead2=lambda d:d.bucket(0x6f6a52).bag(0x54452f),
+ dead1=lambda d:d.coat(None,low=.52,seed=1,shirt=0x9a927c),
+ dead2=lambda d:d.bucket(0x6f6a52).bag(0x54452f).rags(seed=4),
  dead3=lambda d:d.tied(0x6a3f38,0),
  dead4=lambda d:d.vest(0xa85a2c,bands=(1.06,1.17)).belt(0x3a3026),
- dead5=lambda d:d.tie(0x27323d),
- dead6=lambda d:d.beanie(0x3e4a52).scarf(0x6b5a3a),
- dead7=lambda d:d.apron(0x8f8872,tile=0),
- dead8=lambda d:d.vest(0x3a4450,low=1.0,tile=1),
- dead9=lambda d:d.belt(),
- dead10=lambda d:d.bag(0x39434a,-1).wraps(0x5d5744,(1,)),
- runner=lambda d:d.hood().wraps(0x5a5443),
+ dead5=lambda d:d.coat(None,low=.80,seed=5,flare=.10,rag=.03,wide=(.16,.50),shirt=0xa9a593).tie(0x4a2524),
+ dead6=lambda d:d.beanie(0x3e4a52).scarf(0x6b5a3a).coat(None,low=.66,seed=6,tile=1,out=.034,rag=.03,shirt=None),
+ dead7=lambda d:d.skirt(None,low=.44,seed=7,front=.12).apron(0x8f8872,tile=0,low=.56,out=.040),
+ dead8=lambda d:d.vest(0x3a4450,low=1.0,tile=1).rags(seed=8,many=8,long=.16),
+ dead9=lambda d:d.skirt(None,low=.60,seed=9,rag=.08,flare=.26).belt(),
+ dead10=lambda d:d.coat(None,low=.84,seed=10,flare=.14,rag=.09,wide=(.30,.70),shirt=0x7f8482).bag(0x39434a,-1),
+ runner=lambda d:d.hood().wraps(0x5a5443).rags(seed=11,many=6,long=.24),
  folk1=lambda d:d.satchel(0x5a5138).beanie(0x4a4f45),
  folk2=lambda d:d.beanie(0x74452f).tied(0x5a4a3a,0).bag(0x54452f).wraps(0x6b6450,(1,)),
  folk3=lambda d:d.bucket(0x6b6045).braces(0x3c2f26).belt(),
@@ -178,3 +213,10 @@ def shape_up(V,hero=False):                     # a little more hand, boot and h
     m=np.clip(w[:,2]*1.0*(P[:,1]>1.53),0,1); P+=(P-[0,1.55,.02])*m[:,None]*(.045 if hero else .06)
     hem=np.exp(-((P[:,1]-.90)/.07)**2)*(d==2)*.012+(d==2)*.005+(d==3)*.004*(P[:,1]<.85); P+=N*hem[:,None]*[1,.3,1]
     V['p']=P; return V
+
+SHAPES=dict(dead2=(.055,1.05),dead8=(.075,1.03),dead4=(.030,1.10),dead1=(-.008,.95),dead5=(.022,1.0),dead6=(.02,1.06),dead10=(0,1.07),brute=(.05,1.0))
+BARE=dict(dead2=((1,1.16),(-1,1.10)),dead3=((1,1.30),),dead8=((-1,1.28),(1,1.05)),dead9=((1,1.20),(-1,1.27)),dead10=((1,1.02),),dead4=((-1,1.14),(1,1.14)),runner=((1,1.24),),dead1=((-1,1.06),))
+def body(V,belly=0,wide=1):
+    V=dict(V); P,w,d=V['p'].copy(),V['w'],V['d']%8; trunk=w[:,0]+w[:,1]; t=np.clip(trunk*1.4-.2,0,1)
+    k=np.exp(-((P[:,1]-1.06)/.15)**2)*t; P[:,2]+=k*belly*np.clip((P[:,2]+.02)/.10,-.15,1); P[:,0]*=1+k*belly*1.6
+    s=np.clip((P[:,1]-1.18)/.18,0,1)*np.clip((1.52-P[:,1])/.06,0,1)*t; P[:,0]*=1+(wide-1)*s; V['p']=P; return V
