@@ -127,17 +127,17 @@ function slope(x,z) {
 // ---------- Drawing many of one thing at once ----------
 
 const batches=new Map(), transform=new THREE.Object3D();
-const NO_SHADOW=new Set(["rockWeeds","streetPapers","pathStone","kerbWeed","kerbGrass","cones","gardenBed","pumpkins","heath","bikeDown","cartDown","luggage","picketDown","tyres","contact","contactBox","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassMid","grassLow","ivy","windowGlow","lampGlow","ripe","pitMouth","pitWalls","pitCover","pitRim"]);
+const NO_SHADOW=new Set(["rockWeeds","streetPapers","pathStone","kerbWeed","kerbGrass","cones","gardenBed","pumpkins","heath","bikeDown","cartDown","luggage","picketDown","tyres","contact","contactBox","lightPool","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassMid","grassLow","ivy","windowGlow","lampGlow","ripe","pitMouth","pitWalls","pitCover","pitRim"]);
 function batchFor(kind,room=128) {
   let batch=batches.get(kind);
   if(!batch) {
     batch=new THREE.InstancedMesh(geometryOf(kind),materialOf(paintFor(kind)),room);
     batch.paintName=paintFor(kind);
     batch.castShadow=!NO_SHADOW.has(kind);
-    batch.receiveShadow=!["halo","flash","flame","warmth","bullet","contact","contactBox","lampGlow"].includes(kind);
+    batch.receiveShadow=!["halo","flash","flame","warmth","lightPool","bullet","contact","contactBox","lampGlow"].includes(kind);
     batch.frustumCulled=false;
     batch.count=0;
-    batch.renderOrder=kind==="pitMouth"?-1:kind.startsWith("contact")?1:kind==="warmth"?2:kind==="halo"||kind==="flash"||kind==="flame"?3:0;
+    batch.renderOrder=kind==="pitMouth"?-1:kind.startsWith("contact")?1:kind==="warmth"||kind==="lightPool"?2:kind==="halo"||kind==="flash"||kind==="flame"?3:0;
     batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     batches.set(kind,batch);
     scene.add(batch);
@@ -204,6 +204,7 @@ const COVER={
   brickbits:{many:.09,grow:(s,n,m,near)=>near,size:[.8,.6]},
   tyre:{many:.012,grow:(s,n,m,near)=>near*(1-s.gravel*.3),size:[.8,.2]},
 };
+const BUSHY=new Set(["bush","bushDry","bramble","heath","sapling","log","stump","fern"]);      // wide enough to reach into the next square
 const coverKinds=new Set(Object.keys(COVER)), CELL=16, coverCells=new Map();
 const ripeTint=new THREE.Color(), dryTint=new THREE.Color(0x857a58), greenTint=new THREE.Color(0x5d6442), darkTint=new THREE.Color(0x454d33);
 // A patch of sixteen by sixteen metres takes a while to grow, so it grows kind by kind: a little in each frame
@@ -292,7 +293,7 @@ function updateCover(hero) {
   for(const h of HOUSES) if(h.plan.changed) for(const [i,j,c] of h.plan.floors[-h.plan.low].squares) if(c===NEW_ROOM) covered.add((h.ox/2+i)*4096+h.oz/2+j);
   for(const p of game.layers.values()) if(p.kind!=="roof") covered.add(p.cx*4096+p.cz);
   const coveredBlocks=new Set();
-  for(const key of covered) { const b=(key%4096+6144)%4096-2048, a=Math.round((key-b)/4096); for(const x of [a*2-1,a*2+.9]) for(const z of [b*2-1,b*2+.9]) coveredBlocks.add(Math.floor(x/4)*4096+Math.floor(z/4)); }
+  for(const key of covered) { const b=(key%4096+6144)%4096-2048, a=Math.round((key-b)/4096); for(const x of [a*2-1.8,a*2+1.8]) for(const z of [b*2-1.8,b*2+1.8]) coveredBlocks.add(Math.floor(x/4)*4096+Math.floor(z/4)); }
   for(const kind of coverKinds) {
     const share=kind==="grass"?look.grass:look.plants, shape=kind!=="grass"?kind:look.level==="Low"?"grassLow":look.level==="Medium"?"grassMid":kind;
     const batch=batchFor(kind,kind==="grass"?look.grassRoom:700);
@@ -312,7 +313,8 @@ function updateCover(hero) {
           continue;
         }
         for(let i=from;i<from+n;i++) {
-          if(covered.has(toCell(matrices[i*16+12])*4096+toCell(matrices[i*16+14]))) continue;
+          const x=matrices[i*16+12], z=matrices[i*16+14], on=(a,b)=>covered.has(toCell(x+a)*4096+toCell(z+b));
+          if(on(0,0) || BUSHY.has(kind) && (on(.8,0) || on(-.8,0) || on(0,.8) || on(0,-.8))) continue;
           for(let q=0;q<16;q++) to[count*16+q]=matrices[i*16+q];
           for(let q=0;q<3;q++) paint[count*3+q]=colors[i*3+q];
           count++;

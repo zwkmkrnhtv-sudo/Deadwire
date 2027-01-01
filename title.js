@@ -1,6 +1,6 @@
 // The screens around the game: main menu, new game, saves, settings, credits, pause and the end.
 
-const GAME_VERSION="0.35.0";
+const GAME_VERSION="0.36.0";
 let screenName="title", screenBefore="title", newChoice={difficulty:"Survivor",rules:{}}, settingsTab="Graphics", waitingForKey="", sureOf="";
 
 const timeText=s=>s<3600?Math.max(1,Math.round(s/60))+" min":(s/3600).toFixed(1)+" h";

@@ -262,14 +262,14 @@ const MATERIALS={
   leaves:leafMaterial, blades:bladeMaterial, ground:level=>groundMaterial(level),
   contact:()=>new THREE.MeshBasicMaterial({color:0x0b0a07,map:roundPicture(false),opacity:.72,...onTheGround}),
   contactBox:()=>new THREE.MeshBasicMaterial({color:0x0b0a07,map:roundPicture(true),opacity:.5,...onTheGround}),
-  halo:()=>new THREE.MeshBasicMaterial({color:0xffa551,map:roundPicture(false),opacity:0,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
+  halo:()=>new THREE.MeshBasicMaterial({color:0xffb669,map:roundPicture(false),opacity:0,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
   flash:()=>new THREE.MeshBasicMaterial({color:0xffc27a,map:roundPicture(false),transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
   glow:()=>new THREE.MeshBasicMaterial({vertexColors:true,fog:false}),
   pane:()=>new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.34,depthWrite:false}),
 };
 const made={};
 function materialOf(name) {
-  const own=["contact","contactBox","halo","flash","glow","flame","warmth","pitMouth"].includes(name)?name:name+look.level;
+  const own=["contact","contactBox","halo","flash","glow","flame","warmth","lightPool","pitMouth"].includes(name)?name:name+look.level;
   return made[own] ||= MATERIALS[name](look.level);
 }
 const TALL=new Set(["uWall","uPillar","uPillarCracked","uFrame","uTank","hatch","watchTower","armyTent","armyTruck","radarDish","wireFence","cage","sawmill","smelter","smokehouse","greenhouse","tank","station","infirmary","shed","armory","tower","towerRoof","towerLadder","pole","sign","lamp","roof","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","houseRoof1","houseBack1","houseLeft1","houseRight1","facade1","silo","waterTower","windpump","bus","streetLamp","phoneBox","coop","plankWall","windowWall","brickWall","brickWindow","houseDoorFrame","houseDoorLeaf","fireplace","shelf","camp","farmhouse","barn"]);

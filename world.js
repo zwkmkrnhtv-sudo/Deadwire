@@ -122,15 +122,20 @@ function growBlock(a,b) {
   return list;
 }
 const FLOOR_PAGES=[0,-32,32,64];         // the same blocks on the other floors: 32 blocks are 1024 metres
-// Makes the blocks around you, and forgets the ones far behind.
+// Makes the blocks around you and around every companion that gathers somewhere else, and forgets the rest.
 function growLand(x=flatX(game.hero.x),z=game.hero.z,wide=3) {
-  const a=Math.floor(x/2/BLOCK),b=Math.floor(z/2/BLOCK),at=a+","+b;
+  const a=Math.floor(x/2/BLOCK),b=Math.floor(z/2/BLOCK), crews=new Set();
+  for (const c of game.crew) if (c.order==="Gather" && c.job?.area && c.job.resource!=="farm") crews.add(Math.floor(flatX(c.job.area.x)/2/BLOCK)+","+Math.floor(c.job.area.z/2/BLOCK));
+  const at=a+","+b+";"+[...crews].join(";");
   if (land.game!==game) { planHouses(); Object.assign(land,{game,blocks:new Map(),at:""}); game.nodes=new Map(); }
   if (land.at===at) return;
   land.at=at;
   for (let i=a-wide;i<=a+wide;i++) for (let j=b-wide;j<=b+wide;j++)
     for (const page of [...FLOOR_PAGES,...BUNKER_PAGES]) if (!land.blocks.has((i+page)+","+j)) land.blocks.set((i+page)+","+j,growBlock(i+page,j));
+  const wanted=new Set();
+  for (const spot of crews) { const [i,j]=spot.split(",").map(Number); for (let p=i-1;p<=i+1;p++) for (let q=j-1;q<=j+1;q++) { const key=p+","+q; wanted.add(key); if (!land.blocks.has(key)) land.blocks.set(key,growBlock(p,q)); } }
   for (const [key,list] of land.blocks) {
+    if (wanted.has(key)) continue;
     const [i,j]=key.split(",").map(Number);
     if (Math.max(Math.abs(i-a-32*Math.round((i-a)/32)),Math.abs(j-b))<=wide+1) continue;
     for (const node of list) if (game.nodes.get(node.cx+","+node.cz)===node) game.nodes.delete(node.cx+","+node.cz);

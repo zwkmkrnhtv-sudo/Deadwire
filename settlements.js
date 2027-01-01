@@ -121,7 +121,7 @@ function drawPlaces(hero,far,dt,time) {
       instance(kind,x,y,z,yaw);
       if (PROP_SHADOW[kind]) addMatrix("contactBox",flatMatrix(x,z,yaw,PROP_SHADOW[kind][0]*1.25,PROP_SHADOW[kind][1]*1.25,.09));
       if (kind==="windpump") instance("windWheel",x+.55*Math.sin(yaw),y+7.3,z+.55*Math.cos(yaw),yaw,1,0,time*.7*(1+.5*Math.sin(time*.23)));
-      if (kind==="streetLamp" && night>.1 && Math.floor(x)%4<2 && Math.sin(time*31+x)+Math.sin(time*7.3+x)>-1.2) glowAt(x+1.6*Math.sin(yaw),y+5.4,z+1.6*Math.cos(yaw),1.5);
+      if (kind==="streetLamp" && night>.1 && Math.floor(x)%4<2 && Math.sin(time*31+x)+Math.sin(time*7.3+x)>-1.2) { glowAt(x+1.6*Math.sin(yaw),y+5.4,z+1.6*Math.cos(yaw),1.1); poolAt(x+1.8*Math.sin(yaw),z+1.8*Math.cos(yaw),7); }
     }
   }
   for (const key in FINDS) {
