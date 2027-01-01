@@ -9,6 +9,7 @@
 - [x] World events (0.59, PEOPLE.md 4)
 - [x] Exploring that helps the headquarters: plans, people who know where, visits (0.60, PEOPLE.md 5)
 - [x] Shops you can tell apart by their shelves, trees with real foliage, a weathered survivor (0.61)
+- [x] Water that moves, and halls and corners that are no longer bare (0.62)
 
 ## The new direction (DIRECTION.md, section 30)
 - [x] Priority 1: changes since 0.15 checked, one-axe start locked by tests, new icon

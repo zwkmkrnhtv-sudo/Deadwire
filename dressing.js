@@ -43,6 +43,16 @@ const SAME_AS={ kitchenSink:["sink"], icebox:["fridges"], tableSet:["booth"], la
 const TALL_STUFF=new Set(["bookcase","icebox","lockers","shelves","cupboard","wardrobe","switchBoard","fridges","servers","organ","growthTank","boiler","coats","jukebox","rack","dresserWide","altar","gondola","toolRack","workbench","radios","sideboard","waterCooler","mail"]);
 
 // Floor by floor: which room, what, where and which way it looks.
+// Things you walk past or over, so they fit where furniture would be in the way: halls, stairs, the middle of a big room.
+// Half as wide, half as deep. They never block anything.
+const THIN_THINGS={ radiator:[.56,.09], shoePile:[.5,.16], bagsLeft:[.55,.17], paperDrift:[.6,.3], wallPipes:[.5,.07], runner:[.46,1.3], plasterFall:[.75,.65] };
+for (const name of Object.keys(THIN_THINGS)) { FURNITURE[name]=[]; TAKEN_APART[name]={ radiator:{steel:1}, shoePile:{cloth:1}, bagsLeft:{cloth:1}, paperDrift:{}, wallPipes:{tube:1}, runner:{cloth:1}, plasterFall:{} }[name]; }
+const THIN_STUFF={
+  home:["runner long","radiator wall","shoePile wall","bagsLeft wall","paperDrift wall"], hall:["radiator wall","paperDrift wall","plasterFall free","bagsLeft wall","radiator wall"],
+  bedroom:["radiator wall","paperDrift wall"], living:["radiator wall","paperDrift wall"], kitchen:["radiator wall"], dining:["radiator wall","plasterFall free"],
+  office:["radiator wall","paperDrift wall"], class:["radiator wall","paperDrift wall","plasterFall free","radiator wall"], ward:["radiator wall","plasterFall free","paperDrift wall"], waiting:["radiator wall","paperDrift wall"],
+  shop:["paperDrift wall","plasterFall free"], lockers:["wallPipes wall","shoePile wall"], store:["wallPipes wall","paperDrift wall"], garage:["wallPipes wall","paperDrift wall"], works:["wallPipes wall","plasterFall free","wallPipes wall","paperDrift wall"], slip:["wallPipes wall"],
+};
 const BIG_THINGS={
   grocer:[[["S","fruitStand",1.35,4.75,"s"],["S","fruitStand",2.7,4.9,"s"],["S","cart",4.5,4.7,"e"],["S","cart",5.1,4.9,"s"],["S","cart",.9,2.4,"s"],["S","cartDown",3,4.2,"s"]]],
   barnhall:[[["W","tractor",1.6,2.7,"s"],["W","tractor",.9,2.6,"s"],["W","tractor",3.2,2.9,"s"]]],
@@ -155,6 +165,27 @@ function furnish(layout) {
     }
     // Big things with a place of their own. They come last, so the numbers of all others stay the same.
     for (const [letter,...item] of layout.kind in BIG_THINGS?BIG_THINGS[layout.kind][n]||[]:[]) if (FURNITURE[item[0]].length) settle(letter,item); else stuff.push(Object.assign(item,{auto:true}));
+    // Last of all what nobody bumps into.
+    const thin=[], lived=Object.values(types).includes("bedroom"), steps=stairs.flatMap(s=>[0,1].map(k=>({x:(s.i+s.a*k)*2,z:(s.j+s.b*k)*2,w:1,d:1})));
+    for (const [letter,squares] of rooms) {
+      const type=types[letter]||types["*"], list=THIN_STUFF[type==="hall"||type==="stairs"?(lived?"home":"hall"):type]||[], code=letter.charCodeAt(0);
+      list.forEach((want,w)=>{
+        const [model,where]=want.split(" "), [wide,deep]=THIN_THINGS[model], spots=[];
+        if (layout.under && model==="radiator" || w && roll(w,code,77)<.3) return;
+        const fits=(x,z,a,b)=>{ const box={x,z,w:a,d:b}; return [[1,1],[1,-1],[-1,1],[-1,-1],[0,0]].every(([s,t])=>letterAt(x+s*(a+.04),z+t*(b+.04))===letter) && ![...solid,...thin,...steps,...lying,...(where==="wall"?keep:[])].some(q=>q.w && over(box,q)); };
+        for (const [i,j] of squares) {
+          if (where==="wall") { for (const side of "NESW") {
+            if (layout.edgeAt(floor.level,i,j,side)?.type!=="wall") continue;
+            const [a,b]=SIDE_WAY[side]; for (const off of [0,.3,-.3]) { const x=(i+(b?off:0))*2+a*(1-WALL_HALF-.03-deep), z=(j+(a?off:0))*2+b*(1-WALL_HALF-.03-deep), along=b?wide:deep, out=b?deep:wide; if (fits(x,z,along,out)) spots.push([roll(w,i,j,side.charCodeAt(0),5)+Math.abs(off),[model,i+(b?off:0),j+(a?off:0),side],{x,z,w:along,d:out}]); }
+          } } else for (const side of "en") for (const [p,q] of [[0,0],[.5,0],[0,.5],[.3,.25]]) {
+            const x=(i+p)*2, z=(j+q)*2, a=side==="e"?deep:wide, b=side==="e"?wide:deep;
+            if (fits(x,z,a,b)) spots.push([roll(w,x,z,side.charCodeAt(0),9),[model,i+p,j+q,side],{x,z,w:a,d:b}]);
+          }
+        }
+        if (!spots.length) return;
+        const [,item,box]=spots.reduce((p,q)=>q[0]<p[0]?q:p); thin.push(box); stuff.push(Object.assign(item,{auto:true}));
+      });
+    }
     // No window behind a tall thing.
     for (const [model,i,j,side] of [...stuff,...loot]) {
       if (!TALL_STUFF.has(model) || side!==side.toUpperCase()) continue;
