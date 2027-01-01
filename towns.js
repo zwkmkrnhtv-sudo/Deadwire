@@ -202,7 +202,7 @@ Object.assign(PLACES,{
   t.row("Ferry Road","S",410,["Lake View:lakeview","ochrehouse"]);
   t.row("Harbor Lane","N",428,["bungalow"]); t.row("Harbor Lane","S",410,["bungalowB",1,"redhouse"]);
   t.house("Boathouse",northOf("boathouse"),458,40);
-  t.put("jetty",480.4,40,1.571).put("rowboatOut",481,45,1.2).put("rowboatOut",476,30,2.5).soft("bench2",467,8,-1.57).soft("picnic",466,20,.2,1.1,.8);
+  t.put("jetty",480.4,40,1.571).put("rowboatOut",481,45,1.2,1.6,.9).put("rowboatOut",476,30,2.5,1.2,1.5).soft("bench2",467,8,-1.57).soft("picnic",466,20,.2,1.1,.8);
   t.node("crate",452,44).node("cache",462,30).node("salvage",386,20).node("wreck",384,46).node("herbs",388,70).node("berries",386,78).node("debris",440,-20);
   t.put("townSignQuay",376,-7.5,1.571).put("barricade",384,0,1.571).soft("luggage",430,2.6).soft("cones",396,24);
   t.dress(4).fill(150,TOWN_LOTS);

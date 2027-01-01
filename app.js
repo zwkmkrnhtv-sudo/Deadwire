@@ -287,7 +287,7 @@ function tellPlayer(event) {
   if (type==="visitleft") say(more+" went on before the night");
   if (type==="empty") say("No arrows. Make some under Craft.");
   if (type==="goal") goalFlash=2.5;
-  if (type==="crafted") gained({[more]:RECIPES[more]?.makes||1},"Made");
+  if (type==="crafted") gained({[madeBy(more)]:RECIPES[more].makes||1},"Made");
   if (type==="learned") say("Learned: "+TECHS[more].name);
   if (type==="pulled") gained({scrap:roomOf(more.body.kind)*2});
   if (type==="food") gained(more||{food:2});

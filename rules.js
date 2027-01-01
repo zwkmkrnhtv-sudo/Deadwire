@@ -275,6 +275,7 @@ function updateZombies(dt) {
       if (hero.resting <= 0 && far < SURVIVAL.wanderRange * noticeNow() && (far < 3 * noticeNow() || sameRoom(zombie, hero))) zombie.after = SURVIVAL.chase;
       if (hero.resting > 0 || gap(hero, zombie) > SURVIVAL.wanderRange * 2.2) zombie.after = 0;
     }
+    if (zombie.roam && zombie.after && !zombie.mad && !cage && folkCloser(zombie, hero) && huntFolk(zombie, dt)) { climb(zombie); continue; }
     if (zombie.roam && !zombie.after && !zombie.mad && !cage) {
       if (huntFolk(zombie, dt)) continue;
       wander(zombie, dt);
@@ -386,9 +387,9 @@ function spreadOut() {
     noteCrowd(a, b, dx, dz, far, room);
     if (far >= room) continue;
     const px = (dx / far) * (room - far) * 0.2, pz = (dz / far) * (room - far) * 0.2;
-    const shut = (x, z) => solidAt(x, z, .45) || solidNode(x, z, .4) || (isUnder(x) && siteWall(x, z, .4));
-    if (!SETTINGS.zombies[a.kind].boss && !shut(a.x - px, a.z - pz)) { a.x -= px; a.z -= pz; }
-    if (!SETTINGS.zombies[b.kind].boss && !shut(b.x + px, b.z + pz)) { b.x += px; b.z += pz; }
+    const shut = (x, z, who) => noRoom(x, z, .45, who) || solidNode(x, z, .4) || (isUnder(x) && siteWall(x, z, .4));
+    if (!SETTINGS.zombies[a.kind].boss && !shut(a.x - px, a.z - pz, a)) { a.x -= px; a.z -= pz; }
+    if (!SETTINGS.zombies[b.kind].boss && !shut(b.x + px, b.z + pz, b)) { b.x += px; b.z += pz; }
   }
 }
 

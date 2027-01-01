@@ -30,12 +30,13 @@ function putIn(slots, stack, first = 0) {
   return stack.n;
 }
 const copySlots = slots => slots.map(s => s && { ...s });
-function takeFrom(slots, key, n) {       // says how many it could not find
+function takeFrom(slots, key, n, worn) {       // says how many it could not find. worn: a list that notes how worn each one was
   for (let i = slots.length - 1; i >= 0 && n; i--) {
     const s = slots[i];
     if (s?.key !== key) continue;
     const taken = Math.min(n, s.n);
     s.n -= taken; n -= taken;
+    if (worn && s.life !== undefined) worn.push([key, s.life]);
     if (!s.n) slots[i] = null;
   }
   return n;
@@ -69,11 +70,11 @@ function linked() {
 const carried = key => countIn(game.slots, key);
 const have = key => linked().reduce((sum, box) => sum + countIn(box.slots, key), carried(key));
 const affordable = cost => Object.entries(cost).every(([key, n]) => have(key) >= n);
-function pay(cost) {
+function pay(cost, worn) {
   if (!affordable(cost)) return false;
   for (let [key, n] of Object.entries(cost)) {
-    n = takeFrom(game.slots, key, n);
-    for (const box of linked()) if (n) n = takeFrom(box.slots, key, n);
+    n = takeFrom(game.slots, key, n, worn);
+    for (const box of linked()) if (n) n = takeFrom(box.slots, key, n, worn);
   }
   return true;
 }

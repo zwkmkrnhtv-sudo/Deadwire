@@ -328,14 +328,18 @@ function whyNotCraft(key, n = 1) {
 }
 function beginRecipe(key, n = 1) {       // pays now, and joins the queue
   if (whyNotCraft(key, n)) return false;
-  pay(scaled(RECIPES[key].needs, n));
+  const worn = [];                       // a damaged club stays a damaged club, if you change your mind
+  pay(scaled(RECIPES[key].needs, n), worn);
   useTools(RECIPES[key].tools);
-  game.jobs.push({ key, n, left: RECIPES[key].time });
+  game.jobs.push({ key, n, left: RECIPES[key].time, ...(worn.length ? { worn } : {}) });
   return true;
 }
 function cancelJob(i) {                  // gives back what the unmade part cost
   const job = game.jobs[i];
-  if (!job || !receive(scaled(RECIPES[job.key].needs, job.n))) return false;
+  if (!job) return false;
+  const worn = [...(job.worn || [])], back = Object.entries(scaled(RECIPES[job.key].needs, job.n)).filter(([, n]) => n > 0).flatMap(([key, n]) =>
+    ITEMS[key].life ? Array.from({ length: n }, () => { const i = worn.findIndex(w => w[0] === key); return { ...newStack(key), ...(i < 0 ? {} : { life: worn.splice(i, 1)[0][1] }) }; }) : [newStack(key, n)]);
+  if (!receiveStacks(back)) return false;
   game.jobs.splice(i, 1);
   return true;
 }
@@ -344,9 +348,10 @@ function updateJobs(dt) {
   if (!job) return;
   job.left = Math.max(0, job.left - dt * game.rules.craftSpeed * (hasRoom("workshop") ? 1.5 : 1) * (RECIPES[job.key].group === "Food" && hasRoom("kitchen") ? 2 : 1));
   if (job.left > 0 || !receive({ [madeBy(job.key)]: RECIPES[job.key].makes || 1 })) return;
-  happened("crafted", game.hero.x, game.hero.z, madeBy(job.key));
+  happened("crafted", game.hero.x, game.hero.z, job.key);
   planDone("recipe", job.key);
   job.left = RECIPES[job.key].time;
+  for (const key in RECIPES[job.key].needs) for (let n = RECIPES[job.key].needs[key]; n > 0 && job.worn; n--) { const i = job.worn.findIndex(w => w[0] === key); if (i < 0) break; job.worn.splice(i, 1); }
   if (!--job.n) game.jobs.shift();
 }
 

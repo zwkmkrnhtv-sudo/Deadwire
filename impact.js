@@ -33,13 +33,15 @@ function unbalance(foe,force) {
   happened("topple",foe.x,foe.z,foe);
   return true;
 }
+// Is something in the way there? For who is inside the cabin it is a room like any other: walls and furniture count, not the floor.
+const noRoom=(x,z,size,who)=>{ const it=solidAt(x,z,size); return it==="house" && homeInterior(who.x,who.z)?homeWall(x,z,Math.min(size,.3)):it; };
 // One moment of sliding. Walls, trees and your own pieces stop it. Returns false when they slid into a pit.
 function slideOn(foe,dt) {
   if (foe.steady>0) foe.steady-=dt;
   else if (foe.poise!==undefined && !(foe.down>0)) foe.poise=Math.min(balanceOf(foe),foe.poise+IMPACT.regain*dt);
   if (!foe.vx && !foe.vz) return true;
   const keep=Math.exp(-IMPACT.slide*dt), share=(1-keep)/IMPACT.slide, speed=Math.hypot(foe.vx,foe.vz), size=Math.min(.45,.45*sizeOf(foe));
-  const shut=(x,z)=>solidAt(x,z,size) || siteWall(x,z,.3) || solidNode(x,z,.4);
+  const shut=(x,z)=>noRoom(x,z,size,foe) || siteWall(x,z,.3) || solidNode(x,z,.4);
   const x=foe.x+foe.vx*share, z=foe.z+foe.vz*share, was=!!shut(foe.x,foe.z);
   let stopped=false;
   if (was || !shut(x,foe.z)) foe.x=was && shut(x,foe.z)?foe.x:x; else { stopped=Math.abs(foe.vx)>speed*.6; foe.vx=0; }

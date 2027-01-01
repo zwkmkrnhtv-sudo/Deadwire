@@ -25,6 +25,7 @@ function talkHTML() {
   if (isRaider(p.group)) {
     const h=game.folk.units[unitOf(p)].hail;
     if (!h) return `<div class="talk">${head}</div>`;
+    if (!h.key) return `<div class="talk">${head}<div class="row big">${act("refuse","Stand your ground")}</div><p class="soft">You have nothing they want, and they let that pass only once in a while. Close this and walk away fast: they don't follow far. Stay, and they attack.</p></div>`;
     return `<div class="talk">${head}<div class="toll">${icon(h.key)}<span><b>${many(h.key,h.n)}</b><small>You carry ${carried(h.key)}. Pay, and they leave you alone until tomorrow night.</small></span></div>
       <div class="row big">${act("pay","Pay the toll")}${act("refuse","Refuse")}</div><p class="soft">Refuse, and they attack. Or close this and walk away fast: they don't follow far.</p></div>`;
   }
