@@ -61,7 +61,7 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
     vec3 x=max(color*toneMappingExposure*1.12,0.);
     vec3 film=(x*(2.35*x+.09))/(x*(2.3*x+.62)+.15);       // a little light stays in the shadows
     float light=dot(film,vec3(.2126,.7152,.0722));
-    float warm=smoothstep(.82,1.45,(film.r+.01)/(film.b+.01));
+    float warm=smoothstep(.62,1.05,(film.r+.01)/(film.b+.01));
     film=mix(film,light*vec3(.72,.94,1.3),moonlit*(1.-smoothstep(.14,.42,light))*(1.-warm));      // by moonlight the eye sees little color. Lamps and fires keep theirs
     film*=mix(vec3(.965,.995,1.04),vec3(1.02,1.,.965),smoothstep(.04,.5,light));
     return clamp(film,0.,1.);
@@ -73,7 +73,7 @@ const HOURS={
   day:    {sun:0xffedd0, power:5.0, sky:0xb6cbe2, ground:0x8c7c60, fill:2.35, air:0xa3b0b4, mist:.08, wind:1.1},
   dawn:   {sun:0xffcf9e, power:4.8, sky:0xbcc0cf, ground:0x867459, fill:2.7,  air:0xb8a892, mist:.32, wind:.7},
   sunset: {sun:0xffb47c, power:5.8, sky:0xb9b2be, ground:0x86705a, fill:2.6,  air:0xb8987a, mist:.14, wind:1.1},
-  night:  {sun:0x88b0f2, power:4.0, sky:0x4269a8, ground:0x28344a, fill:1.95, air:0x101c2e, mist:.13, wind:.8},
+  night:  {sun:0x86bfe0, power:3.5, sky:0x3f7096, ground:0x2b3a40, fill:1.9, air:0x101c2e, mist:.13, wind:.8},
 };
 for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);
 const air={sun:new THREE.Color(),sky:new THREE.Color(),ground:new THREE.Color(),air:new THREE.Color(),power:0,fill:0,mist:0,wind:0};
@@ -140,7 +140,7 @@ function drawLight(dt, time) {
   scene.fog.color.copy(air.air);
   scene.fog.near=eye+8; scene.fog.far=eye+reach+14;
   const flame=1+.05*Math.sin(time*9)+.04*Math.sin(time*23.7);
-  houseGlow.color.set(alert?0xff6428:0xff9642);
+  houseGlow.color.set(alert?0xff6c24:0xffae48);
   houseGlow.intensity=night*(homeInterior(flatX(game.hero.x),game.hero.z)?70:140)*flame*(game.houseHp>0?1:0);
   materialOf("halo").opacity=night*.34*flame;
   materialOf("warmth").opacity=.10+night*.10;
