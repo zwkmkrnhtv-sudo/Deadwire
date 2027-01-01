@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.59: Something on the way (Jan 1)
+
+Fourth part of "Life beyond the cabin" (`PEOPLE.md`): what happens out there.
+
+- **People in trouble:** you hear somebody call for help. Beat what is after them, and they leave you something and remember it. At night they have a lantern.
+- **Calls for help:** with the radio fixed, somebody may call at dawn. It goes on the map, and you have about a day.
+- **Camps nobody came back to:** eight of them, each with a bag and a page to read. The page puts another place on your map. Some are not as empty as they look.
+- **Travellers:** they go past you with a lantern, and talk and trade like everybody else.
+- **A trick:** now and then the one who calls for help isn't alone. You can pay, fight or walk on.
+- One thing at a time, from day 2, never near home, in a town or on the way to a horde. Afterwards it is quiet for most of a day.
+- Old worlds have all of it too.
+
+**Tests**
+- Six tests of the rules, and a run on computer and phone size that reads the page, helps, talks and walks into the trick.
+
 ## 0.58: You are not the last one (Jan 1)
 
 Second and third part of "Life beyond the cabin" (`PEOPLE.md`): people, and camps where you trade.

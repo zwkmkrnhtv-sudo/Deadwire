@@ -49,6 +49,13 @@ function drawCampLights(here,far,dt,time,lights) {
     instance("fireRing",x,elevation(x,z),z,1);
     burn(x,z,.9);
   }
+  // People who wait for help have a lantern with them, and travellers carry one.
+  const m=game.meet;
+  if (night>.1 && m && m.kind!=="camp" && m.stage!=="wait" && Math.hypot(m.x-here.x,m.z-here.z)<far+6) {
+    const walk=m.kind==="walk", first=m.people[0], x=walk?first.x+.3:m.x+.9, z=walk?first.z+.2:m.z+.7, y=elevation(x,z);
+    if (!walk) instance("lanternPost",x,y,z-.3,0);
+    glowAt(x,y+(walk?1.1:1.84),z,.95); poolAt(x,z,4.6); shine(x,y+2.1,z+.2,0xffcf9a,night*15);
+  }
   return lights;
 }
 

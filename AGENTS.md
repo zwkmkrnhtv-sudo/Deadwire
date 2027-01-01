@@ -80,6 +80,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `animals.js` | Deer, rabbits, boar: where they live, how they flee and fight |
 | `camps.js` | Who lives where: the groups, camps (`pitch`), everybody's place by day and night (`LIVES`), and bands on the road (`BANDS`) |
 | `folk.js` | What people do: waking when you are near, walking, fighting, bandits and their toll, standing, rumors |
+| `encounters.js` | What you run into on the way: people in trouble, calls, empty camps, travellers, a trick. Rules only, drawn in `folkview.js` |
 | `folktalk.js` | Everything they say, by kind, group and role |
 | `barter.js` | What things are worth (`WORTH`), what each camp has (`WARES`), and a deal (`strikeDeal`) |
 | `talkmenu.js` | The menu for talking, the market table and the toll |
