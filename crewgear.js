@@ -1,39 +1,19 @@
-// What companions wear for each module: weathered metal, straps and a few small lights. Each piece follows one bone.
-// Numbers are metres on a body that stands straight: feet at 0, hips .93, chest 1.3, eyes 1.7, hands at .69 and .28 to the side.
-
-const WORN_IRON=0x5a615f, WORN_ZINC=0x7d8684, LEATHER=0x3d3227;
-const band=(c,wide,tall,x,y,z)=>pipe(c,wide,tall,x,y,z,0,0,0,"cloth");
-const legBrace=s=>[...[-1,1].map(e=>steel(WORN_IRON,.022,.34,.045,s*.1+e*.085,.7,0)),band(LEATHER,.205,.05,s*.098,.84,.002),
-  part(ROUND,WORN_ZINC,"metal",[s*.19,.52,0],[0,0,90],[.085,.03,.085]),part(ROUND,WORN_ZINC,"metal",[s*.01,.52,0],[0,0,90],[.085,.03,.085])];
-const shinBrace=s=>[...[-1,1].map(e=>steel(WORN_IRON,.022,.36,.04,s*.1+e*.075,.31,0)),band(LEATHER,.15,.045,s*.1,.4,-.004),
-  pipe(WORN_ZINC,.035,.26,s*.1,.3,-.1),pipe(0x2b3336,.05,.14,s*.1,.4,-.1),band(LEATHER,.125,.04,s*.1,.17,-.008)];
-Object.assign(MODELS,{
-  braceThighL:legBrace(1), braceThighR:legBrace(-1), braceShinL:shinBrace(1), braceShinR:shinBrace(-1),
-  // The frame: bars over the shoulders and down the chest, a plate in front.
-  frameRig:[...sides.flatMap(s=>[part(cord([[s*.15,1.02,.13],[s*.17,1.25,.17],[s*.17,1.44,.12],[s*.17,1.51,-.02],[s*.17,1.42,-.15],[s*.15,1.05,-.15]],.022,18),WORN_IRON,"metal"),part(ROUND,0x2b3336,"metal",[s*.17,1.5,-.02],[90,0,0],[.06,.05,.06])]),
-    ...[1.08,1.24].map(y=>steel(WORN_IRON,.32,.035,.02,0,y,.165,-4)),tin(0x6a6f62,.25,.23,.02,0,1.32,.18,-6),steel(WORN_IRON,.34,.035,.02,0,1.12,-.16),...rivets([[.1,1.41,.18],[-.1,1.41,.18],[.1,1.23,.195],[-.1,1.23,.195]])],
-  // The tool arm: a steel splint with a hook and a blade below the hand.
-  gripRig:[steel(WORN_IRON,.03,.36,.05,-.33,.86,0),band(LEATHER,.115,.05,-.245,1.04,0),band(LEATHER,.095,.04,-.27,.92,0),
-    pipe(0x2b3336,.06,.18,-.35,.93,-.04),pipe(WORN_ZINC,.03,.2,-.35,.8,-.04),part(cord([[-.33,.7,0],[-.33,.58,.01],[-.31,.5,.06],[-.29,.5,.13],[-.28,.55,.17]],.022,16),WORN_ZINC,"metal"),steel(WORN_ZINC,.012,.15,.06,-.35,.6,-.03,14),plainBox(0xd9782c,.02,.03,.02,-.35,1.03,-.04)],
-  // The worker's harness: a tool belt with a hammer, a coil and pockets.
-  workRig:[part(ROUND,LEATHER,"cloth",[0,1,0],[0,0,0],[.35,.06,.25]),...sides.map(s=>canvas(0x59523c,.09,.12,.06,s*.15,.93,.09,0,s*40)),timber(0x7d6b57,.025,.24,.025,.19,.88,-.04,8),steel(WORN_IRON,.04,.05,.12,.19,1.0,-.05),
-    pipe(0xb39a66,.12,.05,-.18,.92,-.05,0,0,90,"cloth"),steel(0xa98a4a,.05,.05,.015,0,1,.165)],
-  // Sensors: a dish and two lenses at the temple.
-  sensorRig:[steel(0x2b3336,.06,.07,.1,-.13,1.79,.09),pipe(WORN_ZINC,.04,.03,-.145,1.8,.15,90),pipe(WORN_ZINC,.03,.03,-.115,1.77,.15,90),part(lathe([[0,.02],[.02,.06],[.045,.085],[.05,.08],[.02,.045],[.01,0]],{n:14,sharp:40}),0x8d9690,"metal",[-.15,1.9,.0],[-60,-20,0]),pipe(WORN_IRON,.012,.1,-.14,1.85,.02)],
-  // A scout: binoculars, a long aerial, a bedroll and a map case.
-  scoutRig:[pipe(0x7d765c,.13,.36,0,1.5,-.24,0,0,90,"cloth"),...sides.map(s=>strap([[s*.12,1.44,-.2],[s*.12,1.51,-.3],[s*.12,1.57,-.24],[s*.12,1.51,-.17]],.03,LEATHER)),pipe(WORN_IRON,.014,.85,-.17,1.72,-.2,-6,0,3),steel(0xd9782c,.05,.035,.004,-.195,2.12,-.245),
-    ...sides.map(s=>pipe(0x2b3336,.045,.11,s*.03,1.24,.2,80)),part(cord([[-.05,1.24,.19],[-.09,1.4,.13],[0,1.5,-.06],[.09,1.4,.13],[.05,1.24,.19]],.008,16),LEATHER,"cloth"),canvas(0x59523c,.05,.2,.15,.2,1.02,-.03)],
-  // A carrier: a pack frame with a crate and a sack.
-  haulRig:[...sides.map(s=>pipe(WORN_IRON,.025,.72,s*.17,1.3,-.2)),...[1,1.28,1.6].map(y=>pipe(WORN_IRON,.022,.36,0,y,-.2,0,0,90)),steel(WORN_IRON,.36,.02,.24,0,.98,-.32),timber(0x7d6b57,.34,.26,.24,0,1.13,-.33),...[1.04,1.13,1.22].map(y=>timber(0x94836b,.36,.05,.26,0,y,-.33)),
-    canvas(0x8a7a58,.3,.2,.2,0,1.38,-.31,0,8,4),strap([[-.1,1.24,-.46],[-.1,1.44,-.42],[-.1,1.5,-.3],[-.1,1.45,-.2]],.03,LEATHER),strap([[.1,1.24,-.46],[.1,1.44,-.42],[.1,1.5,-.3],[.1,1.45,-.2]],.03,LEATHER)],
-  // A strip of tape on the arm tells the teams apart.
-  team1:[band(0xb0532f,.135,.05,.212,1.25,-.012)], team2:[band(0x4f7f8a,.135,.05,.212,1.25,-.012)], team3:[band(0xb7a55e,.135,.05,.212,1.25,-.012)],
-});
-const CREW_GEAR={ drive:[["braceThighL","thighL"],["braceThighR","thighR"],["braceShinL","shinL"],["braceShinR","shinR"]], frame:[["frameRig","chest"]], grip:[["gripRig","foreR"]], worker:[["workRig","hips"]],
-  sensor:[["sensorRig","head"]], scout:[["scoutRig","chest"]], hauler:[["haulRig","chest"]] };
-function wearModules(f,root) {
-  for (const m of f.modules||[]) for (const [kind,bone] of CREW_GEAR[m]||[]) if (!(m==="hauler" && f.modules.includes("cargo"))) strapOn(kind,root,B[bone]);
-  if (f.team) strapOn("team"+f.team,root,B.armL);
+// What companions wear: salvaged steel, webbing, leather and a small light, strapped on so that it bends with the body.
+// The kit is a figure of its own in livingpeople.js, made in tools/people. Each module shows its part of it.
+const KIT={ drive:1, frame:3, grip:4, worker:5, sensor:6, scout:7, hauler:8, cargo:9, guard:10, team:11 };
+const KIT_TEAMS=hue(0x808080,0xb0532f,0x4f7f8a,0xb7a55e), KIT_LIGHT=[new THREE.Color(.75,1.5,.42),new THREE.Color(1.9,.42,.12)];      // green: fine. red: worn out
+function kitParts(f) {
+  let on=0;
+  for (const m of f.modules||[]) if (KIT[m] && !(m==="hauler" && f.modules.includes("cargo")) && !(m==="scout" && f.modules.some(k=>k==="hauler"||k==="cargo"))) on+=2**KIT[m];
+  if (f.role==="Guard" && !f.modules?.includes("sensor")) on+=2**KIT.guard;
+  if (f.team) on+=2**KIT.team;
+  return on;
+}
+function wearKit(f,root) {
+  const near=Math.hypot(f.x-game.hero.x,f.z-game.hero.z)<look.fullBody, kind=near?"crewkit":"crewkitFar";
+  if (!FIGURES[kind]) return;            // still on its way
+  const team=KIT_TEAMS[f.team||0];
+  drawFigure(kind,root,{dyes:[team,team,team,team,team,KIT_LIGHT[f.condition>0?0:1]],parts:kitParts(f)});
 }
 
 // ---------- A photo for the menu ----------

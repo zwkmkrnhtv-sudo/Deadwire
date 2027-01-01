@@ -2020,7 +2020,7 @@ if (!inBrowser) test("Losing pointer capture releases both the touch stick and t
   canvas.handlers.lostpointercapture?.({...mouse,type:"lostpointercapture"});
   expect(vm.runInContext("!input.using && viewFinger===null",context),"mouse keeps using the tool after capture is lost");
 });
-testImpact({test,expect,run,still,freshGame,oneZombie});testFound({test,expect,run,still,freshGame,oneZombie});
+testImpact({test,expect,run,still,freshGame,oneZombie});testFound({test,expect,run,still,freshGame,oneZombie});testFoundMore({test,expect,freshGame});
 testMoves({test,expect,freshGame});
 testFolk({test,expect,run,still,freshGame});
 testPlans({test,expect,run,still,freshGame});

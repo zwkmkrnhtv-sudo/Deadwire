@@ -141,26 +141,23 @@ let ramFalls=null;
 
 // ---------- Friends ----------
 
+const SEVEN_DYES=hue(0xb39a80,0x6f8087,0x66757c,0x3a2e25,0xb8b2a4,0x8fa09a);      // the coverall of Site Twelve, washed out, and white hair
 const FRIEND_COATS=hue(0x8fa09a,0x6f8790,0x8a8f78);
 function friendLook(f) {
   const l=lookOf(f);
-  if (l.friend) return l;
+  if (l.friend && !(f.special && FIGURES.seven && l.model!=="seven")) return l;
   Object.assign(l,{friend:true,arms:"hang",limp:0,tilt:0,scale:FIGURE_SCALE*(f.special?1.06:1),dyes:[...l.dyes]});
-  if (f.special) { l.dyes[1]=FRIEND_COATS[0]; l.dyes[5]=FRIEND_COATS[1]; l.dyes[2]=new THREE.Color(0x4a5a60); }
+  if (f.special && FIGURES.seven) { l.model="seven"; l.parts=0; l.dyes=SEVEN_DYES; }
+  else if (f.special) { l.dyes[1]=FRIEND_COATS[0]; l.dyes[5]=FRIEND_COATS[1]; l.dyes[2]=new THREE.Color(0x4a5a60); }
   return l;
 }
 function animateFriend(f,dt,time,helmet=true) {
   friendLook(f);
   if (f.dash>0) { const pose=poseOf(f); pose.speed=Math.max(pose.speed,9); }
   animateInfected(f,dt,time);
-  if (f.kind==="guard") strapOn("guardVest",rootM,B.chest);
   if (f.kind==="climber") { strapOn("climberL",rootM,B.foreL); strapOn("climberR",rootM,B.foreR); }
   if (!helmet) return;
-  strapOn("rig",rootM,B.head);
-  strapOn("rigLight",rootM,B.head);
-  strapOn("rigPack",rootM,B.chest); strapOn("rigPackLight",rootM,B.chest);
-  wearModules(f,rootM);
-  if (f.modules?.includes("cargo")) strapOn("cargoRig",rootM,B.chest);
+  if (!(f.down>0)) wearKit(f,rootM);
   if (f.modules?.includes("ram")) { strapOn("ramKit",rootM,B.head); strapOn("ramKitBack",rootM,B.chest); strapOn("ramKitLight",rootM,B.chest); }
   if (f.modules?.includes("howl")) { strapOn("howlKit",rootM,B.head); strapOn("howlKitBack",rootM,B.chest); strapOn("howlKitLight",rootM,B.chest); }
 }

@@ -15,7 +15,6 @@ for (const p of MODELS.gasLight) { p[4]||=[0,0,0]; p[5]="glow"; }
 
 // What a kind wears on top of its body. Call it right after the body was drawn.
 function drawKindGear(z,time) {
-  if (z.kind==="guard") return drawGuardGear(rootM);
   if (z.kind==="climber") { strapOn("climberL",rootM,B.foreL); strapOn("climberR",rootM,B.foreR); strapOn("climberRope",rootM,B.chest); strapOn("climberBand",rootM,B.head); return; }
   if (z.kind!=="gas") return;
   strapOn("gasPack",rootM,B.chest);

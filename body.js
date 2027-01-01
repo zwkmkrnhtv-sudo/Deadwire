@@ -110,7 +110,7 @@ const B=BONES;
 const both=make=>{ make(1,"L"); make(-1,"R"); };
 
 // Which clothes the survivor can wear. A figure's number says which ones it has on.
-const PARTS={ base:0, hair:1, cap:3, helmet:4, jacket:5, vest:6, pack:7, bigPack:8, lamp:9, guards:10, trail:11, scarf:12, shirt:13, bag:15, handL:16, handR:17 };
+const PARTS={ base:0, hair:1, cap:3, helmet:4, jacket:5, vest:6, pack:7, bigPack:8, lamp:9, guards:10, trail:11, scarf:12, shirt:13, bag:15, handL:16, handR:17, mask:18, hood:19, armor:20, tool:21 };
 const DYE={ skin:1, coat:2, legs:3, boots:4, hair:5, trim:6 };
 
 // ---------- Drawing many of them ----------
@@ -120,8 +120,8 @@ const FIGURES={ survivor:{build:()=>readFigure(PEOPLE.hero),pictures:"hero",room
 function addFigures(more) {               // livingpeople.js comes a moment after everything else
   if (more!==PEOPLE) Object.assign(PEOPLE,more);
   for (const [name,who] of Object.entries(more)) if (who.far) {
-    FIGURES[name]={build:()=>readFigure(who,true),pictures:name,room:40};
-    FIGURES[name+"Far"]={build:()=>readFigure(who.far,true),pictures:name,room:70};
+    FIGURES[name]={build:()=>readFigure(who,!who.hung),pictures:name,room:40};
+    FIGURES[name+"Far"]={build:()=>readFigure(who.far,!who.hung),pictures:name,room:70};
   }
 }
 addFigures(PEOPLE);
@@ -243,7 +243,7 @@ function boneMaterial(level,bones,pictures) {
     if (pictures) {
       Object.assign(shader.uniforms,picturesOf(pictures));
       shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D photo,relief; vec4 fine;"+FILTH+CREASES)
-        .replace("vec3 base=diffuseColor.rgb","vec4 shown=texture2D(photo,vSurf.xy); fine=texture2D(relief,vSurf.xy);\n      if(shown.a<.4) discard;\n      diffuseColor.rgb*=shown.rgb;\n      if(vBody.w>.5) diffuseColor.rgb=unwashed(diffuseColor.rgb);\n      bool woven=vDye>1.5 && vDye<3.5; float fold=woven?creased(vBody.xyz):0.;\n      if(woven) diffuseColor.rgb*=.70+.52*fold;\n      vec3 base=diffuseColor.rgb")
+        .replace("vec3 base=diffuseColor.rgb","vec4 shown=texture2D(photo,vSurf.xy); fine=texture2D(relief,vSurf.xy);\n      if(shown.a<.4) discard;\n      diffuseColor.rgb*=shown.rgb;\n      if(vBody.w>.5) diffuseColor.rgb=unwashed(diffuseColor.rgb);\n      bool woven="+(PEOPLE[pictures].hung?"false":"vDye>1.5 && vDye<3.5")+"; float fold=woven?creased(vBody.xyz):0.;\n      if(woven) diffuseColor.rgb*=.70+.52*fold;\n      vec3 base=diffuseColor.rgb")
         .replace("float roughnessFactor=","float roughnessFactor=layer>8.5?fine.b:")
         .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>9.5) totalEmissiveRadiance+=diffuseColor.rgb*1.3;")
         .replace("vec2 bump=(grain.gb*2.-1.)","if(layer>8.5) grain.gb=vec2(fine.r,1.-fine.g);\n      vec2 bump=(grain.gb*2.-1.)");
@@ -258,7 +258,7 @@ function boneMaterial(level,bones,pictures) {
         if(vFate.y>.001 && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<vFate.y) discard;`)
       .replace("#include <opaque_fragment>","outgoingLight+=vec3(1.,.72,.42)*vFate.x;\n      // At night people stand out a little from the ground, and the moon leaves their clothes their color.\n      { float lit=dot(outgoingLight,vec3(.3,.6,.1)), dim=dark*(1.-smoothstep(.06,.30,lit)); outgoingLight=max(vec3(0.),mix(vec3(lit),outgoingLight,1.+dim*.65-(dark-dim)*.25)*(1.+dim*.35)); }\n      outgoingLight+=diffuseColor.rgb*dark*.10+(mist.rgb*.035+dark*(vec3(.05,.06,.08)+diffuseColor.rgb*.5))*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6)*.5;       // a pale edge, so nobody gets lost against the ground\n#include <opaque_fragment>");
   };
-  material.customProgramCacheKey=()=>"bones"+level+!!pictures;
+  material.customProgramCacheKey=()=>"bones"+level+!!pictures+!!PEOPLE[pictures]?.hung;
   return material;
 }
 function crowdOf(kind) {

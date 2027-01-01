@@ -15,7 +15,7 @@ Object.assign(MODELS,{
     ["tube",IRON,[.27,.05,.27],[.18,.86,.1],[0,0,0],"metal"],["tube",0x8a6a44,[.23,.055,.23],[.18,.86,.1],[0,0,0],"cloth"],steel(IRON,.04,.025,.26,.3,.88,.3,0,35),
     ["tube",0x3b4143,[.19,1.5,.19],[.1,1.56,-.18],[0,0,0],"metal"],["tube",0x4a5153,[.22,.06,.22],[.1,1.4,-.18],[0,0,0],"metal"],["tube",0x3b4143,[.19,.34,.19],[.1,2.3,-.31],[90,0,0],"metal"],
   ],
-  logStack:[
+  fireLogs:[
     ...sides.flatMap(a=>sides.map(b=>timber(0x4a3d30,.06,.62,.06,a*.36,.31,b*.16))),timber(0x4a3d30,.78,.05,.36,0,.08,0),
     ...repeat(11,i=>{ const row=i<4?0:i<7?1:i<9?2:3, col=i-[0,4,7,9][row], x=-.26+col*.175+row*.085; return [["tube",[0x6f5843,0x7f684c,0x5f4c3a][i%3],[.17,.42,.17],[x,.19+row*.145,0],[90,0,0],"wood"],["tube",0xb89a70,[.135,.43,.135],[x,.19+row*.145,0],[90,0,0],"wood"]]; }).flat(),
   ],
@@ -78,7 +78,7 @@ const HOME_SIDE_TABLE=[
 ];
 const HOME_LIFE=[...HOME_WALLS,...HOME_COUNTER,...HOME_RUG,...HOME_BED,...HOME_LEFT,...HOME_FLOOR_THINGS];
 // Name, place, turn, and which of HOME_BLOCKS it is. Nothing is drawn that isn't there.
-const HOME_THINGS=[["ironStove",2.26,1.98,-90,4],["armchair",-2.22,2.02,120,5],["washTub",-2.44,-2,90,6],["logStack",2.5,-2.2,-90,7],["lampStand",-2.52,1.52,0,5]];
+const HOME_THINGS=[["ironStove",2.26,1.98,-90,4],["armchair",-2.22,2.02,120,5],["washTub",-2.44,-2,90,6],["fireLogs",2.5,-2.2,-90,7],["lampStand",-2.52,1.52,0,5]];
 function drawHomeThings() {
   for (const [name,x,z,turn,block] of HOME_THINGS) if (homeBlockStands(block)) instance(name,x,HOME_FLOOR+.02,z,turn*Math.PI/180);
 }

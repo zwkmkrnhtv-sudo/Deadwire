@@ -238,14 +238,14 @@ const SEEN=20, MAP=SETTINGS.gridHalf*2;                    // the map is made of
 
 // Pins are surface coordinates. Never store a view object or a second reference.
 const trackedPin=()=>game.pins.find(p=>p.id===game.tracking);
-function markSpot(x,z) {
+function markSpot(x,z,name) {          // name: for a new pin. One you have already keeps the name you gave it
   if(![x,z].every(v=>Number.isFinite(v) && Math.abs(v)<=SETTINGS.gridHalf*2)) return false;
   const existing=game.pins.find(p=>Math.hypot(p.x-x,p.z-z)<2);
   if(existing) { game.tracking=existing.id; return true; }
   if(game.pins.length>=MAP_PINS) return false;
   let id=1;
   while(game.pins.some(p=>p.id===id)) id++;
-  game.pins.push({x:Math.round(x),z:Math.round(z),name:"Pin "+id,id});
+  game.pins.push({x:Math.round(x),z:Math.round(z),name:name?name.slice(0,20):"Pin "+id,id});
   game.tracking=id;
   return true;
 }

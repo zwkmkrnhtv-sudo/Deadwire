@@ -40,7 +40,7 @@ pitch("landing",on=>{
   on.fire(0,1)("cookPot",0,1,.4)("logSeat",-2,1.1,1.571,.25,.8)("logSeat",2.05,.8,1.5,.25,.8)("logSeat",.1,3.1,.05,.8,.25);
   on("tentA",-10.5,-6,.35,1.3,1.5)("tentB",-11.4,1.2,1.5,1.5,1.3)("tentA",-8.6,8.2,2.3,1.4,1.4)("tentC",9.6,7.6,-2.5,1.7,1.5);
   on("stallFish",6.4,-5.2,0,1.5,.5)("tarpShelter",11.6,-4,-1.571,1.1,1.7)("netRack",-3.4,10,.1,1.5,.25)("netRack",3.4,10.8,-.15,1.5,.25)("rowboatOut",-13.4,8.4,.5,.9,1.6)("rowboatOut",13.2,11.2,2.1,1,1.4);
-  on("woodpile",11.8,.8,1.571,.5,1.2)("barrels",9,-8.6,.4,.6,.5)("laundry",-4.6,-8,.2)("crateStack",3.2,-8.2,.2,.8,.6)("waterButt",-5.8,-3.4,0,.4,.4);
+  on("woodpile",11.8,.8,1.571,.5,1.2)("barrels",9,-8.6,.4,.6,.5)("clothesline",-4.6,-8,.2)("crateStack",3.2,-8.2,.2,.8,.6)("waterButt",-5.8,-3.4,0,.4,.4);
   on.lamp(-2.4,-12.4).lamp(2.4,-12.4,3.14).lamp(8.4,-3.6,1).lamp(-7.6,3.2,2);
   on.wall("campStakes",-16,-13,-3.2,-13).wall("campStakes",3.2,-13,16,-13).wall("campStakes",16,-12,16,8).wall("campStakes",-16,-12,-16,2)("signLanding",4.6,-14.2,0,.5,.1);
 });
@@ -57,7 +57,7 @@ pitch("yard",on=>{
 pitch("fold",on=>{
   on.fire(-3,2.6)("cookPot",-3,2.6,1)("picnic",-6.4,4,.1,1.1,.8)("picnic",.6,4.2,-.12,1.1,.8);
   on("tentLong",-9.6,-5.6,1.571,3.6,1.9)("tentC",10.4,-9.4,-.5,1.5,1.7)("tentA",14.6,-6.6,-.9,1.4,1.4)("tentDoctor",3.8,-9.6,.1,1.6,1.5)("wellOld",-.4,-3.4,0,.9,.9);
-  on("stallGreens",6.2,.4,0,1.5,.5)("cartOld",10.8,1.4,.5,1.2,.8)("crateStack",8.8,-2.2,.2,.8,.6)("hayBalesOut",-15.4,2.4,1.2,.9,1.4)("waterButt",1.6,-5.4,0,.4,.4)("laundry",13,-2.4,1.2);
+  on("stallGreens",6.2,.4,0,1.5,.5)("cartOld",10.8,1.4,.5,1.2,.8)("crateStack",8.8,-2.2,.2,.8,.6)("hayBalesOut",-15.4,2.4,1.2,.9,1.4)("waterButt",1.6,-5.4,0,.4,.4)("clothesline",13,-2.4,1.2);
   for (const x of [-14.6,-11.4,-8.2,-5,-1.8,1.4]) on("bedGreens",x,10.4,0,.6,2);
   for (const x of [6,8.2,10.4,12.6]) on("cornRow",x,10,0);
   on("scarecrow",4,10.6,.3).lamp(-16.2,5,1).lamp(2.8,-1.2).lamp(-3.6,-8.4,2).lamp(12,-5);
@@ -97,47 +97,47 @@ const LIVES={
     ["Brant","folk1","hand","axe",[[10.4,1,12,1,"work"],[-12,6.6,-13.4,8.4,"work"]],[-.5,2.6,0,1,"sit"]],
     ["Old Tove","folk4","elder","",[[-1.7,.7,0,1,"sit"],[-1.7,.7,0,1,"sit"]],[-1.7,.5,0,1,"sit"]] ],
   yard:[
-    ["Quill","folk1","trader","",[[2.8,-4.9,2.8,0,"stand"]],[2,4.7,.4,5.4,"sit"]],
+    ["Quill","folk3","trader","",[[2.8,-4.9,2.8,0,"stand"]],[2,4.7,.4,5.4,"sit"]],
     ["Hesper","folk2","hand","",[[-4.2,-6.3,-4.2,-9,"work"],[8.4,4.6,10.6,5.6,"work"]],[-1.3,5.1,.4,5.4,"sit"]],
-    ["Gant","folk3","guard","bow",[[13.4,-7,24,-8,"guard"],[13.2,-3.4,24,-4,"guard"]],[13.4,-5.6,24,-6,"guard"]],
-    ["Lark","folk2","hand","",[[-1.2,-7,-1.2,-9,"tend"],[-7.2,7.4,-9.4,5.4,"tend"]],[2,5.9,.4,5.4,"sit"]],
+    ["Gant","folk1","guard","bow",[[13.4,-7,24,-8,"guard"],[13.2,-3.4,24,-4,"guard"]],[13.4,-5.6,24,-6,"guard"]],
+    ["Lark","folk5","hand","",[[-1.2,-7,-1.2,-9,"tend"],[-7.2,7.4,-9.4,5.4,"tend"]],[2,5.9,.4,5.4,"sit"]],
     ["Dray","folk1","guard","bat",[[-10,9.4,-12,0,"stand"],[6,0,20,-6,"guard"]],[-4,12,-4,20,"guard"]],
     ["Nan Ives","folk4","elder","",[[-1.3,6.3,.4,5.4,"sit"]],[-1.3,6.3,.4,5.4,"sit"]] ],
   fold:[
     ["Sorrel","folk4","trader","",[[6.2,-.9,6.2,6,"stand"]],[-2,3.9,-3,2.6,"stand"]],
-    ["Dr. Amari","folk2","medic","",[[3.8,-7.4,2,-3,"stand"],[1.2,-3.6,-.4,-3.4,"tend"]],[3.8,-7.2,0,0,"stand"]],
+    ["Dr. Amari","folk5","medic","",[[3.8,-7.4,2,-3,"stand"],[1.2,-3.6,-.4,-3.4,"tend"]],[3.8,-7.2,0,0,"stand"]],
     ["Wick","folk1","hand","hoe",[[-13,9.4,-14.6,10.4,"tend"],[-6.6,11,-5,10.4,"tend"]],[-4.6,2.2,-3,2.6,"warm"]],
     ["Benna","folk4","hand","",[[-9.8,10.6,-11.4,10.4,"tend"],[-.2,9.6,1.4,10.4,"tend"]],[-3.4,4.4,-3,2.6,"warm"]],
     ["Harrow","folk3","guard","bow",[[-16,-3,-28,-4,"guard"],[-16,.2,-28,4,"guard"]],[-16.4,-.6,-28,0,"guard"]],
     ["Cob","folk3","cook","",[[-3.2,1,-3,2.6,"tend"],[-6.4,2.4,-6.4,4,"tend"]],[-1.4,1.8,-3,2.6,"warm"]],
     ["Juno","folk2","guard","spear",[[16,6,30,6,"guard"],[12,-12,12,-24,"guard"]],[14,2,30,2,"guard"]] ],
   quiet:[
-    ["Wren","folk2","elder","",[[-.5,1,1,1,"sit"],[7.6,2,8.8,2.4,"tend"]],[-.5,1,1,1,"sit"]],
+    ["Wren","folk5","elder","",[[-.5,1,1,1,"sit"],[7.6,2,8.8,2.4,"tend"]],[-.5,1,1,1,"sit"]],
     ["Aldous","folk3","trader","",[[3.6,-7,4.8,-9,"work"],[2.5,1,1,1,"sit"]],[2.5,1,1,1,"sit"]],
-    ["Fenn","folk1","guard","bow",[[-9,1,-24,8,"guard"],[9.4,5,24,12,"guard"]],[1,3.4,0,20,"guard"]] ],
+    ["Fenn","folk2","guard","bow",[[-9,1,-24,8,"guard"],[9.4,5,24,12,"guard"]],[1,3.4,0,20,"guard"]] ],
   toll:[
     ["Rusk","raider2","boss","bat",[[-2.6,2.2,-1,2,"sit"],[-10,-1.4,-20,0,"guard"]],[-2.6,2.2,-1,2,"sit"]],
     ["Spade","raider1","raider","bow",[[-10.2,-6.4,-24,-4,"guard"],[-8.4,7.6,-24,8,"guard"]],[-10,0,-24,0,"guard"]],
     ["Lint","raider1","raider","club",[[-9.4,.6,-24,0,"guard"],[2.4,-6,1.6,-8,"tend"]],[.5,1.5,-1,2,"warm"]],
     ["Moss","raider2","raider","blade",[[3.4,1,-1,2,"stand"],[-12.6,-7.4,-24,-10,"guard"]],[-1.4,.4,-1,2,"warm"]] ],
   nest:[
-    ["Corvin","raider2","boss","blade",[[1.7,1.3,0,1,"sit"],[8.6,-1.6,20,-4,"guard"]],[1.7,1.3,0,1,"sit"]],
-    ["Jack Daw","raider1","raider","bow",[[9.8,-1,24,-4,"guard"],[-5,-3.4,-12,-16,"guard"]],[9.8,0,24,0,"guard"]],
-    ["Pica","raider1","raider","spear",[[-1.7,.8,0,1,"sit"],[7,7.6,20,12,"guard"]],[-1.7,.8,0,1,"sit"]],
-    ["Rook","raider2","raider","bat",[[1.2,-6,1.2,-8,"tend"],[-9,7.6,-20,10,"guard"]],[0,2.8,0,1,"warm"]] ],
+    ["Corvin","raider4","boss","blade",[[1.7,1.3,0,1,"sit"],[8.6,-1.6,20,-4,"guard"]],[1.7,1.3,0,1,"sit"]],
+    ["Jack Daw","raider3","raider","bow",[[9.8,-1,24,-4,"guard"],[-5,-3.4,-12,-16,"guard"]],[9.8,0,24,0,"guard"]],
+    ["Pica","raider3","raider","spear",[[-1.7,.8,0,1,"sit"],[7,7.6,20,12,"guard"]],[-1.7,.8,0,1,"sit"]],
+    ["Rook","raider3","raider","bat",[[1.2,-6,1.2,-8,"tend"],[-9,7.6,-20,10,"guard"]],[0,2.8,0,1,"warm"]] ],
 };
 
 // ---------- On the road ----------
 
 // A band walks its way to the end and back, by day. At night it makes a fire where it is.
 const BANDS={
-  ferry:{ group:"landing", name:"Ferry traders", way:[[-294,-26],[-262,-40],[-240,-44],[-150,-46],[-70,-47],[-62,-20],[-64,0],[-64,16],[-55,90],[-53,240],[-70,300],[-88,338],[-64,354]], people:[["Joss","folk1","trader",""],["Ketta","folk2","guard","bow"],["Bram","folk3","guard","axe"]] },
-  tinkers:{ group:"yard", name:"Tinkers on Route 7", way:[[422,212],[430,210],[468,290],[520,370],[556,430],[560,466]], people:[["Sable","folk2","trader",""],["Ogden","folk3","guard","bat"],["Tam","folk1","guard","bow"]] },
+  ferry:{ group:"landing", name:"Ferry traders", way:[[-294,-26],[-262,-40],[-240,-44],[-150,-46],[-70,-47],[-62,-20],[-64,0],[-64,16],[-55,90],[-53,240],[-70,300],[-88,338],[-64,354]], people:[["Joss","folk3","trader",""],["Ketta","folk2","guard","bow"],["Bram","folk3","guard","axe"]] },
+  tinkers:{ group:"yard", name:"Tinkers on Route 7", way:[[422,212],[430,210],[468,290],[520,370],[556,430],[560,466]], people:[["Sable","folk5","trader",""],["Ogden","folk3","guard","bat"],["Tam","folk1","guard","bow"]] },
   growers:{ group:"fold", name:"Highfold patrol", way:[[-20,372],[-8,392],[-2,420],[6,452],[30,490],[56,537]], people:[["Maud","folk4","guard","spear"],["Ellis","folk1","guard","bow"]] },
   walkers:{ group:"quiet", name:"Walkers", way:[[-570,-718],[-504,-702],[-400,-692],[-290,-690],[-160,-662],[-60,-646],[4,-640]], people:[["Ash","folk3","elder",""],["Vesper","folk2","hand","spear"]] },
   tollmen:{ group:"toll", name:"Toll takers", way:[[262,-264],[320,-330],[430,-410],[540,-462]], people:[["Grubb","raider2","boss","club"],["Nettle","raider1","raider","bow"],["Flint","raider1","raider","bat"]] },
-  crows:{ group:"nest", name:"Crows", way:[[640,-250],[700,-274],[760,-300],[850,-280]], people:[["Shrike","raider1","boss","blade"],["Tatter","raider2","raider","club"]] },
-  poachers:{ group:"nest", name:"Crows in the Broadwood", way:[[700,262],[820,250],[900,290],[930,480],[880,600]], people:[["Magpie","raider1","raider","bow"],["Dunn","raider2","boss","bat"],["Sloe","raider1","raider","spear"]] },
+  crows:{ group:"nest", name:"Crows", way:[[640,-250],[700,-274],[760,-300],[850,-280]], people:[["Shrike","raider4","boss","blade"],["Tatter","raider3","raider","club"]] },
+  poachers:{ group:"nest", name:"Crows in the Broadwood", way:[[700,262],[820,250],[900,290],[930,480],[880,600]], people:[["Magpie","raider3","raider","bow"],["Dunn","raider4","boss","bat"],["Sloe","raider3","raider","spear"]] },
   heights:{ group:"toll", name:"Toll takers on Heights Road", way:[[-668,-200],[-716,-290],[-690,-400],[-738,-520],[-724,-610]], people:[["Kern","raider2","boss","bat"],["Ivy","raider1","raider","bow"]] },
 };
 for (const key in BANDS) { const b=BANDS[key]; b.path=bendPath(b.way,4); b.long=[0]; b.path.forEach((p,i)=>{ if (i) b.long.push(b.long[i-1]+Math.hypot(p[0]-b.path[i-1][0],p[1]-b.path[i-1][1])); }); b.end=b.long.at(-1); }

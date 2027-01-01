@@ -7,7 +7,7 @@ function withPin(entry,kind,key,off=false) {
   return off?entry:`<div class="plannable">${entry}<button class="planpin" data-plan="${kind}" data-key="${key}" aria-pressed="${on}" title="${on?"Take it off your plans":"Plan this: shows what is missing and where to look"}" aria-label="Plan">${PIN_PATH}</button></div>`;
 }
 function planPressed(kind,key) {
-  if (kind==="way") { const at=planWays.get(key); if (at && markSpot(at.x,at.z)) { trackedPin().name=at.name.slice(0,20); say("Marked on your map: "+at.name); } else say("Remove a pin first. You can have "+MAP_PINS); playSound("click"); return; }
+  if (kind==="way") { const at=planWays.get(key); if (at && markSpot(at.x,at.z,at.name)) { say("Marked on your map: "+at.name); } else say("Remove a pin first. You can have "+MAP_PINS); playSound("click"); return; }
   togglePlan(kind,key);
   planLook={};
   playSound("click");

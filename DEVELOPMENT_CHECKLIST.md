@@ -2,10 +2,17 @@
 
 ## Characters (CHARACTERS.md) and what Onyx found (QA.md)
 - [x] The nine worst bugs fixed, each with a test (0.62.1, 0.63)
-- [ ] Bandits and survivors rebuilt
-- [ ] Companions rebuilt, and Seven
-- [ ] One look for everybody, and better movement
-- [ ] The other bugs in QA.md
+- [x] Bandits and survivors rebuilt (0.64)
+- [x] Companions rebuilt, and Seven (0.64)
+- [x] One look for everybody, people who ease from one pose into the next (0.64)
+- [x] The other bugs in QA.md, each with a test where one is possible (0.64)
+- [ ] The Ram and the Howler still wear their older bodies' gear. Tried on a test computer without a graphics card, not on a real phone
+
+## Arsenal and industry (ARSENAL.md)
+- [ ] Stage 1: guns, attachments, condition, ammunition, aiming through a scope
+- [ ] Stage 2: crafting and research that each have a use
+- [ ] Stage 3: production lines
+- [ ] Stage 4: clearer menus, nothing lost or doubled
 
 ## Impact & immersion (IMPACT.md)
 - [x] Stage 1, combat (0.54): hits that land where you see them, shoves, balance, falls, sounds, speed display. Not tried on a real device; sounds only checked by numbers

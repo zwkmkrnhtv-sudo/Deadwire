@@ -83,7 +83,8 @@ function setUpView(canvas) {
   // Get the drawing programs ready now, or the game would hitch at the first dusk.
   for (const kind of Object.keys(FIGURES)) crowdOf(kind);
   crowdOf("survivor"); for (const kind of Object.keys(FIGURES)) crowdOf(kind); dressCrowds();
-  for (const kind of ["halo","flash","arrow","lampGlow","contact","contactBox","crate","fir","pole","bulb","street","junction"]) batchFor(kind);
+  for (const kind of ["halo","flash","arrow","lampGlow","contact","contactBox","crate","fir","pole","bulb","street","junction","flame","warmth","lightPool"]) batchFor(kind);
+  samplesOfLand();
   viewReady=true;
   buildPrograms();
   return true;
@@ -199,7 +200,7 @@ function drawGame(dt, time, input) {
   animateResting(dt,time);
   updateCrows(dt,time);
   animateFallen(dt);
-  animateBodies(dt);
+  tidyBodies(); tidyTracks(); animateBodies(dt);
   drawPlanted(dt);
   updateEffects(dt,time);
   for (let i=sparks.length-1;i>=0;i--) { const f=sparks[i]; instance("flash",f.x,f.y,f.z,lens.yaw,f.size*(.6+f.t*9),-lens.tilt); if ((f.t-=dt)<=0) sparks.splice(i,1); }
