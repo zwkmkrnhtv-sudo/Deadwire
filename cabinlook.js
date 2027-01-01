@@ -86,5 +86,5 @@ function drawHome(inside,dt) {
   home.houseBack.visible=!facing(0,-1);
   home.houseLeft.visible=!facing(-1,0);
   home.houseRight.visible=!facing(1,0);
-  home.homeDoor.rotation.y=swingOf("home",game.doorOpen,pushWay(0,2.88,0,1),dt);
+  home.homeDoor.rotation.y=swingOf("home",game.doorOpen,()=>pushWay(0,2.88,0,1),dt);
 }

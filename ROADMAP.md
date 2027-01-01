@@ -63,8 +63,8 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.54 | **Impact & immersion** (IMPACT.md) 1: hits, shoves, balance and falls, an honest speed display | done |
 | 0.55 | 2: planted feet, infected that find their way, the camera looks ahead | done |
 | 0.56 | 3: open coats and torn clothes, a real headlamp beam, fog banks, prints, drifting leaves, seeing past buildings | done |
-| next | 4: frame times in a real horde, speed, playtests | planned |
-| after that | Life beyond the cabin (PEOPLE.md): survivors, traders and bandits (started on `folk-v054`), camps and barter, world events, exploring and the headquarters belong together | waiting |
+| 0.57 | 4: a quarter less to draw, no stutter at first sight, every play run with keyboard, mouse and touch | done |
+| next | Life beyond the cabin (PEOPLE.md): survivors, traders and bandits (started on `folk-v054`), camps and barter, world events, exploring and the headquarters belong together | waiting |
 | Later | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |

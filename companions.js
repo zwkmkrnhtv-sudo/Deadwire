@@ -100,7 +100,7 @@ const ramLook={ dyes:hue(0x8a7468,0x4a4440,0x33353a,0x241f1c,0x1c1a18,0x5c2f28),
   sizes:{[B.chest]:[1.62,1.04,1.6],[B.hips]:[1.38,1,1.35],[B.head]:[1,1,1],[B.armL]:[1.75,1.06,1.75],[B.armR]:[1.75,1.06,1.75],[B.foreL]:[2,1.08,2],[B.foreR]:[2,1.08,2],[B.thighL]:[1.45,1,1.45],[B.thighR]:[1.45,1,1.45],[B.shinL]:[1.3,1,1.3],[B.shinR]:[1.3,1,1.3]} };
 function animateRam(z,dt,time,falling=0) {
   const pose=poseOf(z), size=SETTINGS.zombies.ram.size, does=falling?"dead":z.does, u=z.whole?clamp01(1-z.t/z.whole):0;
-  follow(pose,z,dt,does==="charge"?30:9);
+  follow(pose,z,dt,does==="charge"?30:9,falling||does==="aim"?0:FIGURE_SCALE*size);
   const go=(name,to,quick=9)=>pose[name]=(pose[name]??to)+(to-(pose[name]??to))*(1-Math.exp(-dt*quick));
   const sway=Math.sin(pose.phase), breath=Math.sin(time*1.6), shake=Math.sin(time*31);
   // stoop: how far it bends down. arms: turn at the shoulder, and out to the side.
@@ -116,7 +116,9 @@ function animateRam(z,dt,time,falling=0) {
     const side=s>0?"L":"R", hit=does==="walk"?-.3*s*sway:0;
     bend(B["arm"+side],arm+hit+.05*breath,0,s*out); bend(B["fore"+side],does==="slam"?-.35:does==="roar"?-.9:-.45,0,does==="roar"?-s*.2:0);
   }
-  placeBones(bends,ramLook.sizes,hipMove.set(0,lift,0));
+  hipMove.set(0,lift,0);
+  if (pose.feet) plantLegs(pose,ramLook.sizes,hipMove);
+  placeBones(bends,ramLook.sizes,hipMove);
   const root=falling?rootAt(z,pose.yaw,FIGURE_SCALE*size,.3*Math.min(1,falling*2)*size,1.35*smoother(clamp01(falling*1.4))):rootAt(z,pose.yaw,FIGURE_SCALE*size), fade=falling?clamp01((falling-2.2)/1.4):0;
   if (fade>=1) return;
   drawFigure("brute",root,{dyes:ramLook.dyes,parts:0,flash:(z.flinch||0)*1.5,fade});
