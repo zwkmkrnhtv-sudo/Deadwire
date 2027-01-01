@@ -1,7 +1,7 @@
 // Turns the running game into one line of text and back, for saves and for save files you can share.
 // Old saves are brought up to date here, one version at a time, so they keep working.
 
-const STATE_VERSION = 10;
+const STATE_VERSION = 11;
 
 const typeOf = value => Object.prototype.toString.call(value).slice(8, -1);
 const packValue = (key, value) => typeOf(value) === "Map" ? { $map: [...value] } : typeOf(value) === "Set" ? { $set: [...value] } : value;
@@ -18,7 +18,24 @@ function unpackGame(text) {
 
 // ---------- Older versions ----------
 
+// Up to 0.48 each floor was kept 1024 metres further east than the one below. Now it is PAGE metres, so the land
+// can be bigger than that. Moves every spot in a save: numbers called x or somethingX, squares called cx, and keys like "513,-1".
+function movePages(value, name = "") {
+  const shift = (v, old) => v + Math.round(v / old) * (PAGE - 1024) * old / 1024;
+  const text = s => s.replace(/^([a-z]+:)?(-?\d+)(,-?\d+(?:,[xz])?)$/, (all, mark = "", cx, rest) => Math.abs(cx) < 256 ? all : mark + shift(+cx, 512) + rest);
+  if (typeof value === "string") return text(value);
+  if (typeof value === "number") return /^x$|[a-z]X$/.test(name) ? shift(value, 1024) : name === "cx" ? shift(value, 512) : value;
+  const type = typeOf(value);
+  if (type === "Map") return new Map([...value].map(([k, v]) => [typeof k === "string" ? text(k) : k, movePages(v)]));
+  if (type === "Set") return new Set([...value].map(v => movePages(v)));
+  if (type === "Array") return value.map(v => movePages(v));
+  if (type === "Object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [text(k), movePages(v, k)]));
+  return value;
+}
+
 const UPGRADES = {
+  // 0.49 has the big map.
+  10(old) { const { path, ...rest } = movePages(old); for (const c of rest.crew || []) c.path = []; return { ...rest, version: 11 }; },
   // 0.4 and 0.5 kept one count for each kind of thing. Now every slot holds its own stack.
   1(old) {
     const stock = { ...old.stock }, chest = { slots: emptySlots(18) }, rest = [];

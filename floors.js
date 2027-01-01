@@ -4,14 +4,14 @@
 // building, PAGE metres further east for each storey. Nothing up there can touch anything below by accident.
 // flatX brings a spot back to where you see it, and elevation knows how high it is.
 
-const PAGE=1024, STOREY=3.2, SILL=.15, HOME_FLOOR=.27;
+const PAGE=8192, STOREY=3.2, SILL=.15, HOME_FLOOR=.27;
 const levelOf=x=>Math.round(x/PAGE), flatX=x=>x-PAGE*Math.round(x/PAGE);
 const SIDE_WAY={ N:[0,-1], S:[0,1], E:[1,0], W:[-1,0] };
 const DOOR_HALF=.6, WIDE_HALF=.93, WALL_HALF=.13;      // a door for people, and a gate or an opening without a door
 
 // ---------- Reading a blueprint ----------
 
-const HOUSES=[], layouts={};
+const HOUSES=[], layouts={}, housesBy=new Map();      // housesBy: which ones stand in each block of 32 metres, with room to grow
 // Things to search that are furniture: solid, and still there when they are empty.
 const STANDS=new Set(["cupboard","footlocker","wardrobe","desk","safe","crate","cache"]);
 function readPlan(kind) {
@@ -89,11 +89,14 @@ for (const site of SITES) if (BLUEPRINTS[site[1]]) {
   site.house=house; site.pad=Math.max(plan.w,plan.d)+2;
   site[2]=house.x; site[3]=house.z;
   HOUSES.push(house);
+  for (let a=Math.floor((house.box.x0-12)/32);a<=Math.floor((house.box.x1+12)/32);a++) for (let b=Math.floor((house.box.z0-12)/32);b<=Math.floor((house.box.z1+12)/32);b++) { const key=a+","+b; if (!housesBy.has(key)) housesBy.set(key,[]); housesBy.get(key).push(house); }
 }
-const spotIn=(name,level,i,j)=>{ const h=HOUSES.find(h=>h.name===name); return {x:h.ox+i*2+level*PAGE,z:h.oz+j*2}; };
+const houseNamed=new Map(HOUSES.map(h=>[h.name,h]));
+const spotIn=(name,level,i,j)=>{ const h=houseNamed.get(name); return {x:h.ox+i*2+level*PAGE,z:h.oz+j*2}; };
 Object.assign(FINDS.log12,spotIn("Site Twelve",0,2,1));
 Object.assign(FINDS.memo12,spotIn("Site Twelve",-1,1,1));
 Object.assign(FINDS.neural,spotIn("Site Twelve",-1,4,4));
+Object.assign(FINDS.roadmap,spotIn("Crossroads Hardware",0,4,2));
 Object.assign(FINDS.amp,spotIn("Radio shop",1,2.4,1));
 Object.assign(FINDS.board,spotIn("Police station",-1,1,3));
 Object.assign(FINDS.battery,spotIn("West Garage",0,1,1));
@@ -128,7 +131,7 @@ function alongStairs(house,step,x,z) {
 function stepUp(x,z) {
   if (isUnder(x)) return -landHeight(flatX(x),z);      // a bunker is flat
   const house=siteInside(x,z), level=levelOf(x);
-  if (!house) return level*STOREY;
+  if (!house) { const b=!level && bridgeAt(x,z); return b?deckAt(b,x,z)-landHeight(x,z):level*STOREY; }
   const floor=floorOf(house,level);
   let up=(house.home?(level?HOME_FLOOR:0):SILL)+level*STOREY;       // at home the ground floor is added where things are drawn
   if (floor.plan.stairs) { const t=alongStairs(house,house.plan.stairs.find(s=>s.level===level),x,z); if (t!==null) return up+t*STOREY; }

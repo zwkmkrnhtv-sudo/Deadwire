@@ -25,9 +25,10 @@
 
 - [x] Death settings, Normal and Hardcore, the death screen, old saves (0.48)
 - [x] Front doors seen from inside, in every kind of building (0.48)
-- [ ] The world in kilometers: loading, regions, roads, towns, places to settle
-- [ ] The map: zoom, names, fog, distances
-- [ ] Long trips, hordes and companions across it, speed
+- [x] The world in kilometers: loading, regions, roads, towns, places to settle (0.49: 2 by 2 km)
+- [x] The map: zoom, names, fog, distances, markers, road map (0.49)
+- [~] Long trips, hordes and companions across it, speed: walked and measured on a test computer (0.49). Not on a real phone
+- [ ] Finds and technologies that only one region has
 - [ ] Graphics, second look
 
 ## The overnight overhaul (OVERNIGHT.md, 0.26 to 0.47)
@@ -80,7 +81,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 27 Seeds, plots, growth, harvest. Greenhouse and rain tank. Missing: different crops
 
 ## Open world (28 to 33)
-- [~] 28 304 by 304 metres, made in blocks as you walk. One town with 13 buildings. Missing: industry, more regions
+- [x] 28 2 by 2 kilometers, made piece by piece as you walk. Nine regions, two towns, three villages, industry, farms
 - [~] 29 Thirteen old places including Site Twelve, Site Nine and Site Four
 - [~] 30 Interiors: rooms, doors, stairs, 40 pieces of furniture, 15 kinds of things to search. A card door in Site Four. Missing: locked doors elsewhere
 - [x] 31 Loot tables by place (14 lists) and container (11 kinds), other finds in every world

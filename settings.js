@@ -4,7 +4,7 @@
 
 const SETTINGS = {
   cell: 2,            // how wide one building square is
-  gridHalf: 120,      // the world reaches this many squares from the house each way
+  gridHalf: 500,      // the world reaches this many squares from the house each way
   trunk: { food:2, wood:12, patch:1, seed:2 },     // what lies in the trunk at home on the first day
   table: [-2.15, .55],                             // the axe waits here
   houseTough: .34,                       // thick walls: a blow does this much of its damage
@@ -65,6 +65,9 @@ const SURVIVAL = {
   knockback: .39,
 };
 
+// How long a day and a night are, in seconds. Worlds from before the big map keep their short days.
+const dayLong=()=>SETTINGS.daySeconds*(game?.rules?.dayLength||1), nightLong=()=>SETTINGS.nightSeconds*(game?.rules?.dayLength||1);
+
 // Rules a player can change for their own game. 1 is normal.
 const RULES = {
   resources:   { name:"Resources gathered",  values:[.5,1,1.5,2,3] },
@@ -72,6 +75,7 @@ const RULES = {
   needs:       { name:"Hunger speed",        values:[0,.5,1,1.5,2] },
   hordeEvery:  { name:"Days between hordes", values:[2,3,4,5,7], normal:3 },
   hordeSize:   { name:"Horde size",          values:[.4,.7,1,1.4,2] },
+  dayLength:   { name:"Length of a day",     values:[1,1.5,2,3], fresh:1.5 },      // fresh: what a new world starts with
   enemies:     { name:"Infected strength",   values:[.5,.75,1,1.35,1.75] },
   buildCost:   { name:"Building cost",       values:[.5,1,1.5] },
   craftSpeed:  { name:"Crafting speed",      values:[.5,1,2,4] },

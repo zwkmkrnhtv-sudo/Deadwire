@@ -64,7 +64,7 @@ function withStory(house,{i,j,side,things}) {
   return {...home,stories:[...(home.stories||[]),{i,j,side}],gone:{...home.gone,...Object.fromEntries(things.map(t=>[t.id,1]))}};
 }
 const storyCost=house=>{ const n=topFloor(house).squares.length; return scaled({plank:2*n,nails:3*n,steel:Math.ceil(n/4)},game.rules.buildCost); };
-const canGrowUp=house=>STOREYS.kinds.has(house.plan.kind.replace("North","")) && topFloor(house).level<STOREYS.top;
+const canGrowUp=house=>STOREYS.kinds.has(baseKind(house.plan.kind)) && topFloor(house).level<STOREYS.top;
 function whyNotRaise(house) {
   if (!knows(STOREYS.tech)) return "Learn "+TECHS[STOREYS.tech].name.toLowerCase()+" first";
   if (!canGrowUp(house)) return "It can't carry another floor";

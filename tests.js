@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","places","scenery","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","combat","death","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","world","floors","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","combat","death","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -44,23 +44,20 @@ test("Solid trunks and rocks block walking until harvested",()=>{
   }
 });
 
-if(!inBrowser) test("Loading another save with the same seed and discovery count redraws the map",()=>{
-  const vm=require("vm"), context=vm.createContext({game,SETTINGS,SEEN,MAP,placeAt:()=>null});
-  vm.runInContext(require("fs").readFileSync(__dirname+"/radio.js","utf8"),context);
-  game.seen=new Set(["0,0"]);
-  const first=vm.runInContext("landSVG()",context);
-  context.game=unpackGame(packGame());
-  context.game.seen=new Set(["4,4"]);
-  expect(first!==vm.runInContext("landSVG()",context),"previous map still visible");
-});
-
-if(!inBrowser) test("The radio lead and the discovered garage share one map label",()=>{
-  const vm=require("vm"), context=vm.createContext({game,SETTINGS,STANCE,SEEN,MAP,placeAt,PLACES,HOUSES,SITES,leads,flatX,
-    HOME,baseHouse,landOf,houseOf,homeName,settlementOpen:()=>false,clean:t=>t,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,MAP_PINS,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1});
-  vm.runInContext(require("fs").readFileSync(__dirname+"/radio.js","utf8"),context);
-  game.seen.add("-3,0");
-  const map=vm.runInContext("mapHTML()",context).split("</svg>")[0];
+if(!inBrowser) test("The map shows only what you have seen, one name for each place, and the big roads once you have a road map",()=>{
+  const vm=require("vm"), read=n=>require("fs").readFileSync(__dirname+"/"+n+".js","utf8"), context=vm.createContext({game,SETTINGS,STANCE,SEEN,MAP,MAP_PINS,placeAt,PLACES,HOUSES,SITES,ROADS,NOTHING,HEART,leads,flatX,shore,heartEdge,inHeart,countryAt,thicket,relief,
+    HOME,baseHouse,landOf,houseOf,homeName,homeFacts:typeof homeFacts==="undefined"?id=>({at:game.homes[id]}):homeFacts,settlementOpen:()=>false,clean:t=>t,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1,requestAnimationFrame:()=>{},el:()=>null});
+  vm.runInContext(read("radio")+"\n"+read("worldmap"),context);
+  const show=code=>vm.runInContext(code,context);
+  game.seen=new Set(["-3,0"]);
+  const map=show("mapHTML()").split("</svg>")[0];
   expect(map.split(">West Garage</text>").length===2,"duplicate or missing label");
+  const first=show("roadLines(1)"); context.game.seen=new Set(["4,4"]); expect(first!==show("roadLines(1)"),"the roads of another save");
+  show("aimMap(0,0,2000)"); expect(!/Kesterfield|Halden/.test(show("mapInner()")),"towns you never heard of");
+  game.found.add("roadmap"); expect(/>Kesterfield</.test(show("mapInner()")) && !/Site Four/.test(show("mapInner()")),"the road map shows nothing");
+  game.visited["Halden Station"]=1; expect(/>Halden</.test(show("mapInner()")),"a place you have been to");
+  show("aimMap(0,0,300);zoomMap(.5,{x:100,z:0})"); const v=show("mapView"); expect(v.wide===150 && Math.abs(v.x-50)<.01,"zoom around a spot: "+v.x+" "+v.wide);
+  show("zoomMap(.01)"); expect(v.wide===90,"too close"); show("aimMap(5000,0,90)"); expect(v.x<=MAP+60,"off the map");
 });
 
 function test(name, check) {
@@ -610,7 +607,7 @@ const ownNothing=()=>{ game.homes={}; };
 test("Every building has facts, land of its own and a region, and no land reaches into another building",()=>{
   ownNothing();
   for(const h of HOUSES) { const a=aboutHouse(h), l=a.land; expect(PROTECTED.has(h.plan.kind) || a.region.type && a.region.good && a.kind!=="Building" && a.rooms.length && a.condition>35 && a.condition<95,h.name+" facts "+JSON.stringify([a.kind,a.region.name,a.rooms,a.condition]));
-    expect(l.x0<=h.ox-1 && l.x1>=h.ox+h.wide*2-1 && l.z0<=h.oz-1 && l.z1>=h.oz+h.deep*2-1,h.name+" is bigger than its land"); if(!PROTECTED.has(h.plan.kind)) expect(a.size>=300,h.name+" has too little land: "+a.size);
+    expect(l.x0<=h.ox-1 && l.x1>=h.ox+h.wide*2-1 && l.z0<=h.oz-1 && l.z1>=h.oz+h.deep*2-1,h.name+" is bigger than its land"); if(!PROTECTED.has(h.plan.kind)) expect(a.size>=(baseKind(h.plan.kind)==="townhouse"?200:300),h.name+" has too little land: "+a.size);
     for(const o of HOUSES) if(o!==h) expect(l.x1<=o.ox-1 || l.x0>=o.ox+o.wide*2-1 || l.z1<=o.oz-1 || l.z0>=o.oz+o.deep*2-1,h.name+" reaches into "+o.name); }
   expect(landSize(landOf("Creek House",2))>landSize(landOf("Creek House",0)),"doesn't grow");
 });
@@ -1224,7 +1221,7 @@ test("The cabin gets better in three steps, and nothing you put there is lost",(
   game=unpackGame(packGame(game)); expect(houseMost()===2200 && game.chest.slots.length===48,"forgotten in the save");
 });
 test("Every step of the cabin can be walked through, and upstairs is yours to fill",()=>{
-  richHouse(); carryStock();
+  richHouse(); carryStock(); const U=PAGE/2;
   for (let step=0;step<4;step++) {
     if (step) expect(upgradeHouse(),"step "+step);
     game.doorOpen=true; Object.assign(game.hero,{x:0,z:5});
@@ -1237,13 +1234,24 @@ test("Every step of the cabin can be walked through, and upstairs is yours to fi
   Object.assign(game.hero,{x:0,z:2.15}); run(.55,{...still,moveX:-1}); run(1.35,{...still,moveZ:-1});
   expect(levelOf(game.hero.x)===1 && Math.abs(elevation(game.hero.x,game.hero.z)-3.47)<.1,"up the stairs: "+game.hero.x+","+game.hero.z+" at "+elevation(game.hero.x,game.hero.z));
   const spots=walkAll(homeHouse()), near=(x,z)=>spots.some(s=>Math.hypot(s.x-x,s.z-z)<1.3);
-  for (const [cx,cz] of LOFT) expect(near(1024+cx*2,cz*2),"workroom square "+cx+","+cz); expect(near(1024,-4.5),"bedroom");
-  Object.assign(game.hero,{x:1024,z:-2});
-  expect(placePiece("bench",513,-1) && placePiece("locker",513,1) && !canPlace("turret",512,0) && !canPlace("bench",512,-1) && !canPlace("bench",511,0) && !canPlace("wall",520,0),"what goes upstairs");
-  pieceAt(513,1).slots[0]=newStack("ore",9); expect(have("ore")>=9 && nearby("bench"),"upstairs storage and bench");
-  Object.assign(game.hero,{x:1024,z:-4.5}); expect(homeAction()?.kind==="bed","no bed upstairs");
-  game=unpackGame(packGame(game)); run(.1); expect(levelOf(game.hero.x)===1 && pieceAt(513,1).slots[0].n===9,"upstairs after loading");
+  for (const [cx,cz] of LOFT) expect(near(PAGE+cx*2,cz*2),"workroom square "+cx+","+cz); expect(near(PAGE,-4.5),"bedroom");
+  Object.assign(game.hero,{x:PAGE,z:-2});
+  expect(placePiece("bench",U+1,-1) && placePiece("locker",U+1,1) && !canPlace("turret",U,0) && !canPlace("bench",U,-1) && !canPlace("bench",U-1,0) && !canPlace("wall",U+8,0),"what goes upstairs");
+  pieceAt(U+1,1).slots[0]=newStack("ore",9); expect(have("ore")>=9 && nearby("bench"),"upstairs storage and bench");
+  Object.assign(game.hero,{x:PAGE,z:-4.5}); expect(homeAction()?.kind==="bed","no bed upstairs");
+  game=unpackGame(packGame(game)); run(.1); expect(levelOf(game.hero.x)===1 && pieceAt(U+1,1).slots[0].n===9,"upstairs after loading");
   const z=oneZombie("walker",0,9); z.mad=9; const hp=game.houseHp; run(8); expect(z.z>3 && game.houseHp<hp && game.hero.hp===100,"it should beat on the house");
+});
+test("A save from before the big map keeps everything upstairs and below ground where it was",()=>{
+  const old=unpackValueDeep(packGame(game)); old.version=10;
+  Object.assign(old.hero,{x:1024.5,z:-4.5});
+  old.pieces=new Map([["513,-1",{kind:"shelf",cx:513,cz:-1,x:1026,z:-2,hp:9,maxHp:60,rotation:0,slots:[null]}],["4,6",{kind:"campfire",cx:4,cz:6,x:8,z:12,hp:9,maxHp:60,rotation:0}]]);
+  old.taken=new Map([["-10225,-90",9],["-59,7",9],["607,-31",8]]);
+  old.zombies=[{kind:"walker",x:-20*1024+44,z:-178,originX:-20*1024+40,originZ:-170,hp:30}];
+  const now=makeWhole(old);
+  expect(now.hero.x===PAGE+.5 && now.pieces.get((PAGE/2+1)+",-1")?.x===PAGE+2 && now.pieces.get("4,6")?.x===8,"pieces");
+  expect(now.taken.get((-10*PAGE+15)+",-90")===9 && now.taken.get("-59,7")===9 && now.taken.get((PAGE/2+95)+",-31")===8,"what was taken: "+[...now.taken.keys()]);
+  expect(now.zombies[0].x===-20*PAGE+44 && now.zombies[0].originX===-20*PAGE+40,"the infected below");
 });
 test("Big buildings take all their squares, turn, and come away whole",()=>{
   richHouse(); Object.assign(game.hero,{x:0,z:4});
@@ -1779,6 +1787,18 @@ test("Farm workers respect greenhouse costs and keep the harvest when storage fi
   expect(c.cargo.food===9 && c.task==="Storage full","lost crop");
   box.slots[0]=null; work();
   expect(!loadOf(c) && countBox(box.slots,"food")===9,"retry");
+});
+
+test("A companion that lost you catches up, out of sight and on dry land",()=>{
+  testLab(); game.nodes.clear();
+  const c=freeSeven(0,12); issueOrder(c,"Follow");
+  Object.assign(game.hero,{x:90,z:12}); growLand();
+  for(let i=0;i<200;i++) { updateCrew(.05); if(gap(c,game.hero)<30) break; }
+  const far=gap(c,game.hero);
+  expect(far>18 && far<30 && crewClear(c.x,c.z) && !tooDeep(c.x,c.z),"at "+far);
+  Object.assign(c,{x:game.hero.x+1,z:12}); issueOrder(c,"Hold"); const {x}=c; Object.assign(game.hero,{x:x+120}); growLand();
+  for(let i=0;i<200;i++) updateCrew(.05);
+  expect(Math.abs(c.x-x)<2,"one that waits stays");
 });
 
 const result = crosses ? crosses + " not working" : "All good";

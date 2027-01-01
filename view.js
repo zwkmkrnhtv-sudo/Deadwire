@@ -49,7 +49,8 @@ function setUpView(canvas) {
   sun.shadow.bias = -0.0004;
   scene.add(sky, sun, sun.target);
 
-  createTerrain();
+  readPictures();
+  scene.add(oldWires());
   home={};
   for (const name of ["house","homeStuff","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","bulb","homeGlow"]) scene.add(home[name]=makeMesh(name));
   home.homeDoor.position.set(-HALF_W,.28,2.88);
@@ -150,7 +151,7 @@ function drawGame(dt, time, input) {
   clearCrowds();
   countCloseUp();
   clearMarks();
-  for (const g of groundTiles) g.visible=!below;
+  updateTerrain(here,below);
   scatter(here,dt);
   if (!below) addMatrix("contactBox",homeShadow());
   drawHome(inside,dt);
@@ -247,13 +248,12 @@ function drawGame(dt, time, input) {
     if (!drawFort(wall,base,health,dt,time)) instance(wall.kind,wall.x,base,wall.z,wall.rotation,1,0,0,.6+.4*health);
     if (night>.12 && wall.kind.endsWith("indow") && [...game.layers.keys()].length) glowAt(wall.x,base+1.5,wall.z,.7);
   }
-  if (groundTiles.length && (groundTiles[0].renderOrder<0)!==(openPits>0)) for (const g of groundTiles) g.renderOrder=openPits?-2:0;
+  for (const {ground} of terrain.values()) ground.renderOrder=openPits?-2:0;
   openPits=0;
   drawPulled(dt);
   drawPlaces(here,options.distance,dt,time);
   if (Math.hypot(hero.x,hero.z)<30) drawRadio(time);
-  for (const old of SITES) {              // one old lamp still burns in each abandoned place
-    if (night<.1 || below || Math.hypot(old[2]-here.x,old[3]-here.z)>34) continue;
+  for (const old of night<.1 || below?NOTHING:sitesAround(here.x,here.z,30)) {              // one old lamp still burns in each abandoned place
     const level=landHeight(old[2],old[3]), [lx,ly,lz]=siteLights[old[1]]||[], [x,y,z]=old.house?houseLamp(old.house):[old[2]+lx,level+ly,old[3]+lz], flicker=.82+.18*Math.sin(time*7+x)*Math.sin(time*2.3+z);
     glowAt(x,y,z,1.1*flicker);
     if (lights<lampPool.length) {

@@ -60,12 +60,12 @@ function happened(type, x = 0, z = 0, more) {
 const hordeEvery = () => game.rules.hordeEvery || SETTINGS.hordeInterval;
 const hordeDay = (day = game.day) => day % hordeEvery() === 0;
 const daysToHorde = () => (hordeEvery() - game.day % hordeEvery()) % hordeEvery();
-const phaseLength = () => game.phase === "day" ? SETTINGS.daySeconds : SETTINGS.nightSeconds;
+const phaseLength = () => game.phase === "day" ? dayLong() : nightLong();
 // Seconds until the next horde night starts, for the countdown.
 function secondsToHorde() {
-  const whole = SETTINGS.daySeconds + SETTINGS.nightSeconds;
-  if (game.phase === "night") return hordeDay() ? 0 : SETTINGS.nightSeconds - game.elapsed + (daysToHorde() - 1) * whole + SETTINGS.daySeconds;
-  return daysToHorde() * whole + SETTINGS.daySeconds - game.elapsed;
+  const whole = dayLong() + nightLong();
+  if (game.phase === "night") return hordeDay() ? 0 : nightLong() - game.elapsed + (daysToHorde() - 1) * whole + dayLong();
+  return daysToHorde() * whole + dayLong() - game.elapsed;
 }
 
 function hordeFor(day) {
@@ -94,7 +94,7 @@ function tickTime(dt) {
     const j = Math.floor(random() * (i + 1));
     [game.toSpawn[i], game.toSpawn[j]] = [game.toSpawn[j], game.toSpawn[i]];
   }
-  game.spawnGap = Math.min(SETTINGS.spawnGap, (SETTINGS.nightSeconds - 12) / game.toSpawn.length);
+  game.spawnGap = Math.min(SETTINGS.spawnGap, (nightLong() - 12) / game.toSpawn.length);
   game.spawnWait = 1;
   happened("night");
 }
@@ -138,11 +138,16 @@ function spawnEdge() {
   return Math.min(SETTINGS.spawnMost, Math.max(SETTINGS.spawnRadius, far + 9));
 }
 function spawnZombie(kind) {
-  const edge = spawnEdge();
-  const along = (random() * 2 - 1) * edge;
-  let [x, z] = [[along, -edge], [along, edge], [-edge, along], [edge, along]][Math.floor(random() * 4)];
+  const edge = spawnEdge(), home = baseSpot();
+  let x, z;
+  // They come from a side where no river or lake lies between you.
+  for (let tries = 0; tries < 14; tries++) {
+    const along = (random() * 2 - 1) * edge;
+    [x, z] = [[along, -edge], [along, edge], [-edge, along], [edge, along]][Math.floor(random() * 4)];
+    if (![.2, .35, .5, .6, .7, .8, .9, 1].some(t => tooDeep(home.x + x * t, home.z + z * t))) break;
+  }
   // Spawn outside a wall even if the player fortified the whole spawn ring, and never inside a building.
-  const base = baseSpot(), wall = () => solidAt(base.x + x, base.z + z, .45) || siteWall(base.x + x, base.z + z, .45) || siteInside(base.x + x, base.z + z);
+  const base = home, wall = () => solidAt(base.x + x, base.z + z, .45) || siteWall(base.x + x, base.z + z, .45) || siteInside(base.x + x, base.z + z);
   while (wall() && Math.max(Math.abs(x), Math.abs(z)) < edge + 40) {
     if (Math.abs(x) >= Math.abs(z)) x += Math.sign(x) * SETTINGS.cell;
     else z += Math.sign(z) * SETTINGS.cell;
@@ -566,7 +571,22 @@ function updateCrew(dt) {
 function settle(c,goal,rank,dt,close) {
   const ring=close+.6*Math.floor(Math.sqrt(rank)), far=gap(c,goal);
   if(c.stands && far<ring+.9 && sameRoom(c,goal)) return true;
-  return c.stands=crewWalk(c,goal,dt,ring,far>5 && close>1?CREW.hurry:Math.min(1,.25+(far-ring)/1.1));
+  if(goal===game.hero && far>CREW.lost && catchUp(c,dt)) return false;
+  return c.stands=crewWalk(c,goal,dt,ring,far>5 && close>1?CREW.hurry+Math.min(.9,Math.max(0,far-9)*.12):Math.min(1,.25+(far-ring)/1.1));
+}
+// The country is wide. One that lost you follows your tracks, and comes back into view behind you a little later.
+function catchUp(c,dt) {
+  c.behind=(c.behind||0)+dt;
+  const {x,z}=game.hero;
+  if(c.behind<5 || levelOf(x) || levelOf(c.x)) return false;
+  const way=Math.atan2(c.x-x,c.z-z);
+  for(let i=0;i<12;i++) {
+    const a=way+(i%2?1:-1)*Math.ceil(i/2)*.5, nx=x+Math.sin(a)*CREW.joins, nz=z+Math.cos(a)*CREW.joins;
+    if(tooDeep(nx,nz) || siteInside(nx,nz) || !crewClear(nx,nz)) continue;
+    Object.assign(c,{x:nx,z:nz,path:[],behind:0,stands:false});
+    return true;
+  }
+  return false;
 }
 // They keep out of each other's way and step aside for you. Whoever is on a way around something, or in a door, goes first.
 function makeRoom(dt) {

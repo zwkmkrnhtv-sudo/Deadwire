@@ -4,10 +4,11 @@
 // Later versions keep what you changed in a building in the same place.
 
 const PROPERTY_KINDS={ cabin:"Cabin", familyhouse:"Family house", oldhouse:"Family house", hillhouse:"Family house", farmstead:"Farmhouse", barnhall:"Barn", apartments:"Apartment building", grocer:"Shop", store:"Shop", diner:"Diner", radioshop:"Shop with a flat",
-  workshop:"Workshop", garage:"Garage", warehouse:"Warehouse", clinic:"Clinic", police:"Police station", church:"Church", lab:"Laboratory" };
+  workshop:"Workshop", garage:"Garage", warehouse:"Warehouse", clinic:"Clinic", police:"Police station", church:"Church", lab:"Laboratory",
+  bungalow:"Bungalow", townhouse:"Terraced house", school:"School", motel:"Motel", factory:"Factory", sciencehall:"Research hall", ranger:"Ranger station", boathouse:"Boathouse", bunkhouse:"Bunkhouse" };
 const PROTECTED=new Set(["relayVault"]);          // the story needs these as they are
 
-// What each part of the country is good for. The first one that fits counts. No type: nobody can settle there.
+// What each part of the heartland is good for. Beyond it the countries in atlas.js say it themselves. The first one that fits counts. No type: nobody can settle there.
 const REGIONS=[
   { name:"Military ground", at:(x,z)=>["nine","four"].some(p=>outside(PLACES[p],x,z)<8) || Math.hypot(x+118,z-112)<18 },
   { name:"Millbrook", type:"Residential neighborhood", good:"Rooms and furniture are there already, and the whole town to search is next door.", at:(x,z)=>outside(PLACES.town,x,z)<10 },
@@ -18,12 +19,20 @@ const REGIONS=[
   { name:"Quarry Hills", type:"Rural settlement", good:"Stone and ore close by, and the road to Millbrook.", at:(x,z)=>x>38 },
   { name:"Low Fields", type:"Open countryside", good:"Room to build whatever you like.", at:()=>true },
 ];
-const regionAt=(x,z)=>REGIONS.find(r=>r.at(flatX(x),z));
+const townRegions={};
+function regionAt(x,z) {
+  x=flatX(x);
+  if (inHeart(x,z)) return REGIONS.find(r=>r.at(x,z));
+  const here=countryAt(x,z).here, place=PLACES[placeAt(x,z,10)];
+  if (!place) return here;
+  const type=place.ground==="farm"?"Farmland":place.ground==="base"?"Industrial district":"Residential neighborhood", name=place.town||place.name;
+  return townRegions[name]||={name,type,good:here.good};
+}
 
 // ---------- How far your land reaches ----------
 
 const LAND={ cabin:46, town:8, country:14, post:15, step:7, steps:3 };
-const houseOf=id=>HOUSES.find(h=>h.name===id);
+const houseOf=id=>houseNamed.get(id);
 const landSeen=new Map();
 // The land that belongs to a property: from, to in both directions. Next to other buildings it ends before their wall.
 function landOf(id,reach=game.homes[id]?.reach||0) {
@@ -72,7 +81,7 @@ function whyNotLand(kind,cx,cz) {
 
 const claimed=house=>!!house && (house.home || house.name in game.homes);
 const homeName=id=>id?game.homes[id]?.name||id:"Your cabin";
-const kindOfHome=id=>{ if (!id) return "Cabin"; const h=houseOf(id); return h?PROPERTY_KINDS[h.plan.kind.replace("North","")]||"Building":"Open land"; };
+const kindOfHome=id=>{ if (!id) return "Cabin"; const h=houseOf(id); return h?PROPERTY_KINDS[baseKind(h.plan.kind)]||"Building":"Open land"; };
 function addPost(piece) {                // a boundary post makes the land around it yours
   const id="post:"+piece.cx+","+piece.cz, n=Object.keys(game.homes).filter(k=>k.startsWith("post:")).length+1;
   game.homes[id]={x:piece.x,z:piece.z,name:"Camp "+n,day:game.day,reach:0};

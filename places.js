@@ -5,22 +5,22 @@
 // a and b: how far it reaches left-right and near-far. infected: who is there when you first come.
 // nodes: things to search, at even spots. blocks: x, z, half as wide, half as deep. props: model, x, z, turn.
 const PLACES = {
-  farm:{ name:"Hollow Farm", x:-178, z:-16, a:27, b:20, risk:2, infected:{walker:9,runner:1,big:1},
+  farm:{ name:"Hollow Farm", ground:"farm", x:-178, z:-16, a:27, b:20, risk:2, infected:{walker:9,runner:1,big:1},
     nodes:[["hay",-164,-10],["hay",-162,-12],["hay",-182,-28],["hay",-164,-26],["wreck",-198,-6],["herbs",-184,0],["herbs",-180,-2],["herbs",-176,0],["herbs",-172,-2],["berries",-200,-16],["berries",-202,-20],["crate",-160,-22],["debris",-186,-14]],
     blocks:[[-159.5,-26,2.1,2.1],[-187,-4,1.2,2],[-166,-13.5,1.5,1]],
     props:[["silo",-159.5,-26,0],["tractor",-187,-4,.5],["haystack",-166,-13.5,.2],["scarecrow",-178,2,.3],["trough",-180,-19,.1],["windpump",-200,-28,.4],...[0,1,2,3,4,5,6].map(i=>["furrow",-184+i*2.2,-1,0]),...[0,1,2,3,4,5,6,7,8,9,10,11,12].map(i=>["farmFence",-203+i*4,4.2,0]),...[0,1,2,3,4,5].map(i=>["farmFence",-205,2-i*4,1.571])] },
-  town:{ name:"Millbrook", x:192, z:-62, a:46, b:46, risk:3, infected:{walker:24,runner:8,big:2}, indoors:.5,
+  town:{ name:"Millbrook", streets:[[192,-62,48,5.3],[192,-62,5.3,48]], x:192, z:-62, a:46, b:46, risk:3, infected:{walker:24,runner:8,big:2}, indoors:.5,
     nodes:[["wreck",176,-60],["wreck",212,-64],["wreck",194,-88],["wreck",190,-34],["wreck",206,-36],["wreck",216,-34],["crate",186,-84],["crate",218,-84],["crate",170,-40],["cache",228,-84],["debris",166,-84],["debris",222,-40],["debris",182,-104],["salvage",210,-38],["herbs",174,-28],["herbs",178,-24],["berries",166,-22]],
     blocks:[[196,-61.4,4.6,1.35],[226,-64,2.2,1.1],[160,-60.4,2.2,1.1],[190,-50,1.1,2.2],[152,-26,1,1]],
     props:[["junction",192,-62,0],...[1,2,3,4,5].flatMap(i=>[["street",192-i*8,-62,0],["street",192+i*8,-62,0],["street",192,-62-i*8,1.571],["street",192,-62+i*8,1.571]]),
       ["bus",196,-61.4,.12],["car",226,-64,.25],["carBurnt",160,-60.4,-.3],["car",190,-50,1.7],
       ["streetLamp",166,-67.2,0],["streetLamp",184,-67.2,0],["streetLamp",216,-67.2,0],["streetLamp",174,-56.8,3.142],["streetLamp",208,-56.8,3.142],["streetLamp",228,-56.8,3.142],["streetLamp",186.8,-84,1.571],["streetLamp",197.2,-36,-1.571],
       ["waterTower",152,-26,0],["hydrant",186.4,-67.6,0],["hydrant",198,-56.2,0],["barricade",236,-62,1.571],["barricade",148,-62,1.571],["barricade",192,-105,0],["barricade",192,-19,0],["bench2",167,-68.4,0],["bench2",176,-29,0],["phoneBox",198.6,-68.6,0],["phoneBox",185.4,-55.4,3.142]] },
-  nine:{ name:"Site Nine", x:44, z:-178, a:23, b:18, risk:4, infected:{walker:8,runner:4,big:1},
+  nine:{ name:"Site Nine", ground:"base", x:44, z:-178, a:23, b:18, risk:4, infected:{walker:8,runner:4,big:1},
     nodes:[["cache",28,-168],["cache",60,-188],["footlocker",32,-184],["footlocker",36,-184],["wreck",58,-170],["crate",30,-172],["salvage",62,-182],["debris",26,-188]],
     blocks:[[44,-190,3.1,2.3],[27,-190,1.5,1.5],[61.5,-165,1.5,1.5],[53,-181,1.35,3.1]],
     props:[["hatch",44,-188.6,0],["watchTower",27,-190,0],["watchTower",61.5,-165,0],["armyTruck",53,-181,.12],["armyTent",34,-185.4,.06],["helipad",36,-171,0],["sandbags",41,-163,0],["sandbags",49,-163,0],["radarDish",60,-191,-.6],...[0,1,2,3,4,5].map(i=>["wireFence",23+i*4,-195.6,0]),...[6,7,8,9,10].map(i=>["wireFence",23+i*4,-195.6,0]),...[0,1,2,3,4].map(i=>["wireFence",21+i*4-.2,-160.4,0]),...[8,9,10].map(i=>["wireFence",21+i*4+.4,-160.4,0]),...[0,1,2,3,4,5,6,7,8].map(i=>["wireFence",20.8,-162.4-i*4,1.571]),...[0,1,2,3,4,5,6,7,8].map(i=>["wireFence",67,-162.4-i*4,1.571])] },
-  four:{ name:"Site Four", x:150, z:172, a:24, b:20, risk:5, infected:{walker:8,runner:4,guard:4,big:1},
+  four:{ name:"Site Four", ground:"base", x:150, z:172, a:24, b:20, risk:5, infected:{walker:8,runner:4,guard:4,big:1},
     nodes:[["cache",130,184],["footlocker",134,160],["footlocker",138,160],["wreck",166,184],["crate",164,158],["salvage",170,176],["debris",128,170],["cache",172,158]],
     blocks:[[150,161.4,3.1,2.3],[165,168,2.1,2.1],[132,166,3.2,2.1],[158,183,1.35,3.1],[129,189,1.5,1.5]],
     props:[["hatch",150,161.4,0],["radioMast",165,168,0],["radioHut",132,166,0],["armyTruck",158,183,-.1],["watchTower",129,189,.1],["radarDish",140,157,.5],["radarDish",145,155.6,.2],["radarDish",157,156,-.4],["armyTent",168.5,157,-.1],["sandbags",147,189,0],["sandbags",155,189,0],
@@ -35,13 +35,21 @@ const PLACE_SITES = [
 ];
 // How far outside a place you are. Below 0 is inside.
 const outside = (place, x, z) => Math.max(Math.abs(x - place.x) - place.a, Math.abs(z - place.z) - place.b);
-const placeAt = (x, z, more = 0) => { for (const key in PLACES) if (outside(PLACES[key], x, z) < more) return key; return null; };
+// Which places reach close to a spot, sorted by squares of 64 metres. Asked for every blade of grass.
+const placesBy = new Map(), NOWHERE = [], placeCell = (x, z) => (Math.floor(x / 64) + 256) * 512 + Math.floor(z / 64) + 256;
+function sortPlaces() {
+  for (const key in PLACES) { const p = PLACES[key]; for (let a = Math.floor((p.x - p.a - 90) / 64); a <= Math.floor((p.x + p.a + 90) / 64); a++) for (let b = Math.floor((p.z - p.b - 90) / 64); b <= Math.floor((p.z + p.b + 90) / 64); b++) { const at = placeCell(a * 64, b * 64); if (!placesBy.has(at)) placesBy.set(at, []); placesBy.get(at).push(key); } }
+}
+sortPlaces();
+const placesNear = (x, z) => placesBy.get(placeCell(x, z)) || NOWHERE;
+const placeAt = (x, z, more = 0) => { for (const key of placesNear(x, z)) if (outside(PLACES[key], x, z) < more) return key; return null; };
 
 // ---------- Things there is only one of ----------
 
 const FINDS = {
   log12:{name:"Shift log",model:"archive12",about:"02:14. We pulled the power. The monitor in isolation still counted footsteps. One set was ours.",where:"Site Twelve"},
   memo12:{name:"Dispatch note",model:"archive12",about:"03:10. Twelve walked past every open door to get to the radio. I hid the plans in the southeast server room.",where:"Site Twelve"},
+  roadmap:{ name:"Road map", about:"Route 7 and every town along it, from before. Someone has drawn a circle around Arden Quay.", where:"Crossroads Hardware" },
   neural:{name:"Neural control blueprint",model:"decoder12",about:"Bring the plans to your cabin radio. Six phase cores recovered.",where:"Site Twelve"},
   battery:{ name:"Car battery", about:"Still holds a charge. For the radio.", x:-55.6, z:7.4, where:"West Garage" },
   wire:{ name:"Copper wire", about:"A whole roll. A good antenna for the radio.", x:26.2, z:31.6, where:"Relay Camp" },
@@ -179,6 +187,7 @@ function sleepPlace(key) {
 function visitPlaces() {
   const hero = game.hero;
   for (const key in PLACES) {
+    if (!game.places[key]?.awake && !placesNear(flatX(hero.x), hero.z).includes(key)) continue;
     const place = PLACES[key], far = outside(place, flatX(hero.x), hero.z);
     if (far > 34) { if (far > 60 && game.places[key]?.awake) sleepPlace(key); continue; }
     const state = placeState(key);
@@ -201,7 +210,7 @@ function visitPlaces() {
 const walkHome = () => { const { x, z } = surfaceSpot(); return fromBase(x, z) / STANCE.travel + (bunkerNow() ? 6 : 0); };
 function homeWarning() {
   if (!game.radio.fixed || game.warnedDay === game.day || game.phase !== "day" || !hordeDay() || walkHome() < 6) return;
-  if (SETTINGS.daySeconds - game.elapsed > walkHome() * 1.5 + 35) return;
+  if (dayLong() - game.elapsed > walkHome() * 1.5 + 35) return;
   game.warnedDay = game.day;
   happened("headhome", game.hero.x, game.hero.z);
 }

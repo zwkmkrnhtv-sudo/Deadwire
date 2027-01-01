@@ -91,6 +91,8 @@ Object.assign(MODELS,{
   egg:[...[[-.5,0],[.45,.3],[.05,-.5]].map(([x,z],i)=>["ball",[0xe6d8bc,0xd9b996,0xeee4cf][i],[.8,1.05,.8],[x,.45,z],[70,i*70,0],"plain"]),...repeat(14,i=>pipe(0x7c6e4a,.05,1.4,wobble(i,.7),.1,wobble(i+4,.7),90,i*31,0,"plain"))],
   friedegg:[["tube",0x2f3435,[2,.16,2],[0,.1,0],[0,0,0],"metal"],pipe(0x3a3f40,.2,1.4,1.6,.16,.4,90,68,0),...[[-.3,.1],[.35,-.25]].flatMap(([x,z],i)=>[["ball",0xf0ebdc,[1.0,.16,.9],[x,.2,z],[0,i*50,0],"plain"],["ball",0xe09a2a,[.4,.26,.4],[x,.28,z],[0,0,0],"plain"]])],
 });
+MODELS.roadmap=[canvas(0xb8ab8c,.62,.012,.44,0,.06,0,0,8),canvas(0xa89a78,.02,.02,.44,0,.07,0,0,8),canvas(0x6f8a96,.16,.004,.14,.16,.072,-.06,0,20),...[[-.12,.02,62],[.06,.08,-30],[.14,-.02,12]].map(([x,z,a])=>plainBox(0x8a3428,.26,.004,.014,x,.074,z,0,a)),canvas(0x7a9060,.14,.004,.12,-.18,.072,-.1,0,40)];
+FINDS.roadmap.model="roadmap";
 FINDS.battery.model="battery"; FINDS.wire.model="wireRoll"; FINDS.hens.model="henCrate"; FINDS.amp.model="amp"; FINDS.board.model="board";
 
 // ---------- The radio at home ----------
@@ -113,15 +115,30 @@ Object.assign(MODELS,{
 // ---------- Drawing ----------
 
 const PROP_SHADOW={car:[1.1,2.3],carBurnt:[1.1,2.3],bus:[4.7,1.5],tractor:[1.2,1.8],silo:[2.3,2.3],haystack:[1.7,1.3],waterTower:[2.2,2.2],phoneBox:[.7,.7],barricade:[3.3,.6],hydrant:[.35,.35]};
+// What stands in the places, sorted by blocks of 32 metres.
+const propsBy=new Map(), BIG_PROPS=new Set(["chimney","gantry","steelFrame","crane","canopy","dome","jetty","containerA","containerB","containerC","waterTower"]);
+function sortProps() {
+  for (const place of PLACE_LIST) for (const prop of place.props) { const key=Math.floor(prop[1]/32)+","+Math.floor(prop[2]/32); if (!propsBy.has(key)) propsBy.set(key,[]); propsBy.get(key).push(prop); }
+}
+// Shapes you will need soon are made before you get there, one at a time.
+let propWait=0;
+function prepareProps(at,far) {
+  if (propWait-->0) return;
+  propWait=6;
+  for (let a=Math.floor((at.x-far)/32);a<=Math.floor((at.x+far)/32);a++) for (let b=Math.floor((at.z-far)/32);b<=Math.floor((at.z+far)/32);b++)
+    for (const [kind] of propsBy.get(a+","+b)||NOTHING) if (!geometries[kind]) { geometryOf(kind); return; }
+  propWait=30;
+}
 function drawPlaces(hero,far,dt,time) {
   const below=levelOf(game.hero.x)<0;
-  for (const key in PLACES) {
-    const place=PLACES[key];
-    if (below || outside(place,hero.x,hero.z)>far) continue;
-    for (const [kind,x,z,yaw] of place.props) {
+  if (!propsBy.size) sortProps();
+  if (!below) prepareProps(hero,far+36);
+  for (let a=Math.floor((hero.x-far-4)/32);a<=Math.floor((hero.x+far+4)/32);a++) for (let b=Math.floor((hero.z-far-4)/32);b<=Math.floor((hero.z+far+4)/32);b++) {
+    if (below) continue;
+    for (const [kind,x,z,yaw,lift=0] of propsBy.get(a+","+b)||NOTHING) {
       if (Math.abs(x-hero.x)>far+4 || Math.abs(z-hero.z)>far+4 || Math.hypot(x-hero.x,z-hero.z)>far+4) continue;
-      const y=elevation(x,z);
-      instance(kind,x,y,z,yaw);
+      const y=elevation(x,z)+lift;
+      if (BIG_PROPS.has(kind)) setDown(kind,x,y,z,yaw); else instance(kind,x,y,z,yaw);
       if (PROP_SHADOW[kind]) addMatrix("contactBox",flatMatrix(x,z,yaw,PROP_SHADOW[kind][0]*1.25,PROP_SHADOW[kind][1]*1.25,.09));
       if (kind==="windpump") instance("windWheel",x+.55*Math.sin(yaw),y+7.3,z+.55*Math.cos(yaw),yaw,1,0,time*.7*(1+.5*Math.sin(time*.23)));
       if (kind==="streetLamp" && night>.1 && Math.floor(x)%4<2 && Math.sin(time*31+x)+Math.sin(time*7.3+x)>-1.2) { glowAt(x+1.6*Math.sin(yaw),y+5.4,z+1.6*Math.cos(yaw),1.1); poolAt(x+1.8*Math.sin(yaw),z+1.8*Math.cos(yaw),7); }

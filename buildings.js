@@ -295,11 +295,12 @@ function houseModels(kind) {
 }
 // The shapes of a building are made a few at a time while you walk toward it, so nothing hitches.
 function prepareHouses(at) {
-  for (const h of HOUSES) if (!builtHouses.has(h.kind) && Math.hypot(h.x-at.x,h.z-at.z)<options.distance+45) { houseModels(h.kind); return; }
+  const around=sitesAround(at.x,at.z,options.distance+45).flatMap(s=>s.house||[]);
+  for (const h of around) if (!builtHouses.has(h.kind) && Math.hypot(h.x-at.x,h.z-at.z)<options.distance+45) { houseModels(h.kind); return; }
   if (!waitingModels.size || !(modelTurn=!modelTurn)) return;
   // The outside of every building in sight, and the inside only of those you could walk into soon.
   let next=null, least=Infinity;
-  for (const h of HOUSES) {
+  for (const h of around) {
     const list=waitingModels.get(h.kind); if (!list) continue;
     const far=Math.hypot(h.x-at.x,h.z-at.z)-Math.max(h.wide,h.deep), inside=!list[0].endsWith(":shell");
     if (far<(inside?13:options.distance+45) && far+(inside?30:0)<least) { least=far+(inside?30:0); next=h.kind; }
@@ -310,6 +311,23 @@ function prepareHouses(at) {
   if (!list.length) waitingModels.delete(next);
 }
 MODELS.doorArrow=[["cone",0xe6c27a,[.62,.5,.16],[0,0,0],[180,0,0],"plain"],plainBox(0xe6c27a,.2,.34,.12,0,.48,0)];
+// Shapes of buildings that are far behind you are given back, so a long trip doesn't fill the phone's memory.
+const FORGET_FAR=170;
+function forgetHouses(at) {
+  const near=new Set(sitesAround(at.x,at.z,FORGET_FAR).flatMap(s=>s.house?[s.house.kind]:[]));
+  for (const kind of builtHouses) {
+    if (near.has(kind) || kind.includes("@") || homeHouse()?.kind===kind) continue;
+    const gone=new Set(Object.keys(MODELS).filter(n=>n.startsWith(kind+":")));
+    if ([...sameModel.values()].some(n=>gone.has(n))) continue;      // a changed building still uses parts of it
+    for (const name of gone) {
+      geometries[name]?.dispose(); delete geometries[name]; delete MODELS[name];
+      const batch=batches.get(name);
+      if (batch) { scene.remove(batch); batch.dispose(); batches.delete(name); }
+    }
+    builtHouses.delete(kind); waitingModels.delete(kind);
+    return;                              // one kind at a time
+  }
+}
 // After a change most parts of a building are still the same: those keep their model, the others are made new.
 const sameModel=new Map();
 function renewModels(house) {

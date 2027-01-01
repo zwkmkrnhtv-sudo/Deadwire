@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.49: A country to explore (Jan 1)
+
+**New**
+- The world is about 17 times bigger: 2 by 2 kilometers, or 4 square kilometers. Everything you know is still in the middle of it.
+- Nine regions, each with its own trees, soil and reason to go: Tallpine Forest, Halden Heights, Graywater, Sillmoor, Barrow Fields, Sorrel Downs, Kesterfield Outskirts, Arden Lakeland and Broadwood.
+- Roads that lead somewhere: Route 7 and six more roads, dirt tracks, eight bridges, a river, a creek, a lake and three ponds. Wide enough for cars later.
+- 16 new places. Among them Kesterfield, the biggest town, the harbor at Arden Quay, the foundry and container yards of Graywater, the farm village Barrowby, little Thornby, a motel stop on Route 7, a logging camp and the research station at Halden.
+- 138 new buildings you can go into, 163 in all: bungalows, townhouses, a school, a motel, factories, a ranger house, boathouses and more. You can claim almost all of them.
+- A new map. Drag it, pinch it or turn the wheel. It shows the names of regions and towns, roads, how far things are, and soft fog where you haven't been. There is a road map to find at Crossroads Hardware.
+- New things to search in schools, workshops, boathouses and the research station.
+- You hear water near the river, and your steps sound different on asphalt, bridges and in shallow water.
+
+**Changed**
+- A day lasts half as long again in new worlds, so a trip fits into it. You can change that when you start a world. Older worlds keep their day.
+- Companions run faster when they fall behind. One that lost you catches up after a while.
+- Hordes come from a side without deep water, and walk around it.
+- Scouts look for what is near them first.
+
+**Under the hood**
+- Only the land near you is there. The rest is made as you walk, and what is far behind you is given back.
+- Older saves open as they were, and the new land is waiting around them.
+
+**Tests**
+- Every road walked from end to end, in and out of all 163 buildings, worlds from 0.25 and 0.47, claims and storage after a trip to the other end of the world, and hordes at a headquarters in Graywater and by the lake.
+
 ## 0.48: What dying means, and the way out (Jan 1)
 
 **New**

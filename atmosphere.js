@@ -94,7 +94,7 @@ function blendHours(shares) {
 }
 function drawLight(dt, time) {
   const day=game.phase==="day";
-  const fraction=clamp01(game.elapsed/(day?SETTINGS.daySeconds:SETTINGS.nightSeconds));
+  const fraction=clamp01(game.elapsed/(day?dayLong():nightLong()));
   const dawn=day?step01(.16,0,fraction):0, dusk=day?step01(.76,.95,fraction):0, dark=day?step01(.96,1.02,fraction):0;
   // How dark it is, for the lamps: they come on at dusk and go out after sunrise.
   const goal=isUnder(game.hero.x)?1:day?Math.max(dusk*.5+dark,dawn*.35):1;

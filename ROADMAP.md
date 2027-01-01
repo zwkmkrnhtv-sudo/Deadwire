@@ -54,7 +54,9 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.46 | 4, 5, 16, 23: hands that hold tools, clothes with seams, softer cabin light, phone layout | live |
 | 0.47 | 16: the same night colors on every graphics setting | live |
 | 0.48 | **A bigger world** (WORLD.md) 1: death settings, Hardcore, front doors from inside | live |
-| 0.49 on | 2: the world grows to kilometers in tested steps: loading, regions, roads, towns, map | now |
+| 0.49 | 2: 2 by 2 kilometers with nine regions, roads, bridges, water, 16 new places, 138 new buildings, a new map | live |
+| 0.50 | 3: reasons to travel: finds and technologies that only one region has, new signals | now |
+| 0.51 on | 4: balance for long trips, graphics, detail, bugs | planned |
 | Next | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |

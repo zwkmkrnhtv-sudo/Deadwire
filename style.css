@@ -250,3 +250,8 @@ summary { min-height:40px; padding:9px 0; cursor:pointer; color:var(--amber); }
 .property .row.lab { margin:0 0 8px; }
 .row.lab input { min-height:40px; box-sizing:border-box; padding:4px 10px; font-size:16px; color:inherit; background:#0d1213; border:1px solid var(--line); border-radius:3px; min-width:0; flex:0 1 220px; }
 #content button:disabled { opacity:.45; cursor:default; }
+
+/* The map you can move: the buttons lie on it. */
+.mapframe { position:relative } #map { touch-action:none; cursor:grab; background:#171d1f; aspect-ratio:1; user-select:none; -webkit-user-select:none } #map text { paint-order:stroke; stroke:#11161799; stroke-width:.18em; stroke-linejoin:round; pointer-events:none } #map .country { stroke:none }
+.maptools { position:absolute; right:8px; bottom:8px; display:grid; gap:6px } .maptools button { width:40px; height:40px; padding:0; font-size:20px; line-height:1; background:#1b2224e6; border:1px solid #4a5654; border-radius:4px; color:#e8eae2 }
+button.entry[data-map] { text-align:left; width:100%; font:inherit; color:inherit }

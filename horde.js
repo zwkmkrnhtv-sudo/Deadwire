@@ -1,7 +1,7 @@
 // How a horde finds its way in. They look for the gap in your walls, or for the weakest spot, and take that.
 // So a way you leave open on purpose, with traps in it, works. Brutes and gas carriers do not look: they go straight for the wall.
 
-const MARCH={ far:32, again:1.4, wear:5, tree:3, ruin:5, full:7, climb:3 };        // far: in squares from the house. wear: how much wall counts as one square of walking
+const MARCH={ far:32, again:1.4, wear:5, tree:3, ruin:5, water:80, full:7, climb:3 };        // far: in squares from the house. wear: how much wall counts as one square of walking
 const STRAIGHT=new Set(["big","gas"]), CLIMBS=new Set(["wall","gate"]);
 SETTINGS.zombies.climber={ hp:45, speed:3.3, damage:11, breaks:4, size:.92, climbs:1.5 };
 SETTINGS.zombies.gas={ hp:75, speed:1.75, damage:12, breaks:0, size:1.04, burst:{reach:3.6, pieces:120, foes:75, hero:34, house:70, fuse:1.4} };
@@ -19,7 +19,7 @@ const marchCell=at=>[at%marchSize-MARCH.far+middle.cx,Math.floor(at/marchSize)-M
 // What it costs to step into each square. Only what stands there is looked at, so this is quick.
 let ruins=null;                          // the old places never move
 function squareCosts(climbs) {
-  if (!ruins) { ruins=new Float64Array(marchSize*marchSize); for (let at=0;at<ruins.length;at++) { const [cx,cz]=marchCell(at); ruins[at]=siteWall(cx*2,cz*2,.5) || siteInside(cx*2,cz*2)?MARCH.ruin:1; } }
+  if (!ruins) { ruins=new Float64Array(marchSize*marchSize); for (let at=0;at<ruins.length;at++) { const [cx,cz]=marchCell(at); ruins[at]=siteWall(cx*2,cz*2,.5) || siteInside(cx*2,cz*2)?MARCH.ruin:1; if (tooDeep(cx*2,cz*2,.5)) ruins[at]=MARCH.water; } }
   const into=ruins.slice(), put=(cx,cz,cost)=>{ const at=marchAt(cx,cz); if (at>=0) into[at]=Math.max(into[at],cost); };
   for (const n of game.nodes.values()) if (NODE_RADIUS[n.kind] && !n.returnDay) put(n.cx,n.cz,MARCH.tree);
   for (const p of game.pieces.values()) {

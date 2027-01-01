@@ -2,7 +2,7 @@
 
 What the owner asked for on Jan 1, retold section by section with nothing left out. Where it differs from `DIRECTION.md`, this one counts.
 
-**For scale:** someone marked as HumanitZ's developer wrote "16km2" in the game's Steam discussion "map size?" on Sep 18, 2023. Nothing newer and reliable was found. So about 16 square kilometers is a reference, not a promise. Deadwire before this was 304 by 304 m, about 0.09 square kilometers.
+**For scale:** someone marked as HumanitZ's developer wrote "16km2" in the game's Steam discussion "map size?" on Sep 18, 2023. Nothing newer and reliable was found. So about 16 square kilometers is a reference, not a promise. Deadwire before this was 482 by 482 m, about 0.23 square kilometers (older notes say 304 m, from before 0.13). Since 0.49 it is 2 by 2 km, 4 square kilometers.
 
 1. **Death penalties**, chosen when a world is made, each explained there. *Keep everything*: you come back with all you carried and wore. *Inventory only*: the backpack is lost; clothes, hotbar and tools in it stay. *Lose everything*: backpack, hotbar, clothes and equipment are lost. Never lost in Normal: buildings, claimed places, stored resources, research, companions, machines, finished goals. It costs the player, not the world.
 2. **Normal and Hardcore.** Normal: you come back at the active headquarters. Hardcore: one life, no coming back, a last screen with statistics; the world stays in the saves list and no save is deleted silently. Hardcore overrides the penalty, is explained first and needs a confirmation. Kept apart from difficulty.

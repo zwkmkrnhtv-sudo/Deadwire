@@ -20,6 +20,8 @@ const ROOMS={
   waiting:{ name:"Waiting room", door:"glazed", first:1 },
   cell:{ name:"Cell", door:"bars", first:9 },
   lockers:{ name:"Locker room", door:"metal", first:6, loot:"lockerroom" },
+  class:{ name:"Classroom", door:"office", first:5, loot:"classroom" },
+  slip:{ name:"Boat hall", door:"plank", first:3 },
   garage:{ name:"Garage", door:"metal", first:4 },
   works:{ name:"Work floor", door:"metal", first:3 },
   lab:{ name:"Lab", door:"lab", first:8 },
@@ -44,13 +46,22 @@ const ROOM_PLANS={
   warehouse:["O:office W:works","A:office"],
   relayVault:["A:lab B:lab H:hall C:ward D:lab","R:office L:lab H:hall S:store W:works"],
   lab:["A:lab S:store B:lab H:hall C:office L:waiting D:ward"],
+  bungalow:["B:bedroom T:bath K:kitchen H:hall C:bedroom L:living"],
+  townhouse:["K:kitchen H:stairs L:living","A:bedroom H:hall B:bedroom T:bath"],
+  school:["A:class B:class C:class O:office H:hall D:dining K:kitchen T:bath"],
+  motel:["E:bath F:bath G:bath I:bath A:bedroom B:bedroom C:bedroom D:bedroom O:office"],
+  factory:["O:office W:works","A:office"],
+  sciencehall:["L:lab S:store M:lab H:hall C:ward R:waiting D:lockers","O:office A:lab B:lab H:hall P:office Q:lab"],
+  ranger:["L:living H:stairs K:kitchen","R:office B:bedroom H:hall A:bedroom"],
+  boathouse:["W:slip O:office"],
+  bunkhouse:["B:bedroom T:bath L:lockers"],
   cabin2:["*:living"], cabin3:["*:living","*:bedroom"],
 };
 const roomPlans={};
 function roomTypes(kind,floor) {
   const key=kind+floor;
   if (roomPlans[key]) return roomPlans[key];
-  const line=(ROOM_PLANS[kind.replace("North","")]||ROOM_PLANS[{oldhouse:"familyhouse",hillhouse:"familyhouse",farmstead:"familyhouse"}[kind]]||[])[floor]||"";
+  const line=(ROOM_PLANS[baseKind(kind)]||ROOM_PLANS[{oldhouse:"familyhouse",hillhouse:"familyhouse",farmstead:"familyhouse"}[baseKind(kind)]]||[])[floor]||"";
   return roomPlans[key]=Object.fromEntries(line.split(" ").filter(Boolean).map(t=>t.split(":")));
 }
 // The room at a square of a building, or null.
@@ -68,5 +79,5 @@ function roomHere(x,z) {
 function doorStyle(house,door) {
   const [a,b]=SIDE_WAY[door.side], i=(door.x-a)/2, j=(door.z-b)/2, sides=[roomAt(house,door.level,i,j),roomAt(house,door.level,i+a,j+b)].filter(Boolean);
   const style=sides.sort((p,q)=>q.first-p.first)[0]?.door||"plain";
-  return style==="swing" && LOOT_PLACE[house.plan.kind.replace("North","")]==="house"?"glazed":style;      // the steel one is for the diner
+  return style==="swing" && LOOT_PLACE[baseKind(house.plan.kind)]==="house"?"glazed":style;      // the steel one is for the diner
 }
