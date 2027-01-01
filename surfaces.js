@@ -112,7 +112,7 @@ const shared={
   moonlit:{value:0},
   surfaceMap:{value:pictureStack(SURFACES.map(()=>new Uint8Array([128,128,128,60])),1)}, clock:{value:0}, hero:{value:new THREE.Vector3()}, coverRadius:{value:22}, coverCentre:{value:new THREE.Vector2()},
   groundMask:{value:maskPicture()}, groundMap:{value:pictureStack([0,1,2,3].map(()=>new Uint8Array([84,74,52,128])),1)}, wet:{value:0},
-  studio:{value:0}, clouds:{value:new THREE.Vector3()}, building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
+  studio:{value:0}, labelMap:{value:null}, clouds:{value:new THREE.Vector3()}, building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
   sightMap:{value:null}, sightBox:{value:new THREE.Vector4()}, sightSpan:{value:new THREE.Vector2(999,-999)},     // darkness.js
 };
 
@@ -199,7 +199,7 @@ function surfaceMaterial(level,tall,road="") {
       "#include <common>\nattribute vec3 surf;\nattribute vec4 edge;\nvarying vec3 vSurf;\nvarying vec4 vEdge;\nvarying float vUp,vAcross;")
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvSurf=surf; vEdge=edge; vUp=position.y; vAcross=abs(position.z);");
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>
-      uniform sampler2DArray surfaceMap;
+      uniform sampler2DArray surfaceMap; uniform sampler2D labelMap;
       ${road?"uniform sampler2DArray groundMap;":""}
       varying vec3 vSurf; varying vec4 vEdge; varying float vUp,vAcross;
       vec4 grain; float layer;`)
@@ -215,6 +215,8 @@ function surfaceMaterial(level,tall,road="") {
         layer==2.||layer==6.?mix(base,vec3(.19,.07,.028)*(.45+grain.r*1.3),.85):
         layer==3.?mix(base,vec3(.075,.095,.035)*(.5+grain.r),.7):
         layer==4.?base*vec3(.62,.6,.52):layer==7.?vec3(grey)*vec3(.8,.72,.62):base*.82;
+      if(layer>10.5) { vec4 ink=texture2D(labelMap,vSurf.xy); if(ink.a<.3) discard; base=ink.rgb*diffuseColor.rgb; }
+      rubbed*=1.-studio*(layer==2.?.6:.3);      // the backpack shows a thing at its best
       if(layer<7.5) base=mix(base,aged,rubbed*(layer==1.?.62:layer==3.?.55:.8));
       // Seams between planks and blocks are dark. The rims of metal are rubbed bright.
       float rim=min(min(vEdge.x,vEdge.y),min(vEdge.z,vEdge.w));
@@ -228,6 +230,8 @@ function surfaceMaterial(level,tall,road="") {
     if(!simple) shader.fragmentShader=shader.fragmentShader
     .replace("#include <roughnessmap_fragment>",`
       float roughnessFactor=layer==2.?mix(.26+.26*grain.r,.95,grain.a):layer==6.?mix(.42,.95,grain.a):layer==1.?.60+.28*grain.r:layer<.5?.48+.34*grain.r:.94;`)
+    // Dark steel still mirrors: its color is what it throws back.
+    .replace("#include <lights_physical_fragment>","diffuseColor.rgb=mix(diffuseColor.rgb,pow(diffuseColor.rgb,vec3(.66))*.84,metalnessFactor);\n#include <lights_physical_fragment>")
     // Bare metal is metal; painted metal and rust are not.
     .replace("#include <metalnessmap_fragment>",`
       float most=max(vColor.r,max(vColor.g,vColor.b)), bare=1.-smoothstep(.2,.45,(most-min(vColor.r,min(vColor.g,vColor.b)))/(most+.01));
@@ -238,7 +242,7 @@ function surfaceMaterial(level,tall,road="") {
         vec3 seen=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);
         float soft=.10+.7*material.roughness, horizon=.07*sin(atan(seen.x,seen.z)*9.)+.05*sin(atan(seen.x,seen.z)*23.);
         vec3 mirrored=mix(hemisphereLights[0].groundColor*.6,hemisphereLights[0].skyColor*1.15,smoothstep(-soft,soft,seen.y-horizon*(1.-material.roughness)));
-        mirrored+=hemisphereLights[0].skyColor*studio*(2.6*smoothstep(.70-.3*soft,.78+.2*soft,dot(seen,vec3(-.53,.62,.58)))+1.1*smoothstep(.80-.3*soft,.9,dot(seen,vec3(.88,.25,-.40))));
+        mirrored+=hemisphereLights[0].skyColor*studio*(1.9*smoothstep(.70-.3*soft,.78+.2*soft,dot(seen,vec3(-.53,.62,.58)))+1.1*smoothstep(.80-.3*soft,.9,dot(seen,vec3(.88,.25,-.40))));
         radiance+=mirrored*RECIPROCAL_PI;
       #endif`)
     .replace("#include <normal_fragment_maps>",`

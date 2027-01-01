@@ -50,6 +50,7 @@ function setUpView(canvas) {
   scene.add(sky, sun, sun.target);
 
   readPictures();
+  shared.labelMap.value=labelTexture();
   scene.add(oldWires());
   home={};
   for (const name of ["house","homeStuff","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","bulb","homeGlow"]) scene.add(home[name]=makeMesh(name));
@@ -323,6 +324,7 @@ function drawGhost(input) {
 
 // Pictures for the tool buttons, taken of the real models. A new piece gets its picture for free.
 let TABLE = null;
+const LONG_TOOLS = new Set(["pry","driver","wrench","shovel","mallet","pliers","hoe"]);
 function takePicture(names) {
   if (flat) return "";
   const size = 256, ratio = renderer.getPixelRatio();
@@ -334,6 +336,8 @@ function takePicture(names) {
   for (const name of names) {
     const model = new THREE.Mesh(geometryOf(name), materialOf(paintFor(name)));
     if (name.startsWith("hold_") && !name.endsWith("can")) { model.rotation.set(.1,name.includes("bow")?-1.1:1.1,-.72,"ZXY"); model.updateMatrixWorld(); }      // long things lie across the picture
+    else if (LONG_TOOLS.has(name)) { model.rotation.set(-.43,.68,-.66,"YXZ"); if (name==="mallet" || name==="pry") model.rotateY(-1.35); model.updateMatrixWorld(); }
+    else if (names.length===1 && FINE.has(name)) { model.rotation.y=.34; model.updateMatrixWorld(); }              // its front to you
     model.castShadow = model.receiveShadow = true;
     size3.expandByObject(model);
     studio.add(model);
@@ -344,20 +348,20 @@ function takePicture(names) {
   shared.hero.value.set(0,900,0);        // or it cuts a hole, to look through to you
   shared.mist.value.w = 0;
   // Stand far enough back that tall things fit in the picture too.
-  const ball = size3.getBoundingSphere(new THREE.Sphere());
-  eye.position.set(3.4, 2.5, 4.2).normalize().multiplyScalar(.94 * (names[0].startsWith("hold_") ? ball.radius * (names[0]==="hold_can" ? 3.8 : 2.75) : Math.max(1.05, ball.radius) * 3.75)).add(ball.center);
+  const ball = size3.getBoundingSphere(new THREE.Sphere()), hung = (names[0].startsWith("hold_") && names[0]!=="hold_can") || LONG_TOOLS.has(names[0]);
+  eye.position.set(3.4, 2.5, 4.2).normalize().multiplyScalar(.94 * (names[0]==="hold_can" ? ball.radius * 3.9 : hung ? ball.radius * (LONG_TOOLS.has(names[0]) ? 3.1 : 2.85) : Math.max(1.05, ball.radius) * 3.75)).add(ball.center);
   eye.lookAt(ball.center);
   // A lamp from the left that throws real shadows, a cool one from behind for the outline, and a table to stand on.
   lamp.target.position.copy(ball.center); lamp.position.copy(ball.center).addScaledVector(new THREE.Vector3(-.62, .78, .5), ball.radius * 4);
   back.target.position.copy(ball.center); back.position.copy(ball.center).add(new THREE.Vector3(1.5, .9, -1.8));
   lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.radius = 4; lamp.shadow.normalBias = ball.radius * .012;
   Object.assign(lamp.shadow.camera, { left: -ball.radius * 1.5, right: ball.radius * 1.5, top: ball.radius * 1.5, bottom: -ball.radius * 1.5, near: ball.radius, far: ball.radius * 8 });
-  if (!names[0].startsWith("hold_")) {
-    const wide = ball.radius * 2.1, table = new THREE.Mesh(new THREE.PlaneGeometry(wide * 2, wide * 2).rotateX(-Math.PI / 2), TABLE ||= new THREE.MeshLambertMaterial({ color: 0x5c625f, map: roundPicture(false), transparent: true, depthWrite: false }));
-    table.position.set(ball.center.x, size3.min.y - .005, ball.center.z); table.receiveShadow = true; table.renderOrder = -1;
-    studio.add(table);
-  }
-  shared.studio.value = 1;
+  const wide = ball.radius * (hung ? 1.75 : 2.1), table = new THREE.Mesh(new THREE.PlaneGeometry(wide * 2, wide * 2), TABLE ||= new THREE.MeshLambertMaterial({ color: 0x5c625f, map: roundPicture(false), transparent: true, depthWrite: false }));
+  if (hung) { table.position.copy(ball.center).addScaledVector(eye.position.clone().sub(ball.center).normalize(), -ball.radius * .45); table.lookAt(eye.position); }      // long things hang on a board
+  else { table.rotation.x = -Math.PI / 2; table.position.set(ball.center.x, size3.min.y - .005, ball.center.z); }
+  table.receiveShadow = true; table.renderOrder = -1;
+  studio.add(table);
+  shared.studio.value = hung ? .55 : 1;
   renderer.setPixelRatio(1);
   renderer.setSize(size, size, false);
   renderer.setClearColor(0x1f2425, 1);        // the same as --tile in style.css
