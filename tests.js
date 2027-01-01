@@ -544,6 +544,23 @@ test("Doors: a new one opens and closes, holds as long as its kind, and nobody c
     for (const d of [...h.plan.doors]) { const q=partAt(h,h.ox+d.x+d.level*PAGE,h.oz+d.z); if (q?.type==="edge") for (const o of partOptions(q)) if (o.id.startsWith("wall:") && !o.no) changePart(q,o.id); }
     const all=h.plan.floors.reduce((n,f)=>n+f.squares.length,0); expect(squaresReached(h,h.plan)===all,"closed off: "+squaresReached(h,h.plan)+" of "+all);
 });
+test("Removing an open door and building a new one does not reopen the replacement",()=>{
+  const h=ownHouse("Blue house");
+  let p=null;
+  for(const [key,e] of floorOf(h,0).edges) {
+    if(e.type!=="wall") continue;
+    const [i,j,side]=key.split(","),[a,b]=SIDE_WAY[side], q=partNear(h,0,+i*2+a,+j*2+b);
+    if(q?.type==="edge" && partOptions(q).some(o=>o.id==="door:metal" && !o.no) && changePart(q,"door:metal")) { p=q; break; }
+  }
+  expect(p,"no place for the first door");
+  const door=doorsNear(p.x,p.z,.5)[0];
+  expect(door && useSiteDoor(door) && doorOpenAt(h,door.door.n),"first door did not open");
+  expect(changePart(partAt(h,p.x,p.z),"remove"),"could not remove the door");
+  game=unpackGame(packGame()); growLand();
+  expect(changePart(partAt(h,p.x,p.z),"door:metal"),"could not build a replacement");
+  const replacement=doorsNear(p.x,p.z,.5)[0];
+  expect(replacement && !replacement.open && houseWall(h,p.x,p.z,.3,false),"a brand new door inherited the removed door's open state");
+});
 test("Furniture goes and the floor changes, and it is all there after loading",()=>{
   const h=ownHouse("Blue house"), s=h.plan.floors[0].plan.stuff.find(s=>standAt(...s).wide), at=standAt(...s), n=h.plan.floors[0].plan.stuff.length, p=partNear(h,0,at.x,at.z); expect(p.type==="stuff","picked "+p?.type);
     expect(changePart(p,"remove") && h.plan.floors[0].plan.stuff.length===n-1 && !houseWall(h,p.x,p.z,.1),"still there");
