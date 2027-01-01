@@ -19,6 +19,7 @@ let recoil=0;
 const bends=JOINTS.map(()=>new THREE.Quaternion()), bendTurn=new THREE.Euler(), hipMove=new THREE.Vector3(), rootM=new THREE.Matrix4();
 const bend=(bone,x=0,y=0,z=0)=>bends[bone].setFromEuler(bendTurn.set(x,y,z,"YXZ"));
 const reachA=new THREE.Vector3(), reachB=new THREE.Vector3(), reachC=new THREE.Vector3(), reachQ=new THREE.Quaternion();
+const foreWay={L:new THREE.Vector3(),R:new THREE.Vector3()};       // which way each forearm points
 // Bends an arm so the hand lands on a spot in front of the chest. out says which way the elbow points.
 function reachFor(side,target,out) {
   const s=side==="L"?1:-1, upper=B["arm"+side], fore=B["fore"+side], root=JOINTS[upper], a=ARM.upper, b=.35;
@@ -29,6 +30,7 @@ function reachFor(side,target,out) {
   reachB.set(s*(out??.55),-1,-.45); reachB.addScaledVector(reachA,-reachB.dot(reachA)).normalize();
   reachC.copy(reachA).multiplyScalar(along).addScaledVector(reachB,up);                   // the elbow, from the shoulder
   reachB.copy(reachA).multiplyScalar(far).sub(reachC).normalize();                          // from elbow to hand
+  foreWay[side].copy(reachB);
   bends[upper].setFromUnitVectors(reachA.set(s*.0596,-.998,0).normalize(),reachC.normalize());
   bends[fore].setFromUnitVectors(reachA.set(s*.0167,-.998,.056).normalize(),reachB.applyQuaternion(reachQ.copy(bends[upper]).invert()));
 }
@@ -110,6 +112,16 @@ const ONE_HAND=new Set(["blade","can","repair"]);
 // Slow back, quick strike, and the strike lands two thirds of the way in.
 const strokeCurve=u=>u<.46?-Math.sin(u/.46*1.571):u<.66?-1+2*((u-.46)/.2)**2:1-smoother((u-.66)/.34);
 
+// Fists close around whatever you hold. Each one sits on the handle and points away from its own forearm.
+const fists={L:new THREE.Matrix4(),R:new THREE.Matrix4()}, gripping={L:false,R:false}, fistX=new THREE.Vector3(), fistY=new THREE.Vector3(), fistZ=new THREE.Vector3();
+function closeFist(side,at,along,size=1.16) {
+  fistY.set(...along).applyQuaternion(toolQ);
+  fistZ.copy(foreWay[side]).addScaledVector(fistY,-foreWay[side].dot(fistY));
+  if (fistZ.length()<.25) fistZ.addScaledVector(fistX.set(0,0,1).applyQuaternion(toolQ),.6).addScaledVector(fistY,-fistZ.dot(fistY));
+  fistZ.normalize(); fistX.crossVectors(fistY,fistZ).normalize();
+  fists[side].makeBasis(fistX,fistY,fistZ).scale(toolS.setScalar(size)).setPosition(at);
+  gripping[side]=true;
+}
 const toolM=new THREE.Matrix4(), toolQ=new THREE.Quaternion(), toolP=new THREE.Vector3(), toolS=new THREE.Vector3(), handL=new THREE.Vector3();
 function holdTool(kind,[x,y,z,rx,ry,rz],oneHand,pose) {
   // From far away a weapon is drawn a little bigger, so you can still tell which one you hold.
@@ -117,16 +129,16 @@ function holdTool(kind,[x,y,z,rx,ry,rz],oneHand,pose) {
   const [right,left,real]=GRIPS[kind]||[0,0,1], scale=real*grow;
   if (kind==="bow") {                    // the left hand holds it, the right one draws the string
     toolQ.setFromEuler(bendTurn.set(rx,ry,rz,"YXZ")); toolP.set(x,y,z);
-    reachFor("L",toolP,.7);
+    reachFor("L",toolP,.7); closeFist("L",toolP,[0,1,0]);
     if (pose.aim>.3) { handL.set(0,-.01,-.33-.36*(pose.draw||0)).multiplyScalar(grow).applyQuaternion(toolQ).add(toolP); reachFor("R",handL,1.3); }
     toolM.compose(toolP,toolQ,toolS.setScalar(grow));
     return;
   }
   toolQ.setFromEuler(bendTurn.set(rx,ry,rz,"YXZ"));
   toolP.set(x,y,z);
-  reachFor("R",toolP,.6);
-  if (ITEMS[kind]?.gun) { handL.set(.03,.0,.27).multiplyScalar(scale).applyQuaternion(toolQ).add(toolP); reachFor("L",handL,.7); }
-  else if (!oneHand && left) { handL.set(0,(left-right)*scale,0).applyQuaternion(toolQ).add(toolP); reachFor("L",handL,.7); }
+  reachFor("R",toolP,.6); closeFist("R",toolP,[0,1,0]);
+  if (ITEMS[kind]?.gun) { handL.set(.03,.0,.27).multiplyScalar(scale).applyQuaternion(toolQ).add(toolP); reachFor("L",handL,.7); closeFist("L",handL,[0,0,1]); }
+  else if (!oneHand && left) { handL.set(0,(left-right)*scale,0).applyQuaternion(toolQ).add(toolP); reachFor("L",handL,.7); closeFist("L",handL,[0,1,0]); }
   toolM.compose(toolP,toolQ,toolS.setScalar(scale)).multiply(boneLocal.makeTranslation(0,-right,0));
 }
 
@@ -149,6 +161,7 @@ function heroParts() {
   on.add(on.has(PARTS.jacket)?PARTS.jacket:PARTS.shirt);
   if (!on.has(PARTS.pack) && !on.has(PARTS.bigPack)) on.add(PARTS.bag);
   if (!on.has(PARTS.helmet)) on.add(game.hero.style?.cap===false?PARTS.hair:PARTS.cap);
+  for (const side of ["L","R"]) if (!gripping[side]) on.add(PARTS["hand"+side]);
   return bit(...on);
 }
 function rootAt(actor,yaw,scale,lift=0,tilt=0,roll=0) {
@@ -213,6 +226,7 @@ function animateHero(dt,time,input) {
     for (const side of ["L","R"]) { const s=side==="L"?1:-1, hits=(side==="L")===!!left; reachFor(side,handL.set(s*(hits?.14-.12*out:.16),1.36,hits?.24+.4*out:.26),.8); }
   }
   if (pose.open>0 && !stroke && !blow) { const out=Math.sin(Math.min(1,pose.open*1.15)*Math.PI); reachFor("L",handL.set(.1,1.02+.06*out,.2+.34*out),.7); }
+  gripping.L=gripping.R=false;
   if (hold && !down) holdTool(hold,shape,ONE_HAND.has(hold)||(!stroke && !blow && !item?.gun)||pose.open>0,pose);
   let root;
   if (down) {
@@ -226,6 +240,7 @@ function animateHero(dt,time,input) {
     boneLocal.multiplyMatrices(root,boneFrames[B.chest]).multiply(toolM);
     addMatrix("hold_"+hold+(hold==="crossbow" && (hero.wait>.25 || !ammoFor(item.gun))?"Spent":""),boneLocal);
     if (hold==="bow") drawBowString(boneLocal,pose.draw||0);
+    for (const side of ["L","R"]) if (gripping[side]) addMatrix("fist"+side,boneLocal.multiplyMatrices(root,boneFrames[B.chest]).multiply(fists[side]));
   }
 }
 // The string runs from tip to tip through your fingers.

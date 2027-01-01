@@ -218,3 +218,16 @@ MODELS.hold_spearEnd=[part(lathe([[1.15,.02],[1.9,.019],[2.02,.012]],{n:12,sharp
 MODELS.arrows=repeat(5,i=>MODELS.arrow.map(([a,c,size,[x,y,z],t,k])=>[a,c,size.map(v=>v*2.4),[x*2.4+(i-2)*.2,(y-1.3)*2.4+.12*(i%2),z*2.4+.1*(i%3)],t,k])).flat();
 MODELS.hold_bowPicture=[...MODELS.hold_bow,part("tube",0xe4dbc0,"plain",[0,0,-.33],[0,0,0],[.008,1.27,.008])];
 Object.assign(PIECE_MODELS,Object.fromEntries(["club","spear","bat","blade","hammer","bow","crossbow","can","axe","pick"].map(k=>[k,["hold_"+k]])),{ spear:["hold_spearEnd"], bow:["hold_bowPicture"], arrow:["arrows"] });
+
+// ---------- The fists that hold them ----------
+
+// The handle runs up through the middle, the forearm comes from behind. Right hand; the left one is its mirror image.
+const fist=side=>{
+  const s=side==="R"?1:-1, leather=(p,n)=>shade(0x8a6a48,.72+.5*noisy(p.x,p.y,p.z,40)+.18*n.y), put=line=>line.map(([x,y,z])=>[x*s,y,z]);
+  const rings=[[-.098,.03,.036],[-.07,.029,.033],[-.045,.03,.037],[-.015,.027,.044],[.018,.022,.046],[.036,.015,.043]];      // from the wrist to the knuckles
+  return [part(skin(rings.map(([z,w,half])=>softBox(w,half,.012).map(([x,y])=>[x-(z<-.05?.016:.034)*s,y,z])),{sharp:50,paint:leather}),0xffffff,"cloth"),
+    ...repeat(4,i=>{ const y=.034-.0225*i, r=i===3?.9:1; return part(cord(put([[-.036,y,.03],[-.014,y,.046*r],[.016,y-.001,.041*r],[.031,y-.002,.018],[.024,y-.002,-.003]]),.0235*r,9),0x86664a,"cloth"); }),
+    part(cord(put([[-.03,.03,-.03],[-.004,.049,-.022],[.022,.047,-.001],[.034,.038,.02]]),.026,8),0x8d6d4c,"cloth"),
+    part(winding(-.094,-.08,y=>.034,.01,1),0x4b382a,"cloth",[-.016*s,0,0],[90,0,0])];
+};
+MODELS.fistR=fist("R"); MODELS.fistL=fist("L");
