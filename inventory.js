@@ -132,6 +132,13 @@ function stashMatching(box) {
     if (game.slots[i] && countIn(box, game.slots[i].key) && sendStack(i, game.slots, box)) moved++;
   return moved;
 }
+// Empties the backpack into a box. What is in your hands stays with you, and so does what it shoots with.
+function stowAll(box) {
+  let moved = 0;
+  const keeps = new Set(game.slots.slice(0, SETTINGS.belt).map(s => ITEMS[s?.key]?.gun?.ammo).filter(Boolean));
+  for (let i = SETTINGS.belt; i < game.slots.length; i++) if (game.slots[i] && !keeps.has(game.slots[i].key) && sendStack(i, game.slots, box)) moved++;
+  return moved;
+}
 function dropAt(x, z, stacks) {
   stacks = stacks.filter(Boolean);
   if (stacks.length) game.drops.push({ kind: "pickup", x, z, slots: stacks });

@@ -135,7 +135,7 @@ function sow(list,crop) {
   return n;
 }
 
-Object.assign(WILD,{ rawwater:"lakes and rivers", herb:"herb bushes, and plots you sow yourself" });
+Object.assign(WILD,{ wood:"trees", stone:"rocks", fiber:"herb bushes and hay", hide:"animals you hunt", rawwater:"lakes and rivers", herb:"herb bushes, and plots you sow yourself" });
 
 // ---------- Recipes ----------
 

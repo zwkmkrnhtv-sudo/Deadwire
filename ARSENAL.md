@@ -36,6 +36,7 @@ companion equipment and modules.
 - The rarest equipment needs exploring, research, trade or hard encounters.
 
 ## Menus and inventory
+- [x] All of this section (0.68): pictures, search, what is missing and where it is, one page for all your goods, thousands of random moves as a test.
 - Ingredients, what is missing, what is in storage, which research unlocks it and how production is going.
 - Which attachment fits which gun is clear. Condition and amounts are always right.
 - Storage, belts and machines work together.

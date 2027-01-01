@@ -74,7 +74,7 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.65 | Arsenal and industry 1: seven guns, twelve parts you can see, a page to change them, condition, ammunition, noise, a longer view through a scope | live |
 | 0.66 | Arsenal and industry 2: wounds and medicine, clean water, four crops, four things to wear, medical bench, purifier, alarm, electric fence, big battery | live |
 | 0.67 | Arsenal and industry 3: seven machines, a goods depot, belts that turn and sort, work to order, companions at machines, a production page | live |
-| next | 4: clearer crafting and backpack menus, nothing lost or doubled | next |
+| 0.68 | Arsenal and industry 4: crafting and building as pictures with what is missing, search, all your goods on one page, tests that nothing is lost or doubled | live |
 | Later | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
 | Later | Five to ten bosses in laboratories, military sites and bunkers, each with two or three attacks you read from how they move | planned |
