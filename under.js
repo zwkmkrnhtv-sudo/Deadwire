@@ -3,8 +3,10 @@
 const CONCRETE=0x7d7f7a, HAZARD=0xc8952f, COLD=0xbfe4e6;
 const hazard=(w,h,x,y,z,n=5,d=.03)=>repeat(n,i=>plainBox(i%2?0x1c1c1a:HAZARD,w/n,h,d,x-w/2+w*(i+.5)/n,y,z));
 Object.assign(MODELS,{
-  uWall:[cement(CONCRETE,2.0,3.1,2.0,0,1.55,0),plainBox(0x4c5a55,2.02,.95,2.02,0,.48,0),plainBox(0xa8a48f,2.03,.07,2.03,0,.98,0),plainBox(0x1a1d1e,2.0,.06,2.0,0,3.12,0),plainBox(0x2a2e2e,2.04,.12,2.04,0,.06,0)],
-  uWallLow:[cement(CONCRETE,2.0,.62,2.0,0,.31,0),plainBox(0x4c5a55,2.02,.5,2.02,0,.27,0),plainBox(0x1f2324,1.98,.05,1.98,0,.64,0),plainBox(0x2a2e2e,2.04,.12,2.04,0,.06,0)],
+  // Each part of a bunker has its own paint along the wall: green for the corridors, blue for the laboratory, red around the big hall.
+  ...Object.fromEntries([["",0x5d7a66],["Lab",0x53788a],["Hall",0x84493a],["Live",0x8f7a4c]].flatMap(([part,band])=>[
+    ["uWall"+part,[cement(CONCRETE,2.0,3.1,2.0,0,1.55,0),cement(band,2.02,.95,2.02,0,.48,0),plainBox(0xa8a48f,2.03,.07,2.03,0,.98,0),cement(0x2b2f2f,2.0,.06,2.0,0,3.12,0),plainBox(0x2a2e2e,2.04,.12,2.04,0,.06,0)]],
+    ["uWallLow"+part,[cement(CONCRETE,2.0,.62,2.0,0,.31,0),cement(band,2.02,.5,2.02,0,.27,0),cement(0x2b2f2f,1.98,.05,1.98,0,.64,0),plainBox(0x2a2e2e,2.04,.12,2.04,0,.06,0)]]])),
   uFloor:[cement(0x5f625e,1.98,.12,1.98,0,-.06,0),plainBox(0x34383a,2,.1,2,0,-.075,0)],
   uFloorB:[cement(0x676a65,1.98,.12,1.98,0,-.06,0),plainBox(0x34383a,2,.1,2,0,-.075,0),...repeat(5,i=>plainBox(0x45463f,.03+.02*(i%2),.012,.5+.3*(i%3),wobble(i,.8),.004,wobble(i+4,.6),0,i*41))],
   uFloorLab:[...sides.flatMap(a=>sides.map(b=>cement((a*b>0)?0x8d9591:0x838b88,.97,.12,.97,a*.495,-.06,b*.495))),plainBox(0x34383a,2,.1,2,0,-.075,0)],
@@ -76,7 +78,8 @@ function drawUnder(hero,dt,time,lights) {
       for (let a=-1;a<2 && !edge;a++) for (let d=-1;d<2;d++) if (open(i+a,j+d)) edge=true;
       if (!edge) continue;
       const low=open(i-ex,j-ez) || open(i-ex,j) && ex || open(i,j-ez) && ez;
-      instance(low?"uWallLow":"uWall",x,0,z,0);
+      const part=j<=b.arena?"Hall":j<=b.lab?"Lab":[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]].some(([a,d])=>"Bt".includes(letterAt(b,i+a,j+d)))?"Live":"";
+      instance((low?"uWallLow":"uWall")+part,x,0,z,0);
       if (low) continue;
       for (const [a,d,yaw] of [[0,1,0],[1,0,1.571],[0,-1,3.142],[-1,0,-1.571]]) {
         if (!open(i+a,j+d)) continue;
@@ -125,7 +128,8 @@ function drawUnder(hero,dt,time,lights) {
   lamps.sort((a,c)=>(a[0]-hero.x)**2+(a[1]-hero.z)**2-(c[0]-hero.x)**2-(c[1]-hero.z)**2);
   lamps.forEach(([x,z,gx,gz],i)=>{
     const flick=s.power?(hash(Math.round(x),Math.round(z))>.8 && Math.sin(time*23+x)>.6?.35:1):.55+.45*Math.sin(time*2.4);
-    glowAt(gx,2.65,gz,(s.power?1.0:.9)*flick);
+    glowAt(gx,2.65,gz,(s.power?.75:.8)*flick);
+    for (const size of [5.5,4,2.4]) addMatrix("lightPool",flatMatrix(x+(x-gx)*1.6,z+(z-gz)*1.6,0,size*flick,size*flick,.05));
     if (i>1 || lights>=lampPool.length-1) return;
     const lamp=lampPool[lights++];
     lamp.position.set(x,2.6,z); lamp.color.setHex(s.power?0xd6eef0:0xff4a30); lamp.intensity=(s.power?46:26)*flick;
@@ -149,11 +153,12 @@ function drawSeven(b,x,z,dt,time) {      // it stands quietly behind the glass a
 function underLight() {
   const s=bunkerState(bunkerNow().key);
   sunWay.set(.3,1.2,.42).normalize();
-  sun.color.setHex(s.power?0xcfe2e6:0xffb09a); sun.intensity=s.power?1.9:1.0;
+  sun.color.setHex(s.power?0xcfe2e6:0xffb09a); sun.intensity=s.power?2.5:1.25;
   sun.position.copy(spotAt).addScaledVector(sunWay,62);
-  sky.color.setHex(s.power?0xa9c3c8:0x7d6f78); sky.groundColor.setHex(0x2c2a2a); sky.intensity=s.power?1.7:1.25;
+  sky.color.setHex(s.power?0xa9c3c8:0x7d6f78); sky.groundColor.setHex(0x4a4642); sky.intensity=s.power?2.3:1.6;
   air.air.setHex(0x0a0d0f);
   shared.mist.value.set(air.air.r,air.air.g,air.air.b,.1);
   scene.background.copy(air.air); scene.fog.color.copy(air.air);
+  materialOf("lightPool").color.setHex(s.power?0xdff0ec:0xff8a6a); materialOf("lightPool").opacity=.8;
   materialOf("halo").opacity=.4; materialOf("halo").color.setHex(s.power?0xa8dfe6:0xff5a38);
 }

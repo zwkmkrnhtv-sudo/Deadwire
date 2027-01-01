@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38: Lights on (Jan 1)
+
+**New**
+- Bunkers are clearly brighter once the power is on, and every lamp throws a pool of light on the floor. Without power they stay dim, with red emergency light.
+- Each part of a bunker has its own paint on the walls: green corridors, a blue laboratory, yellow living quarters and a red hall at the end.
+
 ## 0.37: The builder (Jan 1)
 
 **New**

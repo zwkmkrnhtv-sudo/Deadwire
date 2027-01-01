@@ -143,7 +143,7 @@ function drawLight(dt, time) {
   materialOf("warmth").opacity=.13+night*.2;
   materialOf("lightPool").opacity=night*.95;
   materialOf("glow").color.setScalar(.75+.5*night);
-  if(isUnder(game.hero.x)) underLight(); else materialOf("halo").color.setHex(0xffb669);
+  if(isUnder(game.hero.x)) underLight(); else { materialOf("halo").color.setHex(0xffb669); materialOf("lightPool").color.setHex(0xffd9a0); }
   updateDust(time); if(cellar) dust.visible=false;
   drawRain();
 }
