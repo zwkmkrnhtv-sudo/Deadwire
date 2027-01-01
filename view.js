@@ -66,6 +66,7 @@ function setUpView(canvas) {
   scene.add(houseGlow);
   setUpTorch();
   setUpTracks();
+  setUpDrift();
   setUpDust();
   setUpEffects();
 
@@ -277,6 +278,7 @@ function drawGame(dt, time, input) {
   if (isUnder(hero.x)) lights=drawUnder(hero,dt,time,lights);
   if (!inside && night>.12) glowAt(0,2.7,3.2,1.6);
   drawTorch(hero,below,dt);
+  drawDrift(hero,below,dt,time);
   if ((night>.2||below) && lights<lampPool.length && !inside) {          // you always see a little around you; the lamp on your cap is in torch.js
     const lamp=lampPool[lights++], ahead=.4;
     lamp.position.set(here.x+Math.sin(hero.angle)*ahead,elevation(hero.x,hero.z)+(siteInside(hero.x,hero.z)?2.6:3.4),hero.z+Math.cos(hero.angle)*ahead);

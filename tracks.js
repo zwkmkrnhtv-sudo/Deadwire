@@ -21,33 +21,38 @@ function setUpTracks() {
   const most=TRACKS.most.Ultra, shape=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
   shape.setAttribute("look",new THREE.InstancedBufferAttribute(new Float32Array(most*4),4));      // when it was made, how dark, which picture, how long it stays
   const paint=new THREE.ShaderMaterial({ transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2, uniforms:{clock:shared.clock,sole:{value:solePicture()}},
-    vertexShader:`attribute vec4 look; uniform float clock; varying vec2 vAt; varying float vDark;
+    vertexShader:`attribute vec4 look; uniform float clock; varying vec2 vAt; varying float vDark, vMud;
       void main() {
+        vMud=step(1.5,look.z);
         float age=clock-look.x;
-        vDark=look.y*smoothstep(look.w,look.w*.45,age)*step(0.,age);
-        vAt=vec2((uv.x+look.z)*.5,1.-uv.y);
+        vDark=look.y*(1.-smoothstep(look.w*.45,look.w,age))*step(0.,age);
+        vAt=vec2((uv.x+look.z-2.*vMud)*.5,1.-uv.y);
         gl_Position=vDark<.01?vec4(2.,2.,2.,1.):projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
       }`,
-    fragmentShader:`uniform sampler2D sole; varying vec2 vAt; varying float vDark;
-      void main() { gl_FragColor=vec4(.045,.036,.026,texture2D(sole,vAt).a*vDark); }`});
+    fragmentShader:`uniform sampler2D sole; varying vec2 vAt; varying float vDark, vMud;
+      void main() {                 // pressed into the earth it is dark with a raised edge; carried onto a street it is dried mud
+        float a=texture2D(sole,vAt).a, edge=max(0.,texture2D(sole,vAt+vec2(.03,.05)).a-a);
+        vec3 pressed=mix(vec3(.010,.008,.006),vec3(.30,.24,.17),clamp(edge*1.4-a,0.,1.));
+        gl_FragColor=vec4(mix(pressed,vec3(.040,.023,.011),vMud),max(a,edge*.55*(1.-vMud))*vDark);
+      }`});
   tracks=new THREE.InstancedMesh(shape,paint,most);
   tracks.frustumCulled=false; tracks.count=0; tracks.renderOrder=1; tracks.at=0; tracks.carried=new WeakMap();
   scene.add(tracks);
 }
 // How clearly somebody's foot shows here, and how long it stays.
-const printHere={dark:0,life:0};
+const printHere={dark:0,life:0,mud:0};
 function readGround(x,z,who) {
   const on=ground(x,z), wet=typeof weather==="undefined"?0:weather.rain, carried=tracks.carried.get(who)||0;
-  printHere.dark=0; printHere.life=TRACKS.life*(1-.6*wet);
+  printHere.dark=0; printHere.mud=0; printHere.life=TRACKS.life*(1-.6*wet);
   if (on==="puddle") { tracks.carried.set(who,9); return; }
   if (on==="hard" || on==="wood") {      // only what the soles brought along
-    printHere.dark=.5*Math.min(1,carried/7); printHere.life=TRACKS.life*.8;
-    if (wet>.3 && on==="hard" && !siteInside(x,z)) { printHere.dark=Math.max(printHere.dark,.3); printHere.life=5; }
+    printHere.dark=.62*Math.min(1,carried/7); printHere.mud=2; printHere.life=TRACKS.life*.8;
+    if (wet>.3 && on==="hard" && !siteInside(x,z)) { printHere.dark=Math.max(printHere.dark*.6,.35); printHere.mud=0; printHere.life=5; }
     tracks.carried.set(who,Math.max(0,carried-1));
     return;
   }
   const s=groundAt(x,z), soft=s.dirt*(1-.6*s.gravel);
-  printHere.dark=.12+.62*soft+.2*wet*(1-s.gravel);
+  printHere.dark=.16+.7*soft+.2*wet*(1-s.gravel);
   if (soft>.3 || wet>.4) tracks.carried.set(who,Math.min(9,carried+3));
 }
 const trackTurn=new THREE.Quaternion(), trackLean=new THREE.Quaternion();
@@ -59,10 +64,10 @@ function leavePrint(who,foot,size,dragged) {
   transform.position.set(foot.x+Math.sin(foot.yaw)*.07*size,foot.y+.03,foot.z+Math.cos(foot.yaw)*.07*size);
   trackLean.setFromUnitVectors(UP,house?UP:slope(foot.x,foot.z));
   transform.quaternion.copy(trackLean).multiply(trackTurn.setFromAxisAngle(UP,foot.yaw));
-  transform.scale.set(.17*size,1,long);
+  transform.scale.set(.2*size,1,long*1.12);
   transform.updateMatrix();
   tracks.setMatrixAt(i,transform.matrix);
-  a.setXYZW(i,shared.clock.value,Math.min(.8,printHere.dark),dragged?1:0,printHere.life);
+  a.setXYZW(i,shared.clock.value,Math.min(.95,printHere.dark*1.35),(dragged?1:0)+printHere.mud,printHere.life);
   tracks.count=Math.max(tracks.count,i+1);
   tracks.instanceMatrix.needsUpdate=a.needsUpdate=true;
 }
@@ -72,6 +77,7 @@ function printsOf(who,size,limp=0) {
   if (!feet) return;
   for (const foot of [feet.L,feet.R]) if (foot.trod) {
     foot.trod=false;
+    if (!levelOf(who.x) && look.level!=="Low" && inView(foot.x,foot.z)) stirUp(who,foot,poseOf(who).speed||0);
     if (Math.abs(foot.x-flatX(game.hero.x))+Math.abs(foot.z-game.hero.z)<TRACKS.far) leavePrint(who,foot,size,foot===feet.L && limp>.35);
   }
 }
