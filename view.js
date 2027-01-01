@@ -192,6 +192,7 @@ function drawGame(dt, time, input) {
   }
   drawCrew(hero,options.distance,dt,time);
   drawFolk(here,options.distance,below,dt,time);
+  if (!below) drawMeet(here,options.distance);
   drawWaves(dt);
   drawBlasts(dt);
   if (ramFalls) { ramFalls.t+=dt; BOSS_LOOKS[ramFalls.z.kind](ramFalls.z,dt,time,ramFalls.t); if (ramFalls.t>3.8) ramFalls=null; }

@@ -351,8 +351,8 @@ const cover={x:1e9,z:0,game:null,built:-1};
 function updateCover(hero) {
   const built=game.builds, moved=Math.hypot(hero.x-cover.x,hero.z-cover.z);
   if(!isUnder(game.hero.x)) growAhead(hero);
-  if(moved<2.5 && cover.game===game && cover.built===built && Math.abs(cover.yaw-lens.yaw)<.5 && !cover.dirty) return;
-  Object.assign(cover,{x:hero.x,z:hero.z,game,built,yaw:lens.yaw,dirty:false});
+  if(moved<2.5 && cover.game===game && cover.built===built && cover.meet===game.meet && Math.abs(cover.yaw-lens.yaw)<.5 && !cover.dirty) return;
+  Object.assign(cover,{x:hero.x,z:hero.z,game,built,meet:game.meet,yaw:lens.yaw,dirty:false});
   const radius=look.cover, reach=radius+2.5, cx=hero.x-lens.toEyeX*2, cz=hero.z-lens.toEyeZ*2;
   shared.coverCentre.value.set(cx,cz);
   shared.coverRadius.value=radius;
@@ -360,6 +360,8 @@ function updateCover(hero) {
   for(const p of game.pieces.values()) for(const [a,b] of SETTINGS.pieces[p.kind].size?cellsOf(p.kind,p.cx,p.cz,p.rotation):[[p.cx,p.cz]]) covered.add(a*4096+b);
   for(const h of changedNear(hero)) if(h.plan.changed) for(const [i,j,c] of h.plan.floors[-h.plan.low].squares) if(c===NEW_ROOM) covered.add((h.ox/2+i)*4096+h.oz/2+j);
   for(const p of game.layers.values()) if(p.kind!=="roof") covered.add(p.cx*4096+p.cz);
+  const old=game.meet?.kind==="camp" && game.meet;           // and not where people slept until lately
+  if(old) for(let a=toCell(old.x-5);a<=toCell(old.x+5);a++) for(let b=toCell(old.z-5);b<=toCell(old.z+5);b++) if(Math.hypot(a*2-old.x,b*2-old.z)<5+hash(a,b)) covered.add(a*4096+b);
   const coveredBlocks=new Set();
   for(const key of covered) { const b=(key%4096+6144)%4096-2048, a=Math.round((key-b)/4096); for(const x of [a*2-1.8,a*2+1.8]) for(const z of [b*2-1.8,b*2+1.8]) coveredBlocks.add(Math.floor(x/4)*4096+Math.floor(z/4)); }
   for(const kind of coverKinds) {

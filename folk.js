@@ -142,7 +142,7 @@ function decide(p) {
     if (raider && p.hp<p.maxHp*.28 || !FIGHTS.has(p.role)) {
       if (raider) { p.runs=9; p.fears=foe; sayAs(p,"runs",true); return {what:"flee",from:foe}; }
       if (gap(foe,p)<(p.plan?.what==="flee"?12:8)) { sayAs(p,"fear"); return {what:"flee",from:foe}; }
-    } else { if (foe!==hero) sayAs(p,foe.kind?"fight":"raid"); return {what:"fight",foe}; }
+    } else { if (foe!==hero) sayAs(p,foe.kind?p.spot?"needhelp":"fight":"raid"); return {what:"fight",foe}; }
   }
   if (raider && unit.hail) return {what:"face",close:p.role==="boss"?3.4:7+p.look%3};
   if (talkingTo===p || greets(p)) return {what:"face"};
@@ -151,10 +151,11 @@ function decide(p) {
 // Somebody friendly looks up when you come close for the first time that day.
 function greets(p) {
   const hero=game.hero, g=game.folk.groups[p.group];
+  if (p.bait && gap(p,hero)<18) sayAs(p,"bait");
   if (isRaider(p.group) || hero.dead || isUnder(hero.x) || gap(p,hero)>5.5) { p.greet=0; return false; }
   if (p.greeted!==game.day && !(game.folk.hush>game.played) && clearWay(p,hero)) {
     p.greeted=game.day; p.greet=4.5; game.folk.hush=game.played+4;
-    sayAs(p,followers()?"beasts":g.met?p.role==="guard"?"guardKnown":"hello":p.role==="guard"?"guard":PEOPLES[p.group].kind==="shy"?"shy":"first",true);
+    sayAs(p,p.spot && game.meet?.kind==="walk"?"walk":followers()?"beasts":g.met?p.role==="guard"?"guardKnown":"hello":p.role==="guard"?"guard":PEOPLES[p.group].kind==="shy"?"shy":"first",true);
     g.met||=game.day;
   }
   return p.act!=="sit" && (p.greet=(p.greet||0)-FOLK.think)>0;
@@ -292,7 +293,7 @@ function enrage(unit) {
 function meetRaiders(dt) {
   const f=game.folk, hero=game.hero;
   for (const unit in f.units) {
-    const u=f.units[unit], all=folkNear.filter(p=>unitOf(p)===unit && standingFolk(p));
+    const u=f.units[unit], all=folkNear.filter(p=>unitOf(p)===unit && standingFolk(p) && !p.hiding);
     if (!all.length || !isRaider(all[0].group) || u.angry) continue;
     u.rest=Math.max(0,(u.rest||0)-dt);
     const near=all.reduce((a,b)=>gap(a,hero)<gap(b,hero)?a:b), far=gap(near,hero);

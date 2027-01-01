@@ -175,6 +175,9 @@ const SOUNDS={
   groan:()=>SOUNDS.moan(),
   // People: a few mumbled syllables, never words. Everybody has a pitch of their own.
   speech:()=>{ const base=105+Math.random()*95, n=3+Math.floor(Math.random()*4); for (let i=0,at=0;i<n;i++) { const long=.07+Math.random()*.09, v=base*(.9+Math.random()*.28); tone(v,v*(i===n-1?.82:1.05),long,.05,"sawtooth",at); hiss(520+Math.random()*900,long,.05,5,"bandpass",at); at+=long+.02+Math.random()*.03; } },
+  needhelp:()=>{ [0,.34].forEach((d,i)=>{ tone(310,420-40*i,.2,.05,"sawtooth",d); hiss(900,.2,.05,4,"bandpass",d); }); },
+  calls:()=>SOUNDS.call(),
+  helped:()=>SOUNDS.standing(),
   hail:()=>{ tone(900,1500,.16,.05,"sine"); tone(1500,1050,.24,.05,"sine",.18); },
   raid:()=>{ [98,92,87].forEach((n,i)=>tone(n,n*.97,.5,.09,"sawtooth",i*.16)); hiss(180,.5,.2,1,"lowpass"); },
   folkdown:()=>{ hiss(160,.22,.3,1,"lowpass"); tone(150,80,.2,.07,"triangle"); },

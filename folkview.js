@@ -52,6 +52,21 @@ function drawCampLights(here,far,dt,time,lights) {
   return lights;
 }
 
+// A camp nobody came back to: what stands there, and a page under a stone.
+function drawMeet(here,far) {
+  const m=game.meet;
+  if (m?.kind!=="camp" || Math.hypot(m.x-here.x,m.z-here.z)>far+6) return;
+  const lay=LAYS[TALES[m.tale].lay];
+  for (const [kind,x,z,turn,w,d] of lay.props) {
+    instance(kind,m.x+x,elevation(m.x+x,m.z+z),m.z+z,turn);
+    if (w) addMatrix("contactBox",flatMatrix(m.x+x,m.z+z,turn,w*1.3,d*1.3,.09));
+  }
+  const [px,pz]=lay.page, x=m.x+px, z=m.z+pz, y=elevation(x,z);
+  instance("letter",x,y,z,.5,1.7);
+  if (!m.read) { addMatrix("warmth",flatMatrix(x,z,0,.9,.9,.2)); instance("glint",x,y+.9+.1*Math.sin(clockNow()*2.2),z,clockNow()*1.4,.7); }
+}
+const clockNow=()=>performance.now()/1000;
+
 // ---------- Words and names ----------
 
 const overHead=[];
@@ -73,7 +88,7 @@ function drawWords() {
   };
   if (playing && !panel && !isUnder(game.hero.x)) {
     const talk=folkNear.filter(p=>p.awake && p.says && inView(p.x,p.z)).sort((a,b)=>gap(a,game.hero)-gap(b,game.hero)).slice(0,3);
-    for (const p of talk) label(p,p.says,isRaider(p.group)?"says foe":"says",p.act==="sit"?1.6:2.15);
+    for (const p of talk) label(p,p.says,isRaider(p.group) && !p.bait?"says foe":"says",p.act==="sit"?1.6:2.15);
     const near=folkInReach()?.who;
     if (near && !talk.includes(near)) label(near,near.name+" · "+ROLE_NAMES[near.role],isRaider(near.group)?"name foe":"name",near.act==="sit"?1.55:2.1);
   }

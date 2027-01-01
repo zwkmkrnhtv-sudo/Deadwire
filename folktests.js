@@ -174,6 +174,62 @@ function testFolk({test,expect,run,still,freshGame}) {
     expect(strikeDeal(p,{[key]:1},{[last]:1})==="full" && JSON.stringify(game.slots)===before,"something is gone");
   });
 
+
+  // ---------- On the way ----------
+  const wild=(x=500,z=-120)=>{ freshGame(); game.day=7; game.elapsed=5; Object.assign(game.hero,{x,z,hp:100,hunger:100,safe:1e9}); game.zombies=[]; game.animals=[]; const at=meetSpot(x,z,30,90); expect(at,"no spot"); return at; };
+  const goTo=(m,d=5)=>{ const x=game.meet.x, z=game.meet.z; for (let a=0;a<6.28;a+=.4) if (!walkBlocked(x+Math.sin(a)*d,z+Math.cos(a)*d,.5)) { Object.assign(game.hero,{x:x+Math.sin(a)*d,z:z+Math.cos(a)*d}); break; } growLand(); };
+  test("Nothing happens near home, in a town, in the water or on a road",()=>{
+    freshGame(); game.day=7; let found=0;
+    for (let i=0;i<60;i++) { const x=(random()-.5)*1700, z=(random()-.5)*1700, at=meetSpot(x,z,60,100); if (!at) continue; found++; expect(Math.hypot(at.x,at.z)>=MEET.home && !placeAt(at.x,at.z,MEET.place) && !tooDeep(at.x,at.z,2) && !siteInside(at.x,at.z),"at "+Math.round(at.x)+", "+Math.round(at.z)); const r=roadNear(at.x,at.z); expect(!r || r.d>ROAD_KINDS[r.line.kind].half+6,"on the road"); }
+    expect(found>30,"hardly ever a spot: "+found);
+    freshGame(); Object.assign(game.hero,{x:3,z:9}); live(30); expect(!game.meet,"in the yard");
+  });
+  test("A long walk meets something now and then, not all the time",()=>{
+    let met=0, walks=0;
+    for (let n=0;n<10;n++) {
+      freshGame(); game.day=5+n%2*3; game.elapsed=5; walks++;
+      for (let i=0;i<900;i++) { const t=i/900; Object.assign(game.hero,{x:-700+1400*t,z:520-60*Math.sin(t*9),hp:100}); meetScan=0; updateMeet(.5); if (game.meet) { met++; endMeet(); } }
+    }
+    expect(met>=6 && met<=walks*2.5,met+" in "+walks+" walks");
+  });
+  test("People in trouble: help them, and they thank you and remember it",()=>{
+    for (const kind of ["stand","call"]) {
+      const m=startMeet(kind,wild()); goTo(m,30); live(2);
+      expect(game.meet.stage==="on" && foesAt(game.meet).length>=3,kind+": nobody attacks");
+      const group=game.meet.group, before=game.folk.groups[group].standing, drops=game.drops.length;
+      goTo(m,7); live(1.5); game.zombies=[]; game.meet.people.forEach(p=>{ p.down=Math.min(p.down||0,.1); }); live(3);
+      expect(game.meet.stage==="over" && game.folk.groups[group].standing>before && game.drops.length>drops && game.folk.saved>0,kind+": no thanks "+game.meet.stage);
+      const standing=game.folk.groups[group].standing; live(4); expect(game.folk.groups[group].standing===standing && game.drops.length===drops+1,kind+": thanks twice");
+      Object.assign(game.hero,{x:game.meet.x+400,z:game.meet.z}); live(1.5); expect(!game.meet && game.meetRest>100,kind+": never over");
+    }
+  });
+  test("A camp nobody came back to has a bag and a page, and the page leads you on",()=>{
+    for (let tale=0;tale<TALES.length;tale++) {
+      const at=wild(); startMeet("camp",at); game.meet.tale=tale; goTo(0,20); live(2); game.zombies=[];
+      const t=TALES[tale], lay=LAYS[t.lay];
+      expect(t.goods.every(([key])=>ITEMS[key]),t.name+" has something that doesn't exist");
+      expect(game.drops.some(d=>d.meet && d.slots.length===t.goods.length),t.name+" has no bag");
+      for (const [x,z] of [lay.bag,lay.page]) expect(!walkBlocked(at.x+x,at.z+z,.2),t.name+": something stands on it at "+x+", "+z);
+      expect(lay.props.some(p=>p[4] && walkBlocked(at.x+p[1],at.z+p[2],.3)),"you walk through the tent");
+      Object.assign(game.hero,{x:at.x+lay.page[0],z:at.z+lay.page[1]+.8}); expect(pageInReach()?.tale===tale,"out of reach");
+      const n=game.folk.rumors.length; const r=readPage(); expect(!r || game.folk.rumors.length===n+1,"not on the map"); expect(readPage()===null && game.folk.tales.includes(tale),"twice");
+    }
+  });
+  test("The trick by the road: they only want your things, and walking on costs nothing",()=>{
+    const at=wild(); game.hero.safe=0; receive({wood:60}); startMeet("trap",at); goTo(0,30); live(2);
+    expect(!game.folk.units.nest.hail && !game.folk.units.nest.angry,"they show themselves too early");
+    goTo(0,4.5); live(1.2); expect(game.meet.sprung && game.folk.units.nest.hail,"nothing happens");
+    Object.assign(game.hero,{x:at.x+60,z:at.z}); live(2); expect(!game.folk.units.nest.hail && !game.folk.units.nest.angry,"they never let go");
+  });
+  test("What you meet is still there after loading",()=>{
+    for (const kind of ["stand","camp","walk","trap","call"]) {
+      startMeet(kind,wild(),{angle:1}); goTo(0,28); live(1);
+      const back=unpackGame(packGame(game)).meet, m=game.meet;
+      expect(back && back.kind===kind && back.stage===m.stage && back.people.length===m.people.length && back.people.every((p,i)=>p.name===m.people[i].name && p.group===m.people[i].group && !!p.bait===!!m.people[i].bait),kind+" is gone");
+    }
+    for (const bad of [{kind:"nonsense",x:1,z:1,day:1,people:[]},{kind:"camp",x:1,z:1,day:1,tale:99,people:[]},{kind:"walk",x:"a",people:[]},{kind:"walk",x:1,z:1,day:1,group:"fold",people:[null]},5]) expect(readMeet(bad)===null,"takes a broken one");
+  });
+
 }
 function equipNone() { game.selected=game.slots.findIndex(s=>!s); }
 function strikeNear() { landBlow(); }

@@ -1,7 +1,7 @@
 // What you run into on the way: people who need help, a camp nobody came back to, travellers, and sometimes a trick.
-// One thing at a time, never close to home, and never twice in one day. Drawing is in folkview.js.
+// One thing at a time, never close to home. Drawing is in folkview.js.
 
-const MEET={ firstDay:2, rest:.55, look:25, near:62, far:96, end:150, home:120, place:46, wake:44, call:{ day:3, chance:.45, near:150, far:380, left:1.4 }, trap:6 };
+const MEET={ firstDay:2, rest:.8, look:25, near:62, far:96, end:150, home:120, place:46, wake:44, call:{ day:3, chance:.45, near:150, far:380, left:1.4 }, trap:6 };
 // Who is out there, by the camp they belong to. The name, the body, what they do and what they carry.
 const WANDERERS={
   landing:[["Teal","folk2","guard","bow"],["Corrie","folk4","hand",""],["Hob","folk1","guard","axe"],["Minnow","folk2","hand",""]],
@@ -32,11 +32,11 @@ const guestOf=(m,i)=>({group:m.group,...m.people[i]});
 function makeGuest(saved,group) {
   const maxHp=saved.role==="boss"?130:saved.role==="raider"?85:saved.role==="guard"?130:100;
   return {id:saved.id,group:saved.group||group,name:saved.name,model:saved.model,role:saved.role,weapon:saved.weapon||"",maxHp,hp:Number.isFinite(saved.hp)?Math.max(1,Math.min(maxHp,saved.hp)):maxHp,gone:saved.gone||0,met:saved.met||0,asked:saved.asked||0,fed:saved.fed||0,
-    look:folkNumber(saved.id)%99991,spot:saved.spot,x:saved.x??saved.spot[0],z:saved.z??saved.spot[1],angle:0,act:"stand",awake:false,wait:0,mind:0,scan:0,path:[]};
+    look:folkNumber(saved.id)%99991,spot:saved.spot,x:saved.x??saved.spot[0],z:saved.z??saved.spot[1],angle:0,act:"stand",awake:false,wait:0,mind:0,scan:0,path:[],bait:!!saved.bait,hiding:!!saved.hiding};
 }
 function packMeet(m) {
   if (!m) return null;
-  return {...m,people:m.people.map(p=>({id:p.id,group:p.group,name:p.name,model:p.model,role:p.role,weapon:p.weapon,hp:Math.round(p.hp),gone:p.gone,met:p.met,asked:p.asked,fed:p.fed,spot:p.spot,x:p.x,z:p.z}))};
+  return {...m,people:m.people.map(p=>({id:p.id,group:p.group,name:p.name,model:p.model,role:p.role,weapon:p.weapon,hp:Math.round(p.hp),gone:p.gone,met:p.met,asked:p.asked,fed:p.fed,spot:p.spot,x:p.x,z:p.z,...(p.bait?{bait:true}:{}),...(p.hiding?{hiding:true}:{})}))};
 }
 function readMeet(saved) {
   const known=["stand","camp","call","walk","trap"];
@@ -52,18 +52,28 @@ const NOTHING_THERE=[];
 
 // ---------- Where and when ----------
 
-// A dry, open spot, away from home, towns, houses and camps.
+// How much grows or lies within so many metres: trees, rocks and scrap stand on every second square.
+function growthAt(x,z,reach) {
+  let n=0;
+  for (let i=Math.ceil((x-reach)/4)*2;i*2<=x+reach;i+=2) for (let j=Math.ceil((z-reach)/4)*2;j*2<=z+reach;j+=2)
+    if (Math.hypot(i*2-x,j*2-z)<reach && !["","herbs","mushrooms","stones"].includes(wildAt(i,j))) n++;
+  return n;
+}
+// A dry, open spot, away from home, towns, houses and camps. The emptiest of those it finds.
 function meetSpot(x,z,near,far,ahead=null) {
-  for (let i=0;i<26;i++) {
+  let best=null, least=5;
+  for (let i=0;i<34;i++) {
     const a=ahead===null?random()*6.283:ahead+(random()-.5)*2.2, d=near+random()*(far-near), px=x+Math.sin(a)*d, pz=z+Math.cos(a)*d, edge=SETTINGS.gridHalf*2-30;
     if (Math.max(Math.abs(px),Math.abs(pz))>edge || fromBase(px,pz)<MEET.home || Math.hypot(px,pz)<MEET.home || placeAt(px,pz,MEET.place) || shore(px,pz)<14) continue;
     if (sitesAround(px,pz,26).length) continue;
     const r=roadNear(px,pz);
-    if (r && r.d<r.line.half+7 || Object.values(game.homes).some(h=>Math.hypot(h.x-px,h.z-pz)<60)) continue;
+    if (r && r.d<ROAD_KINDS[r.line.kind].half+7 || Object.values(game.homes).some(h=>Math.hypot(h.x-px,h.z-pz)<60)) continue;
     if ([[0,0],[-3,-2],[3,-2],[0,3],[3,2],[-3,2]].some(([dx,dz])=>tooDeep(px+dx,pz+dz) || Math.abs(landHeight(px+dx,pz+dz)-landHeight(px,pz))>1.1)) continue;
-    return {x:px,z:pz};
+    const grown=growthAt(px,pz,6.5);
+    if (!grown) return {x:px,z:pz};
+    if (grown<least) { least=grown; best={x:px,z:pz}; }
   }
-  return null;
+  return best;
 }
 const closestCamp=(x,z)=>Object.keys(WANDERERS).sort((a,b)=>Math.hypot(PLACES[a].x-x,PLACES[a].z-z)-Math.hypot(PLACES[b].x-x,PLACES[b].z-z))[0];
 function guests(kind,group,list,x,z,wide=1.8) {
@@ -77,6 +87,7 @@ function startMeet(kind,at,more={}) {
   if (kind==="walk") { m.people=guests(kind,group,pickSome(WANDERERS[group],2+Math.floor(random()*2)),m.x,m.z,1); m.way=m.angle; }
   if (kind==="trap") {
     m.group="nest"; m.people=guests(kind,"nest",[["Jay","raider1","raider","club"],["Starling","raider2","boss","bat"],["Magpie Two","raider1","raider","bow"]],m.x,m.z,11);
+    for (const p of m.people) p.hiding=true;
     Object.assign(m.people[0],{bait:true,spot:[m.x,m.z,m.x,m.z+4,"cower"],x:m.x,z:m.z});
   }
   if (kind==="camp") { const fresh=TALES.map((_,i)=>i).filter(i=>!game.folk.tales.includes(i)); m.tale=(fresh.length?fresh:TALES.map((_,i)=>i))[Math.floor(random()*(fresh.length||TALES.length))]; }
@@ -144,6 +155,8 @@ function wakeMeet(m) {
   if (m.kind==="call") { crowdAt(m,Math.min(8,4+Math.floor(game.day/3)),5,11); happened("needhelp",m.x,m.z); }
   if (m.kind==="camp") {
     const t=TALES[m.tale], lay=LAYS[t.lay];
+    // What grew here they cut down or carried away.
+    for (const node of [...game.nodes.values()]) if (!node.returnDay && Math.hypot(node.x-m.x,node.z-m.z)<5.6) takeNode(node);
     crowdAt(m,t.risk,3,6);
     dropAt(m.x+lay.bag[0],m.z+lay.bag[1],t.goods.filter(([key])=>ITEMS[key]).map(([key,n])=>({...newStack(key),n:Math.max(1,Math.round(n*game.rules.loot))})));
     Object.assign(game.drops.at(-1),{bag:true,meet:true});
@@ -169,7 +182,7 @@ function goOn(m,far) {
     happened("helped",first.x,first.z,[first.name,m.group]);
   }
   if (m.kind==="trap" && !m.sprung && m.people[0].awake && gap(m.people[0],hero)<6.5) {
-    m.sprung=true; m.stage="over"; m.people[0].bait=false; m.people[0].spot[4]="guard";
+    m.sprung=true; m.stage="over"; for (const p of m.people) p.hiding=p.bait=false; m.people[0].spot[4]="guard";
     sayAs(m.people[0],"trap",true);
     const u=game.folk.units.nest; u.truce=0; u.rest=0;
     if (followers()<FOLK.pack) { u.hail={left:FOLK.patience,...tollNow()}; if (!u.hail.key) u.hail=null; else happened("hail",m.x,m.z); }
