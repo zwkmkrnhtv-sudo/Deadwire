@@ -188,7 +188,7 @@ const gearFactor = name => Object.values(game.gear).reduce((all, s) => all * (IT
 function wearDown(stack, amount = 1) {
   if (!stack || !ITEMS[stack.key]?.life) return;
   const before = stack.life;
-  stack.life = Math.max(0, stack.life - amount);
+  stack.life = Math.max(0, stack.life - amount * (knows("Tempering") ? BONUS.tempering : 1));
   if (before && !stack.life) happened("worn", game.hero.x, game.hero.z);
 }
 function fixStack(stack) {
@@ -202,7 +202,7 @@ function consume(i = game.selected) {
   if (!item || !(item.eat || item.heal) || hero.resting > 0) return false;
   if ((!item.heal || hero.hp >= SETTINGS.hero.hp) && (!item.eat || hero.hunger >= 100)) return false;
   hero.hunger = Math.min(100, hero.hunger + (item.eat || 0) * (hasRoom("kitchen") ? 1.5 : 1));
-  hero.hp = Math.min(SETTINGS.hero.hp, hero.hp + (item.heal || 0));
+  hero.hp = Math.min(SETTINGS.hero.hp, hero.hp + (item.heal || 0) * (knows("Surgery") && !item.eat ? BONUS.surgery : 1));
   if (!--stack.n) game.slots[i] = null;
   happened("eat", hero.x, hero.z);
   return true;

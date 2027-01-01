@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","world","floors","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","combat","death","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","world","floors","trails","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","combat","death","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -45,7 +45,7 @@ test("Solid trunks and rocks block walking until harvested",()=>{
 });
 
 if(!inBrowser) test("The map shows only what you have seen, one name for each place, and the big roads once you have a road map",()=>{
-  const vm=require("vm"), read=n=>require("fs").readFileSync(__dirname+"/"+n+".js","utf8"), context=vm.createContext({game,SETTINGS,STANCE,SEEN,MAP,MAP_PINS,placeAt,PLACES,HOUSES,SITES,ROADS,NOTHING,HEART,leads,flatX,shore,heartEdge,inHeart,countryAt,thicket,relief,
+  const vm=require("vm"), read=n=>require("fs").readFileSync(__dirname+"/"+n+".js","utf8"), context=vm.createContext({game,SETTINGS,STANCE,SEEN,MAP,MAP_PINS,letters,placeAt,PLACES,HOUSES,SITES,ROADS,NOTHING,HEART,leads,flatX,shore,heartEdge,inHeart,countryAt,thicket,relief,
     HOME,baseHouse,landOf,houseOf,homeName,homeFacts:typeof homeFacts==="undefined"?id=>({at:game.homes[id]}):homeFacts,settlementOpen:()=>false,clean:t=>t,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1,requestAnimationFrame:()=>{},el:()=>null});
   vm.runInContext(read("radio")+"\n"+read("worldmap"),context);
   const show=code=>vm.runInContext(code,context);
@@ -1128,6 +1128,28 @@ test("Every room, every thing to search and every find can be reached",()=>{
   }
   expect(!bad.length,bad.length+": "+bad.slice(0,60).join("; "));
 });
+test("Every region has one thing nobody else has, and it teaches something that works",()=>{
+  const regions=new Set(Object.values(TRAILS).map(t=>t.region)); expect(regions.size===Object.keys(COUNTRIES).length,"regions "+regions.size);
+  for (const [key,t] of Object.entries(TRAILS)) {
+    for (const f of [FINDS[key],FINDS[LETTER+key]]) { const x=flatX(f.x); expect(siteInside(f.x,f.z) && countryAt(x,f.z).here.key===t.region && !inHeart(x,f.z),key+" lies elsewhere"); expect(!walkBlocked(f.x,f.z,.2),key+" under furniture"); expect(Object.keys(ITEMS).every(k=>!new RegExp("undefined").test(f.about+f.name)),"text"); }
+    const tech=TECHS[t.tech]; expect(tech?.find===key,"no technology for "+key); for (const k of Object.keys(tech.cost)) expect(ITEMS[k]||SETTINGS.materials?.[k]||k in TECHS.Survival.cost,t.tech+" costs "+k);
+    game.found.delete(key); game.learned=new Set(Object.keys(TECHS).filter(k=>k!==t.tech)); game.slots=emptySlots(60); receive(tech.cost); game.decoded=true; if (tech.branch==="Zombie research") game.pieces.set("90,90",{kind:"scopeDesk",x:180,z:180,hp:9}); expect(whyNotLearn(t.tech)==="Locked",t.tech+" without the find: "+whyNotLearn(t.tech));
+    game.hero.x=FINDS[key].x; game.hero.z=FINDS[key].z; expect(interact(localAction()) && found(key),"take "+key+" "+JSON.stringify(localAction())); expect(!whyNotLearn(t.tech),t.tech+": "+whyNotLearn(t.tech));
+  }
+  const both=(tech,get)=>{ game.learned=new Set(["Survival"]); const a=get(); game.learned.add(tech); return get()/a; }, close=(a,b)=>Math.abs(a-b)<.02;
+  const wear=()=>{ const s=newStack("axe",1); wearDown(s,10); return ITEMS.axe.life-s.life; };
+  expect(close(both("Tempering",wear),.6),"tempering"); expect(close(both("Joinery",()=>healthOf("wall")),1.5) && close(both("Joinery",()=>healthOf("stone")),1),"joinery");
+  expect(both("Forestry",()=>yieldOf("tree").wood)>1.2 && close(both("Forestry",()=>yieldOf("rock").stone),1),"forestry "+both("Forestry",()=>yieldOf("tree").wood)); expect(both("Seedcraft",()=>cropFood("plot"))>1.3,"seeds");
+  const kit=()=>{ game.hero.hp=5; game.slots=emptySlots(4); game.slots[0]=newStack("bandage",1); consume(0); return game.hero.hp-5; }; expect(close(both("Surgery",kit),1.5),"surgery");
+  const run=()=>{ game.hero.stamina=100; game.hero.rested=0; Object.assign(game.hero,{x:20,z:20,resting:0}); game.swing=0; survival(1,{sprint:true,moveX:1,moveZ:0}); return 100-game.hero.stamina; }; expect(close(both("Distance",run),BONUS.distance),"distance "+both("Distance",run));
+  game.hero.running=false; game.hero.sneaking=true; expect(close(both("Tracking",noticeNow),BONUS.tracking),"tracking"); game.learned=new Set(["Control"]); const n=crewLimit(); game.learned.add("Resonance"); expect(crewLimit()===n+3,"resonance");
+});
+test("The strong radio calls from the regions, at most two at a time, and a letter does the same",()=>{
+  game.radio.fixed=true; game.radio.heard=SIGNALS.filter(s=>!s.id.startsWith("trail:")).map(s=>s.id); game.day=2; game.radio.amp=true; expect(!waitingSignal(),"before the first horde"); game.day=5;
+  game.radio.amp=false; expect(!waitingSignal(),"without the amplifier"); game.radio.amp=true; const a=listen(), b=listen(); expect(a && b && a!==b && !waitingSignal(),"two"); expect(leads().filter(l=>l.id.startsWith("trail:")).length===2,"leads");
+  const key=a.id.slice(6); game.found.add(key); expect(leads().filter(l=>l.id.startsWith("trail:")).length===1 && listen(),"the next one"); game.found.add(LETTER+"halden"); expect(trailOpen("halden") && letters().length===1,"a letter");
+  game.day=60; game.learned.add("Teams"); for (let i=0;i<20;i++) { for (const k of Object.keys(TRAILS)) if (heard("trail:"+k)) game.found.add(k); listen(); } expect(Object.keys(TRAILS).every(found) && !waitingSignal(),"all of them: "+Object.keys(TRAILS).filter(k=>!found(k))); game=unpackGame(packGame(game)); expect(Object.keys(TRAILS).every(found) && letters().length===1 && heard("trail:halden"),"saved");
+});
 test("The radio warns you in time to walk home before a horde",()=>{
   game.radio.fixed=true; game.day=3; game.phase="day"; Object.assign(game.hero,{x:-178,z:-16});
   game.elapsed=10; homeWarning(); expect(!game.warnedDay,"too early");
@@ -1634,8 +1656,8 @@ test("Poles carry power across a field, lights go on at dusk, and every machine 
 });
 test("Powered control masts let you lead more than twenty, and without power the last ones stand still",()=>{
   gridYard(); for (const t of Object.keys(TECHS)) game.learned.add(t); game.homes.yard={name:"Yard",x:0,z:0,half:900,reach:0}; game.slots=emptySlots(300); receive({steel:200,cable:200,circuit:90,drive:30,scrap:200,glass:90,toolbox:1,cell:60,plastic:40}); const put=(k,x,z)=>{ Object.assign(game.hero,{x:x*2,z:z*2+3}); return plant(k,x,z); }; game.elapsed=60;
-  const base=crewLimit(); for (let i=0;i<4;i++) put("solarRack",12+i,12); const masts=[]; for (let i=0;i<6;i++) masts.push(put("controlMast",12+i,14)); factoryTime(3); expect(base===5 && crewLimit()===5+18,"limit "+base+" "+crewLimit());
-  game.crew=Array.from({length:23},(_,i)=>({name:"E"+i,kind:"walker",look:i,condition:100,modules:["link"],cargo:{},order:"Follow",team:0,xp:0,x:20+i%6*1.5,z:36+Math.floor(i/6)*1.5,angle:0,wait:0,delay:0,scan:0,path:[],anchor:{x:20,z:36},task:""})); Object.assign(game.hero,{x:20,z:60}); game.zombies=[]; updateCrew(.05); expect(!game.crew.some(c=>/No signal/.test(c.task)),"signal"); for (const m of masts) setMachine(m,"pause"); factoryTime(2); updateCrew(.05); expect(game.crew.filter(c=>/No signal/.test(c.task)).length===18,"without power: "+game.crew.filter(c=>/No signal/.test(c.task)).length);
+  const base=crewLimit(); for (let i=0;i<4;i++) put("solarRack",12+i,12); const masts=[]; for (let i=0;i<6;i++) masts.push(put("controlMast",12+i,14)); factoryTime(3); expect(base===8 && crewLimit()===8+18,"limit "+base+" "+crewLimit());
+  game.crew=Array.from({length:23},(_,i)=>({name:"E"+i,kind:"walker",look:i,condition:100,modules:["link"],cargo:{},order:"Follow",team:0,xp:0,x:20+i%6*1.5,z:36+Math.floor(i/6)*1.5,angle:0,wait:0,delay:0,scan:0,path:[],anchor:{x:20,z:36},task:""})); Object.assign(game.hero,{x:20,z:60}); game.zombies=[]; updateCrew(.05); expect(!game.crew.some(c=>/No signal/.test(c.task)),"signal"); for (const m of masts) setMachine(m,"pause"); factoryTime(2); updateCrew(.05); expect(game.crew.filter(c=>/No signal/.test(c.task)).length===15,"without power: "+game.crew.filter(c=>/No signal/.test(c.task)).length);
 });
 test("Solar charges only its own island and batteries keep a press running at night",()=>{
   gridYard();

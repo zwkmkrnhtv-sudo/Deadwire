@@ -9,10 +9,16 @@ const TECHS = {
   Augment:{name:"Mechanical Augmentation",branch:"Zombie research",about:"Lead a third companion. Leg braces, frames and cargo racks.",needs:["Control"],cost:{scrap:15,ore:3}},
   Worker:{name:"Worker Specialization",branch:"Zombie research",about:"Companions that gather, farm, repair, carry goods and feed your machines.",needs:["Command","Augment"],cost:{scrap:12,circuit:1,papers:1}},
   Teams:{name:"Team control",branch:"Zombie research",about:"Lead two more companions, and give orders to teams.",needs:["Worker"],cost:{circuit:2,drive:1,cable:4}},
+  Resonance:{name:"Resonance",branch:"Zombie research",about:"Lead three more companions, without a mast.",find:"halden",needs:["Teams"],cost:{phaseCore:1,circuit:3,papers:3}},
   Cage:{name:"Cage trap",branch:"Zombie research",about:"Build a trap that catches one alive for your lab, day or night.",find:"notes",needs:["Containment"],cost:{scrap:20,ore:6}},
   Ram:{name:"The Ram's power",branch:"Zombie research",about:"A companion with this runs right through a group.",find:"ramcoil",needs:["Control"],cost:{scrap:30,ore:10,circuit:1}},
   Howl:{name:"The Howler's voice",branch:"Zombie research",about:"A companion with this shouts, and every zombie near it stands still for a moment.",find:"voicebox",needs:["Control"],cost:{scrap:30,steel:4,circuit:2}},
   Survival:{ name:"Field training", branch:"Survival", about:"Harvest 30% faster.", cost:{scrap:5} },
+  Distance:{ name:"Long distance", branch:"Survival", about:"Running takes a third less stamina.", find:"runner", needs:["Survival"], cost:{cloth:4,rope:1,papers:1} },
+  Surgery:{ name:"Field surgery", branch:"Survival", about:"Bandages and kits heal half as much again.", find:"medic", needs:["Survival"], cost:{bandage:3,cleaner:2,papers:1} },
+  Tracking:{ name:"Silent steps", branch:"Survival", about:"While you sneak, they have to be a third closer to notice you.", find:"hunter", needs:["Survival"], cost:{cloth:4,tape:2,papers:1} },
+  Joinery:{ name:"Boatbuilder's joints", branch:"Construction", about:"New palisades, gates and wooden house walls get half as much health again.", find:"boats", needs:["Construction"], cost:{plank:20,rope:2,papers:1} },
+  Forestry:{ name:"Forestry", branch:"Processing", about:"Every tree gives a third more wood, to your companions too.", find:"forest", needs:["Survival"], cost:{wood:20,oil:1,papers:1} },
   Construction:{ name:"Masonry", branch:"Construction", about:"New stone walls get 100 more health.", cost:{stone:10,scrap:5}, needs:["Survival"] },
   Carpentry:{ name:"Carpentry", branch:"Construction", about:"Storage sheds and watchtowers. You need it to build a bigger cabin.", cost:{plank:15,scrap:15}, needs:["Construction"] },
   Settling:{ name:"Property management", branch:"Settlement", about:"Claim old buildings and open land, and change them any way you like.", cost:{plank:20,rope:2,papers:1}, needs:["Carpentry"] },
@@ -30,12 +36,15 @@ const TECHS = {
   Lines:{name:"Production lines",branch:"Automation",about:"Conveyors, powered fabrication and machine upgrades.",cost:{steel:2,circuit:1,manual:1,drive:1},needs:["Grid"]},
   Machines:{ name:"First machines", branch:"Processing", about:"A sawmill and a smelter. They work while you're out.", cost:{wood:40,scrap:20,manual:1}, needs:["Construction"] },
   Weapons:{ name:"Weapon making", branch:"Manufacturing", about:"Make a crossbow and a sledgehammer at a workbench, and build an armory.", cost:{wood:20,scrap:15}, needs:["Survival"] },
+  Tempering:{ name:"Tempered steel", branch:"Manufacturing", about:"Tools, weapons and armor wear out 40% slower.", find:"smith", needs:["Weapons"], cost:{scrap:20,ore:8,papers:1} },
+  Tuning:{ name:"Tuned machines", branch:"Manufacturing", about:"Every machine works a third faster.", find:"works", needs:["Machines"], cost:{steel:4,bearing:3,oil:2,papers:1} },
   Electronics:{ name:"Old electronics", branch:"Electricity", about:"Understand the circuit boards you find in the ruins.", cost:{circuit:2,scrap:15,papers:1}, needs:["Weapons"] },
   Turrets:{ name:"Automatic turrets", branch:"Automation", about:"Build turrets that fire by themselves.", find:"board", cost:{circuit:4,scrap:40,ore:20,papers:2}, needs:["Electronics","Construction"] },
   Agriculture:{ name:"Irrigation", branch:"Agriculture", about:"Crops grow twice as fast. Build rain tanks and assign workers to crops.", cost:{wood:10,scrap:5}, needs:["Survival"] },
+  Seedcraft:{ name:"Seed selection", branch:"Agriculture", about:"Every crop gives half as much food again.", find:"seeds", needs:["Agriculture"], cost:{seed:10,papers:1} },
   Greenhouses:{ name:"Greenhouses", branch:"Agriculture", about:"Grow a lot of food in a little space.", cost:{plank:10,scrap:10,seed:6,papers:1}, needs:["Agriculture","Machines"] },
 };
-const BONUS = { harvest:.7, masonry:100, crops:2, sprinkler:1.15, fertilizer:.35, feed:2, hoe:1.25, rain:1.3, water:1.5, study:.75 };
+const BONUS = { harvest:.7, masonry:100, crops:2, sprinkler:1.15, fertilizer:.35, feed:2, hoe:1.25, rain:1.3, water:1.5, study:.75, distance:.67, surgery:1.5, tracking:.67, joinery:1.5, forestry:4/3, tempering:.6, tuning:4/3, seedcraft:1.5 };
 
 const RIGS={
   link:{name:"Control helmet",need:"Control",cost:{scrap:8,circuit:1,cable:1},about:"It listens to you: follow and hold"},

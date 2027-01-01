@@ -199,7 +199,7 @@ function survival(dt, controls) {
   hero.hunger = Math.max(0, hero.hunger - dt * SURVIVAL.hungerPerSecond * game.rules.needs * gearFactor("hunger") * (hasRoom("living") ? .5 : 1));
   hero.rested = Math.max(0, (hero.rested || 0) - dt);
   updateStance(controls);
-  const rate = hero.running ? -SURVIVAL.staminaPerSecond * (hero.rested > 0 ? .67 : 1) : game.swing ? 0 : SURVIVAL.recovery;
+  const rate = hero.running ? -SURVIVAL.staminaPerSecond * (hero.rested > 0 ? .67 : 1) * (knows("Distance") ? BONUS.distance : 1) : game.swing ? 0 : SURVIVAL.recovery;
   hero.stamina = Math.min(100, Math.max(0, hero.stamina + dt * rate));
   if (hero.stamina === 0) hero.exhausted = true;
   if (hero.stamina > 20) hero.exhausted = false;

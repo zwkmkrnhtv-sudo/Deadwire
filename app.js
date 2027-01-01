@@ -283,7 +283,10 @@ function tellPlayer(event) {
   if (type==="food") gained(more||{food:2});
   if (type==="found") {
     say("Found: "+FINDS[more].name);
-    if(["log12","memo12","neural"].includes(more)) openMenu("Radio");
+    const teaches=Object.values(TECHS).find(t=>t.find===more);
+    if (teaches && TRAILS[more]) say("Found: "+FINDS[more].name+" · "+teaches.name+" is under Technology");
+    if (more==="neural") openMenu("Radio");
+    else if (isLetter(more) || more==="log12" || more==="memo12") openMenu("Papers");
   }
   if(type==="warden") say("Warden online · Site Twelve");
   if (type==="arrived") say(PLACES[more].name);

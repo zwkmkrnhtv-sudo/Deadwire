@@ -162,6 +162,7 @@ function leads() {
     {id:"echo12",name:"Repeating carrier",x:-111,z:105,size:21,main:true});
   if (heard("nine") && bunkerState("nine").cell!=="open") list.push({ id: "nine", name: PLACES.nine.name, x: PLACES.nine.x + 7, z: PLACES.nine.z + 6, size: 44, main: true });
   if (heard("four") && !found("voicebox")) list.push({ id: "four", name: PLACES.four.name, x: PLACES.four.x - 7, z: PLACES.four.z - 5, size: 46, main: true });
+  list.push(...trailLeads());
   if (game.supply && game.drops.some(d => d.supply)) list.push({ id: "supply", name: "Supply crate", x: game.supply.x + 9, z: game.supply.z - 7, size: 22 });
   return list;
 }

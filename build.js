@@ -97,7 +97,8 @@ function forget(piece) {
   else game.pieces.delete(at);
   game.builds++;
 }
-const healthOf = kind => SETTINGS.pieces[kind].hp + (kind === "stone" && game.learned.has("Construction") ? BONUS.masonry : 0);
+const JOINED = new Set(["wall","gate","plankWall","windowWall","houseDoor"]);       // what a boatbuilder's joints make stronger
+const healthOf = kind => Math.round((SETTINGS.pieces[kind].hp + (kind === "stone" && knows("Construction") ? BONUS.masonry : 0)) * (JOINED.has(kind) && knows("Joinery") ? BONUS.joinery : 1));
 
 const refundOf = kind => Object.fromEntries(Object.entries(priceOf(kind)).map(([k, n]) => [k, Math.floor(n / 2)]));
 function removePiece(cx, cz, side) {     // gives half of the materials back
@@ -187,7 +188,7 @@ function nearby(kind) {
 }
 
 const swingTime = () => SETTINGS.harvestTime * (SETTINGS.tools[game.target?.kind] === "" ? .7 : 1) * (game.learned.has("Survival") ? BONUS.harvest : 1);
-const yieldOf = kind => scaled(SETTINGS.yields[kind], game.rules.resources);
+const yieldOf = kind => scaled(SETTINGS.yields[kind], game.rules.resources * (kind === "tree" && knows("Forestry") ? BONUS.forestry : 1));
 // What was in it: always the same basics, and sometimes a lucky find.
 function lootOf(node) {
   const kind = node.kind, goods = yieldOf(kind);
@@ -220,7 +221,7 @@ function interact(item = nearby()) {
       happened("fed", item.x, item.z, "plot");
       return true;
     }
-    if (item.growth < 1 || !receive({ food: crop.food })) return false;
+    if (item.growth < 1 || !receive({ food: cropFood(item.kind) })) return false;
     item.fed = false;
     item.growth = 0; item.planted = false;
     happened("food", item.x, item.z);

@@ -62,7 +62,7 @@ function runMachine(piece,dt) {
   }
   const job=SETTINGS.pieces[piece.kind].makes[piece.job-1];
   if (!job || !Object.entries(job.needs).every(([key,n])=>countBox(piece.slots,key)>=n)) { piece.job=0; return; }
-  piece.left-=dt*(piece.motor?POWER.boost:1);
+  piece.left-=dt*(piece.motor?POWER.boost:1)*(knows("Tuning")?BONUS.tuning:1);
   if (piece.left>0) return;
   piece.job=0; piece.look=0;
   if (!roomInBox(piece.slots,job)) return;
@@ -82,6 +82,7 @@ function careFor(piece,dt) {
 // ---------- Growing ----------
 
 const cropOf=kind=>SETTINGS.pieces[kind].crop;
+const cropFood=kind=>Math.round(cropOf(kind).food*(knows("Seedcraft")?BONUS.seedcraft:1));
 function growRate(piece) {
   const house=cropOf(piece.kind), rain=weatherNow().rain && !house.inside;
   let rate=(game.learned.has("Agriculture")?BONUS.crops:1)*(carried("hoe")?BONUS.hoe:1)*(carried("sprinkler")?BONUS.sprinkler:1)*(rain?BONUS.rain:1)*(house.rate||1);
