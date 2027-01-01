@@ -125,7 +125,7 @@ const FLOOR_PAGES=[0,-32,32,64];         // the same blocks on the other floors:
 // Makes the blocks around you and around every companion that gathers somewhere else, and forgets the rest.
 function growLand(x=flatX(game.hero.x),z=game.hero.z,wide=3) {
   const a=Math.floor(x/2/BLOCK),b=Math.floor(z/2/BLOCK), crews=new Set();
-  for (const c of game.crew) if (c.order==="Gather" && c.job?.area && c.job.resource!=="farm") crews.add(Math.floor(flatX(c.job.area.x)/2/BLOCK)+","+Math.floor(c.job.area.z/2/BLOCK));
+  for (const c of game.crew) if (c.order==="Gather" && c.job?.area && !["farm","mend"].includes(c.job.resource)) crews.add(Math.floor(flatX(c.job.area.x)/2/BLOCK)+","+Math.floor(c.job.area.z/2/BLOCK));
   const at=a+","+b+";"+[...crews].join(";");
   if (land.game!==game) { planHouses(); Object.assign(land,{game,blocks:new Map(),at:""}); game.nodes=new Map(); }
   if (land.at===at) return;

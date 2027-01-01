@@ -1668,6 +1668,23 @@ test("Workers keep gathering at another place while you are far away, also after
   issueOrder(one,"Hold"); growLand(); expect(!game.nodes.has(tree.cx+","+tree.cz),"kept for nobody");
 });
 
+test("A builder mends walls with materials from its store, keeps away from the infected and waits when nothing is left",()=>{
+  testLab(); game.animals=[]; game.zombies=[];
+  for (const x of [3,4,5]) expect(placePiece("wall",x,7),"wall "+x);
+  const walls=[3,4,5].map(x=>pieceAt(x,7)), box=pieceAt(0,4), c=freeSeven(2,9); walls.forEach(w=>w.hp=10);
+  Object.assign(game.hero,{x:3,z:10}); expect(!issueOrder(c,"Gather","mend","0,4"),"without the module"); c.modules.push("worker");
+  expect(issueOrder(c,"Gather","mend","0,4") && c.role==="Builder","order"); box.slots=box.slots.map(()=>null);
+  for(let i=0;i<60;i++) updateCrew(.05); expect(c.task==="Needs materials in its store","empty store: "+c.task);
+  const cost=scaled(SETTINGS.pieces.wall.cost,SETTINGS.repairFraction); for (const [key,n] of Object.entries(cost)) putIn(box.slots,newStack(key,n*2));
+  for(let i=0;i<900;i++) updateCrew(.05); expect(walls.filter(w=>w.hp===w.maxHp).length===2 && !countBox(box.slots,Object.keys(cost)[0]) && game.mended===2,"two mended, "+c.task);
+  for (const [key,n] of Object.entries(cost)) putIn(box.slots,newStack(key,n*3)); addZombie("walker",8,16.5,{rising:0});
+  for(let i=0;i<300;i++) updateCrew(.05); expect(walls.some(w=>w.hp===10),"beside an infected"); game.zombies=[];
+  game=unpackGame(packGame()); for(let i=0;i<900;i++) updateCrew(.05);
+  expect([3,4,5].every(x=>pieceAt(x,7).hp===pieceAt(x,7).maxHp),"after loading"); const one=game.crew[0]; expect(one.task==="Nothing to repair" && !loadOf(one),"walls done: "+one.task);
+  game.houseHp=houseMost()*.5; for (const [key,n] of Object.entries(SETTINGS.houseRepair)) putIn(pieceAt(0,4).slots,newStack(key,n*2)); for(let i=0;i<1400;i++) updateCrew(.05);
+  expect(game.houseHp===houseMost(),"the cabin "+game.houseHp+" "+one.task); expect(one.task==="Nothing to repair" && !loadOf(one),"then: "+one.task);
+});
+
 test("Farm workers wait for seeds, resume after loading and deliver meals",()=>{
   testLab();
   const c=freeSeven(0,5); c.modules.push("worker");

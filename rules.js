@@ -401,7 +401,7 @@ function issueOrder(c,order,resource,store) {
   if(order==="Scout") return sendScout(c);
   if(["Guard","Home"].includes(order) && !knows("Command")) return false;
   if(order==="Gather") {
-    if(!c.modules.includes("worker") || !["tree","rock","farm"].includes(resource) || (resource==="farm" && !knows("Agriculture")) || game.pieces.get(store)?.kind!=="partsBin" || levelOf(game.hero.x)) return false;
+    if(!c.modules.includes("worker") || !["tree","rock","farm","mend"].includes(resource) || (resource==="farm" && !knows("Agriculture")) || game.pieces.get(store)?.kind!=="partsBin" || levelOf(game.hero.x)) return false;
     c.job={resource,store,area:crewPoint(game.hero)};
   } else if(order==="Haul") {
     if(!c.modules.includes("hauler") || !game.pieces.get(store)?.slots || !game.pieces.get(resource)?.slots || store===resource) return false;
@@ -409,7 +409,7 @@ function issueOrder(c,order,resource,store) {
   } else if(!["Hold","Follow","Guard","Home","Cancel"].includes(order)) return false;
   else delete c.job;
   c.anchor=crewPoint(order==="Cancel"?c:game.hero);
-  c.role=order==="Gather"?(resource==="farm"?"Farmer":"Worker"):order==="Haul"?"Carrier":order==="Guard"?"Guard":"Escort";
+  c.role=order==="Gather"?({farm:"Farmer",mend:"Builder"}[resource]||"Worker"):order==="Haul"?"Carrier":order==="Guard"?"Guard":"Escort";
   c.order=order==="Cancel"?"Hold":order;
   c.task=c.order;
   c.delay=0;
@@ -486,6 +486,7 @@ function runWorker(c,dt) {
   const j=c.job, box=game.pieces.get(j.store);
   if(box?.kind!=="partsBin") { c.task="Reassign storage"; return; }
   if(j.resource==="farm" && c.condition>0 && loadOf(c)===(c.cargo.seed||0) && tendFields(c,box,dt)) return;
+  if(j.resource==="mend" && c.condition>0 && mendThings(c,box,dt)) return;
   if(loadOf(c)) {
     c.task="Delivering";
     if(!crewWalk(c,box,dt,1.95)) return;
@@ -494,7 +495,7 @@ function runWorker(c,dt) {
       c.task="Storage full"; c.delay=1; return;
     }
     box.slots=trial;
-    if(j.resource!=="farm" || c.cargo.food) c.xp++;
+    if(j.resource!=="mend" && (j.resource!=="farm" || c.cargo.food)) c.xp++;
     c.cargo={};
     return;
   }

@@ -5,7 +5,7 @@
 - [x] Priority 2: everyday supplies, loot by place and container, working tools, wider recipes, what a thing is good for. Missing: a filter for big stores
 - [x] Playtest of Dec 31 (0.19.1): title without the icon, solid furniture, visible doors, one room at a time, walking and sneaking. Bunkers still show the whole floor
 - [x] Priority 3 (0.19): zombie control after the first horde, first companion, modification with visible modules, companions menu, teams, and the roles guard, gatherer, farmer, carrier and scout
-- [ ] Still open from sections 15 to 17: direct control of one companion, companions that repair, more than five at once
+- [ ] Still open from sections 15 to 17: direct control of one companion
 - [x] Priority 4: moving the headquarters, claiming buildings, building anywhere, a radio that moves (0.20; not tried on a real device yet)
 - [x] Playtest of Dec 31, 22:11 (0.21): line of sight in rooms, narrow doors for each kind of room, hinges, beating on doors, furniture and loot for every room. Not tried on a real device yet; the sounds were only checked in code, nobody has listened to them
 - [x] PROPERTIES.md 1 (0.22): property details, boundaries, claiming, boundary posts for open land
@@ -18,10 +18,10 @@
 - [x] More floors on top of your own buildings (0.35). Small cabins and garages only once you cleared some room for the stairs
 - [x] PROPERTIES.md: several places working at once (0.33 goods, 0.36 gathering; fields and machines already did)
 - [ ] PROPERTIES.md later: opening the outer walls of the starter cabin
-- [~] Priority 5: power, conveyors and a press exist. Missing: powered lights and research, more machines, larger groups
+- [x] Priority 5: power, conveyors, machines, powered lights, larger groups through control masts, companions that repair (0.37)
 - [ ] Priority 6: more places, vehicles, several settlements
 
-## The overnight overhaul (OVERNIGHT.md, 0.26 to 0.31)
+## The overnight overhaul (OVERNIGHT.md, 0.26 to 0.37)
 
 - [x] Graphics: light, materials, interiors, player, infected, companions' gear, outdoors, buildings, camera
 - [x] Feel: weight in movement, gaits, doors, searching, what you gain, companions as a group
@@ -88,8 +88,8 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 ## Modified infected (39 to 45)
 - [x] Site Twelve, follow-up signal, two documents, Warden, blueprint and return to the cabin radio
 - [x] Workstation, containment modules, modification station and linked component storage
-- [~] Walker and runner capture, eleven modules, up to five named companions by research, escort, guard, gathering, farming, carrying, scouting, condition, XP, persistent orders, three teams. Missing direct control and larger groups
-- [~] Wood and stone deliveries pause at full storage. Long-distance work outside loaded terrain remains limited
+- [~] Walker and runner capture, eleven modules, up to five named companions by research and more with control masts, escort, guard, gathering, farming, repairs, carrying, scouting, condition, XP, persistent orders, three teams. Missing direct control
+- [~] Wood and stone deliveries pause at full storage. Work goes on far away from you since 0.36
 
 ## Research, machines, power, automation (46 to 53)
 - [~] 46 Technology menu with needs and costs. Settlement power and Production lines join the existing technologies, and a research tent makes them cheaper
@@ -134,10 +134,10 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] The first military bunker with a boss whose power you take home (Site Nine and the Ram), after the Warden at Site Twelve
 - [~] More bunkers and labs, each with its own boss and power: Site Nine and Site Four. More to come
 - [x] A cage trap that catches the infected alive, unlocked by bunker research
-- [~] Zombie control: link, modification station, eleven modules, wood, stone and farm workers, carriers, scouts, teams. Missing: repair crews
+- [~] Zombie control: link, modification station, eleven modules, wood, stone and farm workers, builders that repair, carriers, scouts, teams
 
 ## Known issues
 - Not measured on a real phone. On a computer without a graphics chip, Medium draws about three times slower than version 0.4 did.
-- Trunks, ore and rocks block walking. Companions use local detours but may need an open door or help through dense defenses. Unloaded resources pause gathering.
+- Trunks, ore and rocks block walking. Companions use local detours but may need an open door or help through dense defenses.
 - Production controls were checked in Chromium, including simulated touch layouts. Physical Safari testing is still needed.
 - Early machinery, lights and research stations remain independent of power. Conveyor lines currently run straight.

@@ -96,6 +96,53 @@ function useCage(piece) {
   return "baited";
 }
 
+// ---------- Repairs ----------
+
+// A builder looks for the nearest damaged thing, takes what it costs from the store and mends it.
+const MEND={ reach:26, hold:6, giveUp:16 };      // how far from its spot, how close the infected may be, and when a way in is hopeless
+const mendKey=p=>[p.kind,p.cx,p.cz,p.side||""].join();
+// Your cabin counts too: it is mended from the yard in front of the porch.
+const builtThings=()=>[...game.pieces.values(),...game.layers.values(),...game.edges.values(),...(game.houseHp<houseMost()?[{kind:"cabin",cx:0,cz:0,x:0,z:5.4,hp:game.houseHp,maxHp:houseMost()}]:[])];
+function mendThings(c,box,dt) {
+  const j=c.job, costOf=p=>p.kind==="cabin"?SETTINGS.houseRepair:scaled(SETTINGS.pieces[p.kind].cost,SETTINGS.repairFraction), has=(cost,key)=>countBox(box.slots,key)+(c.cargo[key]||0)>=cost[key];
+  let p=j.mend && builtThings().find(q=>mendKey(q)===j.mend);
+  if(!p || p.hp>=p.maxHp) {
+    j.mend=null; j.progress=0; j.spent=0;
+    let best=Infinity, poor=false;
+    for(const q of builtThings()) {
+      if(q.hp>=q.maxHp || gap(q,j.area)>MEND.reach || j.hopeless?.includes(mendKey(q)) || game.zombies.some(z=>z.hp>0 && gap(z,q)<MEND.hold)) continue;
+      const cost=costOf(q); if(!Object.keys(cost).every(key=>has(cost,key))) { poor=true; continue; }
+      if(gap(c,q)<best) { best=gap(c,q); p=q; j.mend=mendKey(q); }
+    }
+    if(!j.mend) {
+      j.hopeless=null;
+      if(loadOf(c)) return false;       // brings back what is left
+      c.task=poor?"Needs materials in its store":"Nothing to repair";
+      if(crewWalk(c,j.area,dt,2)) c.delay=2;
+      return true;
+    }
+  }
+  const cost=costOf(p);
+  if((j.spent+=dt)>MEND.giveUp) { (j.hopeless||=[]).push(j.mend); j.mend=null; return true; }
+  if(Object.entries(cost).some(([key,n])=>(c.cargo[key]||0)<n)) {
+    c.task="Fetching materials";
+    if(!crewWalk(c,box,dt,1.95)) return true;
+    for(const [key,n] of Object.entries(cost)) { const more=n-(c.cargo[key]||0); if(more>0 && countBox(box.slots,key)>=more) { takeFrom(box.slots,key,more); c.cargo[key]=(c.cargo[key]||0)+more; } }
+    j.spent=0;
+    return true;
+  }
+  c.task="Repairing "+(p.kind==="cabin"?"the cabin":pieceName(p.kind).toLowerCase());
+  if(!crewWalk(c,p,dt,1.9)) return true;
+  c.path=[]; c.angle=Math.atan2(p.x-c.x,p.z-c.z);
+  if((j.progress+=dt)<workTime(c)) return true;
+  for(const [key,n] of Object.entries(cost)) if(!(c.cargo[key]-=n)) delete c.cargo[key];
+  if(p.kind==="cabin") game.houseHp=Math.min(houseMost(),game.houseHp+houseMost()*SETTINGS.repairFraction); else p.hp=p.maxHp;
+  j.mend=null; c.xp++; c.condition=Math.max(0,c.condition-1);
+  game.mended=(game.mended||0)+1;
+  happened("build",p.x,p.z);
+  return true;
+}
+
 // A farmer reserves only seeds in its own pack. Recheck the field on every
 // approach because another worker or the player may have finished it first.
 function tendFields(c,box,dt) {

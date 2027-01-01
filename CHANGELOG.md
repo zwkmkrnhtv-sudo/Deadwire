@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.37: The builder (Jan 1)
+
+**New**
+- A companion with a worker interface can repair. Give it "Repair things" and a store with materials, and after a horde it mends your walls, traps, machines and the cabin by itself. It stays away while infected are close.
+
+**Fixed**
+- Infected and companions notice at once when you take furniture out of a building of yours or put some in.
+
 ## 0.36: Signs and street lights (Jan 1)
 
 **New**
