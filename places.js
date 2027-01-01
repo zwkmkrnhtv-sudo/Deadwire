@@ -57,6 +57,8 @@ const FINDS = {
   hens:{ name:"Three hens", about:"Alive and cross. Their coop is beside your cabin.", x:-172.4, z:-25, where:"Hollow Farm" },
   amp:{ name:"Signal amplifier", about:"With this the radio hears much further.", x:171, z:-58.4, where:"Millbrook" },
   board:{ name:"Targeting board", about:"From a police drone. Turrets need one like it.", x:185.4, z:-76.6, where:"Millbrook" },
+  gunbook:{ name:"Armorer's handbook", model:"bookGreen", about:"Every spring and pin, drawn by someone who loved his work. With it you can learn gunsmithing.", where:"Millbrook" },
+  gundrawings:{ name:"Arsenal drawings", model:"planRoll", about:"Measured to a hundredth. With them you can build what the soldiers had.", where:"Halden Station" },
   notes:{ name:"Doctor's notes", about:"How they caught them alive: the cage trap.", x:9999, z:0, where:"Site Nine", quiet:true },
   ramcoil:{ name:"The Ram's coil", about:"It made the Ram that strong. Research it at home for your own zombie.", where:"Site Nine", when:()=>bunkerState("nine").boss==="dead" },
   tape:{ name:"Operator's tape", about:"'It got into the microphone. Now it talks through everything. It can't shout through concrete. Cut the loudspeakers first.'", x:9999, z:0, where:"Site Four", quiet:true },

@@ -231,7 +231,7 @@ function hurtFolk(p,damage,by=null) {
 function raiderFalls(p,by) {
   // From this moment they count as gone. Or you could save, or walk away and come back, and empty the same pockets twice.
   p.gone=game.day;
-  const f=game.folk, roll=k=>(folkNumber(p.id+k+game.day)%1000)/1000, goods=[["food",1+Math.floor(roll("a")*3)],["scrap",4+Math.floor(roll("b")*9)],["nails",6+Math.floor(roll("c")*10)],["arrow",5+Math.floor(roll("d")*9)],["cloth",2+Math.floor(roll("e")*3)],["patch",1],["ration",1]];
+  const f=game.folk, roll=k=>(folkNumber(p.id+k+game.day)%1000)/1000, goods=[["food",1+Math.floor(roll("a")*3)],["scrap",4+Math.floor(roll("b")*9)],["nails",6+Math.floor(roll("c")*10)],["arrow",5+Math.floor(roll("d")*9)],["rounds",4+Math.floor(roll("g")*8)],["shells",2+Math.floor(roll("h")*5)],["cloth",2+Math.floor(roll("e")*3)],["patch",1],["ration",1]];
   const take=[...goods].sort((a,b)=>roll(a[0])-roll(b[0])).slice(0,p.role==="boss"?3:2).map(([key,n])=>({...newStack(key),n}));
   if (p.role==="boss") { const key=["kit","circuit","gears","cell","cable"][Math.floor(roll("z")*5)]; take.push({...newStack(ITEMS[key]?key:"kit"),n:ITEMS[key]?.kind==="Parts"?2:1}); }
   // It falls in front of their feet: they go down backward.

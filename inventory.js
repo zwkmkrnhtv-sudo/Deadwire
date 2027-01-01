@@ -1,10 +1,11 @@
 // What you carry, wear and store. Nothing in here draws anything.
-// A slot holds a stack, { key, n, life }, or null. life is how much use a tool has left in it.
+// A slot holds a stack, { key, n, life }, or null. life is how much use a tool has left in it. A gun also has load and on.
 
 const emptySlots = n => Array(n).fill(null);
 const stackMax = key => ITEMS[key]?.stack || 1;
 function newStack(key, n = 1) {
   const life = ITEMS[key]?.life;
+  if (ITEMS[key]?.gun?.mag) return { key, n, life, load: 0, on: {} };      // guns.js
   return life ? { key, n, life } : { key, n };
 }
 const lifeShare = stack => ITEMS[stack?.key]?.life ? stack.life / ITEMS[stack.key].life : 1;
@@ -192,9 +193,10 @@ function wearDown(stack, amount = 1) {
   stack.life = Math.max(0, stack.life - amount * (knows("Tempering") ? BONUS.tempering : 1));
   if (before && !stack.life) happened("worn", game.hero.x, game.hero.z);
 }
+const fixedWith = key => ITEMS[key]?.fix || "patch";
 function fixStack(stack) {
   const whole = ITEMS[stack?.key]?.life;
-  if (!whole || stack.life >= whole || !pay({ patch: 1 })) return false;
+  if (!whole || stack.life >= whole || !pay({ [fixedWith(stack.key)]: 1 })) return false;
   stack.life = whole;
   return true;
 }

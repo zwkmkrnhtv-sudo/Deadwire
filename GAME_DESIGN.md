@@ -106,6 +106,10 @@ The plan is in [PROPERTIES.md](PROPERTIES.md), in the owner's words. Built so fa
 
 `supplies.js` holds the things, their recipes and the tool rules. `loot.js` holds one weighted list for each kind of place, and one line for each kind of container: how many rolls, and which kinds fit in it. A container gives its few fixed things (`SETTINGS.yields`), rare gear (`SETTINGS.finds`), then its rolls. Loot in the rules setting changes the number of rolls. A tool in the pack or in storage close by counts, and a toolbox stands in for five. Two tests keep it honest: everything has a use and a source, and all tools can be made from what lies outside.
 
+## Guns (0.65)
+
+A gun is rare, loud and worth looking after. `guns.js` holds what each one does and what each part gives and takes; a part without a drawback isn't allowed. Ammunition is abstract: three kinds, and nails. Blades and bows stay the quiet, cheap way. A new player has none.
+
 ## Settlement industry
 
 Generation and demand are local. Equipment within ten metres shares a grid. Solar feeds machines before charging banks. Stored power is used before wood. A shortage stops the press without wasting its inputs. Basic machines in older saves keep working without electricity. A component store lets companions feed a powered conveyor into a sawmill. Mechanical parts improve production speed. The next steps are more worker roles, larger growing areas and flexible routing.

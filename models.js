@@ -93,7 +93,7 @@ function buildModel(parts,fine=false) {
     if(fine && !joined) [shape,size]=finer(shape,size);
     const source=SHAPES[shape].index?SHAPES[shape].toNonIndexed():SHAPES[shape];
     total+=source.attributes.position.count;
-    return {shape,hex,size,at,turn,source,joined,fate,made:SHAPES[shape].made,kind:surface==="print"?11:surface==="shingle"?12:surface==="plaster"?13:surface==="tar"?14:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
+    return {shape,hex,size,at,turn,source,joined,fate,made:SHAPES[shape].made,kind:surface==="print"?11:surface==="shingle"?12:surface==="plaster"?13:surface==="tar"?14:surface==="steel"?15:surface==="poly"?16:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
   });
   const positions=new Float32Array(total*3),normals=new Float32Array(total*3),colors=new Float32Array(total*3);
   const surf=new Float32Array(total*3),edge=new Float32Array(total*4).fill(9);

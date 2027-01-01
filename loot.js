@@ -86,6 +86,8 @@ function lootTable(place,kind) {
 function rollLoot(node) {
   const box=BOXES[node.kind], goods={};
   if (!box) return goods;
+  const first=firstGun(lootPlace(node),node.kind);
+  if (first) Object.assign(goods,first);
   const list=lootTable(lootPlace(node),node.kind), all=list.reduce((sum,[,w])=>sum+w,0);
   let rolls=box.rolls[0]+Math.floor(random()*(box.rolls[1]-box.rolls[0]+1));
   rolls=Math.floor(rolls*Math.max(.5,game.rules.loot)+random());

@@ -36,6 +36,8 @@ const TECHS = {
   Lines:{name:"Production lines",branch:"Automation",about:"Conveyors, powered fabrication and machine upgrades.",cost:{steel:2,circuit:1,manual:1,drive:1},needs:["Grid"]},
   Machines:{ name:"First machines", branch:"Processing", about:"A sawmill and a smelter. They work while you're out.", cost:{wood:40,scrap:20,manual:1}, needs:["Construction"] },
   Weapons:{ name:"Weapon making", branch:"Manufacturing", about:"Make a crossbow and a sledgehammer at a workbench, and build an armory.", cost:{wood:20,scrap:15}, needs:["Survival"] },
+  Gunsmith:{ name:"Gunsmithing", branch:"Manufacturing", about:"A gunsmith's bench: ammunition, simple guns and the parts that go on them.", find:"gunbook", needs:["Weapons"], cost:{steel:2,oil:2,papers:1} },
+  Precision:{ name:"Precision work", branch:"Manufacturing", about:"Rifles, pump guns, carbines, scopes, suppressors and lasers from your own bench.", find:"gundrawings", needs:["Gunsmith","Lines"], cost:{steel:6,bearing:2,glass:3,manual:1} },
   Tempering:{ name:"Tempered steel", branch:"Manufacturing", about:"Tools, weapons and armor wear out 40% slower.", find:"smith", needs:["Weapons"], cost:{scrap:20,ore:8,papers:1} },
   Tuning:{ name:"Tuned machines", branch:"Manufacturing", about:"Every machine works a third faster.", find:"works", needs:["Machines"], cost:{steel:4,bearing:3,oil:2,papers:1} },
   Electronics:{ name:"Old electronics", branch:"Electricity", about:"Understand the circuit boards you find in the ruins.", cost:{circuit:2,scrap:15,papers:1}, needs:["Weapons"] },

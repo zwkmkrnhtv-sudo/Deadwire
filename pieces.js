@@ -52,6 +52,7 @@ SETTINGS.pieces = {
   coop:{ name:"Chicken coop", cat:"Farming", about:"Your hens lay three eggs a day, six when you feed them.", cost:{wood:18,fiber:6,scrap:2}, hp:120, solid:true, find:"hens", lays:3, most:9 },
   campfire:{ name:"Campfire", cat:"Furniture", about:"Grill meat and cook stew. A little light at night.", cost:{wood:6,stone:4}, hp:60, foot:[.6,.6], station:true },
   bench:{ name:"Workbench", cat:"Manufacturing", about:"Needed for better gear.", cost:{wood:15,scrap:5}, hp:140, solid:true, indoors:true, station:true },
+  gunbench:{ name:"Gunsmith's bench", cat:"Manufacturing", tech:"Gunsmith", about:"Make ammunition, guns and the parts that go on them.", cost:{plank:10,steel:2,bolts:8}, tools:["mallet"], hp:180, solid:true, indoors:true, station:true },
   solarRack:{name:"Solar rack",cat:"Power",tech:"Grid",grid:true,station:true,about:"6 kW by day. Shares power within 10 m. Surplus charges batteries.",cost:{scrap:10,circuit:2,glass:4,cable:3}, tools:["driver"],hp:130,solid:true},
   dynamo:{name:"Wood generator",cat:"Power",tech:"Grid",grid:true,slots:3,about:"Load wood. Supplies up to 8 kW on demand when sunlight falls short.",cost:{scrap:10,steel:2,motor:1,tube:2,oil:1}, tools:["wrench"],hp:180,solid:true},
   bank:{name:"Battery bank",cat:"Power",tech:"Grid",grid:true,station:true,about:"Stores 360 kJ of spare solar energy for night shifts.",cost:{steel:2,cell:6,cable:2,plastic:2}, tools:["driver"],hp:160,solid:true},
