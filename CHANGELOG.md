@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.62: Water, and rooms people left behind (Jan 1)
+
+- **Water:** lakes and rivers have ripples that drift with the wind, light on the waves, clear brown edges and a dark middle, by day, at sunset and in the rain.
+- **Rooms:** halls, stairs and bare corners got what people leave behind: radiators, shoes by the door, a worn runner, suitcases, heaps of paper, pipes and fallen plaster. You walk past or over all of it, so nothing is in your way. In a building you own you can take it out like other furniture.
+- **Behind a building:** the window you see yourself through stays small toward the building, so you no longer look down into black rooms.
+
 ## 0.61: Real trees and real shops (Jan 1)
 
 Graphics, closer to a place where people lived.
