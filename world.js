@@ -34,9 +34,11 @@ function landHeight(x,z) {
   const path=road(x,z), worn=Math.max(0,1-path/2.6), wet=heartEdge(x,z)>HEART-30?smoothStep(4,30,shore(x,z)):1;
   let small=(.24*Math.sin(x*.21+1)*Math.sin(z*.17)+.1*Math.sin(x*.47)*Math.sin(z*.53+2))*wet-.17*worn*worn*(3-2*worn)*wet;
   const wide=roadNear(x,z); if (wide && wide.line.kind!=="track") small*=smoothStep(ROAD_KINDS[wide.line.kind].half+.6,ROAD_KINDS[wide.line.kind].half+4,wide.d);      // wide roads are even
-  for (const key of placesNear(x,z)) {
-    const place=PLACES[key], d=outside(place,x,z);
-    if (d<14) { const flat=place.high??=relief(place.x,place.z); return flat+(relief(x,z)+small-flat)*Math.max(0,d/14); }
+  let near=null, d=14;
+  for (const key of placesNear(x,z)) { const far=outside(PLACES[key],x,z); if (far<d) { d=far; near=PLACES[key]; } }
+  if (near) {                            // parts of one town lie on one level
+    const heart=PLACES[near.level]||near, flat=heart.high??=relief(heart.x,heart.z);
+    return flat+(relief(x,z)+small-flat)*Math.max(0,d/14);
   }
   // Around a building it is flat for some metres more: that is where you add rooms.
   let height=edge*(relief(x,z)+small);
@@ -198,12 +200,21 @@ function weatherKind(day,part) {
   return WEATHER.find(([,to])=>roll<to)[0];
 }
 function weatherNow() {
-  const at=(game.phase==="day"?game.elapsed/SETTINGS.daySeconds*3:3+game.elapsed/SETTINGS.nightSeconds), kind=weatherKind(game.day,Math.min(3,Math.floor(at)));
+  const at=(game.phase==="day"?game.elapsed/dayLong()*3:3+game.elapsed/nightLong()), kind=weatherKind(game.day,Math.min(3,Math.floor(at)));
   return { kind, rain:kind==="storm"?1:kind==="rain"?.6:0, cloud:{clear:0,cloudy:.75,rain:.85,fog:.5,storm:1}[kind], fog:kind==="fog"?1:0, storm:kind==="storm"?1:0 };
 }
 
 // ---------- Walls ----------
 
+// What stands in the open and blocks the way, sorted by squares of 16 metres.
+const blocksBy=new Map();
+function blocksNear(x,z) {
+  if (!blocksBy.size) for (const place of PLACE_LIST) for (const block of place.blocks) {
+    const [a,b,w,d]=block;
+    for (let i=Math.floor((a-w-1.5)/16);i<=Math.floor((a+w+1.5)/16);i++) for (let j=Math.floor((b-d-1.5)/16);j<=Math.floor((b+d+1.5)/16);j++) { const key=(i+512)*1024+j+512; if (!blocksBy.has(key)) blocksBy.set(key,[]); blocksBy.get(key).push(block); }
+  }
+  return blocksBy.get((Math.floor(x/16)+512)*1024+Math.floor(z/16)+512)||NOTHING;
+}
 // Shared by the hero and the infected. Buildings with rooms are in floors.js.
 function siteWall(x,z,radius=0) {
   if (isUnder(x)) return !!bunkerWall(bunkerAt(x),x,z,radius);
@@ -218,8 +229,7 @@ function siteWall(x,z,radius=0) {
   }
   if (levelOf(x)) return !siteInside(x,z);
   if (tooDeep(x,z,radius)) return true;
-  const place=PLACES[placeAt(x,z)];      // wrecks, silos and the like
-  if (place) for (const [bx,bz,wide,deep] of place.blocks) if (Math.abs(x-bx)<wide+radius && Math.abs(z-bz)<deep+radius) return true;
+  for (const [bx,bz,wide,deep] of blocksNear(x,z)) if (Math.abs(x-bx)<wide+radius && Math.abs(z-bz)<deep+radius) return true;      // wrecks, silos and the like
   return false;
 }
 function homeInterior(x,z) {

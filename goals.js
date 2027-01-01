@@ -68,7 +68,7 @@ const GOALS=[
 ];
 function goalNow() {
   if (game.phase==="night" && hordeDay()) return {text:"Defend the "+baseName(),at:HOME,hot:true};
-  if (game.phase==="day" && hordeDay() && SETTINGS.daySeconds-game.elapsed<Math.max(50,walkHome()*1.5+30)) return {text:"The horde comes tonight. Be home in time",at:HOME,hot:true};
+  if (game.phase==="day" && hordeDay() && dayLong()-game.elapsed<Math.max(50,walkHome()*1.5+30)) return {text:"The horde comes tonight. Be home in time",at:HOME,hot:true};
   if(heard("echo12") && !game.decoded) {
     if(found("neural")) return {text:"Decode the plans at your radio",at:HOME};
     if(siteInside(game.hero.x,game.hero.z)?.kind==="relayVault")

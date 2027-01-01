@@ -4,7 +4,7 @@
 
 const soil={dirt:0,gravel:0,litter:0,tone:0,wet:0};
 // How the ground of a big place looks: trodden yards on a farm, dust and rubble in a town, packed earth at a base.
-const PLACE_SOIL={ farm:[4,4,.34,.5,.4,.66], town:[6,6,.5,.45,.35,.6], base:[5,5,.42,.5,.35,.6] };
+const PLACE_SOIL={ farm:[4,4,.34,.5,.4,.66], town:[6,6,.5,.45,.35,.6], base:[5,5,.42,.5,.35,.6], village:[6,6,.12,.42,.45,.72] };
 const beside=(x,z,a,b)=>Math.max(Math.abs(x)-a,Math.abs(z)-b);           // how far outside a rectangle
 function groundAt(x,z) {
   // Turned and bent a little, or patches of noise come out square.

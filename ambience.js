@@ -57,14 +57,16 @@ Object.assign(SOUNDS,{
 
 // ---------- Footsteps ----------
 
-const HARD_FLOOR=/clinic|store|warehouse|lab|relay|police|grocer|garage|diner|workshop|radioshop/;
+const HARD_FLOOR=/clinic|store|warehouse|lab|relay|police|grocer|garage|diner|workshop|radioshop|factory|school|science/;
 function ground(x,z) {
   if (isUnder(x)) return "hard";
   if (homeInterior(x,z)) return "wood";
   const house=siteInside(x,z);
-  if (house) return HARD_FLOOR.test(house.kind.toLowerCase())?"hard":"wood";
-  const place=placeAt(flatX(x),z), far=road(flatX(x),z);
-  if (place==="town" && Math.min(Math.abs(z+62),Math.abs(x-192))<4) return "hard";
+  if (house) return HARD_FLOOR.test(baseKind(house.plan.kind).toLowerCase())?"hard":"wood";
+  const far=road(x,z), bridge=bridgeAt(x,z);
+  if (bridge) return bridge.kind==="main"?"hard":"wood";
+  if (onAsphalt(x,z)) return "hard";
+  if (shore(x,z)<.4) return "puddle";
   return far<2?"gravel":"grass";
 }
 const STEPS={
@@ -96,6 +98,7 @@ function setUpAmbience() {
   ambience.wind=loop("bandpass",320,.6);
   ambience.leaves=loop("bandpass",3400,.5);
   ambience.rain=loop("highpass",1300,.3);
+  ambience.water=loop("bandpass",620,.5);
   ambience.roof=loop("lowpass",520,.4);                       // the same rain, heard from under a roof
   // An engine: two low notes, a little apart
   const engine=audio.createBiquadFilter(), loud=audio.createGain();
@@ -117,7 +120,8 @@ const NATURE={
 };
 function hearPlace() {
   const h=game.hero, x=flatX(h.x), place=placeAt(x,h.z);
-  ambience.where=isUnder(h.x)?"deep":homeInterior(h.x,h.z)||siteInside(h.x,h.z)?"inside":place==="town"||place==="farm"?place:"forest";
+  ambience.where=isUnder(h.x)?"deep":homeInterior(h.x,h.z)||siteInside(h.x,h.z)?"inside":place?{farm:"farm",base:"town",village:"farm"}[PLACES[place].ground]||"town":"forest";
+  ambience.near=ambience.where==="deep" || ambience.where==="inside"?0:Math.max(0,1-Math.max(0,shore(x,h.z))/26)**2*(heartEdge(x,h.z)>HEART?1:0);
   let near=99;
   for (const p of game.pieces.values()) if (p.powered && (p.kind==="dynamo" || SETTINGS.pieces[p.kind]?.makes)) near=Math.min(near,Math.hypot(p.x-x,p.z-h.z)*(p.kind==="dynamo"?1:1.5));
   ambience.machines=ambience.where==="deep"?.22:Math.max(0,1-near/16)**2;
@@ -133,6 +137,7 @@ function updateSound(time) {
   ambience.wind.filter.frequency.setTargetAtTime(deep?95:indoors?210+90*gust:230+260*gust,now,.8);
   set(ambience.leaves,(where==="forest"?.02+.03*gust:where==="farm"?.012+.014*gust:0)*open);
   set(ambience.rain,wet*.16*open);
+  set(ambience.water,(ambience.near||0)*(.05+.02*Math.sin(time*.9)+.012*Math.sin(time*2.3)));
   set(ambience.roof,indoors?wet*.3:0);
   set(ambience.engine,ambience.machines*.09);
   if (now>ambience.next) {

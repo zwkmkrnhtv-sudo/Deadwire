@@ -133,7 +133,7 @@ function beginNew(settings) {
   const free=freePlace();
   if (!free) { statusSave("All six places are full. Delete one first."); return false; }
   place=free;
-  newGame(Date.now(),settings);
+  newGame(Date.now(),{...settings,rules:{...FRESH_RULES,...settings.rules}});
   enterGame();
   say("The first horde comes on day "+hordeEvery()+".");
   writeSave();

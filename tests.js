@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","combat","death","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","world","floors","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","combat","death","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -44,23 +44,20 @@ test("Solid trunks and rocks block walking until harvested",()=>{
   }
 });
 
-if(!inBrowser) test("Loading another save with the same seed and discovery count redraws the map",()=>{
-  const vm=require("vm"), context=vm.createContext({game,SETTINGS,SEEN,MAP,placeAt:()=>null});
-  vm.runInContext(require("fs").readFileSync(__dirname+"/radio.js","utf8"),context);
-  game.seen=new Set(["0,0"]);
-  const first=vm.runInContext("landSVG()",context);
-  context.game=unpackGame(packGame());
-  context.game.seen=new Set(["4,4"]);
-  expect(first!==vm.runInContext("landSVG()",context),"previous map still visible");
-});
-
-if(!inBrowser) test("The radio lead and the discovered garage share one map label",()=>{
-  const vm=require("vm"), context=vm.createContext({game,SETTINGS,STANCE,SEEN,MAP,placeAt,PLACES,HOUSES,SITES,leads,flatX,
-    HOME,baseHouse,landOf,houseOf,homeName,settlementOpen:()=>false,clean:t=>t,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,MAP_PINS,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1});
-  vm.runInContext(require("fs").readFileSync(__dirname+"/radio.js","utf8"),context);
-  game.seen.add("-3,0");
-  const map=vm.runInContext("mapHTML()",context).split("</svg>")[0];
+if(!inBrowser) test("The map shows only what you have seen, one name for each place, and the big roads once you have a road map",()=>{
+  const vm=require("vm"), read=n=>require("fs").readFileSync(__dirname+"/"+n+".js","utf8"), context=vm.createContext({game,SETTINGS,STANCE,SEEN,MAP,MAP_PINS,placeAt,PLACES,HOUSES,SITES,ROADS,NOTHING,HEART,leads,flatX,shore,heartEdge,inHeart,countryAt,thicket,relief,
+    HOME,baseHouse,landOf,houseOf,homeName,homeFacts:typeof homeFacts==="undefined"?id=>({at:game.homes[id]}):homeFacts,settlementOpen:()=>false,clean:t=>t,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1,requestAnimationFrame:()=>{},el:()=>null});
+  vm.runInContext(read("radio")+"\n"+read("worldmap"),context);
+  const show=code=>vm.runInContext(code,context);
+  game.seen=new Set(["-3,0"]);
+  const map=show("mapHTML()").split("</svg>")[0];
   expect(map.split(">West Garage</text>").length===2,"duplicate or missing label");
+  const first=show("roadLines(1)"); context.game.seen=new Set(["4,4"]); expect(first!==show("roadLines(1)"),"the roads of another save");
+  show("aimMap(0,0,2000)"); expect(!/Kesterfield|Halden/.test(show("mapInner()")),"towns you never heard of");
+  game.found.add("roadmap"); expect(/>Kesterfield</.test(show("mapInner()")) && !/Site Four/.test(show("mapInner()")),"the road map shows nothing");
+  game.visited["Halden Station"]=1; expect(/>Halden</.test(show("mapInner()")),"a place you have been to");
+  show("aimMap(0,0,300);zoomMap(.5,{x:100,z:0})"); const v=show("mapView"); expect(v.wide===150 && Math.abs(v.x-50)<.01,"zoom around a spot: "+v.x+" "+v.wide);
+  show("zoomMap(.01)"); expect(v.wide===90,"too close"); show("aimMap(5000,0,90)"); expect(v.x<=MAP+60,"off the map");
 });
 
 function test(name, check) {
@@ -610,7 +607,7 @@ const ownNothing=()=>{ game.homes={}; };
 test("Every building has facts, land of its own and a region, and no land reaches into another building",()=>{
   ownNothing();
   for(const h of HOUSES) { const a=aboutHouse(h), l=a.land; expect(PROTECTED.has(h.plan.kind) || a.region.type && a.region.good && a.kind!=="Building" && a.rooms.length && a.condition>35 && a.condition<95,h.name+" facts "+JSON.stringify([a.kind,a.region.name,a.rooms,a.condition]));
-    expect(l.x0<=h.ox-1 && l.x1>=h.ox+h.wide*2-1 && l.z0<=h.oz-1 && l.z1>=h.oz+h.deep*2-1,h.name+" is bigger than its land"); if(!PROTECTED.has(h.plan.kind)) expect(a.size>=300,h.name+" has too little land: "+a.size);
+    expect(l.x0<=h.ox-1 && l.x1>=h.ox+h.wide*2-1 && l.z0<=h.oz-1 && l.z1>=h.oz+h.deep*2-1,h.name+" is bigger than its land"); if(!PROTECTED.has(h.plan.kind)) expect(a.size>=(baseKind(h.plan.kind)==="townhouse"?200:300),h.name+" has too little land: "+a.size);
     for(const o of HOUSES) if(o!==h) expect(l.x1<=o.ox-1 || l.x0>=o.ox+o.wide*2-1 || l.z1<=o.oz-1 || l.z0>=o.oz+o.deep*2-1,h.name+" reaches into "+o.name); }
   expect(landSize(landOf("Creek House",2))>landSize(landOf("Creek House",0)),"doesn't grow");
 });

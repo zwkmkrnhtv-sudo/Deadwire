@@ -68,7 +68,7 @@ function scoutGoal() {                   // the closest place that nobody has se
   const free=(a,b)=>!seenAt(a,b) && !taken.some(t=>Math.hypot(t.x-a,t.z-b)<40);
   const sites=sitesAround(x,z,420).filter(s=>free(s[2],s[3])).sort((a,b)=>Math.hypot(a[2]-x,a[3]-z)-Math.hypot(b[2]-x,b[3]-z));
   if (sites.length) return { x:sites[0][2], z:sites[0][3] };
-  for (let i=0;i<60;i++) { const a=(random()*2-1)*MAP*.9, b=(random()*2-1)*MAP*.9; if (free(a,b)) return { x:a, z:b }; }
+  for (let i=0;i<60;i++) { const far=120+i*6, way=random()*6.283, a=x+Math.sin(way)*far, b=z+Math.cos(way)*far; if (Math.max(Math.abs(a),Math.abs(b))<MAP-10 && free(a,b)) return { x:a, z:b }; }
   return null;
 }
 function sendScout(c) {

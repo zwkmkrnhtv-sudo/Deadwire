@@ -291,7 +291,7 @@ function updateStructures(dt) {
   updatePower(dt);
   for (const piece of game.pieces.values()) {
     const spec = SETTINGS.pieces[piece.kind];
-    if (spec.crop && piece.planted) piece.growth = Math.min(1, piece.growth + dt * growRate(piece) / (SURVIVAL.cropDays * (SETTINGS.daySeconds + SETTINGS.nightSeconds)));
+    if (spec.crop && piece.planted) piece.growth = Math.min(1, piece.growth + dt * growRate(piece) / (SURVIVAL.cropDays * (dayLong() + nightLong())));
     if (spec.makes && !piece.paused && (!spec.kw || piece.powered)) runMachine(piece, dt);
     if (spec.cares) careFor(piece, dt);
     if (spec.trap) { updateTrap(piece, dt); continue; }

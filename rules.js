@@ -60,12 +60,12 @@ function happened(type, x = 0, z = 0, more) {
 const hordeEvery = () => game.rules.hordeEvery || SETTINGS.hordeInterval;
 const hordeDay = (day = game.day) => day % hordeEvery() === 0;
 const daysToHorde = () => (hordeEvery() - game.day % hordeEvery()) % hordeEvery();
-const phaseLength = () => game.phase === "day" ? SETTINGS.daySeconds : SETTINGS.nightSeconds;
+const phaseLength = () => game.phase === "day" ? dayLong() : nightLong();
 // Seconds until the next horde night starts, for the countdown.
 function secondsToHorde() {
-  const whole = SETTINGS.daySeconds + SETTINGS.nightSeconds;
-  if (game.phase === "night") return hordeDay() ? 0 : SETTINGS.nightSeconds - game.elapsed + (daysToHorde() - 1) * whole + SETTINGS.daySeconds;
-  return daysToHorde() * whole + SETTINGS.daySeconds - game.elapsed;
+  const whole = dayLong() + nightLong();
+  if (game.phase === "night") return hordeDay() ? 0 : nightLong() - game.elapsed + (daysToHorde() - 1) * whole + dayLong();
+  return daysToHorde() * whole + dayLong() - game.elapsed;
 }
 
 function hordeFor(day) {
@@ -94,7 +94,7 @@ function tickTime(dt) {
     const j = Math.floor(random() * (i + 1));
     [game.toSpawn[i], game.toSpawn[j]] = [game.toSpawn[j], game.toSpawn[i]];
   }
-  game.spawnGap = Math.min(SETTINGS.spawnGap, (SETTINGS.nightSeconds - 12) / game.toSpawn.length);
+  game.spawnGap = Math.min(SETTINGS.spawnGap, (nightLong() - 12) / game.toSpawn.length);
   game.spawnWait = 1;
   happened("night");
 }
@@ -138,11 +138,16 @@ function spawnEdge() {
   return Math.min(SETTINGS.spawnMost, Math.max(SETTINGS.spawnRadius, far + 9));
 }
 function spawnZombie(kind) {
-  const edge = spawnEdge();
-  const along = (random() * 2 - 1) * edge;
-  let [x, z] = [[along, -edge], [along, edge], [-edge, along], [edge, along]][Math.floor(random() * 4)];
+  const edge = spawnEdge(), home = baseSpot();
+  let x, z;
+  // They come from a side where no river or lake lies between you.
+  for (let tries = 0; tries < 14; tries++) {
+    const along = (random() * 2 - 1) * edge;
+    [x, z] = [[along, -edge], [along, edge], [-edge, along], [edge, along]][Math.floor(random() * 4)];
+    if (![.2, .35, .5, .6, .7, .8, .9, 1].some(t => tooDeep(home.x + x * t, home.z + z * t))) break;
+  }
   // Spawn outside a wall even if the player fortified the whole spawn ring, and never inside a building.
-  const base = baseSpot(), wall = () => solidAt(base.x + x, base.z + z, .45) || siteWall(base.x + x, base.z + z, .45) || siteInside(base.x + x, base.z + z);
+  const base = home, wall = () => solidAt(base.x + x, base.z + z, .45) || siteWall(base.x + x, base.z + z, .45) || siteInside(base.x + x, base.z + z);
   while (wall() && Math.max(Math.abs(x), Math.abs(z)) < edge + 40) {
     if (Math.abs(x) >= Math.abs(z)) x += Math.sign(x) * SETTINGS.cell;
     else z += Math.sign(z) * SETTINGS.cell;

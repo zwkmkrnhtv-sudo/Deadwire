@@ -29,6 +29,8 @@ const ROOM_STUFF={
   waiting:["waterCooler corner","chairs wall","plant corner","coffeeTable at:chairs","chairs wall"],
   cell:["toilet corner"],
   lockers:["lockers wall","benchSeat free","lockers wall","laundry corner"],
+  class:["blackboard wall","bookcase wall","lockers wall","teacherDesk wall","plant corner","movingBoxes wall","cabinet wall"],
+  slip:["boatRack wall","crates wall","toolCart wall","drums corner","barrel corner","shelves wall"],
   garage:["toolCart wall","drums corner","hoist free","oldEngine wall","boiler corner","crates wall","movingBoxes wall","barrel corner"],
   works:["lathe wall","switchBoard wall","oldEngine wall","cableSpool wall","controlDesk wall","drums corner","lathe wall","pallets wall","cableSpool corner","crates wall"],
   lab:["growthTank wall","controlDesk wall","gasBottles wall","labTable wall","growthTank wall","servers wall"],

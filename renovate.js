@@ -150,7 +150,7 @@ function partAt(house,x,z) {
 
 // ---------- What you can do with it ----------
 
-const styleOf=(house,edge)=>edge?.style||OLD_WALLS[(house.baseKind||house.kind).replace("North","")]||"wood";
+const styleOf=(house,edge)=>edge?.style||OLD_WALLS[baseKind(house.baseKind||house.kind)]||"wood";
 const OLD_WALLS={ clinic:"concrete", lab:"concrete", police:"brick", grocer:"brick", apartments:"brick", radioshop:"brick", store:"brick", diner:"metal", workshop:"metal", garage:"metal", warehouse:"metal" };
 const wallHp=(house,level,key,edge)=>(WALLS[styleOf(house,edge)].hp+(PANES[edge.window]?.more||0))*(isWorn(house,level,key) && !edge.fixed?.55:1);
 const wornPart=p=>p.type==="edge" && p.edge?.type==="wall" && isWorn(p.house,p.level,p.key) && !p.edge.fixed;

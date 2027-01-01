@@ -202,7 +202,7 @@ function shipment(route) {
   return best;
 }
 // Lights go on at dusk.
-const darkNow=()=>game.phase==="night" || game.elapsed>SETTINGS.daySeconds*.86 || game.elapsed<SETTINGS.daySeconds*.04;
+const darkNow=()=>game.phase==="night" || game.elapsed>dayLong()*.86 || game.elapsed<dayLong()*.04;
 function powerStep(group) {
   const banks=[], engines=[], loads=[];
   let solar=0;

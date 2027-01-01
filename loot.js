@@ -16,6 +16,13 @@ const PLACE_LOOT={
   camp:{ food:9, rope:6, cloth:5, bandage:5, cell:5, tape:5, arrow:4, cable:3, nails:3, shovel:1.2, papers:1.5 },
   army:{ bandage:7, kit:2.5, arrow:6, cell:6, cable:5, sheet:4, bolts:4, filter:4, circuit:3, papers:4, drive:1.5, food:5 },
   lab:{ papers:12, drive:5, circuit:6, cable:5, fuse:5, glass:5, filter:5, cleaner:4, kit:2, manual:1, motor:2 },
+  school:{ papers:8, glue:6, cloth:5, food:6, plastic:5, lightbulb:5, tape:5, cell:4, cleaner:4, manual:2, sewing:2 },
+  classroom:{ papers:10, glue:7, tape:5, plastic:5, cell:4, lightbulb:4, cloth:3, manual:2.5, circuit:1.5, fuse:2 },
+  books:{ papers:16, manual:6, glue:4, tape:4, lightbulb:4, cloth:2, drive:1 },
+  ranger:{ rope:7, food:6, bandage:6, cell:5, cable:3, arrow:5, hide:4, shovel:2, saw:2, papers:3, toolbox:.3, kit:2 },
+  boats:{ rope:12, tube:6, cloth:7, oil:6, food:6, glue:4, motor:3, filter:3, nails:5, pliers:1.5, plastic:5 },
+  heavy:{ bearing:9, motor:8, gears:3, sheet:9, tube:9, oil:7, filter:5, bolts:8, cable:5, circuit:3, manual:3, toolbox:.5, wrench:2 },
+  science:{ papers:12, drive:7, circuit:8, cable:5, fuse:5, glass:5, filter:5, cleaner:4, kit:3, manual:2, motor:2, cell:5 },
   // Rooms in a home, and a few that look the same in every building
   kitchen:{ food:14, pot:4, cleaner:6, plastic:6, glass:5, filter:3, lightbulb:3, tube:2.5, cloth:2, motor:1.2, feed:1 },
   bathroom:{ bandage:10, cleaner:12, kit:2.5, cloth:5, plastic:5, tube:4, glass:3, lightbulb:3 },
@@ -28,9 +35,11 @@ const PLACE_LOOT={
 };
 // Which list a building uses. Some have a name of their own.
 const LOOT_PLACE={ cabin:"house", familyhouse:"house", oldhouse:"house", hillhouse:"house", farmstead:"house", barnhall:"farm", apartments:"house", garage:"garage", workshop:"factory", warehouse:"factory", store:"grocer",
+  bungalow:"house", townhouse:"house", motel:"house", bunkhouse:"ranger", ranger:"ranger", boathouse:"boats", school:"school", factory:"heavy", sciencehall:"science", toolshop:"hardware", pharmacy:"clinic", bookshop:"books", fishshop:"boats", fuelstop:"garage",
+  "Halden Laboratory":"science", "Halden Bunkhouse":"army", "Guard House":"army",
   grocer:"grocer", diner:"diner", clinic:"clinic", police:"police", church:"church", radioshop:"electric", lab:"lab", relayVault:"lab", "Crossroads Hardware":"hardware" };
 const PLACE_WORDS={ house:"homes", garage:"garages", hardware:"the hardware store at Crossroads", grocer:"grocers", diner:"diners", clinic:"clinics", farm:"farms", factory:"warehouses and workshops", electric:"the radio shop",
-  police:"the police station", church:"the church", camp:"camps", kitchen:"kitchens", bathroom:"bathrooms", bedroom:"bedrooms", living:"living rooms", office:"offices", storeroom:"storerooms", lockerroom:"locker rooms", army:"military sites", lab:"labs", street:"wrecks and rubble" };
+  police:"the police station", church:"the church", camp:"camps", kitchen:"kitchens", bathroom:"bathrooms", bedroom:"bedrooms", living:"living rooms", office:"offices", storeroom:"storerooms", lockerroom:"locker rooms", army:"military sites", lab:"labs", street:"wrecks and rubble", school:"schools", classroom:"classrooms", books:"bookshops", ranger:"ranger stations and bunkhouses", boats:"boathouses by the lake", heavy:"the factories of Graywater", science:"the labs of Halden" };
 
 // rolls: how many different things, least and most. fits: these kinds are three times as likely. only: nothing else goes in.
 const BOXES={
@@ -47,19 +56,20 @@ const BOXES={
   debris:{ rolls:[0,1], fits:["Materials"] },
 };
 
+// What lies in a building: by its name, by its sign, or by what it was built as.
+const listOf=house=>LOOT_PLACE[house.name]||LOOT_PLACE[house.plan.kind.replace("North","").split("@")[0]]||LOOT_PLACE[baseKind(house.plan.kind)]||"house";
 function lootPlace(node) {
   if (isUnder(node.x)) return "army";
   const house=siteInside(node.x,node.z);
   if (house) {
     // In a home every room has its own things. Elsewhere only the rooms that every building has.
-    const own=LOOT_PLACE[house.name]||LOOT_PLACE[house.plan.kind.replace("North","")]||"house", room=roomHere(node.x,node.z)?.loot;
+    const own=listOf(house), room=roomHere(node.x,node.z)?.loot;
     if (room && (own==="house" || ["kitchen","bathroom","bedroom","office","lockerroom"].includes(room))) return room;
   }
-  if (house) return LOOT_PLACE[house.name]||LOOT_PLACE[house.plan.kind.replace("North","")]||"house";
+  if (house) return listOf(house);
   const x=flatX(node.x), z=node.z;
-  if (outside(PLACES.farm,x,z)<4) return "farm";
-  if (outside(PLACES.town,x,z)<4) return "street";
-  for (const place of PLACE_LIST) if (outside(place,x,z)<4) return "army";
+  const place=PLACES[placeAt(x,z,4)];
+  if (place) return place.ground==="farm"?"farm":place.ground==="base"?(place.industry?"heavy":"army"):"street";
   return sitesNear(x,z).some(s=>Math.max(Math.abs(s[2]-x),Math.abs(s[3]-z))<8)?"camp":"street";
 }
 

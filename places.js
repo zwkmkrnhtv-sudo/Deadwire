@@ -49,6 +49,7 @@ const placeAt = (x, z, more = 0) => { for (const key of placesNear(x, z)) if (ou
 const FINDS = {
   log12:{name:"Shift log",model:"archive12",about:"02:14. We pulled the power. The monitor in isolation still counted footsteps. One set was ours.",where:"Site Twelve"},
   memo12:{name:"Dispatch note",model:"archive12",about:"03:10. Twelve walked past every open door to get to the radio. I hid the plans in the southeast server room.",where:"Site Twelve"},
+  roadmap:{ name:"Road map", about:"Route 7 and every town along it, from before. Someone has drawn a circle around Arden Quay.", where:"Crossroads Hardware" },
   neural:{name:"Neural control blueprint",model:"decoder12",about:"Bring the plans to your cabin radio. Six phase cores recovered.",where:"Site Twelve"},
   battery:{ name:"Car battery", about:"Still holds a charge. For the radio.", x:-55.6, z:7.4, where:"West Garage" },
   wire:{ name:"Copper wire", about:"A whole roll. A good antenna for the radio.", x:26.2, z:31.6, where:"Relay Camp" },
@@ -209,7 +210,7 @@ function visitPlaces() {
 const walkHome = () => { const { x, z } = surfaceSpot(); return fromBase(x, z) / STANCE.travel + (bunkerNow() ? 6 : 0); };
 function homeWarning() {
   if (!game.radio.fixed || game.warnedDay === game.day || game.phase !== "day" || !hordeDay() || walkHome() < 6) return;
-  if (SETTINGS.daySeconds - game.elapsed > walkHome() * 1.5 + 35) return;
+  if (dayLong() - game.elapsed > walkHome() * 1.5 + 35) return;
   game.warnedDay = game.day;
   happened("headhome", game.hero.x, game.hero.z);
 }

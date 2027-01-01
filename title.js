@@ -35,7 +35,7 @@ const SCREENS={
   },
   new() {
     const about={Relaxed:"Smaller hordes, cheap building, more loot.",Survivor:"The way it's meant to be played.",Hardened:"Bigger, stronger hordes and little loot."};
-    const rules={...DIFFICULTIES[newChoice.difficulty],...newChoice.rules};
+    const rules={...FRESH_RULES,...DIFFICULTIES[newChoice.difficulty],...newChoice.rules};
     return `<h2>New game</h2><p>You wake up in a small cabin. There's an axe on the table and a little food in the trunk. Everything else you find, make or learn.</p>
       <label class="line">Name of this game<input id="newName" maxlength="24" value="${clean(newChoice.name||"")}" placeholder="Homestead"></label>
       <h3>Difficulty</h3><div class="cards">${Object.keys(DIFFICULTIES).map(d=>`<button data-difficulty="${d}" aria-pressed="${newChoice.difficulty===d}"><b>${d}</b><small>${about[d]}</small></button>`).join("")}</div>
@@ -87,9 +87,10 @@ function helpHTML() {
     <li class="fingers"><b>Stick</b> move · <b>Attack</b> hits the closest one · <b>touch a tree</b> to chop it</li>
     <li class="fingers"><b>Two fingers</b> turn and zoom · the orange button gathers and opens</li></ul>`;
 }
+const FRESH_RULES=Object.fromEntries(Object.entries(RULES).filter(([,r])=>r.fresh).map(([key,r])=>[key,r.fresh]));
 function rulesHTML(rules) {
   return Object.entries(RULES).map(([key,{name,values}])=>`<label class="line">${name}<select data-rule="${key}">${
-    values.map(v=>`<option value="${v}" ${v===rules[key]?"selected":""}>${key==="hordeEvery"?v+" days":v===0?"Off":Math.round(v*100)+"%"}</option>`).join("")}</select></label>`).join("");
+    values.map(v=>`<option value="${v}" ${v===(rules[key]??1)?"selected":""}>${key==="hordeEvery"?v+" days":key==="dayLength"?+(SETTINGS.daySeconds*v/60).toFixed(1)+" min, night "+ +(SETTINGS.nightSeconds*v/60).toFixed(1):v===0?"Off":Math.round(v*100)+"%"}</option>`).join("")}</select></label>`).join("");
 }
 function settingsHTML() {
   const pick=(key,label,values,now=options[key])=>`<label class="line">${label}<select data-option="${key}">${values.map(v=>{
@@ -137,7 +138,7 @@ const DO={
   back() { showScreen(screenName==="settings"||screenName==="load"?screenBefore:"title",""); },
   resume() { hideScreen(); },
   save() { writeSave("manual"); },
-  quit() { writeSave(); started=false; newGame(20261230); game.elapsed=SETTINGS.daySeconds*.8; resetCamera(); showScreen("title",""); },
+  quit() { writeSave(); started=false; newGame(20261230); game.elapsed=dayLong()*.8; resetCamera(); showScreen("title",""); },
   rebuild() { recover(); enterGame(); writeSave(); },
   keysBack() { options.keys={}; saveOptions(); drawScreen(); },
 };

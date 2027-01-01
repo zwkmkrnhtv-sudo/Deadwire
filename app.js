@@ -9,7 +9,7 @@ let frames=0, frameTime=0, slowSeconds=0, messageTimer=0;
 
 function start() {
   newGame(20261230);                     // the yard behind the title
-  game.elapsed=SETTINGS.daySeconds*.8;
+  game.elapsed=dayLong()*.8;
   if (!setUpView(el("view"))) {
     if (location.hash!=="#menus") {      // with #menus the page still opens, to check the menus without 3D
       el("screen").hidden=false;
