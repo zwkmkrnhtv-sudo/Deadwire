@@ -15,7 +15,7 @@ function fourLegs({long,back,legs,knee,neck,head}) {
 const JOINTS_OF=Object.fromEntries(Object.entries(PLANS).map(([k,p])=>[k,fourLegs(p)]));
 
 function buildDeer() {
-  const f=new Figure(1,.2), J=JOINTS_OF.deer, U=[1.75,2.1,2.7], fur={surface:"plain",dye:DYE.skin,color:0xffffff,under:U};
+  const f=new Figure(1,.42), J=JOINTS_OF.deer, U=[1.7,1.95,2.35], fur={surface:"cloth",dye:DYE.skin,color:0xffffff,under:U};
   f.tube([[-.68,.05,.07,0,1.03,0],[-.62,.13,.17,0,1.0,0],[-.45,.175,.215,0,.985,0],[-.2,.17,.2,0,.97,0,1,.4],[.08,.175,.215,0,.955,1,0,.2],[.32,.175,.235,0,.96,1],[.5,.13,.19,0,.99,1],[.58,.06,.1,0,1.02,1]],{axis:"z",sides:11,...fur});
   // Neck, head with muzzle, ears, eyes
   f.tube([[.9,.1,.17,0,.42,1,2,.4],[1.08,.085,.14,0,.5,2],[1.28,.068,.105,0,.595,2],[1.47,.06,.085,0,.68,2,3,.4],[1.58,.05,.07,0,.7,3]],{sides:9,...fur,under:undefined});
@@ -38,7 +38,7 @@ function buildDeer() {
   return f.geometry();
 }
 function buildBoar() {
-  const f=new Figure(1,.22), fur={surface:"plain",dye:DYE.skin,color:0xffffff,under:[.8,.78,.76]};
+  const f=new Figure(1,.42), fur={surface:"wood",dye:DYE.skin,color:0xffffff,under:[.8,.78,.76]};
   f.tube([[-.56,.06,.09,0,.62,0],[-.5,.16,.2,0,.58,0],[-.3,.2,.235,0,.57,0],[0,.215,.26,0,.57,1,0,.4],[.25,.215,.28,0,.6,1],[.42,.17,.22,0,.61,1,3,.3],[.56,.13,.165,0,.59,3],[.7,.1,.115,0,.55,3],[.84,.066,.07,0,.51,3],[.9,.06,.062,0,.505,3]],{axis:"z",sides:11,...fur});
   f.tube([[.9,.058,.05,0,.505,3],[.915,.054,.046,0,.505,3]],{axis:"z",sides:9,surface:"plain",color:0x6b4a44});
   // A mane of bristles, ears, small eyes, tusks
@@ -56,7 +56,7 @@ function buildBoar() {
   return f.geometry();
 }
 function buildRabbit() {
-  const f=new Figure(1,.1), fur={surface:"plain",dye:DYE.skin,color:0xffffff,under:[1.55,1.65,1.8]};
+  const f=new Figure(1,.3), fur={surface:"cloth",dye:DYE.skin,color:0xffffff,under:[1.55,1.65,1.8]};
   f.tube([[-.19,.03,.035,0,.13,0],[-.15,.075,.085,0,.125,0],[-.06,.088,.1,0,.13,0],[.05,.07,.08,0,.135,1,0,.3],[.12,.05,.06,0,.155,1],[.16,.03,.035,0,.18,1]],{axis:"z",sides:9,...fur});
   f.tube([[.11,.03,.035,0,.215,3,2,.4],[.15,.05,.052,0,.23,3],[.2,.048,.046,0,.23,3],[.25,.03,.03,0,.215,3],[.265,.012,.012,0,.213,3]],{axis:"z",sides:9,...fur});
   both((s,side)=>{ f.tube([[.26,.014,.012,s*.025,.15,3],[.32,.022,.012,s*.035,.135,3],[.4,.018,.01,s*.045,.115,3],[.44,.005,.004,s*.047,.105,3]],{sides:6,surface:"plain",dye:DYE.skin,color:0xe0cdbb});
@@ -69,7 +69,7 @@ function buildRabbit() {
   return f.geometry();
 }
 Object.assign(FIGURES,{ deer:{build:buildDeer,room:24}, boar:{build:buildBoar,room:12}, rabbit:{build:buildRabbit,room:24} });
-const COATS={ deer:hue(0x9a6c40,0x8a5f3a,0xa67a4c,0x7d5a3c), boar:hue(0x4a3b30,0x54463a,0x3b3029), rabbit:hue(0x8f7a5e,0x7a6c5a,0xa89474,0x6b6259) };
+const COATS={ deer:hue(0x7d6045,0x72583f,0x8a6d50,0x66503c), boar:hue(0x4a3b30,0x54463a,0x3b3029), rabbit:hue(0x8f7a5e,0x7a6c5a,0xa89474,0x6b6259) };
 const ANIMAL_SCALE={ deer:1.12, boar:1.25, rabbit:1.7 };
 
 const four=Array.from({length:13},()=>new THREE.Quaternion());

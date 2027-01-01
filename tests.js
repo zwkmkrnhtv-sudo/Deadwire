@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","places","scenery","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","stance","sight","rooms","furnishings","headquarters","properties","renovate","dressing","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","places","scenery","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","dressing","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -731,6 +731,18 @@ test("A scout is gone for a while, fills in the map, brings news, and hears you 
   expect(!d.away && d.order==="Hold" && d.news && game.seen.size>before+5 && seenAt(away.x,away.z) && d.condition===88,"news: "+d.news+" "+d.condition);
   issueOrder(d,"Scout"); expect(d.away.x!==away.x || d.away.z!==away.z,"the same place again"); issueOrder(d,"Follow"); expect(d.away.left<=SCOUT.back,"doesn't hear"); run(SCOUT.back+.2); expect(!d.away && d.order==="Follow","comes back to you");
   d.condition=10; expect(!issueOrder(d,"Scout"),"too worn");
+});
+test("A carrier brings goods from one of your places to another, and nothing gets lost",()=>{
+  newGame(9); game.animals=[]; game.nodes.clear(); for (const t of ["Analysis","Settling"]) game.learned.add(t); receive({wood:90,nails:20,scrap:20,plank:20});
+  const far=[60,52]; game.homes["post:60,52"]={x:120,z:104,name:"Camp 1",day:1,reach:0};
+  Object.assign(game.hero,{x:120,z:112}); growLand(); for (let i=-4;i<=4;i++) for (let j=-4;j<=4;j++) game.nodes.delete((far[0]+i)+","+(far[1]+j)); expect(placePiece("shelf",far[0]+1,far[1]+1),"shelf: "+whyNot("shelf",far[0]+1,far[1]+1));
+  const shelf=pieceAt(far[0]+1,far[1]+1), chest=game.chest.slots; chest.fill(null); chest[0]={key:"wood",n:70}; chest[1]={key:"nails",n:15}; Object.assign(game.hero,{x:0,z:9}); growLand();
+  const c=friend(["hauler"]), total=()=>countIn(chest,"wood")+countIn(shelf.slots,"wood")+(c.away?.load||[]).reduce((n,s)=>n+(s.key==="wood"?s.n:0),0);
+  expect(!sendGoods(c,"","post:60,52","wood"),"without the technology"); game.learned.add("Logistics"); expect(!sendGoods(friend([]),"","post:60,52"),"without the harness"); expect(!sendGoods(c,"",""),"to the same place");
+  expect(sendGoods(c,"","post:60,52","wood") && c.away.road,"go: "+whyNotSend(c,"","post:60,52")); for (let i=0;i<8;i++) { run(5); expect(total()===70,"lost some: "+total()); }
+  game=unpackGame(packGame(game)); const d=game.crew.find(q=>q.away), box=pieceAt(far[0]+1,far[1]+1); expect(d.away.road && d.away.to==="post:60,52","saved");
+  for (let i=0;i<40 && d.away;i++) run(5); expect(!d.away && countIn(box.slots,"wood")===70 && countIn(box.slots,"nails")===0 && countIn(game.chest.slots,"nails")===15,"brought "+countIn(box.slots,"wood")+", "+d.news); expect(d.order==="Hold" && gap(d,game.hero)<12,"back where you sent it");
+  expect(sendGoods(d,"post:60,52","") && issueOrder(d,"Follow"),"call back"); run(8); expect(!d.away && d.order==="Follow" && countIn(box.slots,"wood")===70,"comes back empty");
 });
 test("Teams take orders on their own, and a tool arm works faster",()=>{
   const a=friend(), b=friend(), c=friend(["grip"]); a.team=1; b.team=2; expect(orderAll("Follow",1)===1 && a.order==="Follow" && b.order==="Hold","team 1"); expect(orderAll("Follow")===3,"everyone"); expect(workTime(c)<workTime(a),"tool arm");
