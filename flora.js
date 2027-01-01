@@ -42,7 +42,7 @@ function leafPictures() {
     }
   };
   // Twigs that fork outward from the middle, with leaves on both sides of each.
-  const cluster=(twigs,big,spread,stem)=>()=>{
+  const cluster=(twigs,big,spread,stem,loose=.5,plump=.46)=>()=>{
     const list=[];
     for(let i=0;i<twigs;i++) {
       const a=i/twigs*6.283+r()*.5,from=r()*spread*.4,long=spread*(.3+.75*r()),bend=(r()-.5)*1.1,age=i%5/5;
@@ -57,10 +57,10 @@ function leafPictures() {
     for(const [age,x,y,x2,y2,turn] of list) {
       line(x,y,x2,y2,stem*.4,grey(64,2));
       const v=70+age*118+26*r(),warm=(r()-.35)*.7;
-      for(const s of [-1,1]) if(r()<.94) { const t=turn+s*(.6+.5*r()),l=big*(.65+.55*r()); blade(x+Math.cos(t)*l,y+Math.sin(t)*l,l,l*.46,t,v*(.88+.24*r()),warm); }
+      for(const s of [-1,1]) if(r()<.94) { const t=turn+s*(.6+loose*r()),l=big*(.65+.55*r()); blade(x+Math.cos(t)*l,y+Math.sin(t)*l,l,l*plump,t,v*(.88+.24*r()),warm); }
     }
   };
-  cell(1,cluster(34,14,112,5));
+  cell(1,cluster(64,8.6,112,3.4,1.9,.66));
   cell(2,cluster(48,10,112,4));
   cell(3,()=>{                                              // a fern frond
     line(128,255,128,8,4,grey(120));
@@ -154,7 +154,7 @@ class Plant {
   tuft(middle,size,color,cell,cards,heart=true,flat=.8,crown=null) {
     const r=this.random;
     if(heart) {
-      const core=new THREE.IcosahedronGeometry(size*.5,0).attributes.position;
+      const core=new THREE[crown?"OctahedronGeometry":"IcosahedronGeometry"](size*.5,0).attributes.position;
       for(let i=0;i<core.count;i++) {
         const d=V(core.getX(i),core.getY(i)*flat,core.getZ(i)), normal=d.clone().normalize();
         this.corner(d.add(middle),normal,color,.4,LEAF.broad,.44+.1*(i%3),.44+.1*(i%2));
@@ -218,7 +218,7 @@ function growFir(seed,{tall=7.4,wide=2.1,tiers=12,color=0x586a48,bare=0,arms=8}=
   }
   return plant.geometry();
 }
-function growBroad(seed,{tall=5.6,wide=1.75,color=0x606d4a,second=0x526041,cell=LEAF.broad,birch=false,balls=14,cards=10,ball=1.02,stout=1}={}) {
+function growBroad(seed,{tall=5.6,wide=1.9,color=0x576242,second=0x48543a,cell=LEAF.broad,birch=false,balls=21,cards=8,ball=.84,stout=1}={}) {
   const plant=new Plant(seed),r=plant.random,bark=tint(birch?0xc9c4b4:0x8d877c),leaves=[tint(color),tint(second)];
   const thick=(birch?.17:.27)*stout, fork=V((r()-.5)*.3,tall*.42,(r()-.5)*.3);
   plant.tube(V(0,-.2,0),fork,thick*1.25,thick*.8,bark,7,birch);
@@ -333,9 +333,9 @@ function growIvy() {
 const FLORA={
   fir:()=>growFir(3), fir2:()=>growFir(19,{tall:8.6,wide:1.8,tiers:13,color:0x576b52}),
   fir3:()=>growFir(41,{tall:5.4,wide:1.75,tiers:9,color:0x6b7b4d}), firOld:()=>growFir(77,{tall:7.6,wide:1.7,tiers:10,color:0x74734a,bare:.45,arms:6}),
-  oak:()=>growBroad(5), oak2:()=>growBroad(23,{tall:6.4,wide:2,color:0x586745,second:0x676e4d,balls:16}),
-  gold:()=>growBroad(61,{color:0x757550,second:0x656d47,balls:15,tall:5.9}),
-  birch:()=>growBroad(9,{tall:6.6,wide:1.15,color:0x7d7d54,second:0x6b734d,cell:LEAF.small,birch:true,balls:14,ball:.8}),
+  oak:()=>growBroad(5), oak2:()=>growBroad(23,{tall:6.4,wide:2,color:0x535f42,second:0x5f6649,balls:24}),
+  gold:()=>growBroad(61,{color:0x7a7046,second:0x676a42,balls:22,tall:5.9}),
+  birch:()=>growBroad(9,{tall:6.6,wide:1.15,color:0x7d7d54,second:0x6b734d,cell:LEAF.broad,birch:true,balls:18,cards:8,ball:.66}),
   deadTree:()=>growDead(8), deadTree2:()=>growDead(31,6.4),
   firFar:()=>growFir(3,{tiers:6,arms:5,wide:2.3}), oakFar:()=>growBroad(5,{balls:4,cards:6,ball:1.7}),
   berries:()=>growBush(31,0x4d5e3e,0x5a6947,LEAF.small,.62,6),
