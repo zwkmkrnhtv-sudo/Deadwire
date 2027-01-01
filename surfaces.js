@@ -133,11 +133,11 @@ const SEE_THROUGH=`
   }`;
 // Years of rain: dark runs down the walls, and patches of dirt and moss. Only on things that never move.
 const GRIME=`
-      vec4 run=texture(surfaceMap,vec3((vWorld.x+vWorld.z*.83)*.37,vWorld.y*.06,4.)), spot=texture(surfaceMap,vec3(vWorld.xz*.12+vWorld.y*.13,3.));
-      float dirty=clamp(smoothstep(.47,.68,run.r)*.75+smoothstep(.12,.75,spot.a)*.7,0.,1.);
+      vec4 run=texture(surfaceMap,vec3((vWorld.x+vWorld.z*.83)*.37,vWorld.y*.06,4.));
+      float dirty=clamp(smoothstep(.47,.68,run.r)*.75+smoothstep(.12,.75,broad.a)*.7,0.,1.);
       base*=mix(vec3(1.),vec3(.62,.59,.5),dirty*.6);
       base=mix(base,vec3(dot(base,vec3(.3,.55,.15))),.22);
-      base*=mix(vec3(.60,.57,.50),vec3(1.),smoothstep(-.15,1.25,vUp+(spot.a-.5)*.7));      // splashed and damp near the ground`;
+      base*=mix(vec3(.60,.57,.50),vec3(1.),smoothstep(-.15,1.25,vUp+(broad.a-.5)*.7));      // splashed and damp near the ground`;
 // Shingles, 31 by 17 centimetres, each a little different. Some are gone, and the felt under them shows.
 const SHINGLES=`
       if(tiled) {
@@ -252,8 +252,9 @@ function surfaceMaterial(level,tall,road="") {
       bool tiled=layer==12., painted=layer==13., tarred=layer==14.;      // shingles, painted plaster and a flat tar roof are drawn in metres
       grain=tiled||painted||tarred?texture(surfaceMap,vec3(vSurf.xy*.9,4.)):layer>7.5?vec4(.5,.5,.5,0.):texture(surfaceMap,vec3(vSurf.xy,layer));      // 8 glows, 9 has its own picture, 10 has one and glows
       vec3 base=diffuseColor.rgb*(.36+1.28*grain.r);
+      ${road?"":"vec4 broad=texture(surfaceMap,vec3(vWorld.xz*.09+vWorld.y*.11,3.));      // big soft patches: rust, dust and damp all follow them"}
       float grey=dot(base,vec3(.3,.55,.15)), rubbed=grain.a;
-      ${tall?"rubbed*=.15+1.25*smoothstep(.25,.62,texture(surfaceMap,vec3(vWorld.xz*.043+vWorld.y*.05,3.)).r);":""}      // one roof plate rusts, the next does not
+      ${tall?"rubbed*=.15+1.25*smoothstep(.25,.62,broad.r);":""}      // one roof plate rusts, the next does not
       // What age does to each surface: grey wood, rust, moss on stone, stains on concrete.
       vec3 aged=layer==1.?vec3(grey)*vec3(1.12,1.04,.93):
         layer==2.||layer==6.?mix(base*.6,mix(vec3(.150,.066,.034),vec3(.048,.027,.021),smoothstep(.45,.95,rubbed+(grain.r-.5)*.7))*(.5+grain.r*1.1),smoothstep(.12,.5,rubbed)):      // a dull halo where the paint lifts, brown rust, and nearly black in the middle
@@ -271,11 +272,11 @@ function surfaceMaterial(level,tall,road="") {
       // Mud splashed up from the ground.
       if(!tiled && !painted && !tarred) base=mix(base,base*vec3(.44,.37,.29),(1.-smoothstep(.0,1.05,vUp+(grain.r-.5)*1.1))*.8);
       // Dust and rain marks on whatever faces the sky.
-      if(layer<7.5 && studio<.5) {
+      ${road?"":`if(layer<7.5 && studio<.5) {
         vec3 facet=cross(dFdx(vWorld),dFdy(vWorld)); float flatUp=smoothstep(.55,.95,abs(facet.y)/max(length(facet),1e-9));
-        float film=texture(surfaceMap,vec3(vWorld.xz*.31+vWorld.y*.07,3.)).a;
+        float film=broad.a;
         base=mix(base,vec3(.125,.108,.082)*(.7+.6*grain.r),flatUp*(.10+.42*smoothstep(.15,.75,film))*(layer==2.||layer==6.?1.:.45));
-      }
+      }`}
       ${tall?GRIME:road?roadDirt(road==="street"):""}
       diffuseColor.rgb=base;`)
     .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>7.5 && layer<8.5) totalEmissiveRadiance+=vColor.rgb*1.1;");
