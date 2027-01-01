@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39: Moonlight (Jan 1)
+
+**New**
+- Nights are deep blue with real moon shadows instead of grey, and lamps, windows and fires stand out warm against them.
+- On a horde night the haze turns rusty in the distance, while your yard stays readable.
+
 ## 0.38: Lights on (Jan 1)
 
 **New**

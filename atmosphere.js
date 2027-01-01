@@ -56,11 +56,12 @@ function drawLess() {
 
 // Bright spots roll off softly, shadows lean cool and light leans warm. It costs nothing extra to draw.
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace(
-  "vec3 CustomToneMapping( vec3 color ) { return color; }",`vec3 CustomToneMapping(vec3 color) {
+  "vec3 CustomToneMapping( vec3 color ) { return color; }",`uniform float moonlit;
+  vec3 CustomToneMapping(vec3 color) {
     vec3 x=max(color*toneMappingExposure*1.12,0.);
     vec3 film=(x*(2.35*x+.09))/(x*(2.3*x+.62)+.15);       // a little light stays in the shadows
     float light=dot(film,vec3(.2126,.7152,.0722));
-    film=mix(vec3(light),film,1.0);
+    film=mix(film,light*vec3(.62,.92,1.42),moonlit*(1.-smoothstep(.16,.5,light)));      // by moonlight the eye sees little color, and what it sees is blue
     film*=mix(vec3(.965,.995,1.04),vec3(1.02,1.,.965),smoothstep(.04,.5,light));
     return clamp(film,0.,1.);
   }`);
@@ -71,7 +72,7 @@ const HOURS={
   day:    {sun:0xffedd0, power:5.0, sky:0xb6cbe2, ground:0x8c7c60, fill:2.35, air:0xa3b0b4, mist:.08, wind:1.1},
   dawn:   {sun:0xffcf9e, power:4.8, sky:0xbcc0cf, ground:0x867459, fill:2.7,  air:0xb8a892, mist:.32, wind:.7},
   sunset: {sun:0xffb47c, power:5.8, sky:0xb9b2be, ground:0x86705a, fill:2.6,  air:0xb8987a, mist:.14, wind:1.1},
-  night:  {sun:0x8fb2f2, power:3.1, sky:0x6f92d2, ground:0x44546c, fill:3.9,  air:0x2a3b58, mist:.22, wind:.8},
+  night:  {sun:0x7aaeff, power:4.2, sky:0x3f78d8, ground:0x2a5078, fill:4.1,  air:0x12243f, mist:.15, wind:.8},
 };
 for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);
 const air={sun:new THREE.Color(),sky:new THREE.Color(),ground:new THREE.Color(),air:new THREE.Color(),power:0,fill:0,mist:0,wind:0};
@@ -99,7 +100,7 @@ function drawLight(dt, time) {
   blendHours(day?{dawn,sunset:dusk*(1-dark),night:dark,day:1-dawn-dusk*(1-dark)-dark}:
     {sunset:step01(.07,0,fraction)*.5,dawn:step01(.93,1,fraction)*.8,night:1-step01(.07,0,fraction)*.5-step01(.93,1,fraction)*.8});
   // On a horde night the moon comes up rusty behind the smoke.
-  if(alert) { const deep=step01(.02,.14,fraction)*step01(1,.94,fraction); air.sun.lerp(RUSTY.moon,.36*deep); air.air.lerp(RUSTY.haze,.18*deep); air.power*=1+.55*deep; air.fill*=1+.12*deep; }
+  if(alert) { const deep=step01(.02,.14,fraction)*step01(1,.94,fraction); air.sun.lerp(RUSTY.moon,.16*deep); air.air.lerp(RUSTY.haze,.5*deep); air.power*=1+.5*deep; air.fill*=1+.05*deep; }
   // Clouds take the sun and turn everything a little grey; lightning lights it all up for a moment.
   updateWeather(dt);
   const {cloud,fog,rain,flash}=weather, dull=Math.max(cloud,fog*.7);
@@ -112,6 +113,7 @@ function drawLight(dt, time) {
   if(day) { const a=.35+fraction*2.45; sunWay.set(Math.cos(a)*.95-.42,Math.sin(a)*.95+.26,.6); }
   else sunWay.set(.85-fraction*.4,1.15,.3);
   const faint=day?step01(1,.965,fraction)*(.45+.55*step01(0,.03,fraction)):step01(0,.05,fraction)*step01(1,.96,fraction);
+  shared.moonlit.value=isUnder(game.hero.x) || cellar?0:.5*(day?dark:1-step01(.07,0,fraction)*.8-step01(.93,1,fraction)*.8);
   sun.color.copy(air.sun);
   sun.intensity=air.power*(.12+.88*faint);
   sky.color.copy(air.sky);
