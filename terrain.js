@@ -159,24 +159,46 @@ function waterOf(a,b,high,cut) {
   mesh.renderOrder=1;
   return mesh;
 }
-// Dark and slow, with the grey of the sky in it and a little foam where it meets the land.
+// Slow water: brown and clear at the edge, dark green further out. Small waves carry the sky and a broken streak of sun,
+// gusts draw lighter and darker fields across it, and a little foam gathers where it meets the land.
 function waterMaterial(level) {
   return patch(new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,depthWrite:false}),"water"+level,shader=>{
     shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nattribute float deep;\nvarying float vDeep;").replace("#include <begin_vertex>","#include <begin_vertex>\nvDeep=deep;");
-    shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nvarying float vDeep;\nuniform float clock,wet,wind;\nuniform sampler2DArray surfaceMap;\nvec2 swell;")
+    shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>
+      varying float vDeep;
+      uniform float clock,wet,wind;
+      uniform sampler2DArray surfaceMap;
+      vec2 swell; float gust;
+      // Hills of noise that drift: how steep the water stands here. Two of them against each other look like ripples.
+      float dice(vec2 p) { p=fract(p*vec2(.1031,.1107)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
+      vec2 slope(vec2 p) {
+        vec2 i=floor(p),f=p-i,u=f*f*(3.-2.*f),du=6.*f*(1.-f);
+        float a=dice(i),b=dice(i+vec2(1.,0.)),c=dice(i+vec2(0.,1.)),d=dice(i+1.);
+        return du*vec2(mix(b-a,d-c,u.y),mix(c-a,d-b,u.x));
+      }`)
       .replace("#include <color_fragment>",`
         vec2 w=vWorld.xz;
-        vec4 r1=texture(surfaceMap,vec3(w*.085+vec2(clock*.012,clock*.02),3.)), r2=texture(surfaceMap,vec3(w.yx*.19-vec2(clock*.021,clock*.008),3.));
-        swell=(r1.gb+r2.gb-1.)*(.5+.5*wind);
-        float deepness=smoothstep(.0,1.5,vDeep+(r1.r-.5)*.25);
-        diffuseColor.rgb=mix(vec3(.060,.062,.040),vec3(.012,.022,.024),deepness);
+        vec4 r1=texture(surfaceMap,vec3(w*.031+vec2(clock*.004,clock*.006),3.)), r2=texture(surfaceMap,vec3(w.yx*.19-vec2(clock*.021,clock*.008),3.)), r3=texture(surfaceMap,vec3(w*.0061+vec2(clock*.0012,-clock*.0008),3.));
+        gust=smoothstep(.30,.70,r3.r*.65+r1.r*.35);
+        vec2 p=mat2(.8,.6,-.6,.8)*w*vec2(.62,1.); p*=vec2(1.25,1.9);
+        swell=slope(p*1.1+vec2(clock*.16,clock*.10))*.55+slope(p*2.3+vec2(-clock*.20,clock*.24)+7.)*.5+slope(p*4.9+vec2(clock*.35,-clock*.3)+19.)*.42;
+        swell*=(.09+.24*gust)*(.6+.4*wind)*smoothstep(.0,.5,vDeep);
+        float deepness=smoothstep(.0,1.7,vDeep+(r1.r-.5)*.5);
+        diffuseColor.rgb=mix(vec3(.085,.075,.042),mix(vec3(.022,.036,.030),vec3(.008,.018,.021),smoothstep(.8,2.4,vDeep)),deepness)*(.85+.3*r1.r);
         float foam=smoothstep(.14,.02,abs(vDeep-.07-.05*sin(clock*.7+w.x*.6+w.y*.4)))*smoothstep(.45,.75,r2.r+r1.r*.35);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.22,.19),foam*.45);
-        diffuseColor.a=smoothstep(-.03,.34,vDeep)*.94;`)
+        diffuseColor.a=smoothstep(-.03,.55,vDeep)*.95;`)
       .replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
-        vec3 look=normalize(cameraPosition-vWorld), up=normalize(vec3(swell.x*.55,1.,swell.y*.55));
-        float skyward=pow(1.-clamp(dot(look,up),0.,1.),3.);
-        totalEmissiveRadiance+=mist.rgb*(.09+.9*skyward)*(.75+.9*(swell.x+swell.y));`);
+        vec3 look=normalize(cameraPosition-vWorld), up=normalize(vec3(swell.x,1.,swell.y)), back=reflect(-look,up);
+        float skyward=.03+.97*pow(1.-clamp(dot(look,up),0.,1.),4.);
+        vec3 sky=mist.rgb*mix(1.25,.55,clamp(back.y,0.,1.));
+        float facing=dot(swell,normalize(vec2(-look.x,-look.z)+vec2(.3,0.)));
+        totalEmissiveRadiance+=sky*skyward*1.2+mist.rgb*(.012+.022*gust)+mist.rgb*smoothstep(.04,.26,facing)*.15;
+        #if NUM_DIR_LIGHTS > 0
+          vec3 sunWay=normalize((vec4(directionalLights[0].direction,0.)*viewMatrix).xyz);
+          float glint=pow(max(dot(back,sunWay),0.),90.)*.22+pow(max(dot(back,sunWay),0.),700.)*1.6;
+          totalEmissiveRadiance+=directionalLights[0].color*glint*smoothstep(.1,.6,vDeep);
+        #endif`);
   });
 }
 

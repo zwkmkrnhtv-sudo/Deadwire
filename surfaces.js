@@ -127,7 +127,9 @@ const SEE_THROUGH=`
   vec3 toEye=cameraPosition-hero, fromHero=vWorld-hero;
   float eyeFar=length(toEye), near=dot(fromHero,toEye)/eyeFar;
   if(near>.9 && fromHero.y>-.5) {
-    float aside=length(fromHero-toEye/eyeFar*near);
+    vec3 beside=fromHero-toEye/eyeFar*near; float aside=length(beside);
+    // Behind a house the window opens upward, around you. Below you it stays small, or you would look into black rooms.
+    float under=-dot(beside,normalize(vec3(0.,1.,0.)-toEye*toEye.y/(eyeFar*eyeFar))); aside+=hole*max(0.,under-.5)*3.4;
     float grain=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
     if(smoothstep(.8+hole*3.5,1.8+hole*4.,aside)<grain*.98+.01) discard;
   }`;
