@@ -31,10 +31,12 @@ function drawPowered(piece,put,time) {
   if (kind==="recycler") put("recyclerTeeth",-.25,1.84,0,0,1,on?time*4:.3);
   if (kind==="fabricator") put("fabricatorArm",on?Math.sin(time*1.7)*.5:0,1.9+(on?.08*Math.sin(time*7):.02),.1-.5+(on?.35+.25*Math.sin(time*1.1):.2));
   if (kind==="controlMast" && piece.powered && Math.sin(time*2.4)>-.2) put("mastEye",0,8.6,0);
+  if (kind==="alarm" && piece.powered && (piece.hush>20?Math.sin(time*16)>0:Math.sin(time*2.2)>.93)) put("alarmOn",0,0,0);
+  if (kind==="shockwire" && piece.powered && (piece.wait||0)>SETTINGS.pieces.shockwire.reload-.28) for (let i=0;i<3;i++) put("sparks",-.5+i*.5,.5+.35*((i*7+Math.floor(time*30))%3),0,time*9+i);
   if (kind==="gridLight" && piece.powered) put("gridLightOn",0,0,0);
 }
 // Where a cable ends on a piece, and how far it hangs.
-const cableTop=p=>({powerPole:4.9,controlMast:1.15,gridLight:.12,conveyor:.2}[p.kind]??1.0);
+const cableTop=p=>({powerPole:4.9,controlMast:1.15,gridLight:.12,conveyor:.2,alarm:.5,shockwire:.35}[p.kind]??1.0);
 const wireDown=new THREE.Vector3(0,1,0), wireWay=new THREE.Vector3();
 function drawCables(hero,far) {
   if (levelOf(hero.x)<0) return;

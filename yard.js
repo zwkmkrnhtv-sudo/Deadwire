@@ -188,14 +188,14 @@ function drawYard(piece,base,dt,time) {
     if(kind==="press") put("pressHead",0,piece.job && piece.powered?1.27+.29*Math.sin(time*5):1.56,0);
     if(kind==="conveyor" && piece.powered) put("parcel",0,.32,1-2*game.powerClock);
     drawPowered(piece,put,time);
-    if(piece.powered && !["conveyor","gridLight","controlMast"].includes(kind)) put("online",0,kind==="press"?.52:.83,kind==="press"?.93:.67);
+    if(piece.powered && !["conveyor","gridLight","controlMast","alarm","shockwire","bigbank","purifier"].includes(kind)) put("online",0,kind==="press"?.52:.83,kind==="press"?.93:.67);
     return true;
   }
   if (kind==="tower") { put("towerLadder",0,0,0); if (towerOf(game.hero)!==piece) put("towerRoof",0,0,0); }
   if (kind==="sawmill") put("sawBlade",.25,.98,.1,0,1,piece.job && !piece.paused?time*26:.4);
   if (kind==="greenhouse") {
     put("greenhouseGlass",0,0,0);
-    if (piece.planted) for (let i=0;i<5;i++) for (const dz of [-1.05,1.05]) instance(piece.growth>=1?"ripe":"sprouts",x+(i-2)*1.0*c+dz*s,base+(piece.growth>=1?.05:.3),z+dz*c-(i-2)*1.0*s,yaw+i,piece.growth>=1?.55:.6,0,0,.3+piece.growth*1.2);
+    if (piece.planted) for (let i=0;i<5;i++) for (const dz of [-1.05,1.05]) instance(sproutOf(piece)||(piece.growth>=1?"ripe":"sprouts"),x+(i-2)*1.0*c+dz*s,base+(piece.growth>=1?.05:.3),z+dz*c-(i-2)*1.0*s,yaw+i,piece.growth>=1 && !sproutOf(piece)?.55:.6,0,0,.3+piece.growth*1.2);
   }
   const at=YARD_SMOKE[kind];
   if (piece.job && !piece.paused && at) {

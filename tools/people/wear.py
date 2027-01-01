@@ -27,7 +27,7 @@ class Person:
             if worn: Q=np.concatenate([s.b.P]+[p for p,_ in worn]); W_=np.concatenate([s.b.W13]+[w for _,w in worn]); K=cKDTree(Q)
             d,i=K.query(P,k=6); k=1/(d+.004)**2; w=(W_[i]*k[...,None]).sum(1)/k.sum(1)[:,None]
         if skirt:             # cloth below the hips follows both legs a little, and hangs from the belt
-            y0,y1=skirt; t=S(P[:,1],y0,y1)*.0+(1-S(P[:,1],y1,y0+.0) if 0 else S(y0-P[:,1],0,y0-y1)); q=np.zeros_like(w); side=S(P[:,0],-.10,.10); hold=.55-.25*t; q[:,0]=hold; q[:,7]=(1-hold)*side; q[:,10]=(1-hold)*(1-side); m=(P[:,1]<y0)[:,None]; w=np.where(m,q,w)
+            y0,y1=skirt; t=S(P[:,1],y0,y1)*.0+(1-S(P[:,1],y1,y0+.0) if 0 else S(y0-P[:,1],0,y0-y1)); q=np.zeros_like(w); side=S(P[:,0],-.10,.10); hold=.55-.25*t; q[:,0]=hold; q[:,7]=(1-hold)*side; q[:,10]=(1-hold)*(1-side); m=((P[:,1]<y0)&(w[:,3:7].sum(1)<.5))[:,None]; w=np.where(m,q,w)          # a sleeve that hangs down there stays with the arm
         w=even_field(w,faces(o),len(P),spread); return w/w.sum(1,keepdims=True)
     def add(s,o,kind,color=(.5,.5,.5),dye=0,part=0,tris=400,bone=None,w=None,far=None,skirt=None,spread=6,sharp=1.,dirt=1.,draw=None,wears=True,fine=.0,wear=1.,tear=None,glow=0,two=False,noarm=False):
         noarm=noarm or o.name.startswith('cargo')          # nor do the pockets on a trouser leg

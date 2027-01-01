@@ -19,6 +19,7 @@ function stepOn(zombie,piece,dt) {
     return harm(zombie,spec.damage*dt)?.8:null;
   }
   if (piece.kind==="pit") return fallIn(zombie,piece);
+  if (piece.kind==="shockwire") return touchFence(zombie,piece);
   if (!spec.slow) return 1;
   hurtPiece(piece,spec.wear*dt*sizeOf(zombie));
   return harm(zombie,spec.damage*dt)?spec.slow:null;
@@ -66,8 +67,9 @@ function updateTrap(piece,dt) {
     piece.fuel=Math.max(0,piece.fuel-dt/spec.lasts);
     if (!piece.fuel) piece.burning=0;
   }
-  if (piece.kind!=="log") return;
+  if (piece.kind!=="log" && piece.kind!=="shockwire") return;
   piece.wait=Math.max(0,(piece.wait||0)-dt);
+  if (piece.kind==="shockwire") return;
   if (piece.swing>0) {                   // it hits half a beat after it's let go
     const before=piece.swing;
     piece.swing=Math.max(0,piece.swing-dt);

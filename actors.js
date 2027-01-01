@@ -174,11 +174,12 @@ function heroLook(who=game.hero) {
 }
 const BOOT=new THREE.Color(0x3a2e25);
 const bit=(...parts)=>parts.reduce((sum,p)=>sum+2**p,0);
-const WORN_PARTS={helmet:[PARTS.helmet],lampcap:[PARTS.lamp],jacket:[PARTS.jacket],vest:[PARTS.jacket,PARTS.vest],guards:[PARTS.guards],boots:[PARTS.trail],pack:[PARTS.pack],bigpack:[PARTS.bigPack]};
+const WORN_PARTS={helmet:[PARTS.helmet],lampcap:[PARTS.lamp],jacket:[PARTS.jacket],vest:[PARTS.jacket,PARTS.vest],guards:[PARTS.guards],boots:[PARTS.trail],pack:[PARTS.pack],bigpack:[PARTS.bigPack],coat:[PARTS.armor],cloak:[PARTS.hood],respirator:[PARTS.mask],toolbelt:[PARTS.tool]};
 function heroParts() {
   const on=new Set([PARTS.scarf]);
   for (const s of Object.values(game.gear)) for (const p of WORN_PARTS[s?.key]||[]) on.add(p);
-  on.add(on.has(PARTS.jacket)?PARTS.jacket:PARTS.shirt);
+  if (on.has(PARTS.hood)) on.delete(PARTS.scarf);         // the cloak has its own collar
+  if (!on.has(PARTS.armor)) on.add(on.has(PARTS.jacket)?PARTS.jacket:PARTS.shirt);
   if (!on.has(PARTS.pack) && !on.has(PARTS.bigPack)) on.add(PARTS.bag);
   if (!on.has(PARTS.helmet)) on.add(game.hero.style?.cap===false?PARTS.hair:PARTS.cap);
   for (const side of ["L","R"]) if (!gripping[side]) on.add(PARTS["hand"+side]);

@@ -188,7 +188,7 @@ function nearby(kind) {
   return target;
 }
 
-const swingTime = () => SETTINGS.harvestTime * (SETTINGS.tools[game.target?.kind] === "" ? .7 : 1) * (game.learned.has("Survival") ? BONUS.harvest : 1);
+const swingTime = () => SETTINGS.harvestTime * gearFactor("hands") * (SETTINGS.tools[game.target?.kind] === "" ? .7 : 1) * (game.learned.has("Survival") ? BONUS.harvest : 1);
 const yieldOf = kind => scaled(SETTINGS.yields[kind], game.rules.resources * (kind === "tree" && knows("Forestry") ? BONUS.forestry : 1));
 // What was in it: always the same basics, and sometimes a lucky find.
 function lootOf(node) {
@@ -206,14 +206,14 @@ function interact(item = nearby()) {
     if (game.doorOpen && (Math.abs(hero.z - 2.85) < .7 || game.crew.some(c=>!c.away && Math.abs(c.x)<1.4 && Math.abs(c.z-2.85)<.7))) return false;
     game.doorOpen = !game.doorOpen;
     happened("build", 0, 3); happened("homedoor", 0, 2.9);
-  } else if (item.kind === "pickup") return takeDrop(item);
+  } else if (item.kind === "shore") return scoopWater();
+  else if (item.kind === "tank") return drawTank(item);
+  else if (item.kind === "pickup") return takeDrop(item);
   else if (SETTINGS.pieces[item.kind]?.climbs) return climbTower(item);
   else if (SETTINGS.pieces[item.kind]?.crop) {
     const crop = cropOf(item.kind);
     if (!item.planted) {
-      if (!pay({ seed: crop.seeds })) return false;
-      item.planted = true;
-      return true;
+      return sow([item], canChoose() ? game.sown || "food" : "food") > 0;
     }
     if (item.growth < 1 && !item.fed && carried("fertilizer")) {      // once for each crop
       takeFrom(game.slots, "fertilizer", 1);
@@ -222,7 +222,7 @@ function interact(item = nearby()) {
       happened("fed", item.x, item.z, "plot");
       return true;
     }
-    if (item.growth < 1 || !receive({ food: cropFood(item.kind) })) return false;
+    if (item.growth < 1 || !receive(harvestOf(item, cropFood(item.kind)))) return false;
     item.fed = false;
     item.growth = 0; item.planted = false;
     happened("food", item.x, item.z);
@@ -247,8 +247,8 @@ function interact(item = nearby()) {
     if (!(item.kind in SETTINGS.tools)) return false;
     const tool = SETTINGS.tools[item.kind];
     if (tool && (held()?.key !== tool || held().life === 0)) return false;
-    if (hero.stamina < SURVIVAL.swingCost) return false;
-    hero.stamina -= SURVIVAL.swingCost;
+    if (!feels("rush") && hero.stamina < SURVIVAL.swingCost) return false;
+    if (!feels("rush")) hero.stamina -= SURVIVAL.swingCost;
     game.target = item;
     game.swing = swingTime();
     hero.attack = null;
@@ -293,10 +293,12 @@ function updateStructures(dt) {
   updatePower(dt);
   for (const piece of game.pieces.values()) {
     const spec = SETTINGS.pieces[piece.kind];
-    if (spec.crop && piece.planted) piece.growth = Math.min(1, piece.growth + dt * growRate(piece) / (SURVIVAL.cropDays * (dayLong() + nightLong())));
+    if (spec.crop && piece.planted) piece.growth = Math.min(1, piece.growth + dt * growRate(piece) / CROPS[sownIn(piece)].time / (SURVIVAL.cropDays * (dayLong() + nightLong())));
+    if (piece.kind === "purifier") drawWater(piece, dt);
     if (spec.makes && !piece.paused && (!spec.kw || piece.powered)) runMachine(piece, dt);
     if (spec.cares) careFor(piece, dt);
     if (spec.trap) { updateTrap(piece, dt); continue; }
+    if (piece.kind === "alarm") { updateAlarm(piece, dt); continue; }
     if (!spec.reload) continue;          // only pieces that shoot have a reload time
     piece.wait -= dt;
     let target = null, best = spec.range;

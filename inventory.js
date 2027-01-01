@@ -186,12 +186,13 @@ function takeOff(place) {
   return false;
 }
 const armor = () => Math.min(.8, Object.values(game.gear).reduce((sum, s) => sum + (s ? (ITEMS[s.key].armor || 0) * (s.life === 0 ? .3 : 1) : 0), 0));
+const gearFactor0 = name => Math.min(1, ...Object.values(game.gear).map(s => ITEMS[s?.key]?.[name] ?? 1));       // the one thing that helps most, also all the way to nothing
 const gearFactor = name => Object.values(game.gear).reduce((all, s) => all * (ITEMS[s?.key]?.[name] || 1), 1);
 // Use wears things down. A worn-out tool stays in your hand, but does nothing until it's fixed.
 function wearDown(stack, amount = 1) {
   if (!stack || !ITEMS[stack.key]?.life) return;
   const before = stack.life;
-  stack.life = Math.max(0, stack.life - amount * (knows("Tempering") ? BONUS.tempering : 1));
+  stack.life = Math.max(0, stack.life - amount * (knows("Tempering") ? BONUS.tempering : 1) * (ITEMS[stack.key].melee || ITEMS[stack.key].kind === "Tools" ? gearFactor("spares") : 1));
   if (before && !stack.life) happened("worn", game.hero.x, game.hero.z);
 }
 const fixedWith = key => ITEMS[key]?.fix || "patch";
@@ -203,11 +204,11 @@ function fixStack(stack) {
 }
 function consume(i = game.selected) {
   const hero = game.hero, stack = game.slots[i], item = ITEMS[stack?.key];
-  if (!item || !(item.eat || item.heal) || hero.resting > 0) return false;
-  if ((!item.heal || hero.hp >= SETTINGS.hero.hp) && (!item.eat || hero.hunger >= 100)) return false;
+  if (!item || hero.resting > 0 || !helpOf(item)) return false;
   hero.hunger = Math.min(100, hero.hunger + (item.eat || 0) * (hasRoom("kitchen") ? 1.5 : 1));
-  hero.hp = Math.min(SETTINGS.hero.hp, hero.hp + (item.heal || 0) * (knows("Surgery") && !item.eat ? BONUS.surgery : 1));
+  hero.hp = Math.max(hero.hp, Math.min(hpMost(), hero.hp + (item.heal || 0) * (knows("Surgery") && !item.eat ? BONUS.surgery : 1)));
+  feelIt(item);
   if (!--stack.n) game.slots[i] = null;
-  happened("eat", hero.x, hero.z);
+  happened(item.drink ? "drink" : "eat", hero.x, hero.z);
   return true;
 }

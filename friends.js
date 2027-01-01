@@ -185,7 +185,7 @@ function tendFields(c,box,dt) {
   j.progress+=dt;
   if(j.progress<workTime(c)) return true;
   if(p.planted) {
-    c.cargo.food=crop.food;
+    for(const [key,n] of Object.entries(harvestOf(p,crop.food))) c.cargo[key]=(c.cargo[key]||0)+n;
     c.condition=Math.max(0,c.condition-1);
   } else {
     c.cargo.seed-=crop.seeds;
