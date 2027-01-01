@@ -51,6 +51,7 @@ const SHAPES = {
   blade: new THREE.ConeGeometry(.5,1,3,1,true),
   box: new THREE.BoxGeometry(1, 1, 1),
   ball: new THREE.IcosahedronGeometry(0.5, 1),
+  bead: new THREE.IcosahedronGeometry(0.5, 0),          // a ball too small to look round
   cone: new THREE.ConeGeometry(0.5, 1, 7),
   tube: new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
 };

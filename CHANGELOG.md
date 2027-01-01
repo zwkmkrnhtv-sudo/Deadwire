@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.43: Steadier on your feet (Jan 1)
+
+**Better**
+- You carry an axe or a pick over your shoulder while you walk, and low at your side while you run. It no longer covers your face.
+- Shorter steps when you walk, longer ones when you run.
+- A horde night draws about a sixth fewer triangles, which helps a phone.
+
+**Tests**
+- A robot player now jumps through the world for many days, builds, gives orders, opens every menu and saves. Twelve days with 170 pieces and 20 companions ran without an error.
+
 ## 0.42: Big things in big rooms (Jan 1)
 
 **New**

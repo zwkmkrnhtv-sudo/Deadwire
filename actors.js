@@ -58,7 +58,7 @@ function follow(pose,actor,dt,quick) {
   if (Math.abs(way)>1.75) { way=Math.atan2(Math.sin(way-Math.PI),Math.cos(way-Math.PI)); back=-1; }
   pose.way+=(way-pose.way)*(1-Math.exp(-dt*12));
   pose.back=back;
-  const swing=Math.min(.86,.27+pose.speed*.068);
+  const swing=actor===game.hero?Math.min(.8,.25+pose.speed*.054):Math.min(.86,.27+pose.speed*.068);
   pose.swing=swing;
   pose.phase+=back*6.283*far/(4*LEG*Math.sin(swing)*(1+Math.max(0,pose.speed-4)*.13));
 }
@@ -180,7 +180,7 @@ function animateHero(dt,time,input) {
   } else if (item?.gun) { hold=kind; shape=mixPose(HOLD.gunLow,HOLD.gun,smoother(Math.min(1,pose.aim*3))).slice(); shape[2]-=recoil*1.1; shape[3]-=recoil*1.6; shape[1]+=breath*.006; }
   else if (GRIPS[kind]) {
     hold=kind;
-    shape=still(kind==="spear"?HOLD.spear:kind==="blade"||kind==="can"?HOLD.one:mixPose(HOLD.shoulder,HOLD.low,smoother(run)));
+    shape=still(kind==="spear"?HOLD.spear:kind==="blade"||kind==="can"?HOLD.one:mixPose(HOLD.shoulder,HOLD.low,smoother(clamp01((pose.speed-4.3)/1.5))));
   }
   if (blow && BLOW_FOR[kind]) {
     const share=blow.t/blow.whole, [ready,struck]=BLOWS[BLOW_FOR[kind]];

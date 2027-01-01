@@ -89,7 +89,7 @@ function animateHowler(z,dt,time,falling=0) {
   if (falling) return;
   const lit=does==="sleep"?0:does==="stunned"?(Math.sin(time*21)>-.2?1:0):1;
   if (lit) { strapOn("howlTubes",root,B.chest); glowAt(z.x-Math.sin(pose.yaw)*.4,1.6*size,z.z-Math.cos(pose.yaw)*.4,fed?1.5:.9); }
-  if (does==="shout") { warnShout(b,z,u); glowAt(z.x+Math.sin(pose.yaw)*.8,1.62*size,z.z+Math.cos(pose.yaw)*.8,.6+2.2*u); }
+  if (does==="shout" && b) { warnShout(b,z,u); glowAt(z.x+Math.sin(pose.yaw)*.8,1.62*size,z.z+Math.cos(pose.yaw)*.8,.6+2.2*u); }
   if (does==="swipe") warnFan(z,u);
   if (does==="leap" || does==="fly") warnDisc(z.toX??z.x,z.toZ??z.z,HOWL.land,does==="fly"?1:u);
   if (does==="stunned") for (let i=0;i<3;i++) { const a=time*3+i*2.09; instance("glint",z.x+Math.sin(a)*.8,1.75*size,z.z+Math.cos(a)*.8,time*3,.9); }
