@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.44: Lamps against the dark (Jan 1)
+
+**Better**
+- Nights have real contrast: the light of your cabin reaches the yard, turns red when a horde is on its way, and the rest of the land lies darker and bluer. Warm light keeps its color instead of turning grey.
+
 ## 0.43: Steadier on your feet (Jan 1)
 
 **Better**
