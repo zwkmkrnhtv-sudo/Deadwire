@@ -16,6 +16,9 @@ lines("fear","They're coming!","Behind me! Behind me!","Not again. Not here.","R
 lines("fight","Left side! I've got it!","Stay behind the fence!","Hold the line!","Don't let them touch the fence!");
 lines("raid","Crows! On your feet!","They're here for the stores!","Get down! They have bows!");
 lines("up","I'm up. I'm all right. Give me a moment.","Help me up. Thanks.","That was too close.");
+lines("saved","You came. I had stopped counting on anybody.","I thought that was it. I really did. Here, take this. Please.","Nobody stops any more. You stopped.","We owe you one. We don't forget that sort of thing.");
+lines("needhelp","Over here! Help!","There are too many of them!","Somebody! Anybody!");
+lines("walk","Long way still. Long way behind us, too.","Saw smoke from your side. Was that you?","Keep off the big road after dark.","We're going home. It's a good word, isn't it?");
 // ---------- Raiders ----------
 lines("stop","Stop right there. This road costs something.","That's far enough. Let's see what you're carrying.","Easy. Nobody gets hurt if you pay.","You're on our road, friend. That'll be a toll.");
 lines("poor","Turn out your pockets. Nothing? Go on, then. You look worse off than us.","You've got nothing. Get moving before I feel sorry for you.");
@@ -23,6 +26,8 @@ lines("paid","Smart. Nobody will touch you until tomorrow night.","Pleasure. Wal
 lines("letgo","Yeah, walk away!","We'll see you again!","Let them run. They'll be back this way.");
 lines("attack","Wrong answer!","Then we'll take all of it!","Get them!","You had your chance!");
 lines("scared","They listen to... Back! Everybody back!","Those things are on a leash? I'm not paid for this. Run!");
+lines("trap","Surprise. Nobody is hurt. Yet.","You should have kept walking.","You came to help. That's sweet. Empty your pack.");
+lines("bait","Please, my leg. I can't get up!","Help me! They left me here!");
 lines("runs","Not worth it! Not worth it!","I'm done! I'm done!","Fall back!");
 // ---------- When you talk ----------
 lines("talk","What do you need?","I've got a minute.","Talk to me. It's a long day.");
