@@ -118,7 +118,7 @@ const LIVES={
   toll:[
     ["Rusk","raider2","boss","bat",[[-2.6,2.2,-1,2,"sit"],[-10,-1.4,-20,0,"guard"]],[-2.6,2.2,-1,2,"sit"]],
     ["Spade","raider1","raider","bow",[[-10.2,-6.4,-24,-4,"guard"],[-8.4,7.6,-24,8,"guard"]],[-10,0,-24,0,"guard"]],
-    ["Lint","raider1","raider","club",[[-9.6,3,-24,2,"guard"],[2.4,-6,1.6,-8,"tend"]],[.4,3.4,-1,2,"warm"]],
+    ["Lint","raider1","raider","club",[[-9.4,.6,-24,0,"guard"],[2.4,-6,1.6,-8,"tend"]],[.5,1.5,-1,2,"warm"]],
     ["Moss","raider2","raider","blade",[[3.4,1,-1,2,"stand"],[-12.6,-7.4,-24,-10,"guard"]],[-1.4,.4,-1,2,"warm"]] ],
   nest:[
     ["Corvin","raider2","boss","blade",[[1.7,1.3,0,1,"sit"],[8.6,-1.6,20,-4,"guard"]],[1.7,1.3,0,1,"sit"]],

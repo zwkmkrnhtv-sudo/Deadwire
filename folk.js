@@ -22,13 +22,14 @@ function makeFolk(saved={}) {
   const bands=Object.fromEntries(Object.keys(BANDS).map(key=>[key,{at:number(saved.bands?.[key]?.at,BANDS[key].end*(folkNumber(key)%100)/100),way:saved.bands?.[key]?.way<0?-1:1}]));
   const groups=Object.fromEntries(Object.keys(PEOPLES).map(key=>{ const s=saved.groups?.[key]||{}; return [key,{standing:number(s.standing,0),met:number(s.met,0),day:number(s.day,0),today:number(s.today,0),healed:number(s.healed,0)}]; }));
   const units=Object.fromEntries([...Object.keys(PEOPLES),...Object.keys(BANDS)].map(key=>[key,{truce:number(saved.units?.[key]?.truce,0),grudge:number(saved.units?.[key]?.grudge,0),spared:number(saved.units?.[key]?.spared,0)}]));
-  return {people,bands,groups,units,beaten:number(saved.beaten,0),rumors:(Array.isArray(saved.rumors)?saved.rumors:[]).filter(r=>r && Number.isFinite(r.x) && Number.isFinite(r.z) && typeof r.name==="string").slice(-12)};
+  return {people,bands,groups,units,beaten:number(saved.beaten,0),deals:number(saved.deals,0),stalls:readStalls(saved.stalls),rumors:(Array.isArray(saved.rumors)?saved.rumors:[]).filter(r=>r && Number.isFinite(r.x) && Number.isFinite(r.z) && typeof r.name==="string").slice(-12)};
 }
+const readStalls=all=>Object.fromEntries(Object.entries(all||{}).filter(([,v])=>v && Number.isFinite(v.round) && v.goods).map(([id,v])=>[id,{round:v.round,goods:Object.fromEntries(Object.entries(v.goods).filter(([key,n])=>ITEMS[key] && Number.isFinite(n) && n>0))}]));
 // A save keeps only what can't be worked out again.
 function packFolk(f) {
   if (!f) return undefined;
   const keep=(all,keys)=>Object.fromEntries(Object.entries(all).map(([k,v])=>[k,Object.fromEntries(keys.filter(q=>v[q]).map(q=>[q,typeof v[q]==="number"?Math.round(v[q]*10)/10:v[q]]))]).filter(([,v])=>Object.keys(v).length));
-  return {people:keep(Object.fromEntries(f.people.map(p=>[p.id,{...p,hp:p.hp<p.maxHp?Math.max(1,p.hp):0}])),["hp","gone","met","asked","fed"]),bands:keep(f.bands,["at","way"]),groups:keep(f.groups,["standing","met","day","today","healed"]),units:keep(f.units,["truce","grudge","spared"]),beaten:f.beaten,rumors:f.rumors};
+  return {people:keep(Object.fromEntries(f.people.map(p=>[p.id,{...p,hp:p.hp<p.maxHp?Math.max(1,p.hp):0}])),["hp","gone","met","asked","fed"]),bands:keep(f.bands,["at","way"]),groups:keep(f.groups,["standing","met","day","today","healed"]),units:keep(f.units,["truce","grudge","spared"]),beaten:f.beaten,deals:f.deals,stalls:f.stalls,rumors:f.rumors};
 }
 
 // ---------- Where somebody belongs at this hour ----------

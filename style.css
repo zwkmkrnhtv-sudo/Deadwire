@@ -256,3 +256,23 @@ summary { min-height:40px; padding:9px 0; cursor:pointer; color:var(--amber); }
 .maptools { position:absolute; right:8px; bottom:8px; display:grid; gap:6px } .maptools button { width:40px; height:40px; padding:0; font-size:20px; line-height:1; background:#1b2224e6; border:1px solid #4a5654; border-radius:4px; color:#e8eae2 }
 button.entry[data-map] { text-align:left; width:100%; font:inherit; color:inherit }
 .split.map .side .list { grid-template-columns:1fr; }
+
+/* People: words over their heads, talking and the market table */
+#words { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:1; }
+#words div { position:absolute; left:0; top:0; max-width:min(250px,60vw); width:max-content; padding:5px 10px; border-radius:3px; font:600 14px/1.3 var(--body,inherit); text-align:center; color:#efe9da; background:#15191acc; border-bottom:2px solid #8fbf7a; will-change:transform; }
+#words div[hidden] { display:none; }
+#words .name { padding:3px 9px; font:700 14px/1.2 var(--head); letter-spacing:.05em; }
+#words .foe { border-color:#c8503c; }
+.talk .person b { font-size:24px; } .talk .person p { font-size:17px; color:#efe9da; }
+.talk .soft, .talk p.soft { color:var(--soft); font-size:13px; margin:10px 0 0; }
+.standing { margin:10px 0 14px; } .standing span { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; } .standing b { font:700 16px var(--head); color:#a9d08f; } .standing small { color:var(--soft); }
+.standing .health, .balance { height:6px; border-radius:3px; background:#0d1213; overflow:hidden; } .standing i, .balance i { display:block; height:100%; background:#8fbf7a; }
+.asks { flex-direction:column; align-items:stretch; max-width:460px; } .asks button { min-height:44px!important; text-align:left; font-size:16px!important; }
+.toll { display:flex; gap:12px; align-items:center; margin:12px 0; padding:10px; background:#1c2021; border-left:3px solid #c8503c; } .toll img, .toll .letter { width:64px; height:64px; } .toll b { display:block; font:700 20px var(--head); } .toll small { color:var(--soft); }
+.market { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; } .market .slot.wanted { border-color:#8fbf7a; }
+.market .slot small { color:var(--amber); }
+.offer { position:sticky; bottom:-12px; margin:12px -12px -12px; padding:10px 12px 12px; background:#1c2021; border-top:1px solid var(--line); z-index:2; }
+.offer>div:not(.balance):not(.row) { display:flex; gap:8px; align-items:center; margin-bottom:6px; min-height:36px; } .offer b { flex:none; width:112px; font:700 15px var(--head); } .offer small { color:var(--soft); }
+.balance { margin:8px 0; } .balance i { background:#c98f36; } .balance i.fair { background:#8fbf7a; } .offer .row.big { margin:8px 0 0; } .offer .note { color:var(--amber); margin:6px 0 0; }
+@media (max-width:620px) { .market { grid-template-columns:minmax(0,1fr); gap:8px; } .offer .row.big button { flex:1 1 40%; padding:8px 10px; min-height:46px; font-size:14px!important; } .offer { bottom:-9px; margin:10px -9px -9px; } }
+@media (max-height:500px) { .offer .row.big button { min-height:38px; padding:6px 12px; } .offer>div:not(.balance):not(.row) { min-height:30px; margin-bottom:2px; } }

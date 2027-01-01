@@ -36,6 +36,7 @@ lines("full","Keep it. You've done enough for today.","We're fine today. Eat it 
 lines("healed","There. Keep it clean. Try not to come back tomorrow.","Done. You heal fast. You must be stubborn.");
 lines("nothing","That's all I know today. Ask me again tomorrow.","I've told you what I know. Come back another day.");
 lines("toll","So? I haven't got all day.","You know how this works. Pay and walk.");
+lines("deal","Done. Good trade.","Pleasure. Count it if you like.","Fair is fair.","I'll pretend that didn't hurt.","Come back in a few days. There'll be more.");
 // What they have to say about themselves and the world. One after the other.
 lines("story:landing","The bridge held eleven carts a day, before. Now it holds us.","The smith from Thornby wanted to go back over the river for his father's book. I said no. He hasn't spoken to me since.","They don't swim. They just walk in, and then they're gone. I still don't drink from it.","Three nights it takes them to gather. You can hear it on the second. It sounds like a train that never arrives.");
 lines("story:yard","The van made it from the coast to this field. Then the last drop of fuel was gone, so this field is home.","Foundry Road was the best way north. Now the Tollhouse sits on it. We send nobody that way.","Everybody throws away the small things. Screws, switches, springs. The small things are what's missing at the end.","Somebody is sending from up on the heights. Numbers, mostly. Then one day it answered me by name.");

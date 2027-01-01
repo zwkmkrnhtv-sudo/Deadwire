@@ -102,14 +102,14 @@ function openMenu(name,box=null) {
 function closeMenu() {
   if (!panel) return;
   panel="";
-  chosen=openBox=null;
+  chosen=openBox=talkingTo=null;
   el("overlay").hidden=true;
   document.body.classList.remove("menu");
   input.tool=placingPiece?input.tool:game.slots[game.selected]?.key||"";
   lastBelt="";
   redraw=true;
 }
-const MENUS={Production:productionHTML,Companions:labHTML,Settlement:settlementHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML,Papers:papersHTML};
+const MENUS={Production:productionHTML,Companions:labHTML,Settlement:settlementHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML,Papers:papersHTML,Talk:talkHTML};
 function renderMenu() {
   const names=Object.entries(TABS);
   el("tabs").innerHTML=names.map(([key,[label,path]])=>`<button data-go="${key}" aria-pressed="${panel===key}" title="${label} (${keyName(keyFor(key))})"><svg viewBox="0 0 24 24">${path}</svg><span>${label}</span></button>`).join("");
@@ -344,6 +344,7 @@ function setupMenus() {
       if (scrollToMember) { scrollToMember=false; el("content").querySelector(".who")?.scrollIntoView?.(); }
       return;
     }
+    if (button.dataset.talk) { talkPressed(button.dataset.talk,button.dataset.at); for (const event of game.events.splice(0)) tellPlayer(event); if (panel) renderMenu(); return; }
     if (button.dataset.home) { homePressed(button); for (const event of game.events.splice(0)) tellPlayer(event); return; }
     if (box) return tapSlot({box,i},e.shiftKey);
     note="";

@@ -191,6 +191,7 @@ function drawGame(dt, time, input) {
     addMatrix("contact",flatMatrix(a.x,a.z,0,wide,wide,.05));
   }
   drawCrew(hero,options.distance,dt,time);
+  drawFolk(here,options.distance,below,dt,time);
   drawWaves(dt);
   drawBlasts(dt);
   if (ramFalls) { ramFalls.t+=dt; BOSS_LOOKS[ramFalls.z.kind](ramFalls.z,dt,time,ramFalls.t); if (ramFalls.t>3.8) ramFalls=null; }
@@ -278,6 +279,7 @@ function drawGame(dt, time, input) {
       lamp.intensity=night*38*flicker;
     }
   }
+  if (!below) lights=drawCampLights(here,options.distance,dt,time,lights);
   if (isUnder(hero.x)) lights=drawUnder(hero,dt,time,lights);
   if (!inside && night>.12) glowAt(0,2.7,3.2,1.6);
   drawTorch(hero,below,dt);
@@ -306,6 +308,7 @@ function drawGame(dt, time, input) {
   drawGhost(input);
   drawLight(dt, time);
   renderScene();
+  drawWords();
 }
 
 function drawGhost(input) {

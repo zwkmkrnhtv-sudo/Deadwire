@@ -20,7 +20,7 @@ const folkM=new THREE.Matrix4();
 // act: what the hands and legs are busy with. stand, sit, work, tend, guard, talk, warm, lie, cower, down
 function animateFolk(who,dt,time) {
   const l=folkLook(who), pose=poseOf(who), n=l.n, act=who.act||"stand";
-  follow(pose,who,dt,9);
+  follow(pose,who,dt,9,l.scale);
   const run=Math.min(1,pose.speed/5.5), go=Math.min(1,pose.speed/1.2), still=1-go, t=time+n*1.7, breath=Math.sin(t*1.7), tool=who.weapon;
   pose.was??=act; pose.into=pose.was===act?Math.min(1,(pose.into??1)+dt*2.5):0; pose.was=act;
   const sitting=act==="sit" && go<.2?smoother(pose.into):0, busy=still*smoother(pose.into);
@@ -63,6 +63,7 @@ function animateFolk(who,dt,time) {
     for (const s of sides) { bend(B[s>0?"armL":"armR"],-.5,0,s*.9); bend(B[s>0?"foreL":"foreR"],-.7); bend(B[s>0?"thighL":"thighR"],-.5*(s>0?1:.3)); bend(B[s>0?"shinL":"shinR"],.9*(s>0?1:.4)); }
     bend(B.hips); bend(B.chest,.1); bend(B.head,.1,.5); root=rootAt(who,pose.yaw,l.scale,.16,-1.5); lift=0; shown=null;
   } else root=rootAt(who,pose.yaw,l.scale);
+  if (pose.feet && !sitting && act!=="down") plantLegs(pose,l.sizes,hipMove.set(0,lift,0));
   placeBones(bends,l.sizes,hipMove.set(0,lift,0));
   const near=Math.hypot(who.x-game.hero.x,who.z-game.hero.z)<look.fullBody, kind=l.model+(near?"":"Far");
   if (!FIGURES[kind]) return;            // their shapes are still on the way
