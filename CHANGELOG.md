@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.46: Hands that hold on (Jan 1)
+
+**Better**
+- Your hands close around what you hold: a fist on the handle, two for a swing, one under the barrel of a gun and one on the bow.
+- Jackets have dark cuffs, a hem and seams, trousers have knee patches and pockets, the vest is charcoal and the pack brown, so you can tell the layers apart from above. The infected got seams, cuffs and worn knees too, and the big blotches on all clothes are softer.
+- The light in front of your cabin hangs higher and further out. You see the wood again instead of flat yellow, and the yard is less pink. Lamps at doors and signs in town are stronger.
+
+**Phone**
+- On an upright phone you stand a little higher in the picture, so your thumbs cover less of what comes from below.
+- The list of companions no longer runs into messages, and shows three names and how many more.
+
+**Speed**
+- Looking for walls takes less work, which saves a little in town.
+
 ## 0.45: A cooler moon (Jan 1)
 
 **Better**

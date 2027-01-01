@@ -51,6 +51,7 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.42 | 8 to 16: large things in large rooms, camps, town trees, night colors | live |
 | 0.43 | 7 and 27: steps, carrying tools, lighter horde nights | live |
 | 0.44, 0.45 | 16: contrast and warm light at night | live |
+| 0.46 | 4, 5, 16, 23: hands that hold tools, clothes with seams, softer cabin light, phone layout | live |
 | Next | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
