@@ -95,10 +95,19 @@ const HOLD={
 // Fighting: ready, struck. A tool points along the turn: forward is 1.5, to the right is a turn of -1.6.
 const BLOWS={
   sweep:[[-.36,1.32,-.02,1.05,-2,0,-.02,-.8],[.14,1.06,.48,1.5,.85,0,.24,.62]],
-  thrust:[[-.27,1.16,-.16,1.42,.1,0,-.04,-.5],[-.12,1.22,.52,1.55,-.04,0,.3,.42]],
+  thrust:[[-.27,1.16,-.16,1.42,.1,0,-.04,-.5],[-.12,1.26,.54,1.2,-.04,0,.24,.42]],
   smash:[[-.1,1.72,.02,-1.15,0,.1,-.26,-.12],[-.02,.94,.46,1.95,0,0,.6,.08]],
+  hew:[[-.3,1.58,.02,-.35,-.9,.1,-.1,-.62],[.05,1.0,.5,1.62,.3,0,.36,.42]],                       // down at an angle
+  swat:[[-.38,1.4,-.08,.7,-2.25,0,-.06,-1.0],[.2,1.12,.45,1.5,1.25,0,.2,.88]],                    // the whole back in it
+  slash:[[-.34,1.56,.06,.15,-1.4,0,-.04,-.6],[.15,.96,.5,1.72,.75,0,.22,.5]], backslash:[[.2,1.34,.22,1.05,1.9,0,.02,.62],[-.3,1.12,.46,1.5,-1.05,0,.16,-.42]],
 };
-const BLOW_FOR={axe:"sweep",pick:"smash",pry:"sweep",club:"sweep",bat:"sweep",blade:"sweep",spear:"thrust",hammer:"smash"};
+const BLOW_FOR={axe:"hew",pick:"smash",pry:"sweep",club:"sweep",bat:"swat",blade:"slash",spear:"thrust",hammer:"smash"};
+// Back, strike, and home again. The strike meets its target exactly when the rules say so: a sweep in the middle of it, a thrust at the end.
+function swingCurve(u,lands,through) {
+  const from=Math.max(.12,lands-.15), to=Math.min(.95,lands+(through?.06:.012));
+  return u<from?-Math.sin(u/from*1.571):u<to?-1+2*((u-from)/(to-from))**1.7:1-smoother((u-to)/(1-to));
+}
+const THROUGH=new Set(["sweep","hew","swat","slash","backslash"]);
 const STROKES={                          // ready, struck
   chop:[[-.24,1.4,.12,-1.25,0,.55,-.12,-.62],[.0,1.08,.46,1.42,0,-.35,.32,.42]],
   mine:[[-.1,1.62,.08,-1.0,0,.1,-.22,-.12],[-.02,.98,.45,1.85,0,0,.52,.06]],
@@ -182,7 +191,10 @@ function animateHero(dt,time,input) {
   // What the hands are doing: a stroke, a held tool, a meal, or nothing.
   const kind=building()?"repair":input.tool, tapping=pose.tap>0;
   pose.tap=Math.max(0,(pose.tap||0)-dt*2.6);
-  let hold=null, shape=null;
+  let hold=null, shape=null, drive=0, force=0;
+  pose.sinceBlow=hero.attack?0:(pose.sinceBlow||0)+dt;
+  reel(hero,pose,dt);
+  const hit=bentBy(pose);
   const blow=hero.attack, still=v=>v.map((n,i)=>n+(i===1?breath*.01+Math.abs(Math.sin(pose.phase))*.03*run:0));
   pose.aim=Math.max(0,(pose.aim||0)-dt);
   if (input.using || hero.wait>0 || recoil>0) pose.aim=1.6;
@@ -196,9 +208,12 @@ function animateHero(dt,time,input) {
     shape=still(kind==="spear"?HOLD.spear:kind==="blade"||kind==="can"?HOLD.one:mixPose(HOLD.shoulder,HOLD.low,smoother(clamp01((pose.speed-4.3)/1.5))));
   }
   if (blow && BLOW_FOR[kind]) {
-    const share=blow.t/blow.whole, [ready,struck]=BLOWS[BLOW_FOR[kind]];
+    if (pose.swung!==blow) { pose.swung=blow; pose.combo=!pose.combo && (pose.sinceBlow||9)<.5; }
+    const share=blow.t/blow.whole, style=kind==="blade" && pose.combo?"backslash":BLOW_FOR[kind], [ready,struck]=BLOWS[style], curve=swingCurve(share,blow.lands||.45,THROUGH.has(style));
     // A new blow starts where the last one ended.
-    shape=mixPose(shape,mixPose(ready,struck,(strokeCurve(share)+1)/2),Math.min(1,share*7,(1-share)*4+.1));
+    shape=mixPose(shape,mixPose(ready,struck,(curve+1)/2),Math.min(1,share*7,(1-share)*4+.1));
+    // The heavier the weapon, the more of you goes with it.
+    force=Math.min(1.5,.35+(blow.heavy||.5)*.36)*Math.min(1,share*6,(1-share)*3); drive=curve*force;
   }
   const stroke=game.swing?STROKE_FOR[game.target?.kind]:tapping?"build":null;
   if (stroke) {
@@ -212,9 +227,10 @@ function animateHero(dt,time,input) {
   pose.open=Math.max(0,(pose.open||0)-dt*1.7);
   const lean=.05+run*.2*(pose.back||1)+pose.push*.16+(shape?.[6]||0), twist=shape?.[7]||0, picking=game.swing && !stroke;
   const step=Math.min(1,pose.speed/2)*(1-run*.5);
-  bend(B.hips,run*.05,pose.way*.85+.07*step*Math.sin(pose.phase),-pose.turn*.5+.045*step*Math.cos(pose.phase)+shift*.045);
-  bend(B.chest,lean+breath*.012+(picking?.6:0)+(pose.open?.12*Math.sin(pose.open*Math.PI):0),-pose.way*.85+twist-(.1*run+.09*step)*Math.sin(pose.phase)+glance*.25,.03*Math.sin(pose.phase)*run-pose.turn*.4-.04*step*Math.cos(pose.phase)-shift*.05);
-  bend(B.head,-lean*.75-(picking?.1:0)+rest*.05*Math.sin(time*.8),-twist*.7+glance*.8,-shift*.03);
+  if (force) lift=stride(pose,{runs:4.3,crouch:.05+pose.sneak*.42+.13*force+.1*Math.max(0,drive)});
+  bend(B.hips,run*.05+.1*drive+hit.f*.2,pose.way*.85+.07*step*Math.sin(pose.phase)+twist*.28,-pose.turn*.5+.045*step*Math.cos(pose.phase)+shift*.045-hit.l*.2);
+  bend(B.chest,hit.f*.55+lean+breath*.012+(picking?.6:0)+(pose.open?.12*Math.sin(pose.open*Math.PI):0),-pose.way*.85+twist*.8+hit.s*.5-(.1*run+.09*step)*Math.sin(pose.phase)+glance*.25,.03*Math.sin(pose.phase)*run-pose.turn*.4-.04*step*Math.cos(pose.phase)-shift*.05-hit.l*.5);
+  bend(B.head,-hit.vf*.5-lean*.75-(picking?.1:0)+rest*.05*Math.sin(time*.8),-twist*.7+glance*.8,-shift*.03);
   // Free arms swing against the legs.
   const swing=a=>{ const s=Math.sin(pose.phase+(a>0?Math.PI:0))*run; bend(B[a>0?"armL":"armR"],-s*.75+.04,0,a*.1); bend(B[a>0?"foreL":"foreR"],-.2-run*1.15-.25*Math.max(0,s)); };
   swing(1); swing(-1);
@@ -222,7 +238,8 @@ function animateHero(dt,time,input) {
   else if (item && (item.eat||item.heal) && pose.eat>0) reachFor("R",handL.set(-.03,1.56,.17),.8);
   pose.eat=Math.max(0,(pose.eat||0)-dt);
   if (blow && !BLOW_FOR[kind]) {         // bare hands, left and right in turn
-    const share=blow.t/blow.whole, out=Math.sin(Math.min(1,share*1.5)*Math.PI), left=Math.floor(game.played*1.3)%2;
+    if (pose.swung!==blow) { pose.swung=blow; pose.combo=!pose.combo; }
+    const share=blow.t/blow.whole, at=blow.lands||.42, out=share<at?Math.max(0,(share-at*.45)/(at*.55))**2:1-smoother(Math.min(1,(share-at)/.45)), left=pose.combo;
     for (const side of ["L","R"]) { const s=side==="L"?1:-1, hits=(side==="L")===!!left; reachFor(side,handL.set(s*(hits?.14-.12*out:.16),1.36,hits?.24+.4*out:.26),.8); }
   }
   if (pose.open>0 && !stroke && !blow) { const out=Math.sin(Math.min(1,pose.open*1.15)*Math.PI); reachFor("L",handL.set(.1,1.02+.06*out,.2+.34*out),.7); }
@@ -234,8 +251,8 @@ function animateHero(dt,time,input) {
     bend(B.chest,.1); bend(B.head,.1,.5,0); bend(B.hips);
     root=rootAt(hero,pose.yaw,FIGURE_SCALE,.16,-1.5); lift=0;
   } else root=rootAt(hero,pose.yaw,FIGURE_SCALE);
-  placeBones(bends,HERO_SIZE,hipMove.set(0,lift,0));
-  drawFigure("survivor",root,{dyes:heroLook(),parts:heroParts(),flash:Math.max(0,pose.hit-=dt)*2.2});
+  placeBones(bends,HERO_SIZE,hipMove.set(0,lift,.13*drive));
+  drawFigure("survivor",root,{dyes:heroLook(),parts:heroParts(),flash:Math.max(0,pose.hit-=dt)*.5});
   if (hold && !down) {
     boneLocal.multiplyMatrices(root,boneFrames[B.chest]).multiply(toolM);
     addMatrix("hold_"+hold+(hold==="crossbow" && (hero.wait>.25 || !ammoFor(item.gun))?"Spent":""),boneLocal);
@@ -299,29 +316,41 @@ function lookOf(actor) {
   zombieLooks.set(actor,l);
   return l;
 }
-function animateInfected(actor,dt,time) {
-  const pose=poseOf(actor), l=lookOf(actor), size=l.scale/FIGURE_SCALE, n=l.n;
+// Sets the pose somebody is in right now, and returns where they stand.
+function poseInfected(actor,dt,time) {
+  const pose=poseOf(actor), l=lookOf(actor), size=l.scale/FIGURE_SCALE, n=l.n, stunned=Math.min(1,Math.max(0,actor.stun||0)*4);
   follow(pose,actor,dt,7);
-  const g=l.gait, reel=g==="stagger"?1:g==="halting"?.5:0, reeling=reel*(.6*Math.sin(pose.phase*.5+n)+.4*Math.sin(time*1.1+n*3))*Math.min(1,pose.speed*1.5+.25);
+  reel(actor,pose,dt);
+  const g=l.gait, sways=g==="stagger"?1:g==="halting"?.5:0, reeling=stunned*.5*Math.sin(time*7+n)+sways*(.6*Math.sin(pose.phase*.5+n)+.4*Math.sin(time*1.1+n*3))*Math.min(1,pose.speed*1.5+.25);
   const run=Math.min(1,pose.speed/3.6), sway=Math.sin(pose.phase), rise=Math.max(0,actor.rising||0);
-  const lift=stride(pose,{limp:l.limp,crouch:l.arms==="back"?.2:g==="stiff"?.06:.13+(n%4)*.035,wide:l.arms==="heavy"?.1:.055+reel*.05,size});
+  const lift=stride(pose,{limp:l.limp,crouch:(l.arms==="back"?.2:g==="stiff"?.06:.13+(n%4)*.035)+.1*stunned,wide:(l.arms==="heavy"?.1:.055+sways*.05)+.05*stunned,size});
   // A blow: arms up and down again in the first part of the second between two hits.
-  const blow=actor.wait>.55?(1-actor.wait)/.45:0, lunge=Math.sin(Math.min(1,blow)*Math.PI), flinch=(actor.flinch||0)*4;
+  // When they strike, the arms go up first, come down when it lands, and hang for a moment.
+  const s=actor.strike, blow=!s && actor.wait>.55?(1-actor.wait)/.45:0, up=s?smoother(Math.min(1,s.t/(IMPACT.windup*.72)))*(s.t<IMPACT.windup*.72?1:Math.max(0,1-(s.t-IMPACT.windup*.72)/(IMPACT.windup*.28))):0;
+  const lunge=s?(s.t<IMPACT.windup*.72?0:s.t<IMPACT.windup?((s.t-IMPACT.windup*.72)/(IMPACT.windup*.28))**1.5:Math.max(0,1-(s.t-IMPACT.windup)/.3)):Math.sin(Math.min(1,blow)*Math.PI), hit=bentBy(pose);
   const stoop=l.arms==="back"?.6:l.arms==="heavy"?.32:(g==="hunch"?.64:g==="stiff"?.08:.33+(n%5)*.055);
   const jerk=Math.max(0,Math.sin(time*.83+n*2.1)-.93)*14*(actor.kind==="big"?0:1);        // now and then the head snaps to one side
-  bend(B.hips,.05+pose.push*.1,.1*sway,.08*Math.cos(pose.phase)+l.limp*.16*sway+reeling*.11);
-  bend(B.chest,stoop+.06*Math.sin(time*1.3+n)+lunge*.35-flinch*1.1,.14*sway+flinch*.5*(n%2?1:-1),.08*Math.sin(pose.phase+1)+l.tilt*.5+reeling*.14);
-  bend(B.head,-stoop*.5+.1*Math.sin(time*.9+n)-flinch*.4,.22*Math.sin(time*.6+n*2)+jerk*.5*(n%2?1:-1),l.tilt*2+(g==="stiff"?.42*(n%2?1:-1):0)+.08*Math.sin(time*1.7+n)-reeling*.12+jerk*.3);
+  bend(B.hips,.05+pose.push*.1+hit.f*.3+lunge*.12,.1*sway+hit.s*.25,.08*Math.cos(pose.phase)+l.limp*.16*sway+reeling*.11-hit.l*.3);
+  bend(B.chest,stoop+.06*Math.sin(time*1.3+n)+lunge*.42-up*.3+hit.f*.75,.14*sway+hit.s*.6,.08*Math.sin(pose.phase+1)+l.tilt*.5+reeling*.14-hit.l*.7);
+  bend(B.head,-stoop*.5+.1*Math.sin(time*.9+n)-hit.vf*1.1+hit.f*.35,.22*Math.sin(time*.6+n*2)+jerk*.5*(n%2?1:-1),l.tilt*2+(g==="stiff"?.42*(n%2?1:-1):0)+.08*Math.sin(time*1.7+n)-reeling*.12+jerk*.3+hit.vl*1.1);
   for (const s of sides) {
     const a=B[s>0?"armL":"armR"], f=B[s>0?"foreL":"foreR"], w=Math.sin(time*2.1+n+s);
+    const loose=hit.much, throwX=-.9*loose*(hit.f<0?1:.35), throwZ=s*.55*loose-up*s*.1;
     if (rise>.05 || actor.over) { bend(a,-2.7+.3*w,0,s*.25); bend(f,-.5); continue; }
-    if (l.arms==="back") { bend(a,.55+.35*s*sway*run-lunge*2.6,0,s*.35); bend(f,-.5-lunge*.4); }
-    else if (l.arms==="heavy") { bend(a,-.35-.35*s*sway-lunge*1.9,0,s*.32); bend(f,-.45-lunge*.3); }
-    else if (l.arms==="reach" || (l.arms==="one" && s>0)) { bend(a,-1.18+.12*w-lunge*.75,-s*.12,s*.06); bend(f,-.35-.12*w); }
-    else { bend(a,-.3-.4*s*sway*run-lunge*1.9-(s>0?.22:0)*(n%3),0,s*(.16+.05*(n%4))); bend(f,-.38-.1*w-(s<0?.3:0)*(n%2)); }
+    if (l.arms==="back") { bend(a,.55+.35*s*sway*run-lunge*1.5-up*2.7+throwX,0,s*.35+throwZ); bend(f,-.5-lunge*.4); }
+    else if (l.arms==="heavy") { bend(a,-.35-.35*s*sway-lunge*.9-up*2.3+throwX*.6,0,s*.32+throwZ*.6); bend(f,-.45-lunge*.3); }
+    else if (l.arms==="reach" || (l.arms==="one" && s>0)) { bend(a,-1.18+.12*w-lunge*.1-up*1.35+throwX*.4,-s*.12,s*.06+throwZ); bend(f,-.35-.12*w); }
+    else { bend(a,-.3-.4*s*sway*run-lunge*.95-(s>0?.22:0)*(n%3)-up*2+throwX,0,s*(.16+.05*(n%4))+throwZ); bend(f,-.38-.1*w-(s<0?.3:0)*(n%2)); }
   }
-  placeBones(bends,l.sizes,hipMove.set(0,lift,0));
-  drawFigure(infectedModel(actor,l),rootAt(actor,pose.yaw,l.scale,-2*rise*size+(actor.over?climbHeight(actor):0)),{dyes:l.dyes,parts:l.parts,flash:(actor.flinch||0)*2.4,filth:l.filth});
+  placeBones(bends,l.sizes,hipMove.set(0,lift,.1*lunge-.05*up));
+  return rootAt(actor,pose.yaw,l.scale,-2*rise*size+(actor.over?climbHeight(actor):0));
+}
+function animateInfected(actor,dt,time) {
+  if (actor.down>0) return drawDown(actor,dt,time);
+  if (downBodies.has(actor)) downBodies.delete(actor);
+  const l=lookOf(actor), root=poseInfected(actor,dt,time);
+  drawFigure(infectedModel(actor,l),root,{dyes:l.dyes,parts:l.parts,flash:Math.max(0,(actor.flinch||0)-.08)*.6,filth:l.filth});
+  drawStuck(actor,root);
 }
 
 // ---------- Falling down ----------
@@ -340,7 +369,8 @@ function drawLying(actor,at,yaw,lift,over,curl=1,fade=0) {
 }
 
 const fallen=[];                         // those who just went down: they topple, lie still and turn to dust
-function dropBody(actor) {
+// When too many fall at once, the rest go down like this: always the same way, and soon gone.
+function dropSimply(actor) {
   if (fallen.length>40) fallen.shift();
   const pose=poseOf(actor);
   fallen.push({actor,t:0,yaw:pose.yaw,x:actor.x,z:actor.z,back:Math.cos((actor.pushX||0)||(actor.pushZ||0)?Math.atan2(actor.pushX||0,actor.pushZ||0)-pose.yaw:Math.PI)<0?-1:1,roll:((actor.look||0)%7-3)*.13});

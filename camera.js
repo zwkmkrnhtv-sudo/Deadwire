@@ -40,7 +40,8 @@ function moveCamera(dt) {
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
   const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=isUnder(who.x)?0:landHeight(lens.x,lens.z)+lens.up;
   const low=camera.aspect<1?1.9:0;        // on an upright phone your thumbs cover the lower part, so you stand a little higher
-  const jx=jolt*lens.toEyeZ+lens.toEyeX*low, jz=-jolt*lens.toEyeX+lens.toEyeZ*low;
+  settleCamera(dt);
+  const jx=jolt*lens.toEyeZ+lens.toEyeX*low+kick.x, jz=-jolt*lens.toEyeX+lens.toEyeZ*low+kick.z;
   camera.position.set(lens.x+jx+lens.toEyeX*(flat-.5),level+up,lens.z+jz+lens.toEyeZ*(flat-.5));
   camera.lookAt(lens.x+jx-lens.toEyeX*.5,level,lens.z+jz-lens.toEyeZ*.5);
   shared.hero.value.set(at,elevation(who.x,who.z)+1.1+high,who.z);

@@ -49,6 +49,7 @@ function updateAnimals(dt) {
     const spec=SETTINGS.animals[a.kind];
     a.wait-=dt;
     a.flinch=Math.max(0,(a.flinch||0)-dt);
+    slideOn(a,dt);
     if (a.stun>0) { a.stun-=dt; a.pace=0; continue; }
     a.look2=(a.look2||0)-dt;
     if (a.look2<=0) {                    // a glance around, a few times a second
@@ -105,7 +106,7 @@ function hurtAnimal(a,amount) {
   for (const other of game.animals) if (other!==a && other.kind===a.kind && Math.hypot(other.x-a.x,other.z-a.z)<14 && a.kind!=="boar") frighten(other,game.hero);
   if (a.hp>0) {
     if (spec.damage && a.hp>a.maxHp*.25) { a.angry=9; a.flee=0; } else { a.angry=0; a.flee=0; frighten(a,game.hero); }
-    return happened("hit",a.x,a.z);
+    return happened("hit",a.x,a.z,a);
   }
   const goods=scaled(spec.gives,game.rules.resources*(a.young?.5:1));
   dropAt(a.x,a.z,Object.entries(goods).map(([key,n])=>newStack(key,n)));

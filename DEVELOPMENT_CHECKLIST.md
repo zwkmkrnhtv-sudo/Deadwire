@@ -1,5 +1,12 @@
 # Development checklist
 
+## Impact & immersion (IMPACT.md)
+- [x] Stage 1, combat (0.54): hits that land where you see them, shoves, balance, falls, sounds, speed display. Not tried on a real device; sounds only checked by numbers
+- [ ] Stage 2, movement
+- [ ] Stage 3, graphics, camera, light
+- [ ] Stage 4, speed and playtests
+- [ ] Waiting behind it on the branch `folk-v054`: people who live in the world (PEOPLE.md 2 to 5)
+
 ## The new direction (DIRECTION.md, section 30)
 - [x] Priority 1: changes since 0.15 checked, one-axe start locked by tests, new icon
 - [x] Priority 2: everyday supplies, loot by place and container, working tools, wider recipes, what a thing is good for. Missing: a filter for big stores

@@ -97,7 +97,7 @@ const NODE_CHIPS={tree:0x8a6a45,rock:0x8f8d86,ore:0x9a7a5c,crate:0x7d6b57,cache:
 const SOFT_NODES=new Set(["herbs","berries","mushrooms","hay"]);
 function showEvent({ type, x, z, more }) {
   if (flat) return;
-  if (type==="pop") { dropBody(more); dustAt(x,.4,z,0x9a937a,5,1.1,1.1,.3); }
+  if (type==="pop") { showBlow(more,x,z,true); if (!dropBody(more)) { dropSimply(more); dustAt(x,.4,z,0x9a937a,4,1.1,.9,.2); } }
   if (type==="fall") { dustAt(x,.2,z,0x9a8a6c,9,1.6,1.4,.4); for (const c of LEAF_COLORS) puff(x,.3,z,c,6,5,.1); }
   if (type==="pulled") { pullOut(more); dustAt(x,.1,z,0x9a8a6c,4,1.4,1,.3); poseOf(game.hero).tap=1; }
   if (type==="found") { for (let i=0;i<3;i++) puff(x,.8,z,[0xffc069,0xffe0a0,0xd9782c][i],7,4,.06); poseOf(game.hero).tap=1; }
@@ -117,13 +117,17 @@ function showEvent({ type, x, z, more }) {
   if (type==="caged") { dustAt(x,.2,z,0x9a8a6c,8,2,1.3,.4); if (options.shake) lens.shake=Math.max(lens.shake,.15); }
   if (type==="stairs") { resetCamera(); stepAt={x:game.hero.x,z:game.hero.z}; }
   if (type==="hunted") { layDown(more); dustAt(x,.2,z,0xa8977a,5,1.2,1,.3); }
-  if (type==="hit") puff(x,1.2,z,0xd9c48a,3,5,.07);
+  if (type==="hit") showBlow(more,x,z);
+  if (type==="knock") showKnock(x,z,more);
+  if (type==="stick" && more.kind==="arrow") plantArrow(x,z,more);
+  if (type==="stick" && more.kind!=="arrow") puff(x,1,z,0xb0a894,2,3,.05);
+  if (type==="slammed") { dustAt(x,.9,z,0x9a907c,4,.9,.8,.3); burstAlong(x,1.1,z,-(more.pushX||0),-(more.pushZ||0),0x8a7a62,5,2,.06); }
   if (type==="build") { dustAt(x,.1,z,0xa8977a,7,2.2,1.3,.38); puff(x,.4,z,0xb39a72,7,4,.09); poseOf(game.hero).tap=1; }
   if (type==="cabin") for (const [a,b] of [[-3.4,3],[3.4,3],[-3.4,-2],[3.4,-2],[-3.4,-7],[3.4,-7],[0,4]]) dustAt(a,.4,b,0x94866e,6,2.4,2,.5);
   if (type==="remove" || type==="break") { dustAt(x,.4,z,0x94866e,9,2.2,1.5,.42); puff(x,.9,z,0x7d6348,18,7,.17); }
   if (type==="pound" || type==="doorbreak") puff(x,1.2,z,0x9a8f7c,type==="pound"?3:14,4,.07);
   if (type==="thump") puff(x,.9,z,0xa58a62,4,5,.08);
-  if (type==="ouch") { poseOf(game.hero).hit=.22; if (options.shake) lens.shake=Math.max(lens.shake,.12); }
+  if (type==="ouch") { const b=game.hero.blow; poseOf(game.hero).hit=.16; if (b) kickCamera(b.dx,b.dz,.06+.06*b.force); dustAt(x,1,z,0x8c806c,2,.5,.5,.25); }
   if (type==="eat") poseOf(game.hero).eat=.5;
   if ((type==="door" || type==="homedoor") && Math.hypot(x-game.hero.x,z-game.hero.z)<2.6) poseOf(game.hero).open=.75;
   if (type==="strike" && more) { puff(x,SOFT_NODES.has(more)||more==="stones"?.35:1.1,z,NODE_CHIPS[more],SOFT_NODES.has(more)?4:8,5,.09); if (more==="rock"||more==="ore") sparkAt(x,1,z,.5); }
@@ -164,14 +168,14 @@ function drawGame(dt, time, input) {
   for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z) && onScreen(flatX(z.x),elevation(z.x,z.z),z.z,5)) {
     if (z.boss) { BOSS_LOOKS[z.kind](z,dt,time); addMatrix("contact",flatMatrix(z.x,z.z,0,1.7,1.7,.05)); continue; }
     animateInfected(z,dt,time);
-    drawKindGear(z,time);
+    if (!(z.down>0)) drawKindGear(z,time);
     if(z.warden && z.rising<=0) {
       const y=floorAt(z.x,z.z);
       strapOn("linkRig",rootM,B.chest);
       if(z.cycle>WARDEN.warn) glowAt(z.x,y+2.55,z.z,z.cycle>WARDEN.rush?.65:2);
     }
     const wide=.62*SETTINGS.zombies[z.kind].size;
-    if (!(z.rising>.4)) addMatrix("contact",flatMatrix(z.x,z.z,0,wide,wide,.05));
+    if (!(z.rising>.4) && !(z.down>0)) addMatrix("contact",flatMatrix(z.x,z.z,0,wide,wide,.05));
   }
   for (const a of game.animals) if (!below && Math.hypot(a.x-here.x,a.z-hero.z)<options.distance && onScreen(flatX(a.x),elevation(a.x,a.z),a.z,5)) {
     animateAnimal(a,dt,time);
@@ -185,6 +189,8 @@ function drawGame(dt, time, input) {
   animateResting(dt,time);
   updateCrows(dt,time);
   animateFallen(dt);
+  animateBodies(dt);
+  drawPlanted(dt);
   updateEffects(dt,time);
   for (let i=sparks.length-1;i>=0;i--) { const f=sparks[i]; instance("flash",f.x,f.y,f.z,lens.yaw,f.size*(.6+f.t*9),-lens.tilt); if ((f.t-=dt)<=0) sparks.splice(i,1); }
   for (const b of game.bullets) {

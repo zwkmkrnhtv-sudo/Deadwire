@@ -12,15 +12,16 @@ function items(list) {
     ITEMS[key] = { name, about, kind, rare:0, stack:STACK[kind], ...more };
 }
 items({
-  // melee: damage, seconds for one swing, how far and how wide it reaches, push, stamina, how many it can hit at once, stun.
-  axe:["Axe","Chops trees for wood. Better than bare hands in a fight.","Tools",{ tool:1, life:160, melee:{damage:18,time:.7,reach:2,arc:.7,push:.4,stamina:6,hits:1,stun:.25} }],
-  pick:["Pickaxe","Mines rocks for stone and ore.","Tools",{ tool:1, life:160, melee:{damage:16,time:.75,reach:2,arc:.6,push:.4,stamina:6,hits:1,stun:.25} }],
-  pry:["Crowbar","Opens metal piles and supply caches.","Tools",{ tool:1, life:160, melee:{damage:15,time:.55,reach:1.9,arc:.7,push:.4,stamina:5,hits:1,stun:.25} }],
-  club:["Wooden club","Simple and quick to make. Hits two at once.","Weapons",{ life:130, melee:{damage:23,time:.58,reach:2.2,arc:1,push:.8,stamina:5,hits:2,stun:.4} }],
-  spear:["Stone spear","Keeps them away from you, and reaches over walls.","Weapons",{ life:130, melee:{damage:31,time:.62,reach:3.4,arc:.36,push:.6,stamina:5,hits:1,stun:.35,over:true} }],
-  bat:["Spiked bat","Scrap nails in good wood.","Weapons",{ rare:1, life:220, melee:{damage:38,time:.56,reach:2.3,arc:1.05,push:.9,stamina:6,hits:2,stun:.45} }],
-  blade:["Scrap machete","The fastest weapon there is.","Weapons",{ rare:1, life:220, melee:{damage:29,time:.36,reach:2.2,arc:.9,push:.3,stamina:4,hits:2,stun:.2} }],
-  hammer:["Sledgehammer","Slow. Knocks a whole group back.","Weapons",{ rare:2, life:260, melee:{damage:82,time:1.05,reach:2.6,arc:1.25,push:2.2,stamina:13,hits:5,stun:1.1} }],
+  // melee: damage, seconds for one swing, how far and how wide it reaches, push, stamina, how many it can hit at once, stun,
+  // lands: how far into the swing it connects. hold: the hand stops that long when it does. force: what it does to their balance.
+  axe:["Axe","Chops trees for wood. Better than bare hands in a fight.","Tools",{ tool:1, life:160, melee:{damage:18,time:.7,reach:2,arc:.7,push:.4,stamina:6,hits:1,stun:.25,lands:.46,hold:.06,force:1,how:"cut"} }],
+  pick:["Pickaxe","Mines rocks for stone and ore.","Tools",{ tool:1, life:160, melee:{damage:16,time:.75,reach:2,arc:.6,push:.4,stamina:6,hits:1,stun:.25,lands:.5,hold:.07,force:1.1,how:"stab"} }],
+  pry:["Crowbar","Opens metal piles and supply caches.","Tools",{ tool:1, life:160, melee:{damage:15,time:.55,reach:1.9,arc:.7,push:.4,stamina:5,hits:1,stun:.25,lands:.44,hold:.05,force:.9,how:"blunt"} }],
+  club:["Wooden club","Simple and quick to make. Hits two at once.","Weapons",{ life:130, melee:{damage:23,time:.58,reach:2.2,arc:1,push:.8,stamina:5,hits:2,stun:.4,lands:.46,hold:.06,force:1.3,how:"blunt"} }],
+  spear:["Stone spear","Keeps them away from you, and reaches over walls.","Weapons",{ life:130, melee:{damage:31,time:.62,reach:3.4,arc:.36,push:.6,stamina:5,hits:1,stun:.35,over:true,lands:.42,hold:.06,force:1.2,how:"stab"} }],
+  bat:["Spiked bat","Scrap nails in good wood.","Weapons",{ rare:1, life:220, melee:{damage:38,time:.56,reach:2.3,arc:1.05,push:.9,stamina:6,hits:2,stun:.45,lands:.46,hold:.07,force:1.7,how:"blunt"} }],
+  blade:["Scrap machete","The fastest weapon there is.","Weapons",{ rare:1, life:220, melee:{damage:29,time:.36,reach:2.2,arc:.9,push:.3,stamina:4,hits:2,stun:.2,lands:.42,hold:.035,force:.6,how:"cut"} }],
+  hammer:["Sledgehammer","Slow. Knocks a whole group back.","Weapons",{ rare:2, life:260, melee:{damage:82,time:1.05,reach:2.6,arc:1.25,push:2.2,stamina:13,hits:5,stun:1.1,lands:.52,hold:.11,force:3.2,how:"blunt"} }],
   // gun: damage, reload time, range, what it shoots, how many it goes through.
   bow:["Hunting bow","Quiet, and good for hunting. Needs arrows.","Weapons",{ life:200, gun:{damage:34,reload:.85,range:20,ammo:"arrow"} }],
   crossbow:["Crossbow","Slow to load. One bolt goes through two.","Weapons",{ rare:2, life:260, gun:{damage:88,reload:1.7,range:26,ammo:"arrow",pierce:1} }],

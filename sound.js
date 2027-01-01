@@ -85,6 +85,30 @@ const SOUNDS={
   goal:()=>[587,880].forEach((n,i)=>tone(n,n,.2,.04,"triangle",i*.1)),
   turret:()=>{ tone(420,140,.08,.03); hiss(1800,.05,.03,.7); },
   hit:()=>{ tone(150,70,.09,.13,"triangle"); hiss(520,.07,.16,1); if (Math.random()<.5) SOUNDS.grunt(); },
+  // A weapon through the air: the heavier, the lower and longer
+  whoosh1:()=>hiss(1500,.11,.26,2,"bandpass",.04,3000),
+  whoosh2:()=>hiss(620,.17,.3,1.6,"bandpass",.07,1500),
+  whoosh3:()=>{ hiss(380,.2,.36,1.5,"bandpass",.1,1000); hiss(1200,.1,.09,1.4,"bandpass",.16); },
+  whoosh4:()=>{ hiss(190,.34,.5,1.3,"bandpass",.26,620); hiss(700,.14,.14,1.2,"bandpass",.42,1300); },
+  whooshpoke:()=>hiss(900,.12,.24,2.4,"bandpass",.1,2100),
+  // What it meets. Every one of them is a knock you feel, a slap of cloth, and something of the weapon itself
+  fist:()=>{ const r=.9+Math.random()*.2; tone(170*r,70,.08,.24,"triangle"); hiss(900*r,.05,.26,1.1); hiss(240,.08,.22,.9,"lowpass"); },
+  cut:()=>{ const r=.9+Math.random()*.2; tone(150*r,58,.1,.26,"triangle"); hiss(2400*r,.06,.24,1.6,"bandpass",0,900); hiss(420,.1,.34,.9,"lowpass",.01); hiss(1100,.05,.16,2,"bandpass",.05); },
+  blunt:()=>{ const r=.9+Math.random()*.2; tone(118*r,44,.14,.4,"triangle"); hiss(330*r,.09,.5,.9,"lowpass"); tone(410*r,260,.035,.14,"square"); hiss(1500,.04,.18,1.3,"bandpass",.004); },
+  stab:()=>{ const r=.9+Math.random()*.2; tone(210*r,80,.06,.2,"triangle"); hiss(1700*r,.05,.28,2.2,"bandpass",0,500); hiss(300,.1,.3,.9,"lowpass",.02); hiss(800,.09,.1,2,"bandpass",.09,1600); },
+  smash:()=>{ const r=.92+Math.random()*.16; tone(86*r,26,.3,.6,"triangle"); hiss(230*r,.18,.75,.8,"lowpass"); tone(300*r,150,.05,.2,"square"); hiss(1300,.06,.24,1.1); hiss(700,.16,.12,.7,"bandpass",.06,240); },
+  arrowhit:()=>{ tone(260,110,.05,.18,"triangle"); hiss(2200,.035,.26,2); hiss(420,.07,.24,1,"lowpass",.005); },
+  bullethit:()=>{ hiss(1900,.03,.1,1.5); tone(190,90,.05,.08,"triangle"); },
+  ring:()=>{ tone(1180,1120,.28,.05,"sine"); tone(1790,1700,.2,.035,"sine"); hiss(3600,.05,.14,3); },
+  knockwood:()=>{ const r=.9+Math.random()*.2; tone(210*r,120,.07,.24,"triangle"); hiss(720*r,.05,.3,2.2); hiss(1900,.03,.1,2); },
+  knockstone:()=>{ tone(1500,1150,.07,.06,"sine"); hiss(3000,.05,.22,2.6); hiss(520,.05,.2,1.4); },
+  knockmetal:()=>{ tone(720,560,.2,.08,"square"); tone(1230,1080,.26,.05,"sine"); hiss(2600,.05,.16,3); },
+  stick:()=>{ tone(300,170,.05,.14,"triangle"); hiss(1300,.04,.2,2.4); tone(95,80,.16,.05,"sawtooth",.02); },
+  bodyfall:()=>{ tone(74,32,.16,.42,"triangle"); hiss(190,.16,.5,.8,"lowpass"); hiss(900,.13,.1,.8,"bandpass",.05,380); if (Math.random()<.5) { tone(90,46,.1,.18,"triangle",.14); hiss(300,.09,.16,.9,"lowpass",.14); } },
+  slammed:()=>{ tone(96,38,.16,.36,"triangle"); hiss(360,.12,.4,1,"lowpass"); hiss(1400,.05,.14,2,"bandpass",.02); },
+  topple:()=>SOUNDS.grunt(),
+  missed:()=>hiss(520,.16,.16,1.3,"bandpass",0,1100),
+  hurt:()=>{ tone(132,52,.12,.4,"triangle"); hiss(420,.08,.4,1,"lowpass"); hiss(1500,.04,.14,1.4); tone(260,150,.16,.07,"sawtooth",.03); },
   pop:()=>{ SOUNDS.lastbreath(); tone(95,40,.2,.22,"triangle",.42); hiss(260,.22,.24,.8,"lowpass",.42); },
   cabin:()=>{ for (let i=0;i<5;i++) { tone(190-i*9,120,.08,.15,"triangle",i*.17); hiss(900+i*120,.05,.12,2,"bandpass",i*.17); } tone(330,440,.25,.1,"triangle",.95); },
   build:()=>{ tone(180,120,.08,.16,"triangle"); hiss(900,.05,.12,2); tone(330,300,.07,.08,"triangle",.09); hiss(1100,.05,.09,2,"bandpass",.09); },
@@ -150,20 +174,33 @@ const SOUNDS={
   fitted:()=>{ SOUNDS.clank(); tone(200,620,.5,.06,"sawtooth",.1); },
   groan:()=>SOUNDS.moan(),
 };
-const OFTEN={step:.12, hit:.04, turret:.07, groan:.35, moan:.18, snarl:.2, growl:.4, pop:.09, pound:.3, poundmetal:.3};
+// Which sound belongs to a swing or a hit. Everything else is called as the event is.
+const BLOW_SOUND={cut:"cut",blunt:"blunt",stab:"stab",fist:"fist",arrow:"arrowhit",bullet:"bullethit"};
+function blowSound({type,x,z,more}) {
+  if (type==="swing") { const m=ITEMS[more]?.melee; return [!m?"whoosh1":m.how==="stab" && m.force<1.15+.1 && more!=="pick"?"whooshpoke":m.force<.8?"whoosh1":m.force<1.2?"whoosh2":m.force<2.5?"whoosh3":"whoosh4",x,z]; }
+  if (type==="ouch") return ["hurt",x,z];
+  if (type==="knock") return ["knock"+more,x,z];
+  if ((type==="hit" || type==="pop") && more?.blow) {
+    const b=more.blow, loud=Math.min(1.35,.72+b.force*.2);
+    if (type==="pop") setTimeout(()=>playSound("lastbreath",x,z),60); else if (Math.random()<.35) playSound("grunt",x,z);
+    if (b.hard) playSound("ring",x,z,.8);
+    return [b.force>2.3?"smash":BLOW_SOUND[b.how]||"blunt",x,z,loud];
+  }
+}
+const OFTEN={bodyfall:.09, grunt:.25, arrowhit:.05, bullethit:.06, cut:.04, blunt:.04, ring:.1, step:.12, hit:.04, turret:.07, groan:.35, moan:.18, snarl:.2, growl:.4, pop:.09, pound:.3, poundmetal:.3};
 
-function playSound(type,x,z) {
+function playSound(type,x,z,loud=1) {
   if (!audio || !soundOn || !SOUNDS[type]) return;
   if (audio.currentTime-(lastPlayed[type]??-1)<(OFTEN[type]||.05)) return;   // forty at once is only noise
-  let volume=1, side=0;
+  let volume=loud, side=0;
   if (x!==undefined && (x || z)) {
     const dx=flatX(x)-flatX(game.hero.x), dz=z-game.hero.z, far=gap({x,z},game.hero);
-    volume=far<6?1:Math.max(0,1-(far-6)/42)**1.6;
+    volume=loud*(far<6?1:Math.max(0,1-(far-6)/42)**1.6);
     if (volume<.02) return;
     side=Math.max(-.8,Math.min(.8,(dx*lens.toEyeZ-dz*lens.toEyeX)/18));
   }
   lastPlayed[type]=audio.currentTime;
-  if (volume<1 || side) {
+  if (volume!==1 || side) {
     out=audio.createGain(); out.gain.value=volume;
     const pan=audio.createStereoPanner?.();
     if (pan) { pan.pan.value=side; out.connect(pan).connect(bus.effects); } else out.connect(bus.effects);
