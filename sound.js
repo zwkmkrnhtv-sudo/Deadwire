@@ -178,6 +178,7 @@ const SOUNDS={
   needhelp:()=>{ [0,.34].forEach((d,i)=>{ tone(310,420-40*i,.2,.05,"sawtooth",d); hiss(900,.2,.05,4,"bandpass",d); }); },
   calls:()=>SOUNDS.call(),
   helped:()=>SOUNDS.standing(),
+  visitor:()=>SOUNDS.hail(), plandone:()=>SOUNDS.goal(),
   hail:()=>{ tone(900,1500,.16,.05,"sine"); tone(1500,1050,.24,.05,"sine",.18); },
   raid:()=>{ [98,92,87].forEach((n,i)=>tone(n,n*.97,.5,.09,"sawtooth",i*.16)); hiss(180,.5,.2,1,"lowpass"); },
   folkdown:()=>{ hiss(160,.22,.3,1,"lowpass"); tone(150,80,.2,.07,"triangle"); },

@@ -24,6 +24,7 @@ function upgradeHouse() {
   const tools=nextHouse()?.tools;
   if (whyNotHouse() || !pay(houseCost())) return false;
   useTools(tools);
+  planDone("cabin","cabin");
   const before=houseMost();
   game.houseLevel=(game.houseLevel||0)+1;
   game.houseHp+=houseMost()-before;

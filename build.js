@@ -75,6 +75,7 @@ function placePiece(kind, cx, cz, side) {
   if (kind === "claimPost") addPost(piece);
   game.builds++;
   happened("build", piece.x, piece.z);
+  planDone("piece", kind);
   return true;
 }
 // The coop stands beside the cabin from the start, on the first of these squares that is free.
@@ -344,6 +345,7 @@ function updateJobs(dt) {
   job.left = Math.max(0, job.left - dt * game.rules.craftSpeed * (hasRoom("workshop") ? 1.5 : 1) * (RECIPES[job.key].group === "Food" && hasRoom("kitchen") ? 2 : 1));
   if (job.left > 0 || !receive({ [madeBy(job.key)]: RECIPES[job.key].makes || 1 })) return;
   happened("crafted", game.hero.x, game.hero.z, madeBy(job.key));
+  planDone("recipe", job.key);
   job.left = RECIPES[job.key].time;
   if (!--job.n) game.jobs.shift();
 }
@@ -364,6 +366,7 @@ function research(key) {
   pay(techCost(key));
   game.learned.add(key);
   happened("learned", game.hero.x, game.hero.z, key);
+  planDone("tech", key);
   return true;
 }
 

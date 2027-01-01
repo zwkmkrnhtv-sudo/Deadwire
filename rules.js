@@ -19,6 +19,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     slots: emptySlots(SETTINGS.belt + SETTINGS.pockets), selected: 0,
     gear: { head: null, torso: null, legs: null, feet: null, back: null, extra: null },
     learned: new Set(), jobs: [],
+    plans: [],                                    // what you want to build or make next: plans.js
     meet: null, meetRest: 0,                      // what you run into on the way: encounters.js
     folk: makeFolk(),                             // everyone who is still alive: folk.js
     base: "", homes: {}, visitedBases: 0,         // where you live: headquarters.js. Land and buildings that are yours: properties.js

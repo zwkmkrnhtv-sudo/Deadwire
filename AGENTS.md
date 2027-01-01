@@ -81,6 +81,9 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `camps.js` | Who lives where: the groups, camps (`pitch`), everybody's place by day and night (`LIVES`), and bands on the road (`BANDS`) |
 | `folk.js` | What people do: waking when you are near, walking, fighting, bandits and their toll, standing, rumors |
 | `encounters.js` | What you run into on the way: people in trouble, calls, empty camps, travellers, a trick. Rules only, drawn in `folkview.js` |
+| `plans.js` | Plans: what is missing, where it can be found, who knows. Rules only |
+| `plansmenu.js` | The flag beside an entry, the line under the goal, the page with your plans |
+| `planstests.js` | Tests for plans and the trader at the gate |
 | `folktalk.js` | Everything they say, by kind, group and role |
 | `barter.js` | What things are worth (`WORTH`), what each camp has (`WARES`), and a deal (`strikeDeal`) |
 | `talkmenu.js` | The menu for talking, the market table and the toll |
