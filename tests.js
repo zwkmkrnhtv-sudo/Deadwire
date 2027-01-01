@@ -450,6 +450,16 @@ test("A save remembers which trees are gone",()=>{
 
 // ---------- Added in 0.6 ----------
 
+test("Crossing the storage range immediately changes which items can be spent",()=>{
+  setStock("wood",0);
+  game.chest.slots[0]=newStack("wood",50);
+  Object.assign(game.hero,{x:1.8+SETTINGS.shareRange-.1,z:-4.3});
+  expect(have("wood")===50,"wood not reachable inside range");
+  game.hero.x+=.2;
+  expect(!have("wood") && !pay({wood:1}) && countIn(game.chest.slots,"wood")===50,"spent from outside the storage range");
+  game.hero.x-=.2;
+  expect(have("wood")===50 && pay({wood:1}) && countIn(game.chest.slots,"wood")===49,"storage not available on re-entering range");
+});
 test("Storage close by is used for building and crafting, but not from far away",()=>{
   setStock("wood",0);
   game.chest.slots[0]={key:"wood",n:50};
