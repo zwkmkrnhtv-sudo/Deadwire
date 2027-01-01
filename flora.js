@@ -291,6 +291,34 @@ function growTuft(seed,blades,tall,wide,bent=true) {
   g.setIndex(f);
   return g;
 }
+// Wheat that nobody brought in: stalks close together, heavy heads that hang to one side.
+function growWheat(seed,count=9) {
+  const r=landscapeSeed(seed),p=[],n=[],c=[],f=[], put=(x,y,z,s,g=s,b=s)=>{ p.push(x,y,z); n.push(0,1,.1); c.push(s,g,b); };
+  for(let i=0;i<count;i++) {
+    const a=r()*6.283,far=.05+.27*Math.sqrt(r()),x=Math.cos(a)*far,z=Math.sin(a)*far,h=.62+.3*r(),turn=r()*6.283,dx=Math.cos(turn),dz=Math.sin(turn),way=.6+r()*1.5,wx=Math.cos(way)*.11,wz=Math.sin(way)*.11,v=.8+.35*r(),o=p.length/3;
+    put(x-dx*.011,0,z-dz*.011,.34*v); put(x+dx*.011,0,z+dz*.011,.34*v); put(x+wx*.5,h,z+wz*.5,.8*v); f.push(o,o+1,o+2);
+    put(x+wx*.45-dx*.006,h-.03,z+wz*.45-dz*.006,.9*v,.86*v,.7*v); put(x+wx*1.2+dx*.030,h+.06,z+wz*1.2+dz*.030,.94*v,.82*v,.62*v); put(x+wx*1.2-dx*.030,h+.06,z+wz*1.2-dz*.030,.84*v,.74*v,.56*v); put(x+wx*2.1,h+.02,z+wz*2.1,.98*v,.86*v,.66*v);
+    f.push(o+3,o+4,o+5,o+5,o+4,o+6);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(p,3)); g.setAttribute("normal",new THREE.Float32BufferAttribute(n,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(c,3)); g.setIndex(f);
+  return g;
+}
+// Flowers: thin dark stems with a pale head, which takes its color from where it grows.
+function growBloom(seed,count=9) {
+  const r=landscapeSeed(seed),p=[],n=[],c=[],f=[], put=(x,y,z,s,g=s,b=s)=>{ p.push(x,y,z); n.push(0,1,0); c.push(s,g,b); };
+  for(let i=0;i<count;i++) {
+    const a=r()*6.283,far=.06+.42*Math.sqrt(r()),x=Math.cos(a)*far,z=Math.sin(a)*far,h=.2+.24*r(),turn=r()*6.283,dx=Math.cos(turn)*.008,dz=Math.sin(turn)*.008,w=.032+.02*r();
+    let o=p.length/3;
+    put(x-dx,0,z-dz,.10,.16,.07); put(x+dx,0,z+dz,.10,.16,.07); put(x,h,z,.2,.3,.14); f.push(o,o+1,o+2);
+    o+=3; put(x,h+.012,z,.62,.55,.4);
+    for(let k=0;k<5;k++) { const b=turn+k*1.2566; put(x+Math.cos(b)*w,h+.02*(r()-.3),z+Math.sin(b)*w,.86); }
+    for(let k=0;k<5;k++) f.push(o,o+1+(k+1)%5,o+1+k);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(p,3)); g.setAttribute("normal",new THREE.Float32BufferAttribute(n,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(c,3)); g.setIndex(f);
+  return g;
+}
 function flatCard(color=0xffffff) {                         // lies on the ground
   const plant=new Plant(1),s=[V(-1,0,-1),V(1,0,-1),V(1,0,1),V(-1,0,1)];
   plant.card([s[3],s[2],s[1],s[0]],[UP,UP,UP,UP],tint(color),[1,1,1,1],LEAF.litter);
@@ -317,10 +345,11 @@ const FLORA={
   weed:()=>growRing(7,{cell:LEAF.weed,count:3,long:1.1,wide:.36,rise:.95,color:0x78785f,bend:.1}),
   herbs:()=>growRing(13,{cell:LEAF.weed,count:7,long:1.25,wide:.36,rise:.85,color:0x8c8260,bend:.2}),
   rockWeeds:()=>growRing(21,{cell:LEAF.weed,count:11,long:.8,wide:.3,rise:.95,color:0x6f7450,bend:.25,from:1.2}),
+  wheat:()=>growWheat(57), bloom:()=>growBloom(63),
   litter:()=>flatCard(), fallen:()=>flatCard(0x7d6647), ivy:growIvy,
   grass:()=>growTuft(3,13,.36,.0085), grassMid:()=>growTuft(3,11,.36,.013,false), grassLow:()=>growTuft(3,6,.38,.03,false),
 };
-const BLADES=new Set(["grass","grassMid","grassLow"]);
+const BLADES=new Set(["grass","grassMid","grassLow","wheat","bloom"]);
 const TREES=["fir","fir2","fir3","firOld","oak","oak2","gold","birch","deadTree","deadTree2"];
 
 // ---------- Rocks: a ball with slices taken off, so it has flat broken faces ----------

@@ -136,6 +136,9 @@ function drawLight(dt, time) {
   const eye=camera.position.distanceTo(shared.hero.value), reach=options.distance*(1-.42*fog-.12*rain);
   shared.hazeSpan.value.set(eye+4-night*4,eye+reach*1.02-night*8);
   shared.mist.value.set(air.air.r,air.air.g,air.air.b,air.mist);
+  // Cloud shadows: most on a bright day with some wind, none at night, under a closed sky or indoors.
+  const sky0=cellar||isUnder(game.hero.x)||homeInterior(flatX(game.hero.x),game.hero.z)||siteInside(game.hero.x,game.hero.z)?0:.36*(1-night)*(1-dull);
+  shared.clouds.value.set(time*.028,time*.011,shared.clouds.value.z+(sky0-shared.clouds.value.z)*(1-Math.exp(-dt*1.5)));
   shared.clock.value=time;
   shared.wind.value=air.wind;
   scene.background.copy(air.air);

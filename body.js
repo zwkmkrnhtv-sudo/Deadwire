@@ -230,7 +230,7 @@ function boneMaterial(level,bones,pictures) {
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vFate;")
       .replace("#include <color_fragment>",`#include <color_fragment>
         if(vFate.y>.001 && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<vFate.y) discard;`)
-      .replace("#include <opaque_fragment>","outgoingLight+=vec3(1.,.72,.42)*vFate.x;\n      // At night people stand out a little from the ground, and the moon leaves their clothes their color.\n      outgoingLight=max(vec3(0.),mix(vec3(dot(outgoingLight,vec3(.3,.6,.1))),outgoingLight,1.+dark*.35)*(1.+dark*.35));\n      outgoingLight+=diffuseColor.rgb*dark*.10+(mist.rgb*.10+dark*(vec3(.05,.06,.08)+diffuseColor.rgb*.5))*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6)*.5;       // a pale edge, so nobody gets lost against the ground\n#include <opaque_fragment>");
+      .replace("#include <opaque_fragment>","outgoingLight+=vec3(1.,.72,.42)*vFate.x;\n      // At night people stand out a little from the ground, and the moon leaves their clothes their color.\n      outgoingLight=max(vec3(0.),mix(vec3(dot(outgoingLight,vec3(.3,.6,.1))),outgoingLight,1.+dark*.65)*(1.+dark*.35));\n      outgoingLight+=diffuseColor.rgb*dark*.10+(mist.rgb*.10+dark*(vec3(.05,.06,.08)+diffuseColor.rgb*.5))*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6)*.5;       // a pale edge, so nobody gets lost against the ground\n#include <opaque_fragment>");
   };
   material.customProgramCacheKey=()=>"bones"+level+!!pictures;
   return material;

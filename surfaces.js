@@ -112,7 +112,7 @@ const shared={
   moonlit:{value:0},
   surfaceMap:{value:pictureStack(SURFACES.map(()=>new Uint8Array([128,128,128,60])),1)}, clock:{value:0}, hero:{value:new THREE.Vector3()}, coverRadius:{value:22}, coverCentre:{value:new THREE.Vector2()},
   groundMask:{value:maskPicture()}, groundMap:{value:pictureStack([0,1,2,3].map(()=>new Uint8Array([84,74,52,128])),1)}, wet:{value:0},
-  building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
+  clouds:{value:new THREE.Vector3()}, building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
   sightMap:{value:null}, sightBox:{value:new THREE.Vector4()}, sightSpan:{value:new THREE.Vector2(999,-999)},     // darkness.js
 };
 
@@ -136,9 +136,17 @@ const GRIME=`
       vec4 run=texture(surfaceMap,vec3((vWorld.x+vWorld.z*.83)*.37,vWorld.y*.06,4.)), spot=texture(surfaceMap,vec3(vWorld.xz*.12+vWorld.y*.13,3.));
       float dirty=clamp(smoothstep(.47,.68,run.r)*.75+smoothstep(.12,.75,spot.a)*.7,0.,1.);
       base*=mix(vec3(1.),vec3(.62,.59,.5),dirty*.6);
-      base=mix(base,vec3(dot(base,vec3(.3,.55,.15))),.22);`;
+      base=mix(base,vec3(dot(base,vec3(.3,.55,.15))),.22);
+      base*=mix(vec3(.60,.57,.50),vec3(1.),smoothstep(-.15,1.25,vUp+(spot.a-.5)*.7));      // splashed and damp near the ground`;
 // Haze in the distance, and thin mist that lies in the low ground at dawn and at night.
 const HAZE=`#include <opaque_fragment>
+  // The shadows of clouds drift over the land.
+  if(clouds.z>.01) {
+    vec2 sail=vWorld.xz*.021+clouds.xy;
+    float shade=sin(sail.x+1.7*sin(sail.y*.7))*sin(sail.y*1.1+1.3*sin(sail.x*.8))+.42*sin(sail.x*2.7+sail.y*1.9+1.6*sin(sail.y*1.3));
+    shade=smoothstep(.05,.62,shade)*clouds.z;
+    gl_FragColor.rgb*=1.-shade*vec3(1.,.93,.80);
+  }
   // Inside a building: dark where you have no line of sight.
   if(vWorld.y>sightSpan.x && vWorld.y<sightSpan.y) {
     vec2 plan=(vWorld.xz-sightBox.xy)*sightBox.zw;
@@ -161,7 +169,7 @@ function patch(material,key,change) {
     Object.assign(shader.uniforms,shared);
     shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vWorld;");
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>",
-      "#include <common>\nvarying vec3 vWorld;\nuniform vec3 hero;\nuniform vec4 mist;\nuniform vec2 hazeSpan;\nuniform sampler2D sightMap;\nuniform vec4 sightBox;\nuniform vec2 sightSpan;\nuniform float dark;");
+      "#include <common>\nvarying vec3 vWorld;\nuniform vec3 hero;\nuniform vec4 mist;\nuniform vec2 hazeSpan;\nuniform sampler2D sightMap;\nuniform vec4 sightBox;\nuniform vec2 sightSpan;\nuniform vec3 clouds;\nuniform float dark;");
     change(shader);
     shader.vertexShader=shader.vertexShader.replace("#include <project_vertex>","#include <project_vertex>"+WORLD_VERTEX);
     shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",HAZE);

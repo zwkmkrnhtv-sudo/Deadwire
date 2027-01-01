@@ -12,25 +12,26 @@ const heartEdge=(x,z)=>Math.max(Math.abs(x),Math.abs(z));
 
 // roll: how likely each thing is on a free spot, one after the other (the rest stays open ground).
 // woods: how thick the forest is inside and outside the thickets. trees: which kinds, and how often.
+// grass: how its green differs from the heartland's. flowers: their colors, and how many.
 // soil: how much leaves, stone, bare earth and dryness there is. relief: how high the hills are.
 const COUNTRIES={
-  tallpine:{ name:"Tallpine Forest", type:"Forest", good:"Thick woods, game and timber at your door. Far from everything else.", risk:2, map:"#2c3d2c", relief:3.2, woods:[.8,.5],
+  tallpine:{ name:"Tallpine Forest", type:"Forest", good:"Thick woods, game and timber at your door. Far from everything else.", risk:2, map:"#2c3d2c", grass:[.84,1.0,.88], flowers:[["#d9d2b8",.3]], relief:3.2, woods:[.8,.5],
     trees:[["fir",3],["fir2",3],["fir3",3],["firOld",1.6],["birch",.7],["deadTree2",.5]], roll:{salvage:.004,debris:.008,herbs:.035,ore:.02,rock:.1}, small:{berries:.07,mushrooms:.14,stones:.03}, soil:{litter:.95,gravel:.1,dirt:0,dry:.3} },
-  halden:{ name:"Halden Heights", type:"Rural settlement", good:"High and hard to reach. Stone and ore everywhere, and the old laboratories next door.", risk:4, map:"#56585a", relief:6, woods:[.42,.12],
+  halden:{ name:"Halden Heights", type:"Rural settlement", good:"High and hard to reach. Stone and ore everywhere, and the old laboratories next door.", risk:4, map:"#56585a", grass:[1.0,.98,1.04], flowers:[["#a066b4",1.4],["#d8cfae",.3]], relief:6, woods:[.42,.12],
     trees:[["firOld",3],["fir3",2],["deadTree",1.5],["deadTree2",1.5],["birch",1]], roll:{salvage:.02,debris:.02,herbs:.02,ore:.1,rock:.24}, small:{berries:.03,mushrooms:.03,stones:.14}, soil:{litter:.15,gravel:.85,dirt:.2,dry:.55} },
-  graywater:{ name:"Graywater", type:"Industrial district", good:"Big halls with room for machines, and motors and bearings to fill them.", risk:4, map:"#5b5650", relief:1.2, woods:[.3,.08],
+  graywater:{ name:"Graywater", type:"Industrial district", good:"Big halls with room for machines, and motors and bearings to fill them.", risk:4, map:"#5b5650", grass:[1.12,.98,.84], flowers:[["#c9a83a",.5]], relief:1.2, woods:[.3,.08],
     trees:[["birch",3],["deadTree",2],["gold",1],["oak",.6]], roll:{salvage:.07,debris:.08,herbs:.03,ore:.05,rock:.05}, small:{berries:.02,mushrooms:.02,stones:.08}, soil:{litter:.1,gravel:.7,dirt:.5,dry:.8} },
-  sillmoor:{ name:"Sillmoor", type:"Open countryside", good:"Wet meadows by the river. Herbs and berries, and a village close by.", risk:2, map:"#46523f", relief:1.4, woods:[.5,.1],
+  sillmoor:{ name:"Sillmoor", type:"Open countryside", good:"Wet meadows by the river. Herbs and berries, and a village close by.", risk:2, map:"#46523f", grass:[.80,1.03,.84], flowers:[["#a566bd",1.5],["#dcd8c6",.5]], relief:1.4, woods:[.5,.1],
     trees:[["birch",5],["gold",1.5],["oak2",1],["deadTree",.8]], roll:{salvage:.008,debris:.015,herbs:.12,ore:.01,rock:.04}, small:{berries:.11,mushrooms:.09,stones:.04}, soil:{litter:.3,gravel:.1,dirt:.15,dry:.1} },
-  barrow:{ name:"Barrow Fields", type:"Farmland", good:"Flat, open and good soil. The best place for crops and animals.", risk:2, map:"#5d5f3c", relief:1.1, woods:[.34,.03],
+  barrow:{ name:"Barrow Fields", type:"Farmland", good:"Flat, open and good soil. The best place for crops and animals.", risk:2, map:"#5d5f3c", grass:[1.10,1.02,.80], flowers:[["#c8452f",.7],["#bf9f3c",.7]], relief:1.1, woods:[.34,.03],
     trees:[["oak",3],["oak2",3],["gold",2],["birch",1]], roll:{salvage:.012,debris:.02,herbs:.07,ore:.005,rock:.03}, small:{berries:.06,mushrooms:.03,stones:.05}, soil:{litter:.12,gravel:.05,dirt:.3,dry:.9} },
-  downs:{ name:"Sorrel Downs", type:"Open countryside", good:"Wide meadows with a view all around. Nothing can surprise you here.", risk:1, map:"#56603f", relief:4.2, woods:[.4,.05],
+  downs:{ name:"Sorrel Downs", type:"Open countryside", good:"Wide meadows with a view all around. Nothing can surprise you here.", risk:1, map:"#56603f", grass:[.97,1.10,.78], flowers:[["#c9a93c",1.5],["#e2ddcb",1.2],["#7f83bd",.5]], relief:4.2, woods:[.4,.05],
     trees:[["oak",2],["oak2",2],["gold",2.5],["birch",1.5]], roll:{salvage:.008,debris:.012,herbs:.09,ore:.02,rock:.06}, small:{berries:.09,mushrooms:.04,stones:.06}, soil:{litter:.15,gravel:.12,dirt:.05,dry:.6} },
-  kester:{ name:"Kesterfield Outskirts", type:"Residential neighborhood", good:"Between town and country. Shops, schools and houses to search every day.", risk:3, map:"#525a46", relief:1, woods:[.4,.1],
+  kester:{ name:"Kesterfield Outskirts", type:"Residential neighborhood", good:"Between town and country. Shops, schools and houses to search every day.", risk:3, map:"#525a46", grass:[.95,1.04,.84], flowers:[["#e2ddcb",.8],["#c2a53e",.6]], relief:1, woods:[.4,.1],
     trees:[["oak",3],["oak2",2],["birch",2],["gold",2]], roll:{salvage:.03,debris:.05,herbs:.06,ore:.01,rock:.03}, small:{berries:.05,mushrooms:.03,stones:.04}, soil:{litter:.25,gravel:.2,dirt:.25,dry:.5} },
-  arden:{ name:"Arden Lakeland", type:"Open countryside", good:"Water on one side and the road on the other. Hard to surround.", risk:2, map:"#455a4c", relief:1.8, woods:[.5,.14],
+  arden:{ name:"Arden Lakeland", type:"Open countryside", good:"Water on one side and the road on the other. Hard to surround.", risk:2, map:"#455a4c", grass:[.82,1.05,.88], flowers:[["#dcdde0",1.1],["#7d8fc2",.7]], relief:1.8, woods:[.5,.14],
     trees:[["birch",3],["oak2",2],["fir3",2],["gold",1]], roll:{salvage:.008,debris:.02,herbs:.08,ore:.01,rock:.1}, small:{berries:.1,mushrooms:.06,stones:.1}, soil:{litter:.3,gravel:.25,dirt:.1,dry:.2} },
-  broadwood:{ name:"Broadwood", type:"Forest", good:"Old oaks and clearings. Plenty of everything that grows.", risk:3, map:"#3c4a2c", relief:2.6, woods:[.74,.34],
+  broadwood:{ name:"Broadwood", type:"Forest", good:"Old oaks and clearings. Plenty of everything that grows.", risk:3, map:"#3c4a2c", grass:[.90,1.03,.76], flowers:[["#d9d2b8",.5],["#8a78b4",.6]], relief:2.6, woods:[.74,.34],
     trees:[["oak",4],["oak2",4],["gold",2],["birch",1.4],["deadTree",.6]], roll:{salvage:.008,debris:.012,herbs:.05,ore:.015,rock:.05}, small:{berries:.1,mushrooms:.16,stones:.03}, soil:{litter:.9,gravel:.05,dirt:0,dry:.45} },
 };
 for (const key in COUNTRIES) COUNTRIES[key].key=key;
@@ -54,6 +55,17 @@ function countryAt(x,z) {
   }
   lie.here=a; lie.next=b||a; lie.deep=Math.min(1,(Math.sqrt(second)-Math.sqrt(least))/60);
   return lie;
+}
+// Barrow Fields is cut into parcels: wheat nobody brought in, plowed earth, stubble and pasture, with hedges between them.
+const PARCEL={ long:58, deep:42, turn:.16 };
+const parcel={ kind:"", edge:0, row:0 };
+function parcelAt(x,z,l=countryAt(x,z)) {
+  if (l.here.key!=="barrow" || l.deep<.25) return null;
+  const c=Math.cos(PARCEL.turn), s=Math.sin(PARCEL.turn), u=x*c+z*s, v=z*c-x*s, a=Math.floor(u/PARCEL.long), b=Math.floor(v/PARCEL.deep), h=Math.abs(Math.sin(a*127.1+b*311.7)*43758.5453)%1;
+  parcel.kind=h<.36?"wheat":h<.56?"plowed":h<.74?"stubble":"pasture";
+  parcel.edge=Math.min(u-a*PARCEL.long,(a+1)*PARCEL.long-u,v-b*PARCEL.deep,(b+1)*PARCEL.deep-v);
+  parcel.row=v;
+  return parcel;
 }
 // How much of a number from the lists counts here: half and half on the border.
 const blendOf=(l,get)=>{ const t=.5+.5*l.deep; return get(l.here)*t+get(l.next)*(1-t); };
