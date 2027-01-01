@@ -119,6 +119,7 @@ function usesOf(key) {
   for (const level of HOUSE_LEVELS) if (level.cost && (key in level.cost || level.tools?.includes(key))) add(level.name,level.tech);
   for (const t of Object.values(TECHS)) if (key in t.cost) add(t.name+" (technology)",t.branch==="Zombie research" && !t.needs?"Zombie":t.needs?.at(-1));
   for (const r of Object.values(RIGS)) if (key in (r.cost||{})) add(r.name,r.need);
+  for (const k of GUNS) if (ITEMS[k].gun.ammo===key || ITEMS[k].fix===key || fitsOn({key:k},key)) add(ITEMS[k].name);
   if (key in POWER.upgrade) add("Faster machines","Lines");
   return goodFor[key]=list;
 }

@@ -254,8 +254,10 @@ function surfaceMaterial(level,tall,road="") {
     .replace("#include <color_fragment>",`#include <color_fragment>
       ${tall?SEE_THROUGH:""}
       layer=floor(vSurf.z+.5);
+      bool oiled=layer>14.5; if(oiled) layer=layer>15.5?0.:2.;      // a gun is steel that somebody looked after: fine scratches and hardly any rust
       bool tiled=layer==12., painted=layer==13., tarred=layer==14.;      // shingles, painted plaster and a flat tar roof are drawn in metres
       grain=tiled||painted||tarred?texture(surfaceMap,vec3(vSurf.xy*.9,4.)):layer>7.5?vec4(.5,.5,.5,0.):texture(surfaceMap,vec3(vSurf.xy,layer));      // 8 glows, 9 has its own picture, 10 has one and glows
+      if(oiled) { grain.r=mix(.5,grain.r,.4); grain.a*=.22; }
       vec3 base=diffuseColor.rgb*(.36+1.28*grain.r);
       ${road?"":"vec4 broad=texture(surfaceMap,vec3(vWorld.xz*.09+vWorld.y*.11,3.));      // big soft patches: rust, dust and damp all follow them"}
       float grey=dot(base,vec3(.3,.55,.15)), rubbed=grain.a;
@@ -305,7 +307,7 @@ function surfaceMaterial(level,tall,road="") {
         radiance+=mirrored*RECIPROCAL_PI;
       #endif`)
     .replace("#include <normal_fragment_maps>",`
-      vec2 bump=(grain.gb*2.-1.)*${HIGH.has(level)?"1.15":".9"}*(layer==3.?1.9:1.);
+      vec2 bump=(grain.gb*2.-1.)*${HIGH.has(level)?"1.15":".9"}*(layer==3.?1.9:oiled?.3:1.);
       vec3 p1=dFdx(vViewPosition),p2=dFdy(vViewPosition);
       vec2 u1=dFdx(vSurf.xy),u2=dFdy(vSurf.xy);
       vec3 q1=cross(normal,p1),q2=cross(p2,normal);
@@ -391,6 +393,6 @@ function paintFor(kind) {
   if(ROADWAY[kind]) return ROADWAY[kind];
   if(MATERIALS[kind]) return kind;
   if(kind==="greenhouseGlass") return "pane";
-  if(["bulb","homeGlow","lampGlow","bullet"].includes(kind) || kind.endsWith(":lit")) return "glow";
+  if(["bulb","homeGlow","lampGlow","bullet","tracer","laserLine","laserSpot"].includes(kind) || kind.endsWith(":lit")) return "glow";
   return BLADES.has(kind)?"blades":FLORA[kind]?"leaves":TALL.has(kind)||/:(shell|[NESW])$/.test(kind)?"tall":"paint";
 }

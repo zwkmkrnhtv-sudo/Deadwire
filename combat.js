@@ -20,11 +20,12 @@ function nearestFoe(range) {
   }
   return null;
 }
-const reachNow=()=>{ const item=ITEMS[held()?.key]; return item?.gun?.range || item?.throw?.range || meleeOf(held()).reach; };
+const reachNow=()=>gunOf(held())?.range || ITEMS[held()?.key]?.throw?.range || meleeOf(held()).reach;
 
 function updateAttack(dt,controls) {
   const hero=game.hero, blow=hero.attack;
   hero.wait-=dt;
+  updateGun(dt,controls);
   if (blow) {
     const before=blow.t, at=blow.whole*(blow.lands??.45);
     // The weapon stops for a moment in what it hit, and makes up for it on the way back. The swing takes as long as ever.
@@ -37,6 +38,7 @@ function updateAttack(dt,controls) {
   }
   if (!controls.shooting || game.swing || hero.wait>0) return;
   const stack=held(), item=ITEMS[stack?.key];
+  if (isGun(stack)) return fireGun(stack);
   if (item?.gun) return fire(stack,item.gun);
   if (item?.throw) return throwIt(stack,item.throw,controls);
   const spec=meleeOf(stack), tired=hero.stamina<spec.stamina;
@@ -130,14 +132,15 @@ function missedBy(bullet,foe,x,z) {
   return Math.hypot(foe.x-x-bullet.dx*along,foe.z-z-bullet.dz*along)>(bullet.kind==="arrow"?.58:.9)*Math.max(.7,sizeOf(foe));
 }
 function updateBullets(dt) {
+  const struck=new Map();
   for (const bullet of game.bullets) {
-    const step=(bullet.kind==="can"?14:bullet.kind==="arrow"?30:SETTINGS.bulletSpeed)*dt;
+    const round=bullet.kind==="round", step=(bullet.kind==="can"?14:bullet.kind==="arrow"?30:round?75:SETTINGS.bulletSpeed)*dt;
     const [fromX,fromZ]=bullet.from0||[bullet.x,bullet.z];
     delete bullet.from0;
     bullet.x+=bullet.dx*step;
     bullet.z+=bullet.dz*step;
-    bullet.left-=step;
-    const stuck=bullet.kind==="arrow"?stuckAt(fromX,fromZ,bullet.x,bullet.z,heightOf(bullet)):null;
+    bullet.left-=step; if (round) bullet.gone=(bullet.gone||0)+step;
+    const stuck=bullet.kind==="arrow"||round?stuckAt(fromX,fromZ,bullet.x,bullet.z,heightOf(bullet)):null;
     if (stuck) { bullet.x=stuck.x; bullet.z=stuck.z; }               // whoever stood in front of it still gets hit
     if (bullet.kind!=="can" && !stuck && siteWall(bullet.x,bullet.z)) { bullet.left=0; happened("stick",fromX,fromZ,bullet); continue; }
     if (bullet.kind==="can") {
@@ -147,12 +150,16 @@ function updateBullets(dt) {
     if (bullet.by) { folkArrow(bullet); if (stuck && bullet.left>0) { bullet.left=0; happened("stick",stuck.x,stuck.z,bullet); } continue; }          // somebody else's
     for (const list of [game.zombies,raidersNear,game.animals]) for (const foe of list) {
       if (bullet.left<=0 || foe.hp<=0 || foe.model && foe.down>0 || foe===bullet.last || missedBy(bullet,foe,fromX,fromZ)) continue;
-      if (list===game.animals && bullet.kind!=="arrow") continue;          // turrets leave animals alone
+      if (list===game.animals && bullet.kind!=="arrow" && !round) continue;          // turrets leave animals alone
       if (bullet.pierce>0) { bullet.pierce--; bullet.last=foe; } else bullet.left=0;
+      if (round) {                       // far out a round has lost a little. All pellets of one shot count together.
+        const at=struck.get(foe) || {foe,damage:0,n:0,bullet}; at.damage+=bullet.damage*(1-bullet.fades*clampShare(bullet.gone/bullet.whole)); at.n++; struck.set(foe,at); continue;
+      }
       strikeFoe(foe,bullet.damage,bullet.dx,bullet.dz,SURVIVAL.knockback,0,{force:bullet.kind==="arrow"?.35+bullet.damage/90:.3,how:bullet.kind==="arrow"?"arrow":"bullet",by:bullet.kind==="arrow"?"hero":""});
     }
     if (stuck && bullet.left>0) { bullet.left=0; happened("stick",stuck.x,stuck.z,bullet); }
   }
+  if (struck.size) roundsLand(struck);
   game.bullets=game.bullets.filter(b=>b.left>0);
   for (const lure of game.lures) lure.left-=dt;
   if (game.lures.length) game.lures=game.lures.filter(l=>l.left>0);

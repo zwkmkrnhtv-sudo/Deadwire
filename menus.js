@@ -38,7 +38,7 @@ const itemIcon=key=>icon(key==="stone"?"rock":key);
 function slotHTML(stack,box,i,extra="") {
   const item=ITEMS[stack?.key], picked=chosen && chosen.box===box && chosen.i===String(i);
   return `<button class="slot r${item?.rare||0} ${picked?"chosen":""} ${extra}" data-box="${box}" data-i="${i}" aria-label="${item?item.name:"Empty"}" title="${item?item.name:""}">
-    ${stack?itemIcon(stack.key):""}${stack && stackMax(stack.key)>1?`<b>${stack.n}</b>`:item?.gun?.ammo?`<b>${carried(item.gun.ammo)}</b>`:""}
+    ${stack?isGun(stack)?icon(gunModel(stack)):itemIcon(stack.key):""}${stack && stackMax(stack.key)>1?`<b>${stack.n}</b>`:isGun(stack)?`<b>${stack.load||0}</b>`:item?.gun?.ammo?`<b>${carried(item.gun.ammo)}</b>`:""}
     ${item?.life?`<u class="${lifeShare(stack)<.25?"low":""}"><s style="width:${percent(lifeShare(stack))}"></s></u>`:""}
     ${box==="pack" && i<SETTINGS.belt?`<small>${i+1}</small>`:""}${box==="gear" && !stack?`<em>${WEAR[i]}</em>`:""}</button>`;
 }
@@ -47,7 +47,7 @@ const stackAt=at=>at && (at.box==="gear"?game.gear[at.i]:slotsOf(at.box)?.[at.i]
 const grid=(slots,box,from=0,to=slots.length)=>`<div class="cells">${slots.slice(from,to).map((s,k)=>slotHTML(s,box,k+from,box==="pack" && k+from===game.selected?"equipped":"")).join("")}</div>`;
 
 function syncBelt() {
-  const signature=game.slots.slice(0,SETTINGS.belt).map(s=>s?s.key+s.n+":"+Math.ceil(lifeShare(s)*20):"").join()+game.selected+input.tool+(ITEMS[input.tool]?.gun?carried("arrow"):"");
+  const signature=game.slots.slice(0,SETTINGS.belt).map(s=>s?s.key+s.n+"/"+(s.load||0)+Object.values(s.on||{})+":"+Math.ceil(lifeShare(s)*20):"").join()+game.selected+input.tool+(ITEMS[input.tool]?.gun?carried("arrow"):"");
   if (signature===lastBelt) return;
   lastBelt=signature;
   el("tools").innerHTML=game.slots.slice(0,SETTINGS.belt).map((s,i)=>slotHTML(s,"pack",i,i===game.selected?"equipped":"")).join("");
@@ -136,7 +136,9 @@ function detailHTML(at) {
   const stack=stackAt(at), item=ITEMS[stack?.key];
   if (!item) return `<div class="detail"><p>${note||"Tap a thing to see what it is. Tap another slot to move it there."}</p></div>`;
   const facts=[], act=(what,label)=>`<button data-act="${what}">${label}</button>`, buttons=[];
-  if (item.gun) facts.push("Damage "+item.gun.damage,item.gun.reload+" s to load","Range "+item.gun.range+" m",carried(item.gun.ammo)+" arrows");
+  if (isGun(stack)) { const g=gunOf(stack); facts.push("Damage "+Math.round(g.damage*g.pellets),"Range "+Math.round(g.range)+" m",(stack.load||0)+" of "+g.mag+" in it",carried(g.ammo)+" "+itemName(g.ammo).toLowerCase()+" in your pack",...partsOn(stack).map(itemName)); }
+  else if (item.gun) facts.push("Damage "+item.gun.damage,item.gun.reload+" s to load","Range "+item.gun.range+" m",carried(item.gun.ammo)+" arrows");
+  if (item.mount) facts.push(item.mount.good,item.mount.bad,"Fits: "+gunsFor(stack.key).map(itemName).join(", "));
   if (item.melee) facts.push("Damage "+item.melee.damage,(1/item.melee.time).toFixed(1)+" blows a second","Reach "+item.melee.reach+" m",item.melee.hits>1?"Hits "+item.melee.hits+" at once":"Hits one");
   if (item.throw) facts.push("Throws "+item.throw.range+" m");
   if (item.armor) facts.push("Stops "+percent(item.armor)+" of damage");
@@ -150,15 +152,19 @@ function detailHTML(at) {
   else {
     if (at.box==="pack" && (item.eat||item.heal)) buttons.push(act("eat",item.eat?"Eat":"Use"));
     if (at.box==="pack" && item.wear) buttons.push(act("wear","Wear"));
+    if (at.box==="pack" && !openBox && isGun(stack)) buttons.push(act("custom","Customize"));
+    if (at.box==="pack" && !openBox && item.mount && gunForPart(stack.key)) buttons.push(act("tryon","Try it on the "+itemName(gunForPart(stack.key).key)));
     if (at.box==="pack" && openBox) buttons.push(act("send","Store"));
     if (at.box==="box") buttons.push(act("send","Take"));
     if (stack.n>1) buttons.push(act("split","Split"));
     if (at.box==="pack") buttons.push(act("drop","Drop"));
   }
-  if (item.life && stack.life<item.life) buttons.push(act("fix","Fix"+(have("patch")?"":" · needs a repair kit")));
+  if (item.life && stack.life<item.life) buttons.push(act("fix","Fix"+(have(fixedWith(stack.key))?"":" · needs a "+itemName(fixedWith(stack.key)).toLowerCase())));
   return `<div class="detail"><b class="r${item.rare}">${item.name}${stack.n>1?" ×"+stack.n:""}</b> <small>${item.kind} · ${RARITY[item.rare]}</small>
     <p>${item.about}</p><p class="facts">${facts.join(" · ")}</p>${usesHTML(stack.key)}${note?`<p class="note">${note}</p>`:""}<div class="row">${buttons.join("")}</div></div>`;
 }
+// The gun a part would go on: the one in your hand, or the first that takes it.
+const gunForPart=key=>[held(),...game.slots].find(s=>s && fitsOn(s,key));
 // What you can do with it now, and what comes later. And where there is more.
 function usesHTML(key) {
   const all=usesOf(key), now=all.filter(u=>knows(u.tech)).map(u=>u.name), later=all.length-now.length, where=whereIs(key), tool=ITEMS[key].job;
@@ -259,7 +265,9 @@ const ACT={
   eat:at=>consume(+at.i)||(note="You don't need that now."),
   wear:at=>{ if (!wear(+at.i)) note="Your pack is too full to swap that."; else chosen=null; },
   off:at=>{ if (!takeOff(at.i)) note="Your pack is too full. Make room first."; else chosen=null; },
-  fix:at=>fixStack(stackAt(at))||(note="You need a repair kit. Make one under Craft."),
+  fix:at=>fixStack(stackAt(at))||(note="You need a "+itemName(fixedWith(stackAt(at).key)).toLowerCase()+". Make one under Craft."),
+  custom:at=>openGun(stackAt(at)),
+  tryon:at=>openGun(gunForPart(stackAt(at).key),stackAt(at).key),
   split:at=>splitStack(+at.i,slotsOf(at.box))||(note="No empty slot."),
   drop:at=>{ dropStack(+at.i); chosen=null; },
   send:at=>{ const [a,b]=at.box==="pack"?[game.slots,openBox.slots]:[openBox.slots,game.slots]; if (!sendStack(+at.i,a,b)) note="No room there."; else chosen=null; },
@@ -294,6 +302,8 @@ function tapSlot(at,quick) {
 }
 
 function setupMenus() {
+  setUpGunPage();
+  el("ammo").onclick=()=>{ if (playing && !panel) openGun(held()); };
   el("tools").onclick=e=>{ const b=e.target.closest("button"); if (b) equip(+b.dataset.i); };
   el("cancel").onclick=()=>equip(game.selected);
   el("done").onclick=closeMenu;
@@ -329,6 +339,7 @@ function setupMenus() {
   });
   content.onclick=e=>{
     if(panel==="Map" && handleMapClick(e)) return;
+    if (panel==="Gun" && !dragged && gunPressed(e)) return;
     const button=e.target.closest("button");
     if (!button || button.disabled || dragged) return;
     const {box,i,act,go,tab,group,place,tech,craft,n,cancel,radio}=button.dataset;

@@ -335,7 +335,8 @@ function wander(z,dt) {
       Math.atan2(z.originX-z.x,z.originZ-z.z) : random()*Math.PI*2;
   }
   if (z.idle<1.6) return;
-  const x=z.x+Math.sin(z.angle)*dt,zNext=z.z+Math.cos(z.angle)*dt;
+  if (z.drawn>0) z.drawn-=dt;             // somebody fired a gun: they come to see (guns.js)
+  const fast=z.drawn>0?2*dt:dt, x=z.x+Math.sin(z.angle)*fast,zNext=z.z+Math.cos(z.angle)*fast;
   if (!solidAt(x,zNext,.5) && !siteWall(x,zNext,.3)) { z.x=x; z.z=zNext; }
   else z.idle=0;
 }

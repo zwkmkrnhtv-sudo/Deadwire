@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.65.0: Guns you make your own (Jan 1)
+
+Stage 1 of Arsenal and industry (ARSENAL.md). You still start with nothing but the axe in the cabin.
+- **Seven made-up guns:** nail gun, Wren pistol, Harrow revolver, Coach gun, Marlow pump gun, Ridgeway rifle and Kestrel carbine. Each has its own damage, pace, magazine, range, kick and noise.
+- **Twelve parts** you see on the gun: reflex sight, two scopes, suppressor, muzzle brake, choke, two magazines, foregrip, bipod, light and laser pointer. Each gives something and takes something.
+- **A page for each gun,** from the backpack or by pressing the number of rounds: the real model, which you turn with a finger or the mouse, and what every part would change before you put it on.
+- **Aiming:** hold the right mouse button, or tap Aim on a phone. You walk slower and get steady, the view moves out toward your target, and with a scope much further. It never leaves you outside the picture. The ring shows how far the next shot can miss.
+- **Magazines, loading and care:** every round counts. Shells go in one by one. A worn gun jams, and a gun care kit mends it. Taking a gun apart gives back its parts.
+- **Noise:** the infected hear a shot and come to look, unless there is a suppressor on it.
+- **Where they come from:** police stations, rangers, farms and military places, traders who know you, or the new gunsmith's bench once you have found its two finds.
+
+Speed: unchanged. A horde night takes 12.1 ms of work a frame (12.2 before), measured on a test computer without a graphics card.
+
+Fixed on the way: a thin black ring on the ground at the end of the headlamp's beam.
+
 ## 0.64.0: Everybody new (Jan 1)
 
 Every person, every infected and every companion is made anew, all in the same way: a real body, and clothes that are cut for it in Blender, hung on it and left to fall, so that every fold lies where it would.

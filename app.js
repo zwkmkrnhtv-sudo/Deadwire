@@ -68,7 +68,7 @@ function keyPressed(code) {              // called by input.js
   }
   if (code==="Escape") return building()?equip(game.selected):pause();
   if (TABS[action] || action==="Companions" || action==="Settlement" && settlementOpen()) return openMenu(action);
-  if (action==="turnPiece" && building()) turnPiece();
+  if (action==="turnPiece") { if (building()) turnPiece(); else startLoading(); }
   if (action==="sound") { soundOn=!soundOn; applyVolume(); say(soundOn?"Sound on":"Sound off"); }
   if (action==="speed") el("fps").hidden=!el("fps").hidden;
   if (action==="sneak") setSneak(!input.sneak);
@@ -272,6 +272,7 @@ function footsteps() {
 let knockedAt=-1e9;                       // when you were last told about somebody at the door
 function tellPlayer(event) {
   const {type,x,z,more}=event;
+  if (gunEvent(event)) return;
   const heard=blowSound(event);
   if (heard) playSound(...heard); else playSound(type==="door" && !more?"doorshut":type==="pound" && more.metal?"poundmetal":type,x,z);
   if (type==="pound") { beatenDoor(x,z); if (Math.random()<.4) playSound("groan",x,z); if (more.inside && more.first && performance.now()-knockedAt>15000) { knockedAt=performance.now(); say("Something is beating on the door"); } }
@@ -285,7 +286,6 @@ function tellPlayer(event) {
   if (type==="plandone") { planLook={}; }
   if (type==="visitor") say(more[0]+" from "+PEOPLES[more[1]].name.replace(/^The/,"the")+" is at your gate, with things to trade");
   if (type==="visitleft") say(more+" went on before the night");
-  if (type==="empty") say("No arrows. Make some under Craft.");
   if (type==="goal") goalFlash=2.5;
   if (type==="crafted") gained({[madeBy(more)]:RECIPES[more].makes||1},"Made");
   if (type==="learned") say("Learned: "+TECHS[more].name);
@@ -388,6 +388,7 @@ function drawBars(dt) {
   if ((radioCall-=dt)<=0) { radioCall=5; if (waitingSignal() && far<30) playSound("call",...(game.base?[home.x,home.z]:RADIO)); }
   const weapon=inHand && (inHand.gun||inHand.throw||inHand.melee);
   setText("attack",inHand?.gun?"Shoot":inHand?.throw?"Throw":weapon?"Attack":"Punch");
+  drawGunHud();
   messageTimer-=dt;
   if (messageTimer<=0) el("message").classList.remove("on");
 }

@@ -32,7 +32,8 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     chest: { slots: emptySlots(HOUSE_LEVELS[0].slots) },
     drops: [], nodes: new Map(), taken: new Map(), visited: {},
     decoded:false, wardenDown:false, crew:[],
-    pins:[], tracking:0,
+    pins:[], tracking:0, armed:{},          // armed: which guns you have found for sure, in loot
+
     found: new Set(), radio: { fixed: false, amp: false, heard: [] }, places: {}, supply: null, seen: new Set(), openDoors: new Set(),
     bunkers: {}, cages: [], trapped: 0, poundings: new Map(),
     swing: 0, target: null,
@@ -231,7 +232,7 @@ function updateHero(dt, controls) {
   const edge = (SETTINGS.gridHalf + 0.5) * SETTINGS.cell;
   const clamp = (v) => Math.max(-edge, Math.min(edge, v));
   // Try left-right and near-far on their own, so the hero slides along walls.
-  const step = spec.speed * dt * paceNow() * gearFactor("speed");
+  const step = spec.speed * dt * paceNow() * aimPace() * gearFactor("speed");
   const page = levelOf(hero.x) * PAGE, x = clamp(hero.x - page + moveX * step) + page, z = clamp(hero.z + moveZ * step);
   if (hero.tower) {
     hero.angle = Math.atan2(controls.aimX - hero.x, controls.aimZ - hero.z);

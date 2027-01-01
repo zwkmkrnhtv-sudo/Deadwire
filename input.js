@@ -7,6 +7,7 @@ const input={
   pointing:false,                        // the mouse is over the yard
   sprint:false, sneak:false,
   attack:false,                          // the attack button or the space bar is down
+  aiming:false, aimHeld:false, aimOn:false,      // right mouse button held, or the Aim button on a phone
   tool:"",                              // what is in your hand, or the piece you are placing
 };
 const keys=new Set(), mouse={x:0,y:0}, stick={id:null,x:0,z:0}, fingers=new Map();
@@ -16,7 +17,7 @@ let viewFinger=null, turning=null, pinch=null;
 // e.code is the place of the key, so W A S D also sits right on a French or German keyboard.
 const ACTIONS={
   up:["Move up","KeyW"], left:["Move left","KeyA"], down:["Move down","KeyS"], right:["Move right","KeyD"],
-  sprint:["Run","ShiftLeft"], sneak:["Sneak","KeyZ"], use:["Use, gather, open","KeyE"], attack:["Attack","Space"], turnPiece:["Rotate a piece","KeyR"],
+  sprint:["Run","ShiftLeft"], sneak:["Sneak","KeyZ"], use:["Use, gather, open","KeyE"], attack:["Attack","Space"], turnPiece:["Rotate a piece, load a gun","KeyR"],
   Building:["Build menu","KeyB"], Inventory:["Backpack","KeyI"], Crafting:["Crafting","KeyC"], Technology:["Technology","KeyT"], Map:["Map","KeyM"], Companions:["Companions","KeyG"], Settlement:["Your places","KeyH"], callTeam:["Team: follow me or stay here","KeyV"],
   lookLeft:["Turn camera left","KeyQ"], lookRight:["Turn camera right","KeyX"],
   pause:["Pause","KeyP"], sound:["Sound on or off","KeyN"], speed:["Show speed","KeyF"],
@@ -46,6 +47,7 @@ function setUpInput(canvas) {
     wakeSound();
     const isMouse=e.pointerType==="mouse";
     setTouch(!isMouse);
+    if (isMouse && e.button===2 && canAim()) { input.aimHeld=true; canvas.setPointerCapture?.(e.pointerId); pointAt(e); return; }      // with a gun or a bow the right button aims
     if (isMouse && e.button!==0) {       // right or middle button: look around
       turning={x:e.clientX,y:e.clientY};
       canvas.setPointerCapture?.(e.pointerId);
@@ -87,6 +89,7 @@ function setUpInput(canvas) {
   });
   const up=e=>{
     turning=null;
+    if (e.pointerType==="mouse" && input.aimHeld && !(e.buttons&2)) input.aimHeld=false;
     fingers.delete(e.pointerId);
     if (fingers.size<2 && pinch) { pinch=null; return; }
     if (e.pointerId!==viewFinger) return;
@@ -131,8 +134,12 @@ function setUpInput(canvas) {
   const fist=el("attack");
   fist.addEventListener("pointerdown",e=>{ e.preventDefault(); wakeSound(); input.attack=true; fist.classList.add("active"); fist.setPointerCapture?.(e.pointerId); });
   for (const end of ["pointerup","pointercancel","lostpointercapture"]) fist.addEventListener(end,()=>{ input.attack=false; fist.classList.remove("active"); });
+  // On a phone: tap Aim to aim until you tap it again, and Load to fill the magazine.
+  el("aim").addEventListener("click",()=>{ input.aimOn=!input.aimOn; });
+  el("load").addEventListener("click",()=>{ if (playing && !panel) startLoading(); });
   setTouch(matchMedia("(pointer: coarse)").matches);
 }
+const canAim=()=>!building() && !!ITEMS[held()?.key]?.gun;
 function pinchNow() {
   const [a,b]=[...fingers.values()];
   return {far:Math.hypot(b.x-a.x,b.y-a.y),angle:Math.atan2(b.y-a.y,b.x-a.x)};
@@ -151,7 +158,7 @@ function letGo() {
   stick.x=stick.z=0;
   document.getElementById("stick").firstElementChild.style.transform="";
   input.pointing=false;
-  input.using=input.attack=false;
+  input.using=input.attack=input.aimHeld=false;
   el("attack").classList.remove("active");
 }
 
@@ -173,6 +180,8 @@ function readInput(dt=0) {
   input.moveX+=(goX-input.moveX)*ease; input.moveZ+=(goZ-input.moveZ)*ease;
   if (!goX && !goZ && Math.hypot(input.moveX,input.moveZ)<.08) input.moveX=input.moveZ=0;
   input.striking=input.attack || !!on("attack");
+  if (!canAim()) input.aimHeld=input.aimOn=false;
+  input.aiming=input.aimHeld || input.aimOn;
   // Weapons aim at chest height, building tools at the ground.
   const at=groundUnder(mouse.x,mouse.y,building()?homeInterior(game.hero.x,game.hero.z)?HOME_FLOOR:0:1);
   // The button and the space bar turn you to whoever is closest. On a phone a tap does too.

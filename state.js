@@ -9,7 +9,7 @@ const unpackValue = (key, value) => value?.$map ? new Map(value.$map) : value?.$
 
 function packGame(one = game) {
   // The land grows back by itself, and sounds, bolts and a half-finished swing don't need keeping.
-  const { nodes, events, bullets, cages, target, swing, hero: { attack, ...hero }, ...rest } = one;
+  const { nodes, events, bullets, cages, target, swing, hero: { attack, loading, ...hero }, ...rest } = one;
   const calm = list => list?.map(({ strike, blow, ...who }) => who);
   delete hero.blow;
   return JSON.stringify({ ...rest, zombies: calm(rest.zombies), animals: calm(rest.animals), folk: packFolk(one.folk), meet: packMeet(one.meet), hero, version: STATE_VERSION }, packValue);
@@ -123,10 +123,11 @@ function makeWhole(state) {
   whole.difficulty = state.difficulty || "Survivor";
   whole.mode = MODES[state.mode] ? state.mode : "Normal";
   whole.penalty = PENALTIES[state.penalty] ? state.penalty : "keep";
+  whole.armed = state.armed && typeof state.armed === "object" ? { ...state.armed } : {};
   whole.stats = Object.fromEntries(Object.keys(blank.stats).map(key => [key, Math.max(0, Math.floor(state.stats?.[key]) || 0)]));
   for (const key of ["x", "z", "hp", "hunger", "stamina"]) if (!Number.isFinite(whole.hero[key])) whole.hero[key] = blank.hero[key];
   for (const key of ["day", "elapsed", "houseHp", "seed"]) if (!Number.isFinite(whole[key])) whole[key] = blank[key];
-  const known = slots => slots.map(s => s && ITEMS[s.key] && s.n > 0 ? s : null);
+  const known = slots => slots.map(s => s && ITEMS[s.key] && s.n > 0 ? soundGun(s) : null);
   whole.slots = known(whole.slots);
   whole.chest = { slots: known(whole.chest?.slots || blank.chest.slots) };
   for (const map of [whole.pieces, whole.layers, whole.edges]) for (const [key, piece] of map) {

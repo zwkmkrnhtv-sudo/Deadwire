@@ -9,6 +9,7 @@ const lens={
   toEyeX:0, toEyeZ:1,                    // from the player to the camera, on the ground
   tilt:.88,
   leadX:0, leadZ:0,                      // it looks a little ahead of where you go
+  sightX:0, sightZ:0, sight:0,           // and further out the way you aim. A scope takes it further still
   zoom:0, close:.93,                     // eased, so nothing jumps. close: nearer in small rooms
 };
 const LENS=29;                           // a long lens from far away: buildings stand straight, and the world reads like a map
@@ -31,8 +32,15 @@ function moveCamera(dt) {
   lens.up+=(stepUp(who.x,who.z)+high-lens.up)*(1-Math.exp(-dt*8));
   const housed=siteInside(who.x,who.z)||(homeInterior(who.x,who.z)?homeHouse():null), feet=poseOf(who).feet, early=1-Math.exp(-dt*2.2), ahead=(housed?.1:.27);
   lens.leadX+=((feet?.go?feet.vx*ahead:0)-lens.leadX)*early; lens.leadZ+=((feet?.go?feet.vz*ahead:0)-lens.leadZ)*early;
-  lens.x+=(at+lens.leadX-lens.x)*follow;
-  lens.z+=(who.z+lens.leadZ-lens.z)*follow;
+  // Aiming: from your eyes to where the shot goes. In rooms and bunkers only a little, or you would look through walls.
+  let out=who.aiming?(gunOf(held())?.view||2)*(housed||isUnder(who.x)?.35:1)*(.45+.55*(who.steady||0)):0; const calmly=1-Math.exp(-dt*(out?4.5:7));
+  if (out) {                             // never so far that you leave the picture yourself: most of its half width to the side, less up and down
+    const half=Math.tan(LENS/2*Math.PI/180)*29.5*(1+.02*lens.sight)*lens.zoom*(camera.aspect<1?1.26:1), side=Math.abs(Math.sin(who.angle)*lens.toEyeZ-Math.cos(who.angle)*lens.toEyeX), deep=Math.sin(who.angle)*lens.toEyeX+Math.cos(who.angle)*lens.toEyeZ;
+    out=Math.min(out,.8*half*camera.aspect/Math.max(.01,side),(deep>0?.72:.56)*half/Math.sin(lens.tilt)/Math.max(.01,Math.abs(deep)));
+  }
+  lens.sightX+=(Math.sin(who.angle)*out-lens.sightX)*calmly; lens.sightZ+=(Math.cos(who.angle)*out-lens.sightZ)*calmly; lens.sight+=(out-lens.sight)*calmly;
+  lens.x+=(at+lens.leadX+lens.sightX-lens.x)*follow;
+  lens.z+=(who.z+lens.leadZ+lens.sightZ-lens.z)*follow;
   lens.yaw+=(lens.yawGoal-lens.yaw)*(1-Math.exp(-dt*9));
   if (Math.abs(lens.yawGoal-lens.yaw)<1e-4) lens.yaw=lens.yawGoal;
   lens.shake=Math.max(0,lens.shake-dt);
@@ -42,7 +50,7 @@ function moveCamera(dt) {
   // A cottage is seen from closer than a factory hall.
   if (housed) { const b=housed.box, big=b?Math.max(b.x1-b.x0,b.z1-b.z0):10; lens.close+=(.8+.13*Math.max(0,Math.min(1,(big-9)/13))-lens.close)*(1-Math.exp(-dt*4)); }
   lens.zoom=lens.zoom && dt?lens.zoom+(options.zoom-lens.zoom)*(1-Math.exp(-dt*12)):options.zoom;
-  const far=29.5*(1-(1-lens.close)*indoors)*(1+.3*lens.high)*lens.zoom*(camera.aspect<1?1.26:1);        // stand back on a tall phone screen
+  const far=29.5*(1-(1-lens.close)*indoors)*(1+.3*lens.high+.02*lens.sight)*lens.zoom*(camera.aspect<1?1.26:1);        // stand back on a tall phone screen
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
   const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=isUnder(who.x)?0:landHeight(lens.x,lens.z)+lens.up;
   const low=camera.aspect<1?1.9:0;        // on an upright phone your thumbs cover the lower part, so you stand a little higher

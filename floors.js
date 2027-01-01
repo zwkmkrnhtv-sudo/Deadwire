@@ -99,6 +99,7 @@ Object.assign(FINDS.neural,spotIn("Site Twelve",-1,4,4));
 Object.assign(FINDS.roadmap,spotIn("Crossroads Hardware",0,4,2));
 Object.assign(FINDS.amp,spotIn("Radio shop",1,2.4,1));
 Object.assign(FINDS.board,spotIn("Police station",-1,1,3));
+Object.assign(FINDS.gunbook,spotIn("Police station",1,4,3)); Object.assign(FINDS.gundrawings,spotIn("Guard House",1,4,3));
 Object.assign(FINDS.battery,spotIn("West Garage",0,1,1));
 
 // ---------- Where am I? ----------

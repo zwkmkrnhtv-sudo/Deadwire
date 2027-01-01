@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","camps","world","floors","trails","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","steer","impact","combat","barter","folktalk","folk","encounters","plans","death","goals","rules","build","state","impacttests","qatests","movetests","folktests","planstests"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","camps","world","floors","trails","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","steer","impact","combat","guns","barter","folktalk","folk","encounters","plans","death","goals","rules","build","state","impacttests","guntests","qatests","movetests","folktests","planstests"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -739,10 +739,10 @@ test("They beat on the door only when they know you are there, and it takes them
   } finally { happened=old; }
 });
 
-test("Everything you find is good for something you build, or for a tool, a meal or a wound",()=>{
+test("Everything you find is good for something you build, or for a tool, a gun, a meal or a wound",()=>{
   const built=new Set(Object.values(SETTINGS.pieces).filter(s=>s.cat).flatMap(s=>Object.keys(s.cost))), all=new Set(Object.values(PLACE_LOOT).flatMap(l=>Object.keys(l)));
-  const idle=[...all].filter(k=>["Parts","Materials","Supplies"].includes(ITEMS[k].kind) && !built.has(k) && !ITEMS[k].life && !["arrow","feed","manual"].includes(k)); expect(!idle.length,"no use in building: "+idle);
-  for(const k of all) expect(usesOf(k).length || ITEMS[k].eat || ITEMS[k].heal || ITEMS[k].kind==="Tools" || ITEMS[k].kind==="Clothing" || ["arrow","feed","seed"].includes(k),k+" has no use at all");
+  const idle=[...all].filter(k=>["Parts","Materials","Supplies"].includes(ITEMS[k].kind) && !built.has(k) && !ITEMS[k].life && !GUNS.some(g=>ITEMS[g].gun.ammo===k || ITEMS[g].fix===k || k in RECIPES[g].needs || k in RECIPES[ITEMS[g].gun.ammo].needs) && !["arrow","feed","manual"].includes(k)); expect(!idle.length,"no use in building: "+idle);
+  for(const k of all) expect(usesOf(k).length || ITEMS[k].eat || ITEMS[k].heal || ITEMS[k].kind==="Tools" || ITEMS[k].kind==="Clothing" || ["arrow","feed","seed"].includes(k) || GUNS.includes(k),k+" has no use at all");
 });
 test("Finished rooms help: kitchen, bathroom, bedroom, living room, office and workshop",()=>{
   game.nodes.clear(); game.animals=[]; stockUp(game.slots); setStock("wood",300); setStock("plank",200); setStock("circuit",9); setStock("block",40); setStock("hide",20); setStock("seed",9); setStock("glue",9); setStock("fiber",40); setStock("gears",3);
@@ -2021,6 +2021,7 @@ if (!inBrowser) test("Losing pointer capture releases both the touch stick and t
   expect(vm.runInContext("!input.using && viewFinger===null",context),"mouse keeps using the tool after capture is lost");
 });
 testImpact({test,expect,run,still,freshGame,oneZombie});testFound({test,expect,run,still,freshGame,oneZombie});testFoundMore({test,expect,freshGame});
+testGuns({test,expect,run,still,freshGame,oneZombie});testFound({test,expect,run,still,freshGame,oneZombie});testFoundMore({test,expect,freshGame});
 testMoves({test,expect,freshGame});
 testFolk({test,expect,run,still,freshGame});
 testPlans({test,expect,run,still,freshGame});

@@ -6,14 +6,16 @@ serious survival game and Deadwire's own controllable infected and automated set
 
 ## Weapons and customization
 Expand the firearms there are; don't replace combat that works.
-- [ ] A varied choice of pistols, shotguns, rifles and other made-up guns that fit a grounded world.
-- [ ] Attachments you can see and swap: sights, scopes, magazines, lights, grips, suppressors, lasers.
-- [ ] A screen to inspect and customize a weapon that shows the real model with what is on it.
-- [ ] Every attachment has advantages and disadvantages that matter.
-- [ ] Weapon condition, repairs and fitting ammunition.
-- [ ] Aiming through a scope moves the view further out. The view from above and quick controls stay.
-- [ ] Better animations, sound and light for guns.
+- [x] A varied choice of pistols, shotguns, rifles and other made-up guns that fit a grounded world.
+- [x] Attachments you can see and swap: sights, scopes, magazines, lights, grips, suppressors, lasers.
+- [x] A screen to inspect and customize a weapon that shows the real model with what is on it.
+- [x] Every attachment has advantages and disadvantages that matter.
+- [x] Weapon condition, repairs and fitting ammunition.
+- [x] Aiming through a scope moves the view further out. The view from above and quick controls stay.
+- [x] Better animations, sound and light for guns.
 - Never extra weapons at the start. The axe-only start stays.
+
+Done in 0.65. Still open: bandits don't carry guns, and nobody has heard the sounds by ear or tried it on a real phone.
 
 ## Crafting and research
 Look at which kinds of survival crafting HumanitZ has, then make our own where they have a purpose: tools and building
