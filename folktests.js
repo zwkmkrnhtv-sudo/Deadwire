@@ -139,6 +139,41 @@ function testFolk({test,expect,run,still,freshGame}) {
   test("Nobody can settle where people live already",()=>{
     freshGame(); delete game.homes.yard; for (const key in LIVES) { const p=PLACES[key]; expect(whyNotLand("claimPost",Math.round(p.x/2),Math.round(p.z/2)),key+" can be claimed"); }
   });
+
+  // ---------- Trade ----------
+  test("A trader gives nothing away, takes only what is worth something, and has new goods after some days",()=>{
+    at("landing",3,-4); live(1);
+    const p=named("Marrow"), wares=waresOf(p);
+    expect(isTrader(p) && wares.length>=4,"nothing on the table");
+    expect(wares.every(w=>worthOf(w.key)>0 && standsFor("landing",w.key)===0),"a stranger sees too much");
+    const {key,n}=wares[0]; receive({wood:80,rope:0});
+    expect(whyNoDeal(p,{[key]:1},{}) && !strikeDeal(p,{[key]:1},{}),"for free");
+    expect(whyNoDeal(p,{[key]:n+1},{}) && whyNoDeal(p,{crossbow:1},{}),"more than there is");
+    const give=fairGive(p,{[key]:1}), wood=carried("wood"), had=carried(key);
+    expect(give && Object.keys(give).every(i=>+i>=SETTINGS.belt),"no offer, or one out of your hands");
+    expect(strikeDeal(p,{[key]:1},give)===true && carried(key)===had+1 && carried("wood")<wood && stallOf(p).goods[key]===n-1,"the goods didn't change hands");
+    expect(game.folk.groups.landing.standing>0 && game.folk.deals===1,"nobody remembers it");
+    const again=unpackGame(packGame(game));
+    expect(again.folk.stalls[p.id].goods[key]===n-1,"the stall forgets");
+    const round=stallOf(p).round; game.day+=TRADE.days; expect(stallOf(p).round===round+1,"never any new goods");
+  });
+  test("You can't get richer by trading back and forth, and things they need are worth more",()=>{
+    at("landing",3,-4); live(1);
+    for (const name of ["Marrow","Quill","Sorrel","Aldous"]) {
+      const p=named(name), g=game.folk.groups[p.group]; if (!isTrader(p)) continue;
+      for (const s of [0,20,55,100]) { g.standing=s; for (const key in WORTH) { const fresh=paysFor(p,newStack(key)); expect(fresh<=askFor(p,key)*(WARES[p.group].wants.includes(key) && !WARES[p.group].has.some(w=>w[1]===key)?1.2:1)+.001,key+" pays at "+name); } }
+      expect(paysFor(p,newStack(WARES[p.group].wants[0]))>worthOf(WARES[p.group].wants[0])*TRADE.buys,"no better price");
+    }
+    for (const a in WARES) for (const [,key] of WARES[a].has) expect(ITEMS[key] && worthOf(key)>0,key+" has no price");
+    for (const a in WARES) expect(!WARES[a].wants.some(key=>WARES[a].has.some(w=>w[1]===key)),a+" sells what it is short of");
+  });
+  test("A full pack loses nothing in a deal",()=>{
+    at("yard",3,-1); live(1);
+    const p=named("Quill"); game.slots.forEach((s,i)=>{ game.slots[i]={...newStack("stone"),n:stackMax("stone")}; }); game.slots[game.slots.length-1]={...newStack("gears"),n:2};
+    const before=JSON.stringify(game.slots), key=waresOf(p).find(w=>stackMax(w.key)>1).key, last=game.slots.length-1;
+    expect(strikeDeal(p,{[key]:1},{[last]:1})==="full" && JSON.stringify(game.slots)===before,"something is gone");
+  });
+
 }
 function equipNone() { game.selected=game.slots.findIndex(s=>!s); }
 function strikeNear() { landBlow(); }

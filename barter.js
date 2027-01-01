@@ -13,7 +13,7 @@ const worthOf=key=>WORTH[key]??0;        // what isn't in the list, nobody wants
 
 // From when on they show it (0 a stranger sees it, 20 and 55 as in STANDING), the thing, and how many at least and at most.
 const WARES={
-  landing:{ wants:["rope","cloth","nails","oil"], has:[[0,"jerky",3,7],[0,"arrow",14,30],[0,"rope",1,3],[0,"fiber",10,24],[0,"hide",3,7],[20,"oil",1,2],[20,"tape",1,3],[20,"tube",1,3],[20,"spear",1,1],[55,"crossbow",1,1],[55,"pack",1,1]] },
+  landing:{ wants:["rope","cloth","nails","oil"], has:[[0,"jerky",3,7],[0,"arrow",14,30],[0,"cell",1,3],[0,"fiber",10,24],[0,"hide",3,7],[20,"filter",1,2],[20,"tape",1,3],[20,"tube",1,3],[20,"spear",1,1],[55,"crossbow",1,1],[55,"pack",1,1]] },
   yard:{ wants:["scrap","sheet","cell","plastic"], has:[[0,"bolts",8,20],[0,"nails",12,30],[0,"glue",1,3],[0,"patch",2,4],[0,"driver",1,1],[20,"cable",2,5],[20,"fuse",1,2],[20,"wrench",1,1],[20,"lightbulb",1,3],[55,"motor",1,2],[55,"gears",1,2],[55,"toolbox",1,1]] },
   fold:{ wants:["fertilizer","shovel","glass","hoe"], has:[[0,"food",5,12],[0,"seed",6,14],[0,"bandage",1,3],[0,"egg",3,6],[0,"stew",1,2],[20,"kit",1,2],[20,"ration",1,3],[20,"cloth",3,6],[20,"jacket",1,1],[55,"sprinkler",1,1],[55,"bigpack",1,1]] },
   quiet:{ wants:["jerky","lightbulb","cell","food"], has:[[0,"mushroom",6,14],[0,"ore",5,12],[0,"stone",15,30],[20,"hide",4,9],[20,"glass",1,4],[20,"lampcap",1,1],[55,"circuit",1,2],[55,"steel",2,4]] },

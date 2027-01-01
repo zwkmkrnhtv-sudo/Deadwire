@@ -94,6 +94,7 @@ function stepFolk(p,dt) {
     if (isRaider(p.group)) { p.gone=game.day; p.awake=false; p.quiet=true; return; }
     p.hp=p.maxHp*.6; p.act="stand"; sayAs(p,"up");
   }
+  if (p.stun>0) { p.stun-=dt; p.blow=0; p.draw=0; p.aiming=false; p.act="guard"; return; }        // a good hit stops them for a moment
   if (p.blow>0) { const was=p.blow; p.blow=Math.max(0,p.blow-dt/.62); if (was>.5 && p.blow<=.5) landFolkBlow(p); }
   if ((p.mind-=dt)<=0) { p.mind=FOLK.think*(.85+.3*(p.look%7)/7); p.plan=decide(p); }
   const plan=p.plan;
@@ -218,7 +219,7 @@ function hurtFolk(p,damage,by=null) {
   happened("hit",p.x,p.z);
   if (by==="hero" && isRaider(p.group)) enrage(unitOf(p));
   if (p.hp>0) return;
-  p.hp=1; p.down=isRaider(p.group)?26:FOLK.down; p.plan=null; p.act="down"; p.says="";
+  p.stun=0; p.hp=1; p.down=isRaider(p.group)?26:FOLK.down; p.plan=null; p.act="down"; p.says="";
   happened("folkdown",p.x,p.z,p.name);
   if (isRaider(p.group)) raiderFalls(p,by);
 }
