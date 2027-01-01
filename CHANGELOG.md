@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.67.0: A factory of your own (Jan 2)
+
+Stage 3 of Arsenal and industry (ARSENAL.md). You still start with nothing but the axe in the cabin, and worlds from before go on.
+- **Seven new machines:** a textile mill (cloth, rope, bandages, tape), a chemical mixer (antiseptic, antibiotics, cleaner, glue, fertilizer), an ammunition press, an ore drill that depends on the land it stands on, an arc furnace that makes steel without wood, an oil generator with 20 kW, and a goods depot.
+- **The goods depot** shares everything within 16 m: machines get what they need out of any store, and what they finish is put away. No belts needed.
+- **Belts turn corners,** and you can tell each line to carry one thing only. What moves rides on them, so you see it.
+- **Work to order:** every machine can stop at 10, 25, 50, 100 or 250 in store, and goes on by itself when you use some.
+- **A companion with the machinist's kit** runs a machine half as fast again and mends it.
+- **A new production page:** the power of each grid as a bar, every machine with what it is doing, what goes in and what comes out as pictures, and in plain words what it waits for. The same when you open a machine.
+- **Six technologies.** Deep drilling needs a survey from the hills of Halden, the storage network a folder from Kesterfield. A radio signal and a letter lead to each.
+- **One new part, the control unit,** for the big machines.
+- Fixed: your belts were drawn with the long assembly line from the factory in town, which stuck out on both sides.
+
 ## 0.66.0: Looking after yourself (Jan 1)
 
 Stage 2 of Arsenal and industry (ARSENAL.md). You still start with nothing but the axe in the cabin.

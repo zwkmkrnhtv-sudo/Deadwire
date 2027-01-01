@@ -412,13 +412,16 @@ function issueOrder(c,order,resource,store) {
   if(order==="Gather") {
     if(!c.modules.includes("worker") || !["tree","rock","farm","mend"].includes(resource) || (resource==="farm" && !knows("Agriculture")) || game.pieces.get(store)?.kind!=="partsBin" || levelOf(game.hero.x)) return false;
     c.job={resource,store,area:crewPoint(game.hero)};
+  } else if(order==="Tend") {
+    if(!c.modules.includes("tender") || !SETTINGS.pieces[game.pieces.get(resource)?.kind]?.makes) return false;
+    c.job={resource:"tend",target:resource,time:0};
   } else if(order==="Haul") {
     if(!c.modules.includes("hauler") || !game.pieces.get(store)?.slots || !game.pieces.get(resource)?.slots || store===resource) return false;
     c.job={resource:"haul",store,target:resource,trips:0};
   } else if(!["Hold","Follow","Guard","Home","Cancel"].includes(order)) return false;
   else delete c.job;
   c.anchor=crewPoint(order==="Cancel"?c:game.hero);
-  c.role=order==="Gather"?({farm:"Farmer",mend:"Builder"}[resource]||"Worker"):order==="Haul"?"Carrier":order==="Guard"?"Guard":"Escort";
+  c.role=order==="Gather"?({farm:"Farmer",mend:"Builder"}[resource]||"Worker"):order==="Haul"?"Carrier":order==="Tend"?"Machinist":order==="Guard"?"Guard":"Escort";
   c.order=order==="Cancel"?"Hold":order;
   c.task=c.order;
   c.delay=0;
@@ -429,7 +432,7 @@ function issueOrder(c,order,resource,store) {
 // One word for the whole team. Workers keep working, unless you call everybody to you.
 function orderAll(order,team=0) {
   let n=0;
-  for(const c of inTeam(team)) if((!["Gather","Haul","Scout","Transport"].includes(c.order) || order==="Follow") && issueOrder(c,order)) n++;
+  for(const c of inTeam(team)) if((!["Gather","Haul","Tend","Scout","Transport"].includes(c.order) || order==="Follow") && issueOrder(c,order)) n++;
   if(n) happened("orders",game.hero.x,game.hero.z,[team,order]);
   return n;
 }
@@ -552,7 +555,8 @@ function updateCrew(dt) {
     if(c.delay>0) { c.delay-=dt; continue; }
     if(c.order==="Gather" && (c.condition>0 || loadOf(c))) { runWorker(c,dt); continue; }
     if(c.order==="Haul" && (c.condition>0 || loadOf(c))) { haulStep(c,dt); continue; }
-    if(["Gather","Haul"].includes(c.order)) issueOrder(c,"Hold");
+    if(c.order==="Tend" && c.condition>0) { tendStep(c,dt); continue; }
+    if(["Gather","Haul","Tend"].includes(c.order)) issueOrder(c,"Hold");
     const goal=c.order==="Home"?HOME:c.order==="Follow"?game.hero:c.anchor;
     c.task=c.condition>0?c.order:"Needs service · movement only";
     if(c.condition>0 && c.wait<=0 && ["Guard","Follow"].includes(c.order)) {
@@ -604,7 +608,7 @@ function catchUp(c,dt) {
 function makeRoom(dt) {
   const all=game.crew.filter(c=>!c.away && !c.dash), hero=game.hero, step=CREW.aside*dt;
   for(const c of all) {
-    if(c.path?.length || c.order==="Gather" || c.order==="Haul" || doorsNear(c.x,c.z,1.2).length || Math.abs(flatX(c.x))<1 && Math.abs(c.z-2.9)<1.2) continue;
+    if(c.path?.length || c.order==="Gather" || c.order==="Haul" || c.order==="Tend" || doorsNear(c.x,c.z,1.2).length || Math.abs(flatX(c.x))<1 && Math.abs(c.z-2.9)<1.2) continue;
     let px=0, pz=0;
     const from=(o,room)=>{ let dx=c.x-o.x, dz=c.z-o.z, far=Math.hypot(dx,dz); if(far>=room) return; if(far<.02) { const a=all.indexOf(c)*2.4; dx=Math.sin(a); dz=Math.cos(a); far=1; } const push=(room-far)/room; px+=dx/far*push; pz+=dz/far*push; };
     from(hero,1.05);

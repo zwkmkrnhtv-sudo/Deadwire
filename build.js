@@ -295,7 +295,9 @@ function updateStructures(dt) {
     const spec = SETTINGS.pieces[piece.kind];
     if (spec.crop && piece.planted) piece.growth = Math.min(1, piece.growth + dt * growRate(piece) / CROPS[sownIn(piece)].time / (SURVIVAL.cropDays * (dayLong() + nightLong())));
     if (piece.kind === "purifier") drawWater(piece, dt);
+    if (piece.kind === "depot") updateDepot(piece, dt);
     if (spec.makes && !piece.paused && (!spec.kw || piece.powered)) runMachine(piece, dt);
+    if (piece.tended > 0) piece.tended -= dt;
     if (spec.cares) careFor(piece, dt);
     if (spec.trap) { updateTrap(piece, dt); continue; }
     if (piece.kind === "alarm") { updateAlarm(piece, dt); continue; }
@@ -423,7 +425,7 @@ function fitRig(c,key) {
 function detachRig(c,key) {
   if(!game.crew.includes(c) || !labReady() || gap(c,game.hero)>CREW.reach || key==="link" || !c.modules.includes(key)) return false;
   if(key==="cargo" && loadOf(c)>CREW.capacity) return false;
-  if(key==="worker" && c.order==="Gather" || key==="hauler" && c.order==="Haul") issueOrder(c,"Cancel");
+  if(key==="worker" && c.order==="Gather" || key==="hauler" && c.order==="Haul" || key==="tender" && c.order==="Tend") issueOrder(c,"Cancel");
   c.modules.splice(c.modules.indexOf(key),1);
   return true;
 }

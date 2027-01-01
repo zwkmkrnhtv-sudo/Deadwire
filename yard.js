@@ -183,12 +183,13 @@ function drawYard(piece,base,dt,time) {
   const grid=SETTINGS.pieces[kind].grid;
   if (!grid && !SETTINGS.pieces[kind].size) return false;
   const s=Math.sin(yaw), c=Math.cos(yaw), put=(name,dx,y,dz,turn=0,size=1,tilt=0)=>instance(name,x+dx*c+dz*s,base+y,z+dz*c-dx*s,yaw+turn,size,tilt);
+  if (kind==="conveyor") { drawBelt(piece,put); return true; }
   put(kind,0,0,0);
   if(grid) {
     if(kind==="press") put("pressHead",0,piece.job && piece.powered?1.27+.29*Math.sin(time*5):1.56,0);
-    if(kind==="conveyor" && piece.powered) put("parcel",0,.32,1-2*game.powerClock);
     drawPowered(piece,put,time);
-    if(piece.powered && !["conveyor","gridLight","controlMast","alarm","shockwire","bigbank","purifier"].includes(kind)) put("online",0,kind==="press"?.52:.83,kind==="press"?.93:.67);
+    drawIndustry(piece,put,time);
+    if(piece.powered && !["loom","vat","ammoPress","drill","furnace","oilgen","depot","gridLight","controlMast","alarm","shockwire","bigbank","purifier"].includes(kind)) put("online",0,kind==="press"?.52:.83,kind==="press"?.93:.67);
     return true;
   }
   if (kind==="tower") { put("towerLadder",0,0,0); if (towerOf(game.hero)!==piece) put("towerRoof",0,0,0); }
@@ -237,11 +238,6 @@ MODELS.press=[
   steel(iron,.68,.38,.16,-.35,.43,.81),...repeat(5,i=>steel(dark,.53,.024,.05,-.35,.31+i*.053,.91))
 ];
 MODELS.pressHead=[pipe(iron,.32,.72,0,.39,0),steel(dark,1.05,.2,.9,0,0,0)];
-MODELS.conveyor=[
-  ...sides.map(s=>steel(iron,.16,.3,2,s*.64,.16,0)),
-  ...repeat(9,i=>pipe(i%2?0x424746:dark,.205,1.18,0,.17,i*.22-.88,0,0,90)),
-  ...sides.map(s=>plainBox(amber,.17,.04,.86,.24*s,.29,0,0,-s*39))
-];
 MODELS.parcel=[timber(old,.73,.45,.54,0,.23,0),steel(iron,.12,.49,.58,0,.23,0)];
 MODELS.gears=[pipe(iron,1.26,.31,0,.93,0,90),pipe(dark,.48,.36,0,.93,0,90),
   ...repeat(10,i=>steel(iron,.24,.31,.26,.68*Math.sin(i*Math.PI/5),.93+.68*Math.cos(i*Math.PI/5),0,0,0,-36*i))];

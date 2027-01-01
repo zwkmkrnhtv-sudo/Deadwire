@@ -79,6 +79,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `guns.js` | Guns, their parts, ammunition, aiming, loading, noise, where they are found. No drawing |
 | `health.js` | Wounds, infection, what food, water and medicine do, water from the shore, what you can sow, clothes you sew. No drawing |
 | `guardworks.js` | The medical bench, purifier, alarm, electric fence, big battery, and what you learn for them. No drawing |
+| `industry.js` | Machines that work to order, belt lines, the goods depot, the drill, companions at machines, and what a machine is doing in words. No drawing |
+| `industryart.js`, `plantmenu.js` | How machines and belts look and move, and the production page |
 | `kitart.js`, `carehud.js` | How all of that looks, sounds and shows on the screen, and the page where you choose what to sow |
 | `gunart.js`, `gunhud.js`, `gunmenu.js` | The models of guns and parts; sound, flash, cases, laser and rounds on the screen; the page where you change parts |
 | `combat.js` | Blows, arrows, thrown things, what a hit does |
