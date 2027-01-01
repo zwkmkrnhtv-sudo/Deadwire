@@ -25,7 +25,7 @@ function swingFoot(foot,actor,x,z,yaw,w,high) {
   foot.yaw=foot.fromYaw+turnOff(yaw,foot.fromYaw)*w;
   foot.t=w;
 }
-function setFoot(foot,actor,x,z,yaw) { foot.up=false; foot.x=x; foot.z=z; foot.y=footFloor(actor,x,z); foot.yaw=yaw; foot.s=0; foot.landed=true; }
+function setFoot(foot,actor,x,z,yaw) { foot.up=false; foot.x=x; foot.z=z; foot.y=footFloor(actor,x,z); foot.yaw=yaw; foot.s=0; foot.landed=foot.trod=true; }
 
 // Once per picture, after the body has moved.
 function stepFeet(pose,actor,dt,scale,dx,dz) {

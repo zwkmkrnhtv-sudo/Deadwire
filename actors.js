@@ -300,10 +300,10 @@ function lookOf(actor) {
   if (l) return l;
   const n=actor.look||1, pick=(list,k)=>list[Math.floor(n/k)%list.length];
   const model=actor.kind==="big"?"brute":actor.kind==="runner"||actor.kind==="climber"?"runner":actor.kind==="gas"?["dead5","dead1"][n%2]:actor.kind==="guard"?["dead1","dead10","dead5"][n%3]:DEAD_MODELS[n%10];
-  const size=SETTINGS.zombies[actor.kind].size, bulk=.95+(n%13)/13*.13, tall=.94+(n%17)/17*.12;
+  const size=SETTINGS.zombies[actor.kind].size, bulk=.9+(n*5%13)/13*.27, tall=.9+(n%17)/17*.2;      // thin and heavy, short and tall
   let sizes=null;
   if (actor.kind==="big") sizes={[B.chest]:[1.16,1.02,1.16],[B.hips]:[1.08,1,1.08],[B.armL]:[1.2,1.03,1.2],[B.armR]:[1.2,1.03,1.2],[B.foreL]:[1.28,1.03,1.28],[B.foreR]:[1.28,1.03,1.28],[B.thighL]:[1.12,1,1.12],[B.thighR]:[1.12,1,1.12]};
-  else sizes={[B.chest]:[bulk*1.03,1,bulk*1.06],[B.hips]:[bulk*1.02,1,bulk*1.04]};
+  else { const limb=1+(bulk-1)*.75; sizes={[B.chest]:[bulk*1.03,1,bulk*1.06],[B.hips]:[bulk*1.02,1,bulk*1.04],[B.armL]:[limb,1,limb],[B.armR]:[limb,1,limb],[B.thighL]:[limb,1,limb],[B.thighR]:[limb,1,limb]}; }
   // Heads, arms and boots a little heavier than in life, so you can read them from above.
   for (const [bone,size] of actor.kind==="big"?[[B.head,[1.1,1.06,1.1]]]:[[B.head,[1.09,1.05,1.09]],[B.foreL,[1.14,1,1.14]],[B.foreR,[1.14,1,1.14]],[B.footL,[1.3,1.15,1.12]],[B.footR,[1.3,1.15,1.12]]]) sizes[bone]=size;
   l={ parts:actor.kind==="walker" && n%5>1?0:2**PARTS.cap, model, sizes, scale:FIGURE_SCALE*size*(actor.kind==="walker"?tall:1), n,

@@ -46,12 +46,23 @@ function moveCamera(dt) {
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
   const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=isUnder(who.x)?0:landHeight(lens.x,lens.z)+lens.up;
   const low=camera.aspect<1?1.9:0;        // on an upright phone your thumbs cover the lower part, so you stand a little higher
+  const covered=!housed && !isUnder(who.x) && behindHouse(who);
+  shared.hole.value+=((covered?1:0)-shared.hole.value)*(1-Math.exp(-dt*5));
   settleCamera(dt);
   const jx=jolt*lens.toEyeZ+lens.toEyeX*low+kick.x, jz=-jolt*lens.toEyeX+lens.toEyeZ*low+kick.z;
   camera.position.set(lens.x+jx+lens.toEyeX*(flat-.5),level+up,lens.z+jz+lens.toEyeZ*(flat-.5));
   camera.lookAt(lens.x+jx-lens.toEyeX*.5,level,lens.z+jz-lens.toEyeZ*.5);
   shared.hero.value.set(at,elevation(who.x,who.z)+1.1+high,who.z);
   readView();
+}
+// Is there a building between you and the camera? Then the hole you see yourself through gets wide enough to fight in.
+function behindHouse(who) {
+  const x=flatX(who.x), z=who.z, rise=Math.tan(lens.tilt);
+  for (let d=1;d<9;d+=1) {
+    const a=x+lens.toEyeX*d, b=z+lens.toEyeZ*d, house=siteInside(a,b);
+    if (house && 1.1+d*rise<3.1*house.plan.floors.filter((f,i)=>i+house.plan.low>=0).length+2.4) return true;
+  }
+  return false;
 }
 // What the camera can see, to leave out the rest. spare is in metres: how far something may reach in from outside,
 // with its size and its shadow.

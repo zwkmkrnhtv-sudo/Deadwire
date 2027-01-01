@@ -112,7 +112,7 @@ const shared={
   moonlit:{value:0},
   surfaceMap:{value:pictureStack(SURFACES.map(()=>new Uint8Array([128,128,128,60])),1)}, clock:{value:0}, hero:{value:new THREE.Vector3()}, coverRadius:{value:22}, coverCentre:{value:new THREE.Vector2()},
   groundMask:{value:maskPicture()}, groundMap:{value:pictureStack([0,1,2,3].map(()=>new Uint8Array([84,74,52,128])),1)}, wet:{value:0},
-  studio:{value:0}, labelMap:{value:null}, clouds:{value:new THREE.Vector3()}, building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
+  studio:{value:0}, labelMap:{value:null}, clouds:{value:new THREE.Vector3()}, hole:{value:0}, building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
   sightMap:{value:null}, sightBox:{value:new THREE.Vector4()}, sightSpan:{value:new THREE.Vector2(999,-999)},     // darkness.js
 };
 
@@ -129,7 +129,7 @@ const SEE_THROUGH=`
   if(near>.9 && fromHero.y>-.5) {
     float aside=length(fromHero-toEye/eyeFar*near);
     float grain=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
-    if(smoothstep(.8,1.8,aside)<grain*.98+.01) discard;
+    if(smoothstep(.8+hole*3.5,1.8+hole*4.,aside)<grain*.98+.01) discard;
   }`;
 // Years of rain: dark runs down the walls, and patches of dirt and moss. Only on things that never move.
 const GRIME=`
@@ -215,7 +215,10 @@ const HAZE=`#include <opaque_fragment>
   float lit=dot(gl_FragColor.rgb,vec3(.3,.55,.15));
   gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(lit)*vec3(.76,.97,1.34),dark*.6*(1.-smoothstep(.06,.5,lit)));
   float hazeDepth=smoothstep(hazeSpan.x,hazeSpan.y,length(vViewPosition));
-  float low=mist.a*exp(-max(0.,vWorld.y+1.6)*.42)*smoothstep(7.,34.,length(vWorld.xz-hero.xz));
+  // Mist lies on the ground in banks that drift, about as high as a man. Roofs and treetops look out of it.
+  vec2 bank=vWorld.xz*.062+clouds.xy*2.6;
+  float banks=.5+.5*sin(bank.x+1.9*sin(bank.y*.8))*sin(bank.y*1.2+1.5*sin(bank.x*.9))+.22*sin(bank.x*3.1+bank.y*2.3+1.8*sin(bank.y*1.7));
+  float low=min(.93,mist.a*1.25)*exp(-max(0.,vWorld.y-hero.y+.7)*.5)*smoothstep(1.5,19.,length(vWorld.xz-hero.xz))*(.34+.8*clamp(banks,0.,1.));
   gl_FragColor.rgb=mix(gl_FragColor.rgb,mist.rgb,1.-(1.-low)*(1.-hazeDepth*hazeDepth*.94));`;
 
 function patch(material,key,change) {
@@ -224,7 +227,7 @@ function patch(material,key,change) {
     Object.assign(shader.uniforms,shared);
     shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vWorld;");
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>",
-      "#include <common>\nvarying vec3 vWorld;\nuniform vec3 hero;\nuniform vec4 mist;\nuniform vec2 hazeSpan;\nuniform sampler2D sightMap;\nuniform vec4 sightBox;\nuniform vec2 sightSpan;\nuniform vec3 clouds;\nuniform float dark,studio;");
+      "#include <common>\nvarying vec3 vWorld;\nuniform vec3 hero;\nuniform vec4 mist;\nuniform vec2 hazeSpan;\nuniform sampler2D sightMap;\nuniform vec4 sightBox;\nuniform vec2 sightSpan;\nuniform vec3 clouds;\nuniform float dark,studio,hole;");
     change(shader);
     shader.vertexShader=shader.vertexShader.replace("#include <project_vertex>","#include <project_vertex>"+WORLD_VERTEX);
     shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",HAZE);

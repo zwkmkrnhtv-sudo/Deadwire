@@ -64,6 +64,9 @@ function setUpView(canvas) {
   houseGlow = new THREE.PointLight(0xffc078, 0, 21, 1.5);
   houseGlow.position.set(0,2.5,4.2);
   scene.add(houseGlow);
+  setUpTorch();
+  setUpTracks();
+  setUpDrift();
   setUpDust();
   setUpEffects();
 
@@ -164,10 +167,12 @@ function drawGame(dt, time, input) {
   drawLand(dt);
   drawCables({x:flatX(game.hero.x),z:game.hero.z},options.distance+12);
   animateHero(dt,time,input);
+  printsOf(hero,1);
   if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
   for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z) && onScreen(flatX(z.x),elevation(z.x,z.z),z.z,5)) {
     if (z.boss) { BOSS_LOOKS[z.kind](z,dt,time); addMatrix("contact",flatMatrix(z.x,z.z,0,1.7,1.7,.05)); continue; }
     animateInfected(z,dt,time);
+    printsOf(z,lookOf(z).scale/FIGURE_SCALE,lookOf(z).limp);
     if (!(z.down>0)) drawKindGear(z,time);
     if(z.warden && z.rising<=0) {
       const y=floorAt(z.x,z.z);
@@ -272,11 +277,13 @@ function drawGame(dt, time, input) {
   }
   if (isUnder(hero.x)) lights=drawUnder(hero,dt,time,lights);
   if (!inside && night>.12) glowAt(0,2.7,3.2,1.6);
-  if ((night>.2||below) && lights<lampPool.length && !inside) {          // you always see a little around you; a lamp on your cap shows more
-    const lamp=lampPool[lights++], strong=ITEMS[game.gear.extra?.key]?.light?1:0, ahead=.4+strong*2.6;
+  drawTorch(hero,below,dt);
+  drawDrift(hero,below,dt,time);
+  if ((night>.2||below) && lights<lampPool.length && !inside) {          // you always see a little around you; the lamp on your cap is in torch.js
+    const lamp=lampPool[lights++], ahead=.4;
     lamp.position.set(here.x+Math.sin(hero.angle)*ahead,elevation(hero.x,hero.z)+(siteInside(hero.x,hero.z)?2.6:3.4),hero.z+Math.cos(hero.angle)*ahead);
-    lamp.color.setHex(strong?0xfff0d0:0xc8d0e0);
-    lamp.intensity=(below?1:night)*(strong?38:below?20:11);
+    lamp.color.setHex(0xc8d0e0);
+    lamp.intensity=(below?1:night)*(below?20:11);
   }
   if(below && siteInside(hero.x,hero.z)?.kind==="relayVault") {
     for(const i of [0,5]) {

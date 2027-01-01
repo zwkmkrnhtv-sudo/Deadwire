@@ -28,6 +28,7 @@ function applyLook() {
   cover.dirty=true;
   renderer.setPixelRatio(Math.min(devicePixelRatio,look.sharp)*options.sharpness);
   sun.castShadow=options.shadows!=="Off";
+  dressTorch();
   const size=look.level==="Ultra"?4096:options.shadows==="High"?2048:look.level==="Low"?1024:1536;
   if(sun.shadow.mapSize.x!==size) {
     sun.shadow.mapSize.set(size,size);
@@ -72,9 +73,9 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
 // ---------- Sun, moon, mist ----------
 
 const HOURS={
-  day:    {sun:0xffedd0, power:5.0, sky:0xb6cbe2, ground:0x8c7c60, fill:2.35, air:0xa3b0b4, mist:.08, wind:1.1},
-  dawn:   {sun:0xffcf9e, power:4.8, sky:0xbcc0cf, ground:0x867459, fill:2.7,  air:0xb8a892, mist:.32, wind:.7},
-  sunset: {sun:0xffb47c, power:5.8, sky:0xb9b2be, ground:0x86705a, fill:2.6,  air:0xb8987a, mist:.14, wind:1.1},
+  day:    {sun:0xffe9c6, power:5.9, sky:0xaac6e6, ground:0x85765c, fill:1.95, air:0xa3b0b4, mist:.08, wind:1.1},
+  dawn:   {sun:0xffc88e, power:7.6, sky:0xb0bcd6, ground:0x7d6d58, fill:2.2,  air:0xb8a892, mist:.32, wind:.7},
+  sunset: {sun:0xffa662, power:8.6, sky:0xa9aecb, ground:0x7d6a5a, fill:2.05,  air:0xb8987a, mist:.14, wind:1.1},
   night:  {sun:0x86bfe0, power:3.5, sky:0x3f7096, ground:0x2b3a40, fill:1.9, air:0x101c2e, mist:.13, wind:.8},
 };
 for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);
@@ -113,7 +114,7 @@ function drawLight(dt, time) {
   const cellar=levelOf(game.hero.x)<0;    // no sky down there, only what falls down the stairs
   if(cellar) { air.power=1.3; air.fill=1.7; air.mist=0; air.sun.setHex(0xd8cbb0); air.sky.setHex(0x8f8a7c); air.ground.setHex(0x3a3630); air.air.setHex(0x060707); }
   // The sun crosses the sky from east to west. At the change to moonlight it is faint, so the jump doesn't show.
-  if(day) { const a=.35+fraction*2.45; sunWay.set(Math.cos(a)*.95-.42,Math.sin(a)*.95+.26,.6); }
+  if(day) { const a=.35+fraction*2.45; sunWay.set(Math.cos(a)*.95-.42,Math.sin(a)*.95+.26-.34*Math.max(dawn,dusk),.6); }      // low sun, long shadows, in the morning and the evening
   else sunWay.set(.85-fraction*.4,1.15,.3);
   const faint=day?step01(1,.965,fraction)*(.45+.55*step01(0,.03,fraction)):step01(0,.05,fraction)*step01(1,.96,fraction);
   shared.moonlit.value=isUnder(game.hero.x) || cellar?0:.5*(day?dark:1-step01(.07,0,fraction)*.8-step01(.93,1,fraction)*.8);
