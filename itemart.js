@@ -4,8 +4,6 @@
 {
 const ZINC=0x9aa19e, TOOL_STEEL=0x7d8583, CHROME=0xaab0ae, BRASS2=0xb08d45, CARD=0xa98a5c, BLACK=0x1c1e1f, ENAMEL=0x3a4f5c;
 const ironwork=(shape,c,rust=.3,at,turn,size)=>{ SHAPES[shape].made.paint||=rusty(c,rust); return part(shape,0xffffff,"metal",at,turn,size); };
-// Paint that is chipped off at the edges and shows the steel under it.
-const chipped=(c,wear=.5,under=0x6a6f6c)=>(p,n)=>{ const v=noisy(p.x*1.1,p.y*1.1,p.z*1.1,5.5), fine=noisy(p.x*3,p.y*3,p.z*3,9); const bare=step01(.86-wear*.34,.92-wear*.3,v*.7+fine*.3); return blend(shade(c,.82+.3*fine),blend(shade(under),shade(0x5d3524),step01(.4,.6,fine)),bare); };
 // A flat outline made solid, with its edges rounded off. points run around it, in x and y.
 const cutOut=(points,thick,bevel=.03,options={})=>{
   const mid=points.reduce((s,p)=>[s[0]+p[0]/points.length,s[1]+p[1]/points.length],[0,0]);

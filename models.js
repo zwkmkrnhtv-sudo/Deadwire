@@ -68,7 +68,7 @@ function guessSurface(hex) {
 // Joins a list of parts into ONE shape with the colors painted on. The graphics chip then has one
 // thing to draw instead of ten, and that keeps a big crowd of zombies fast.
 // Each corner also knows its surface picture, and how far it is from the edges of its part.
-const FINE=new Set();             // models people look at from close by: itemart.js fills it
+const FINE=new Set(), FINE_HOME=new Set();      // what people look at from close by: itemart.js and homeart.js fill these
 // fine: for what you hold, search and look at from close by. Nothing real has a perfectly sharp edge, and a light
 // that runs along a rounded one is what makes a thing look solid. So boxes, tubes and balls get real edges.
 const fineShapes=new Map();

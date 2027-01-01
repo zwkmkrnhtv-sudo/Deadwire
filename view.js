@@ -12,7 +12,7 @@ const soft = { contact:1, contactBox:1, halo:1, flash:1, flame:1, warmth:1, ligh
 
 function geometryOf(name) {
   if (soft[name]) return (geometries[name] ||= ["halo","flash","flame"].includes(name) ? new THREE.PlaneGeometry(2,2) : new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2));
-  return (geometries[name] ||= FLORA[name] ? FLORA[name]() : buildModel(MODELS[name],FINE.has(name)));
+  return (geometries[name] ||= FLORA[name] ? FLORA[name]() : buildModel(MODELS[name],FINE.has(name) || FINE_HOME.has(name) && options.quality!=="Low"));
 }
 
 function makeMesh(name) {

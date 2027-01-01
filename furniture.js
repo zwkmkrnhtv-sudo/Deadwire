@@ -1,11 +1,18 @@
 // What stands in the rooms. The back is toward -z, so it fits against a wall. Sizes for bumping into are in blueprints.js.
 
 const tube=(c,w,h,d,x,y,z,s="plain",r=[0,0,0])=>["tube",c,[w,h,d],[x,y,z],r,s], ball=(c,w,h,d,x,y,z,s="cloth")=>["ball",c,[w,h,d],[x,y,z],[0,0,0],s];
+// A blanket somebody threw there: folds across it, and a hem that hangs down over the edge.
+function rumpled(w,l,hang,luck=0) {
+  const rows=14, top=(u,v)=>{ const x=u*w/2,z=v*l/2; return .016*Math.sin(x*9+z*5+luck)+.012*Math.sin(x*4.3-z*13+luck*2)+.008*Math.sin(x*21+z*17); };
+  return skin(repeat(rows+1,j=>{ const v=j/rows*2-1, end=Math.abs(v)===1, across=repeat(13,i=>{ const u=i/12*2-1; return [u*w/2,top(u,v)+(end?-.02:0),v*l/2+.012*Math.sin(u*7+luck)]; });
+    const side=s=>[s*(w/2+.02),-hang*(.85+.15*Math.sin(v*8+s+luck)),v*l/2]; return [side(-1),...across,side(1),[w/2-.01,-hang*.8,v*l/2],[w/2-.03,-.035,v*l/2],[.03-w/2,-.035,v*l/2],[.01-w/2,-hang*.8,v*l/2]]; }),{sharp:70,fine:1,grain:0});
+}
+const enamel=(...a)=>{ const q=steel(...a); q[5]="plain"; return q; };      // painted tin: smooth, and no bare metal
 const fourLegsOf=(c,w,d,h,make=timber,t=.07)=>sides.flatMap(a=>sides.map(b=>make(c,t,h,t,a*(w-t)/2,h/2,b*(d-t)/2)));
-const bottles=(n,x0,x1,y,z,seed=0)=>repeat(n,i=>tube([0x5f7048,0x7a4438,0xa58a4c,0x8b9ea2,0x6d5a48,0xb7ad8c][(i*5+seed)%6],.09+.03*(i%2),.16+.07*((i*3+seed)%3),.09+.03*(i%2),x0+(x1-x0)*(i+.5)/n+wobble(i+seed,.04),y+.1,z+wobble(i*2+seed,.06),"metal"));
-const boxes=(n,x0,x1,y,z,seed=0)=>repeat(n,i=>canvas([0x9a7a55,0x7a4438,0x8b7a58,0x5f6b5c,0xa99a78][(i*3+seed)%5],.2+.06*(i%3),.2+.06*((i+seed)%3),.2,x0+(x1-x0)*(i+.5)/n,y+.12,z+wobble(i+seed,.04),0,wobble(i+seed,14)));
+const bottles=(n,x0,x1,y,z,seed=0)=>repeat(n,i=>good([3,5,9,0,10,2,13][(i*5+seed)%7],x0+(x1-x0)*(i+.5)/n+wobble(i+seed,.04),y,z+wobble(i*2+seed,.06),wobble(i+seed,40),.95)).flat();
+const boxes=(n,x0,x1,y,z,seed=0)=>repeat(n,i=>{ const k=(i*3+seed)%5, x=x0+(x1-x0)*(i+.5)/n, w=.2+.06*(i%3), h=.2+.06*((i+seed)%3), turn=wobble(i+seed,14), d=z+wobble(i+seed,.04); return [canvas([0x9a7a55,0x7a4438,0x8b7a58,0x5f6b5c,0xa99a78][k],w,h,.2,x,y+h/2,d,0,turn),[printed(["crate","nails","crate","firstaid","feed"][k],{w:.16,h:k===0||k===2?.04:.1}),0xffffff,[1,1,1],[x+Math.sin(turn/57.3)*.102,y+h*.55,d+Math.cos(turn/57.3)*.102],[0,turn,0],"print"]]; }).flat();
 const papers=(x,y,z,n=4)=>repeat(n,i=>canvas([0xc9c2ae,0xb7ad8c,0xd9d2c0][i%3],.21,.008,.29,x+wobble(i+3,.16),y+.004*i,z+wobble(i+7,.1),0,i*37));
-const mattress=(w,l,c,c2,y)=>[canvas(0xb7ad97,w,.2,l,0,y,0),canvas(c,w+.05,.08,l*.62,0,y+.11,l*.17,0,2),canvas(c2,w*.8,.05,l*.3,.1,y+.17,l*.24,0,16),canvas(0xc6beaa,w*.55,.12,.34,wobble(3,.06),y+.15,-l/2+.26,-6,9)];
+const mattress=(w,l,c,c2,y)=>[stuffed(pillow(9),0xa9a08c,w,.22,l,0,y,0),[rumpled(w+.1,l*.66,.16),c,[1,1,1],[0,y+.15,l*.165],[0,1,0],"cloth"],[rumpled(w*.8,l*.26,.05,3),c2,[1,1,1],[.07,y+.19,l*.24],[0,12,0],"cloth"],stuffed(pillow(3.6),0xc6beaa,w*.56,.15,.36,wobble(3,.06),y+.16,-l/2+.27,"cloth",-7,7,0)];
 
 Object.assign(MODELS,{
   // ---------- Things to search ----------
@@ -24,7 +31,7 @@ Object.assign(MODELS,{
   mail:[steel(0x7d8280,1.2,.75,.12,0,1.35,-.02),...repeat(12,i=>steel([0x9aa09c,0x8a908c][i%2],.17,.32,.02,(i%6)*.19-.475,1.53-.36*Math.floor(i/6),.05,0,i===7?-40:0)),...papers(0,.02,.3,5)],
   bicycle:[...sides.map(s=>["tube",0x23211f,[.66,.05,.66],[s*.52,.34,0],[90,0,0],"plain"]),...sides.map(s=>["tube",0x8a8f8c,[.56,.055,.56],[s*.52,.34,0],[90,0,0],"metal"]),steel(0x7a3428,.72,.04,.04,.04,.72,0,0,0,4),steel(0x7a3428,.6,.04,.04,-.16,.5,0,0,0,-52),steel(0x7a3428,.6,.04,.04,.12,.5,0,0,0,50),steel(0x7a3428,.04,.7,.04,.46,.65,0,0,0,14),pipe(0x59605f,.03,.5,.4,1.0,0,90),canvas(0x2b2622,.24,.06,.13,-.3,.92,0)],
   // ---------- Kitchens and bathrooms ----------
-  stove:[steel(0xb7b3a4,.7,.9,.66,0,.45,0),steel(0x2b3032,.54,.4,.02,0,.4,.34),steel(0x9aa09c,.5,.03,.04,0,.66,.36),...sides.flatMap(a=>sides.map(b=>tube(0x23282a,.2,.03,.2,a*.17,.915,b*.16,"metal"))),steel(0xb7b3a4,.7,.2,.05,0,1.0,-.31),...repeat(4,i=>tube(0x3a3f40,.05,.03,.05,i*.14-.21,1.02,-.28,"metal",[90,0,0])),tube(0x59605f,.26,.18,.26,.17,1.02,.16,"metal")],
+  stove:[enamel(0xb7b3a4,.7,.9,.66,0,.45,0),steel(0x2b3032,.54,.4,.02,0,.4,.34),steel(0x9aa09c,.5,.03,.04,0,.66,.36),...sides.flatMap(a=>sides.map(b=>tube(0x23282a,.2,.03,.2,a*.17,.915,b*.16,"metal"))),enamel(0xb7b3a4,.7,.2,.05,0,1.0,-.31),...repeat(4,i=>tube(0x3a3f40,.05,.03,.05,i*.14-.21,1.02,-.28,"metal",[90,0,0])),tube(0x59605f,.26,.18,.26,.17,1.02,.16,"metal")],
   sink:[timber(0x8b8674,.7,.8,.5,0,.4,0),cement(0xa9a89c,.76,.06,.56,0,.83,0),steel(0x7f8684,.46,.02,.34,0,.862,.02),steel(0x3a3f40,.4,.01,.28,0,.866,.02),pipe(0x9aa09c,.04,.28,0,1.0,-.18),pipe(0x9aa09c,.03,.18,0,1.13,-.1,70),...sides.map(s=>timber(0x9a947f,.3,.6,.02,s*.16,.42,.26))],
   toilet:[cement(0xb9b8ac,.42,.34,.2,0,.72,-.2),["ball",0xb9b8ac,[.4,.42,.52],[0,.3,.08],[0,0,0],"concrete"],tube(0x9c9a8c,.4,.05,.48,0,.47,.08),tube(0x4a4a40,.26,.03,.32,0,.485,.09),pipe(0x7f8684,.05,.5,.14,.5,-.28)],
   bath:[cement(0xb0afa3,1.5,.5,.72,0,.27,0),cement(0x6f6c5e,1.3,.02,.54,0,.53,0),...sides.map(s=>cement(0xbdbcb0,1.5,.07,.1,0,.55,s*.32)),...sides.map(s=>cement(0xbdbcb0,.12,.07,.72,s*.7,.55,0)),pipe(0x9aa09c,.04,.3,-.6,.7,-.24),canvas(0x7a7f6e,.5,.04,.3,.45,.6,.3,0,0,0)],

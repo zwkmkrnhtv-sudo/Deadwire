@@ -31,6 +31,12 @@ const labelInk=(()=>{
   label("gauze",512,832,256,192,c=>{ box(c,0,0,256,192,"#d6d3c4"); cross(c,128,66,36,"#2f6a4a"); text(c,"STERILE GAUZE",128,138,34,"#2f6a4a",{wide:226}); text(c,"OPEN HERE",128,172,16,"#7d7a6a"); });
   label("crate",0,896,512,128,c=>{ c.clearRect(0,0,512,128); text(c,"SUPPLY 4-112",230,76,70,"rgba(28,26,20,.88)",{wide:400}); text(c,"THIS SIDE UP",200,116,32,"rgba(28,26,20,.85)"); for (const x of [450,486]) { box(c,x-5,40,10,70,"rgba(28,26,20,.85)"); c.fillStyle="rgba(28,26,20,.85)"; c.beginPath(); c.moveTo(x-16,46); c.lineTo(x,14); c.lineTo(x+16,46); c.fill(); } });
   label("seed",0,320,256,256,c=>{ box(c,0,0,256,256,"#d9cfae"); box(c,0,0,256,60,"#5a3a24"); text(c,"WINTER WHEAT",128,44,36,"#e6dcc0",{wide:230}); c.strokeStyle="#a07c2c"; c.lineWidth=5; for (const s of [-1,0,1]) { c.beginPath(); c.moveTo(128,220); c.quadraticCurveTo(128+s*20,150,128+s*52,92); c.stroke(); for (let i=0;i<6;i++) for (const t of [-1,1]) { c.fillStyle="#b98f34"; c.beginPath(); c.ellipse(128+s*(28+i*6)+t*8,140-i*11,5,10,s*.5+t*.5,0,7); c.fill(); } } text(c,"BARROWBY SEED STORE",128,244,18,"#5a3a24",{wide:220}); });
+  // Small ones, for the shelves of shops and kitchens.
+  const small=(name,x,y,back,band,one,two,mark)=>label(name,x,y,128,96,c=>{ box(c,0,0,128,96,back); box(c,0,26,128,36,band); text(c,one,64,54,30,back,{wide:118}); text(c,two,64,82,15,band,{wide:116}); mark(c); });
+  small("soup",768,832,"#e0d6ba","#8a2f22","SOUP","TOMATO · 10 OZ",c=>ring(c,64,14,7,"#8a2f22",3));
+  small("coffee",896,832,"#3a2a1e","#c9a25c","COFFEE","DARK ROAST",c=>{ c.fillStyle="#c9a25c"; c.beginPath(); c.ellipse(64,13,9,6,.5,0,7); c.fill(); });
+  small("crackers",768,928,"#c98f36","#3d2a1a","CRACKERS","SALTED · 1 LB",c=>{ for (let i=0;i<5;i++) box(c,18+i*20,8,12,12,"#e9d6a4"); });
+  small("soap",896,928,"#cfd8d2","#3f6a7a","SOAP","WASHING POWDER",c=>{ for (let i=0;i<4;i++) ring(c,40+i*16,13,4+i%2*3,"#3f6a7a",2); });
   return canvas=>{
     const c=canvas.getContext("2d");
     for (const [x,y,w,h,draw] of list) {
@@ -48,9 +54,10 @@ function labelTexture() {
 }
 // A printed thing: flat (w by h, facing +z) or around a round one (r, h, and how far around it goes).
 function printed(name,shape) {
-  const [x,y,w,h]=LABELS[name], g=new THREE.BufferGeometry(), position=[],normal=[],uv=[], key="print"+name+(++madeShapes);
+  const [x,y,w,h]=LABELS[name], g=new THREE.BufferGeometry(), position=[],normal=[],uv=[], key="print"+name+JSON.stringify(shape);
+  if (SHAPES[key]) return key;
   const put=(px,py,pz,nx,nz,u,v)=>{ position.push(px,py,pz); normal.push(nx,0,nz); uv.push((x+3+u*(w-6))/LABEL_SIZE,1-(y+3+(1-v)*(h-6))/LABEL_SIZE); };
-  const n=shape.r?24:shape.dome?8:1, m=shape.dome?8:1;
+  const n=shape.r?shape.r<.2?10:24:shape.dome?8:1, m=shape.dome?8:1;
   for (let i=0;i<n;i++) for (let j=0;j<m;j++) for (const [a,k] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) {
     const u=(i+a)/n, b=(j+k)/m;
     if (shape.r) { const turn=(u-.5)*shape.arc; put(Math.sin(turn)*shape.r,(b-.5)*shape.h,Math.cos(turn)*shape.r*(shape.flat||1),Math.sin(turn),Math.cos(turn),u,b); }
@@ -63,3 +70,22 @@ function printed(name,shape) {
 }
 const sticker=(name,w,h,at,turn=[0,0,0],dome=0)=>[printed(name,{w,h,dome}),0xffffff,[1,1,1],at,turn,"print"];
 const wrapped=(name,r,h,arc,at,turn=[0,0,0],flat=1)=>[printed(name,{r,h,arc,flat}),0xffffff,[1,1,1],at,turn,"print"];
+// Paint that is chipped off at the edges and shows the steel under it.
+const chipped=(c,wear=.5,under=0x6a6f6c)=>(p,n)=>{ const v=noisy(p.x*1.1,p.y*1.1,p.z*1.1,5.5), fine=noisy(p.x*3,p.y*3,p.z*3,9); const bare=step01(.86-wear*.34,.92-wear*.3,v*.7+fine*.3); return blend(shade(c,.82+.3*fine),blend(shade(under),shade(0x5d3524),step01(.4,.6,fine)),bare); };
+
+// ---------- What stands on shelves ----------
+
+const TIN_CAN=lathe([[0,.001],[0,.046],[.006,.05],[.014,.047],[.106,.047],[.114,.05],[.12,.046],[.116,.001]],{n:11,sharp:36,fine:1}), JAR=lathe([[0,.001],[0,.04],[.008,.046],[.1,.046],[.122,.034],[.13,.034],[.13,.039],[.158,.039],[.16,.001]],{n:11,sharp:40,fine:1}),
+  FLASK=lathe([[0,.001],[0,.034],[.008,.04],[.14,.04],[.19,.016],[.25,.014],[.25,.018],[.275,.018],[.276,.001]],{n:11,sharp:50,fine:1}), JUG=lathe([[0,.001],[0,.06],[.01,.07],[.17,.07],[.21,.05],[.235,.024],[.236,.03],[.27,.03],[.271,.001]],{n:11,sharp:50,fine:1}),
+  CARTON=skin([[0,.066],[.004,.07],[.246,.07],[.25,.066]].map(([y,w])=>softBox(w,w*.42,.005).map(([x,z])=>[x,y,z])),{sharp:36,fine:1}), SACK=skin([[0,.05,.03],[.02,.075,.045],[.1,.08,.05],[.18,.074,.04],[.21,.07,.008],[.235,.072,.006]].map(([y,w,d])=>softBox(w,d,Math.min(w,d)*.7).map(([x,z])=>[x,y,z])),{sharp:70,fine:1});
+// One thing off a shelf: what, where, how far turned, and how big.
+const GOODS={
+  can:(l,c,s)=>[[TIN_CAN,0xa9aaa0,"metal"],[printed(l,{r:.0485,h:.088,arc:6.28}),c,"print",.06]],
+  jar:(l,c,s)=>[[JAR,c,"plain"],[printed(l,{r:.047,h:.05,arc:3.4}),0xffffff,"print",.055]],
+  flask:(l,c,s)=>[[FLASK,c,"plain"],[printed(l,{r:.041,h:.07,arc:3.6}),0xffffff,"print",.08]],
+  jug:(l,c,s)=>[[JUG,c,"plain"],[printed(l,{r:.071,h:.1,arc:3.4}),0xffffff,"print",.09]],
+  carton:(l,c,s)=>[[CARTON,c,"plain"],[printed(l,{w:.132,h:.235}),0xffffff,"print",.125,.031]],
+  sack:(l,c,s)=>[[SACK,c,"cloth"],[printed(l,{w:.11,h:.11,dome:.012}),0xffffff,"print",.1,.053]],
+};
+const SHELF=[["can","beans",0xffffff],["carton","crackers",0xb07f34],["can","soup",0xffffff],["jug","cleaner",0xb9c2bc],["carton","soap",0xb9c4c0],["jar","soup",0x8a5a30],["can","coffee",0xffffff],["sack","feed",0xa98c5a],["carton","soup",0xc9bfa2],["flask","oil",0x4a5a3a],["jug","oil",0x3a4a40],["can","soup",0xc9d2b4],["sack","fertilizer",0xb7a982],["jar","coffee",0x4a3020],["carton","cell",0x3a3d3c]];
+const good=(i,x,y,z,turn=0,size=1)=>{ const [kind,l,c]=SHELF[((i%SHELF.length)+SHELF.length)%SHELF.length], t=turn/57.2958; return GOODS[kind](l,c).map(([shape,color,surface,up=0,out=0])=>[shape,color,[size,size,size],[x+Math.sin(t)*out*size,y+up*size,z+Math.cos(t)*out*size],[0,turn,0],surface]); };

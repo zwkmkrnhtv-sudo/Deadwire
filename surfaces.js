@@ -243,6 +243,7 @@ function surfaceMaterial(level,tall,road="") {
         float soft=.10+.7*material.roughness, horizon=.07*sin(atan(seen.x,seen.z)*9.)+.05*sin(atan(seen.x,seen.z)*23.);
         vec3 mirrored=mix(hemisphereLights[0].groundColor*.6,hemisphereLights[0].skyColor*1.15,smoothstep(-soft,soft,seen.y-horizon*(1.-material.roughness)));
         mirrored+=hemisphereLights[0].skyColor*studio*(1.9*smoothstep(.70-.3*soft,.78+.2*soft,dot(seen,vec3(-.53,.62,.58)))+1.1*smoothstep(.80-.3*soft,.9,dot(seen,vec3(.88,.25,-.40))));
+        if(vWorld.y>sightSpan.x && vWorld.y<sightSpan.y) { vec2 plan=abs((vWorld.xz-sightBox.xy)*sightBox.zw-.5); if(max(plan.x,plan.y)<.5) mirrored*=.38; }      // under a roof there is little sky to mirror
         radiance+=mirrored*RECIPROCAL_PI;
       #endif`)
     .replace("#include <normal_fragment_maps>",`

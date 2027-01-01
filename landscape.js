@@ -268,7 +268,7 @@ function tintAt(x,z) {
   for(let i=0;i<3;i++) landTint[i]*=LATE[i]+(WITHERED[i]-LATE[i])*dead;
   return landTint;
 }
-const LATE=[1.02,.90,.92], WITHERED=[1.62,1.02,1.05];
+const LATE=[1.02,.90,.92], WITHERED=[1.33,1.0,1.03];
 function deadGrass(x,z,dry) {
   const n=worldNoise(x/41+9,z/41+3)*.46+worldNoise(z/15+30,x/15)*.32+worldNoise(x/5.5,z/5.5+40)*.22;
   return step01(.66-.26*dry,.84-.26*dry,n);
