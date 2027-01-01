@@ -359,6 +359,6 @@ Object.assign(MODELS,{
   shale:[rockPart("rockD",0x7d776b,2.6,1.7,2.1,0,.2,0,4,10,-6),rockPart("rockD",0x8a8475,2.1,1.5,1.7,.25,.62,-.1,-5,75,7),rockPart("rockD",0x6f6c66,1.4,1.2,1.2,-.1,1,.1,3,140,-8),rockPart("rockB",0x807b6f,.8,.6,.7,1.15,.1,.6)],
   rubble:[rockPart("rockB",0x7d7b72,1,.7,.9,.35,.14,.1),rockPart("rockA",0x88857a,.6,.45,.55,-.45,.1,.35),rockPart("rockD",0x74716a,.8,.5,.7,-.2,.08,-.45),rockPart("rockS",0x8b887d,.35,.3,.35,.2,.08,.75)],
   ore:[rockPart("rockC",0x6c6863,2,1.9,1.9,0,.6,0,0,20),rockPart("rockA",0x77726a,1.1,1,1,.95,.25,.5),
-    ...Array.from({length:8},(_,i)=>["rockB",i%3?0x7d4a2b:0x986538,[.5+.2*(i%3),.42,.4],[.6*Math.cos(i*.8+.4),.62+.34*Math.sin(i*2.1),.58*Math.sin(i*.8+.4)],[25*i,50*i,0],"stone"])],      // rusty ore in the stone
+    ...Array.from({length:8},(_,i)=>["rockB",i%3?0x7d4a2b:0x986538,[.5+.2*(i%3),.42,.4],[.52*Math.cos(i*.8+.4),.56+.3*Math.sin(i*2.1),.5*Math.sin(i*.8+.4)],[25*i,50*i,0],"stone"])],      // rusty ore in the stone
   pebbles:Array.from({length:6},(_,i)=>rockPart("rockS",[0x8d897c,0x76746c,0x9a917f][i%3],.13+.07*(i%4),.1+.03*(i%3),.13+.05*(i%2),.42*Math.cos(i*2.1),.02,.4*Math.sin(i*2.7),0,i*50)),
 });
