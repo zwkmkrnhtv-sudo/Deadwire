@@ -46,6 +46,7 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.37 | DIRECTION.md 23: companions that repair the settlement | live |
 | 0.38 | 12: brighter bunkers with painted walls and pools of light | live |
 | 0.39 | 11: blue nights with moon shadows | live |
+| 0.40 | 11: infected easy to spot at night | live |
 | Next | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
