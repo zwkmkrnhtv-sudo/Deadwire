@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.45: A cooler moon (Jan 1)
+
+**Better**
+- The moon is a little greener and the cabin light a little more golden, so the ground between them no longer turns pink.
+
 ## 0.44: Lamps against the dark (Jan 1)
 
 **Better**
