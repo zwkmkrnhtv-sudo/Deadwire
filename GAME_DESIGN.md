@@ -68,6 +68,14 @@ A private research group tried to restore damaged nerves with a signal. It faile
 3. **Late:** machines, belts, workers and robots, vehicles, a second settlement.
 4. **After that:** bigger hordes, rare places, large automated settlements. No ending.
 
+## The living (0.58)
+
+52 people with names, in six camps and eight bands on the road. Nobody living ever dies: who goes down gets up, and beaten bandits stay away for some days. People are never targets of yours unless they attack.
+
+- **Standing:** every group has its own, 0 to 100: Stranger, Known here, Friend, One of us. It grows with deals, food, infected put down near them and bandits beaten, and only so much a day.
+- **Trade:** no money. Every thing has a worth (`barter.js`), a stranger pays more, and each camp is short of something. Going back and forth never makes you richer at one table.
+- **Bandits:** they ask first. The toll is a part of what you have most of, and never what is in your hands. Three companions behind you, and they run.
+
 ## Finds only one region has (0.51)
 
 `trails.js` lists one find per region with its building, technology, radio signal and letter. To add one: a line there, a technology in `techs.js` with `find:`, its number in `BONUS`, and the place in the rules that uses it. Tests check that it can be reached and that it works. The basics never depend on these.
