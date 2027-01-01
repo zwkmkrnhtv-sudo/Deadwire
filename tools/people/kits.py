@@ -93,7 +93,27 @@ class Dress:
             for a in np.linspace(0,2*np.pi,8): pts.append([[np.sin(b)*(r+np.cos(a)*f*(1+.2*np.sin(3*b+y*90))),y+np.sin(a)*f*.9-.018*np.cos(b),m[2]+np.cos(b)*(r+np.cos(a)*f)] for b in np.linspace(0,2*np.pi,17)])
             s.add(Sew().grid(pts,(1,2,.3),flip=True),3,color,dye)
         return s.add(Sew().strap([[.045,1.46-.035*i,s.front(.045,1.46-.035*i,1,.018)] for i in range(7)],.075,1,.016,(1,0,0)),3,color,dye)
-    def tie(s,color): return s.add(Sew().strap([[.01*np.sin(i),1.435-.05*i,s.front(0,1.435-.05*i,1,.016)] for i in range(8)],.062,s.trunk,.008,(1,0,0)),0,color).add(Sew().lump([0,1.445,s.front(0,1.44,1,.018)],(.026,.022,.014),1,.6,n=5,m=8),0,color)
+    def tie(s,color):                           # a flat knot, and a tie that gets wider and ends in a point
+        rows=[]
+        for v,w in((0,.016),(.05,.020),(.10,.017),(.16,.022),(.5,.033),(.88,.042),(1,.003)):
+            y=1.452-.40*v; z=s.front(0,y,1,.014+(.006 if v<.08 else 0)); rows.append([[x*w,y-.004*abs(x),z-.006*x*x] for x in(-1,-.5,0,.5,1)])
+        return s.add(Sew().grid(rows,s.trunk,flip=True),0,color).add(Sew().grid(np.array(rows)-[0,0,.002],s.trunk),0,color)
+    def mask(s,color,dye=0):                    # a cloth over nose and mouth, knotted behind
+        rows=[]; m=s.hm*[1,0,1]
+        for y,o in((1.650,.006),(1.635,.012),(1.60,.016),(1.565,.016),(1.53,.012),(1.495,.016)):
+            q=s.skull[np.abs(s.skull[:,1]-max(y,1.57))<.016]-m; row=[]
+            for a in np.linspace(-np.pi,np.pi,19):
+                c=q[:,0]*np.sin(a)+q[:,2]*np.cos(a); l=np.hypot(q[:,0],q[:,2])+1e-9; n=c/l>.95; rr=(c[n].max() if n.any() else .08)+o; up=.012*np.cos(a); row.append(m+[np.sin(a)*rr*(1 if y>1.53 else .96),y+up*(y>1.6),np.cos(a)*rr])
+            rows.append(row)
+        R=np.array(rows); R[:,1:-1]=(R[:,:-2]+R[:,1:-1]*2+R[:,2:])/4; return s.add(Sew().grid(R,2),0,color,dye)
+    def pads(s,color):                          # guards on the shoulders, cut from old tyres
+        for side in(1,-1):
+            k=3 if side>0 else 5; s.add(Sew().lump([side*.215,1.425,-.01],(.062,.050,.078),k,.7,n=7,m=12),2,color).add(Sew().lump([side*.235,1.375,-.008],(.050,.040,.070),k,.7,n=6,m=12),2,color)
+        return s
+    def satchel(s,color):                       # a pack on the back
+        z=s.front(0,1.24,-1,.0); s.add(Sew().lump([0,1.24,z-.085],(.145,.19,.085),1,.42,n=11,m=16,sag=.05).lump([0,1.14,z-.175],(.10,.075,.032),1,.42,n=7,m=12,sag=.04).lump([0,1.455,z-.075],(.16,.045,.045),1,.8,n=7,m=12),0,color)
+        for x in(.1,-.1): s.add(Sew().strap(s.over(x,1.10,1.20,.014),.042,1,.009,(1,0,0)),2,0x3a2f24)
+        return s
     def braces(s,color):
         for x in(.085,-.085): s.add(Sew().strap(s.over(x,1.02,1.02,.012),.036,s.trunk,.006,(1,0,0)),2,color)
         return s
@@ -135,13 +155,19 @@ KITS=dict(
  dead2=lambda d:d.bucket(0x6f6a52).bag(0x54452f),
  dead3=lambda d:d.tied(0x6a3f38,0),
  dead4=lambda d:d.vest(0xa85a2c,bands=(1.06,1.17)).belt(0x3a3026),
- dead5=lambda d:d.tie(0x5e2622),
+ dead5=lambda d:d.tie(0x27323d),
  dead6=lambda d:d.beanie(0x3e4a52).scarf(0x6b5a3a),
  dead7=lambda d:d.apron(0x8f8872,tile=0),
  dead8=lambda d:d.vest(0x3a4450,low=1.0,tile=1),
  dead9=lambda d:d.belt(),
  dead10=lambda d:d.bag(0x39434a,-1).wraps(0x5d5744,(1,)),
  runner=lambda d:d.hood().wraps(0x5a5443),
+ folk1=lambda d:d.satchel(0x5a5138).beanie(0x4a4f45),
+ folk2=lambda d:d.beanie(0x74452f).tied(0x5a4a3a,0).bag(0x54452f).wraps(0x6b6450,(1,)),
+ folk3=lambda d:d.bucket(0x6b6045).braces(0x3c2f26).belt(),
+ folk4=lambda d:d.apron(0x6f6a58).belt(),
+ raider1=lambda d:d.hood(0x2f3130,0).mask(0x54392e).pads(0x24221f).wraps(0x4a4436).belt(0x241c15),
+ raider2=lambda d:d.mask(0x3a3f42).vest(0x2f3233,low=.99,tile=1).pads(0x24221f).satchel(0x3d3a30).belt(0x241c15),
  brute=lambda d:d.apron(0x4a3526,top=1.34,low=.56,out=.026).wraps(0x585240,many=5).belt(0x2c2219,1.0))
 def shape_up(V,hero=False):                     # a little more hand, boot and hem than life: that is what you see from above
     V=dict(V); P,N,w=V['p'].copy(),V['n']/(np.linalg.norm(V['n'],axis=1,keepdims=True)+1e-9),V['w']; d=V['d']%8

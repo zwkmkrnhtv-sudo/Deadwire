@@ -33,7 +33,7 @@ def thin_by(V,I,goals,loose=False):      # each kind of thing gets its own numbe
         if len(g)>goal: v,i=thin(v,i,goal,loose=loose)
         Vs.append(v); Is.append(i+o); o+=len(v['p'])
     return {a:np.concatenate([v[a] for v in Vs]) for a in Vs[0]},np.concatenate(Is)
-def make(name,weights,outfit,shoes,hair,skin,body='body_male1591',seed=1,near=5200,far=1150,size=768,jaw=13,ragged=1.,hands=(30,42,24),split=None,extra=None,eyes='eyes_ice.png',hairlook=(.55,.55,.55),bare=0,flat=False,print_=None):
+def make(name,weights,outfit,shoes,hair,skin,body='body_male1591',seed=1,near=5200,far=1150,size=768,jaw=13,ragged=1.,hands=(30,42,24),split=None,extra=None,eyes='eyes_ice.png',hairlook=(.55,.55,.55),bare=0,flat=False,print_=None,alive=False):
     p,M=person(weights,fingers=hands,thumb=(16,4,14))
     j=BONES.index('jaw'); h=(M[j]@np.append(joint(p,'jaw____head'),1))[:3]; J=at(turn([1,0,0],jaw),h,h)
     kids=[i for i,b in enumerate(BONES) if (lambda b:any(x=='jaw' for x in iter(chain(b))))(b)]
@@ -69,7 +69,8 @@ def make(name,weights,outfit,shoes,hair,skin,body='body_male1591',seed=1,near=52
     ok_=[i for i,f in enumerate(B_.F) if i not in headF and shows(f)]; B_.U=[B_.U[i] for i in ok_]; B_.F=[B_.F[i] for i in ok_]
     F,U=polys([4]*13378,BASE['faceVerts'],BASE['faceUVs']); uv=BASE['uvs'].reshape(-1,2).astype(float); Bp=bend(p,W,M); sel=[i for i,f in enumerate(F) if max(f)<13380 and Bp[f][:,1].min()>1.46 and abs(Bp[f][:,0]).max()<.12]
     H_=copy.copy(B_); H_.P=Bp; H_.w=three(W); H_.F=[F[i] for i in sel]; H_.U=[U[i] for i in sel]; H_.uv=uv; H_.sharp=.5; pieces.append(H_)
-    e=add('eyes_low-poly',lo=0,picture=eyes,sharp=.12,rough=.2,tag='eyes'); e.glow=True; e.color=np.dstack([np.clip(e.color[...,:3]*.5+np.array([.42,.42,.33]),0,1),np.ones(e.color.shape[:2])]).astype(np.float32)
+    e=add('eyes_low-poly',lo=0,picture=eyes,sharp=.12,rough=.2,tag='eyes'); e.glow=not alive
+    if not alive: e.color=np.dstack([np.clip(e.color[...,:3]*.5+np.array([.42,.42,.33]),0,1),np.ones(e.color.shape[:2])]).astype(np.float32)
     # a dark throat and teeth, so the open mouth has an inside
     mp=(M[BONES.index('head')]@np.append(joint(p,'oris01____head'),1))[:3]; tp=[]
     from sew import Sew,plain
@@ -82,6 +83,8 @@ def make(name,weights,outfit,shoes,hair,skin,body='body_male1591',seed=1,near=52
     else: add(outfit,dye=D['coat'],sharp=.40)
     if shoes: add(shoes,dye=D['boots'],lo=.4,sharp=.22,rough=.7,tag='shoe')
     if hair: add(hair,dye=D['hair'],lo=.35,to=hairlook,two=True,sharp=.34,rough=.8,tag='hair')
+    if hair and alive:
+        h_=pieces[-1]; c_=h_.P.mean(0); v_=h_.P-(c_*[0,1,1]+[0,.0,0]); h_.P=h_.P+v_/(np.linalg.norm(v_,axis=1,keepdims=True)+1e-9)*.0055      # clear of the scalp
     if extra: extra(pieces,p,M,fitted)
     for q in pieces: q.mark={'cloth':1,'skin':2,'eyes':3,'shoe':4,'hair':5,'kit':6}[getattr(q,'tag','kit')]
     marks=[]; import bake as bk; old=bk.Piece
@@ -95,8 +98,10 @@ def make(name,weights,outfit,shoes,hair,skin,body='body_male1591',seed=1,near=52
     eye=(M[BONES.index('head')]@np.append(joint(p,'eye.L____head'),1))[:3]; mouth=(M[BONES.index('head')]@np.append(joint(p,'oris01____head'),1))[:3]; s01=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
     sk=mk==2; blot=s01(.5,.68,big)[...,None]; vein=(np.exp(-((noise3(pos,16,seed+5,2)-.5)/.012)**2)*s01(.42,.6,mid))[...,None]
     dskin=np.minimum(np.linalg.norm(pos-eye,axis=-1),np.linalg.norm(pos-eye*[-1,1,1],axis=-1)); sock=np.exp(-(dskin/.024)**2)[...,None]; dm=np.linalg.norm((pos-mouth+[0,.02,0])*[1,.8,1],axis=-1); lips=(np.exp(-(dm/.036)**2)*(.55+.6*mid))[...,None]
-    cs=c*(1-blot*np.array([.42,.34,.30]))*(1-vein*np.array([.38,.30,.12]))*(1-sock*np.array([.40,.46,.42]))*(1-lips*np.array([.45,.62,.62]))*(.86+.3*fine[...,None]); hid=(np.abs(pos[...,0])<.165)&(pos[...,1]<1.40)|(pos[...,1]<.80); grub=np.clip(s01(1.12,.86,pos[...,1])*(np.abs(pos[...,0])>.165)*(.45+.7*mid)+s01(.5,.7,big)*.35,0,1)*~hid
-    cs=cs*np.where(hid,.42,1)[...,None]*(1-grub[...,None]*np.array([.42,.50,.58])); c=np.where(sk[...,None],cs,c)
+    cs=c*(1-blot*np.array([.42,.34,.30]))*(1-vein*np.array([.38,.30,.12]))*(1-sock*np.array([.40,.46,.42]))*(1-lips*np.array([.45,.62,.62]))*(.86+.3*fine[...,None]);
+    if alive: cs=c*(1-sock*.10)*(.93+.14*fine[...,None])*(1-.10*blot)
+    hid=(np.abs(pos[...,0])<.165)&(pos[...,1]<1.40)|(pos[...,1]<.80); grub=np.clip(s01(1.12,.86,pos[...,1])*(np.abs(pos[...,0])>.165)*(.45+.7*mid)+s01(.5,.7,big)*.35,0,1)*~hid
+    cs=cs*np.where(hid,.42,1)[...,None]*(1-grub[...,None]*(.25 if alive else 1)*np.array([.42,.50,.58])); c=np.where(sk[...,None],cs,c)
     top=(mk==1)&(pos[...,1]>.93)
     if print_:
         X=pos[...,0]+pos[...,2]*.6; Y=pos[...,1]; fr=lambda v,a:((v%1)<a).astype(float); sleeve=np.abs(pos[...,0])>.185; k=np.ones(pos.shape[:2]); 
@@ -106,7 +111,7 @@ def make(name,weights,outfit,shoes,hair,skin,body='body_male1591',seed=1,near=52
         if print_=='stripes': k=1.25-.6*fr(Y*13,.5)
         if print_=='front': k=np.where((np.abs(pos[...,0])<.075)&(pos[...,2]>0)&(Y>1.02),1.9,.85)
         c=np.where(top[...,None],c*np.clip(k,.3,2.6)[...,None],c)
-    cl=(mk==1)|(mk==4)|(mk==6); dirt=np.clip(s01(.42,.72,big)*.6+s01(.55,.0,pos[...,1])*.5+(mid-.5)*.5,0,1)[...,None]; stain=(s01(.58,.72,noise3(pos,9,seed+9,4))*s01(.3,.9,pos[...,1])*.85)[...,None]
+    cl=(mk==1)|(mk==4)|(mk==6); dirt=(.45 if alive else 1)*np.clip(s01(.42,.72,big)*.6+s01(.55,.0,pos[...,1])*.5+(mid-.5)*.5,0,1)[...,None]; stain=(.30 if alive else 1)*(s01(.58,.72,noise3(pos,9,seed+9,4))*s01(.3,.9,pos[...,1])*.85)[...,None]
     cc=c*(1-dirt*np.array([.42,.50,.60]))*(1-stain*np.array([.55,.62,.68]))*(.88+.24*fine[...,None]); c=np.where(cl[...,None],cc,c)
     # tears: long slits and frayed ends
     x,y,z=pos[...,0],pos[...,1],pos[...,2]; arm=np.abs(x)>.17; fray=(noise3(pos*[1,.25,1],55,seed+3,2)-.5)*.10*ragged

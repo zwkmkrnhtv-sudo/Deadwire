@@ -117,10 +117,14 @@ const DYE={ skin:1, coat:2, legs:3, boots:4, hair:5, trim:6 };
 
 // Everybody in people.js: the survivor, and the infected with a simpler shape for far away.
 const FIGURES={ survivor:{build:()=>readFigure(PEOPLE.hero),pictures:"hero",room:12} };
-for (const [name,who] of Object.entries(PEOPLE)) if (who.far) {
-  FIGURES[name]={build:()=>readFigure(who,true),pictures:name,room:40};
-  FIGURES[name+"Far"]={build:()=>readFigure(who.far,true),pictures:name,room:70};
+function addFigures(more) {               // livingpeople.js comes a moment after everything else
+  if (more!==PEOPLE) Object.assign(PEOPLE,more);
+  for (const [name,who] of Object.entries(more)) if (who.far) {
+    FIGURES[name]={build:()=>readFigure(who,true),pictures:name,room:40};
+    FIGURES[name+"Far"]={build:()=>readFigure(who.far,true),pictures:name,room:70};
+  }
 }
+addFigures(PEOPLE);
 const crowds={};
 const BONE_CODE=`
   attribute vec4 bone; attribute float dye;
