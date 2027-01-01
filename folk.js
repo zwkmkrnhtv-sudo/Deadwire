@@ -54,10 +54,12 @@ const clearWay=(a,b)=>{ const far=Math.hypot(b.x-a.x,b.z-a.z), n=Math.ceil(far/.
 // ---------- Every moment ----------
 
 let folkNear=[], raidersNear=[], folkFor=null, folkScan=0;
+// A world that was just opened knows nobody of the one before it.
+function meetFolk() { if (folkFor!==game) { folkFor=game; folkNear=[]; raidersNear=[]; folkScan=0; } }
 function updateFolk(dt) {
   const f=game.folk, hero=game.hero;
   if (!f) return;
-  if (folkFor!==game) { folkFor=game; folkNear=[]; raidersNear=[]; folkScan=0; }
+  meetFolk();
   for (const key in f.bands) {
     const s=f.bands[key], b=BANDS[key];
     if (nightNow() || s.held>0) { s.held=Math.max(0,(s.held||0)-dt); continue; }
@@ -73,7 +75,7 @@ function scanFolk() {
   const f=game.folk, {x,z}=surfaceSpot(), under=isUnder(game.hero.x);
   folkNear=[];
   for (const p of everyone()) {
-    if (p.gone) { if (game.day<p.gone+FOLK.away) continue; p.gone=0; p.hp=p.maxHp; p.awake=false; }
+    if (p.gone && !(p.awake && p.down>0)) { if (game.day<p.gone+FOLK.away) { p.awake=false; continue; } p.gone=0; p.hp=p.maxHp; p.awake=false; }
     const at=p.awake?p:belongs(p), far=under?999:Math.hypot(at.x-x,at.z-z);
     if (!p.awake && far<FOLK.near) wakeFolk(p,at);
     else if (p.awake && far>FOLK.far) { p.awake=false; p.hp=p.maxHp; p.down=0; p.says=""; continue; }
@@ -92,7 +94,7 @@ function stepFolk(p,dt) {
   if (p.down>0) {
     p.act="down"; p.aiming=false; p.blow=0;
     if ((p.down-=dt)>0) return;
-    if (isRaider(p.group)) { p.gone=game.day; p.awake=false; p.quiet=true; return; }
+    if (isRaider(p.group)) { p.awake=false; p.quiet=true; return; }
     p.hp=p.maxHp*.6; p.act="stand"; sayAs(p,"up");
   }
   if (p.stun>0) { p.stun-=dt; p.blow=0; p.draw=0; p.aiming=false; p.act="guard"; return; }        // a good hit stops them for a moment
@@ -227,6 +229,8 @@ function hurtFolk(p,damage,by=null) {
 }
 // They are beaten, not dead: after a while they crawl off, and stay away for some days. What they carried stays here.
 function raiderFalls(p,by) {
+  // From this moment they count as gone. Or you could save, or walk away and come back, and empty the same pockets twice.
+  p.gone=game.day;
   const f=game.folk, roll=k=>(folkNumber(p.id+k+game.day)%1000)/1000, goods=[["food",1+Math.floor(roll("a")*3)],["scrap",4+Math.floor(roll("b")*9)],["nails",6+Math.floor(roll("c")*10)],["arrow",5+Math.floor(roll("d")*9)],["cloth",2+Math.floor(roll("e")*3)],["patch",1],["ration",1]];
   const take=[...goods].sort((a,b)=>roll(a[0])-roll(b[0])).slice(0,p.role==="boss"?3:2).map(([key,n])=>({...newStack(key),n}));
   if (p.role==="boss") { const key=["kit","circuit","gears","cell","cable"][Math.floor(roll("z")*5)]; take.push({...newStack(ITEMS[key]?key:"kit"),n:ITEMS[key]?.kind==="Parts"?2:1}); }
