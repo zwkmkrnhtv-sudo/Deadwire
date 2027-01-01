@@ -214,6 +214,17 @@ test("Hardcore: one life, and the end is kept in the save", () => {
   const back = unpackGame(packGame());
   expect(back.mode === "Hardcore" && back.over && back.hero.dead && worldStats(back).days === game.day, "not in the save");
 });
+test("A Hardcore death just before dawn cannot count an extra survived horde",()=>{
+  game.mode="Hardcore"; game.day=hordeEvery(); game.phase="night";
+  game.elapsed=nightLong()-.1;
+  const before=worldStats(), elapsed=game.elapsed;
+  hurtHero(9999,"walker");
+  run(2);
+  expect(game.events.some(e=>e.type==="dead"),"never reached ending screen");
+  expect(game.day===before.days && game.stats.hordes===before.hordes && game.elapsed===elapsed && game.played===before.played,"the ended world kept playing");
+  const back=unpackGame(packGame());
+  expect(back.over.day===before.days && worldStats(back).days===before.days && worldStats(back).hordes===before.hordes,"the final report changed on reload");
+});
 test("Older saves come back with everything, and a broken setting does no harm", () => {
   freshGame(); game.day = 8;
   const old = JSON.parse(packGame(), unpackValue); old.version = 9; old.hero.resting = 2;
