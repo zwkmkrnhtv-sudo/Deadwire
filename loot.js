@@ -101,7 +101,9 @@ function rollLoot(node) {
   return goods;
 }
 // Where to look for something, best places first.
+const WILD={};                           // what nature gives, in words: health.js
 function whereIs(key) {
+  if (WILD[key]) return WILD[key];
   return Object.entries(PLACE_LOOT).filter(([,list])=>list[key]).map(([place,list])=>[place,list[key]/Object.values(list).reduce((a,b)=>a+b,0)])
     .sort((a,b)=>b[1]-a[1]).slice(0,3).map(([place])=>PLACE_WORDS[place]).join(", ").replace(/, ([^,]*)$/," and $1");
 }

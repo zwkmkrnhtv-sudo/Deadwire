@@ -24,7 +24,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     folk: makeFolk(),                             // everyone who is still alive: folk.js
     base: "", homes: {}, visitedBases: 0,         // where you live: headquarters.js. Land and buildings that are yours: properties.js
     houseHp: HOUSE_LEVELS[0].hp, houseLevel: 0, cabin: {}, doorOpen: false,
-    hero: { hunger: 100, stamina: 100, x: -1.2, z: -.6, angle: -.7, hp: SETTINGS.hero.hp, wait: 0, resting: 0, calm: 0, attack: null },
+    hero: { hunger: 100, stamina: 100, x: -1.2, z: -.6, angle: -.7, hp: SETTINGS.hero.hp, wait: 0, resting: 0, calm: 0, attack: null, cut: 0, sick: 0, healing: 0, effects: {} },
     pieces: new Map(),       // "cx,cz" -> piece
     layers: new Map(),       // floors and roofs: "base:cx,cz" -> piece
     edges: new Map(),        // house walls on the edges of squares: "cx,cz,x" -> piece
@@ -206,10 +206,11 @@ function updateGame(dt, controls) {
 
 function survival(dt, controls) {
   const hero = game.hero;
-  hero.hunger = Math.max(0, hero.hunger - dt * SURVIVAL.hungerPerSecond * game.rules.needs * gearFactor("hunger") * (hasRoom("living") ? .5 : 1));
+  updateHealth(dt);
+  hero.hunger = Math.max(0, hero.hunger - dt * SURVIVAL.hungerPerSecond * game.rules.needs * (feels("fed") ? .5 : 1) * gearFactor("hunger") * (hasRoom("living") ? .5 : 1));
   hero.rested = Math.max(0, (hero.rested || 0) - dt);
   updateStance(controls);
-  const rate = hero.running ? -SURVIVAL.staminaPerSecond * (hero.rested > 0 ? .67 : 1) * (knows("Distance") ? BONUS.distance : 1) : game.swing ? 0 : SURVIVAL.recovery;
+  const rate = hero.running ? (feels("rush") ? 0 : -1) * SURVIVAL.staminaPerSecond * (hero.rested > 0 ? .67 : 1) * (knows("Distance") ? BONUS.distance : 1) : game.swing ? 0 : SURVIVAL.recovery * breathing();
   hero.stamina = Math.min(100, Math.max(0, hero.stamina + dt * rate));
   if (hero.stamina === 0) hero.exhausted = true;
   if (hero.stamina > 20) hero.exhausted = false;
@@ -220,7 +221,7 @@ function updateHero(dt, controls) {
   if (hero.dead) return lieStill(dt);
   hero.safe = Math.max(0, (hero.safe || 0) - dt);
   hero.calm -= dt;                       // you heal quickly once nothing has hit you for a while
-  hero.hp = Math.min(spec.hp, hero.hp + spec.heal * dt * (hero.calm > 0 ? .2 : 1) * (nursed() ? 4 : hasRoom("bathroom") ? 3 : byCabinet() ? 2 : 1) * (hero.hunger > 0 ? 1 : .2));
+  hero.hp = Math.min(Math.max(hero.hp, hpMost()), hero.hp + spec.heal * healsNow() * dt * (hero.calm > 0 ? .2 : 1) * (nursed() ? 4 : hasRoom("bathroom") ? 3 : byCabinet() ? 2 : 1) * (hero.hunger > 0 ? 1 : .2));
 
   let { moveX, moveZ } = controls;
   if (hero.tower) {                      // on the watchtower you only turn and shoot
@@ -370,7 +371,10 @@ function aroundRuin(zombie, x, z, step) {
 function hurtHero(damage, by = "") {
   const hero = game.hero;
   if (hero.dead || hero.safe > 0) return;
-  hero.hp -= damage * (1 - armor());
+  if (by === "gas") damage *= gearFactor0("gas");
+  const through = (1 - armor()) * eased();
+  hero.hp -= damage * through;
+  openWound(damage, through, by);
   hero.calm = 5;
   for (const s of Object.values(game.gear)) wearDown(s, damage / 6);
   happened("ouch", hero.x, hero.z, damage);
@@ -540,7 +544,7 @@ function updateCrew(dt) {
       continue;
     }
     if(solidNode(c.x,c.z,.32)) clearNode(c);
-    c.wait=Math.max(0,c.wait-dt);
+    c.wait=Math.max(0,c.wait-dt); medicStep(c,dt);
     c.scan-=dt;
     if(isUnder(c.x) && !isUnder(game.hero.x)) bringUp(c);
     if(!signal) { c.task="No signal: a control mast needs power"; continue; }

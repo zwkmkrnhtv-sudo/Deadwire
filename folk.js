@@ -379,10 +379,10 @@ function giveFood(p) {
   return earn(p.group,PEOPLES[p.group].kind==="shy"?9:6)||.5*(g.standing<100);
 }
 // A doctor sees you once a day, for nothing.
-const canHeal=p=>p.role==="medic" && standingFolk(p) && p.hp>p.maxHp*.3 && game.folk.groups[p.group].healed!==game.day && game.hero.hp<SETTINGS.hero.hp-1;
+const canHeal=p=>p.role==="medic" && standingFolk(p) && p.hp>p.maxHp*.3 && game.folk.groups[p.group].healed!==game.day && (game.hero.hp<hpMost()-1 || sickness()>0 || game.hero.cut>0);
 function healAt(p) {
   if (!canHeal(p)) return false;
-  game.folk.groups[p.group].healed=game.day; game.hero.hp=SETTINGS.hero.hp; happened("eat",game.hero.x,game.hero.z);
+  game.folk.groups[p.group].healed=game.day; wellAgain(game.hero); game.hero.hp=SETTINGS.hero.hp; happened("eat",game.hero.x,game.hero.z);
   return true;
 }
 

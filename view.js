@@ -105,6 +105,8 @@ const SOFT_NODES=new Set(["herbs","berries","mushrooms","hay"]);
 function showEvent({ type, x, z, more }) {
   if (flat) return;
   if (type==="pop") { showBlow(more,x,z,true); if (!dropBody(more)) { dropSimply(more); dustAt(x,.4,z,0x9a937a,4,1.1,.9,.2); } }
+  if (type==="jolt") { puff(x,.8,z,0xbfe0ff,9,5,.05); puff(x,1.1,z,0xffe2a0,5,4,.04); dustAt(x,.1,z,0x9a8a6c,3,1,.8,.25); }
+  if (type==="splash") { puff(x+Math.sin(game.hero.angle)*.7,.2,z+Math.cos(game.hero.angle)*.7,0xa9c4c8,10,3,.05); poseOf(game.hero).tap=1; }
   if (type==="fall") { dustAt(x,.2,z,0x9a8a6c,9,1.6,1.4,.4); for (const c of LEAF_COLORS) puff(x,.3,z,c,6,5,.1); }
   if (type==="pulled") { pullOut(more); dustAt(x,.1,z,0x9a8a6c,4,1.4,1,.3); poseOf(game.hero).tap=1; }
   if (type==="found") { for (let i=0;i<3;i++) puff(x,.8,z,[0xffc069,0xffe0a0,0xd9782c][i],7,4,.06); poseOf(game.hero).tap=1; }
@@ -224,7 +226,7 @@ function drawGame(dt, time, input) {
     const ground=elevation(piece.x,piece.z), indoors=homeInterior(flatX(piece.x),piece.z), base=ground+(indoors && !levelOf(piece.x)?HOME_FLOOR:0), spread=SETTINGS.pieces[piece.kind].size && footprint(piece.kind,piece.rotation);
     const thin=JOINS.has(piece.kind);
     if (health<.75 && !thin && SETTINGS.pieces[piece.kind].solid) for (const [a,b] of spread?cellsOf(piece.kind,piece.cx,piece.cz,piece.rotation):[[piece.cx,piece.cz]]) instance("damage",a*2,base,b*2,piece.rotation+a*2+b);
-    if (piece.kind==="plot" && piece.growth>=1) instance("ripe",piece.x,base,piece.z,0);
+    if (piece.kind==="plot" && piece.growth>=1 && !sproutOf(piece)) instance("ripe",piece.x,base,piece.z,0);
     if (!indoors && piece.kind!=="pit") addMatrix("contactBox",flatMatrix(piece.x,piece.z,0,...(spread?[spread[0]*1.22,spread[1]*1.24]:thin?armsOf(piece)===5?[1.45,.7]:armsOf(piece)===10?[.7,1.45]:[1.2,1.2]:[1.5,1.5]),.045));
     if (piece.kind==="campfire" || piece.kind==="fireplace") {
       const hearth=piece.kind==="fireplace";
@@ -255,7 +257,7 @@ function drawGame(dt, time, input) {
     if (drawFort(piece,base,health,dt,time) || drawYard(piece,base,dt,time)) continue;
     modelsFor(piece.kind).forEach((name, i) => {
       if (piece.kind === "plot" && i) {
-        if (piece.planted) instance(name,piece.x,base+.2,piece.z,0,1,0,0,.24+piece.growth);
+        if (piece.planted) instance(sproutOf(piece)||name,piece.x,base+.2,piece.z,0,1,0,0,.24+piece.growth);
         return;
       }
       // Only the top part of a turret turns, and a damaged piece is a shorter piece.

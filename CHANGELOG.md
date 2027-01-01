@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.66.0: Looking after yourself (Jan 1)
+
+Stage 2 of Arsenal and industry (ARSENAL.md). You still start with nothing but the axe in the cabin.
+- **Wounds:** a blow can open one. It bleeds until you bind it, and one of the infected can pass the infection on. That grows slowly, makes you weak, and ends with herb tea, antiseptic, antibiotics, a doctor or your own medical bench. None of it can kill you by itself. Armor and a leather coat help, and worlds with a calm difficulty have less of it.
+- **Food, water and medicine do more:** clean water brings your breath back faster, soup and stew keep you going, painkillers soften blows, a stimulant shot takes away all tiredness for half a minute. Small signs under your bars show what is at work and for how long.
+- **Water:** fill up at any lake or river and boil it, press it through a filter, or take it out of your rain tank once a day.
+- **You choose what grows:** vegetables, healing herbs, flax for cloth, or sunflowers for oil. One press sows every empty plot around you. Companions go on sowing what was there before. The beds have real soil now.
+- **Four things to wear that you make yourself,** and that you see on your character: a long leather coat, a camouflage cloak, a respirator that stops gas, and a tool belt.
+- **For your base:** a medical bench, a water purifier, a motion alarm that tells you from where they come, an electric fence that throws them back while it has power, and an industrial battery.
+- **Four technologies:** Medicine, Tailoring, Clean water and High voltage. The last one needs a book from Graywater Works; a radio signal and a letter lead you there.
+- **Companions** can carry a medic's bag and look after your wounds.
+- The traders and the doctors' people have herbs and medicine, and clinics, bathrooms and military places have some too.
+
 ## 0.65.1: Four more from Onyx (Jan 1)
 
 Each was tried out first with a test that failed, then fixed.

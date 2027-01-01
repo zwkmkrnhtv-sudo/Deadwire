@@ -77,6 +77,9 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `teammenu.js` | The companions menu and what its buttons do |
 | `traps.js` | What each trap does |
 | `guns.js` | Guns, their parts, ammunition, aiming, loading, noise, where they are found. No drawing |
+| `health.js` | Wounds, infection, what food, water and medicine do, water from the shore, what you can sow, clothes you sew. No drawing |
+| `guardworks.js` | The medical bench, purifier, alarm, electric fence, big battery, and what you learn for them. No drawing |
+| `kitart.js`, `carehud.js` | How all of that looks, sounds and shows on the screen, and the page where you choose what to sow |
 | `gunart.js`, `gunhud.js`, `gunmenu.js` | The models of guns and parts; sound, flash, cases, laser and rounds on the screen; the page where you change parts |
 | `combat.js` | Blows, arrows, thrown things, what a hit does |
 | `animals.js` | Deer, rabbits, boar: where they live, how they flee and fight |

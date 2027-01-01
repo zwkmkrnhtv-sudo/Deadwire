@@ -147,10 +147,11 @@ function detailHTML(at) {
   if (item.room) facts.push("+"+item.room+" slots");
   if (item.eat) facts.push("Food +"+item.eat);
   if (item.heal) facts.push("Health +"+item.heal);
+  facts.push(...careFacts(item));
   if (item.life) facts.push("Condition "+percent(lifeShare(stack)));
   if (at.box==="gear") buttons.push(act("off","Take off"));
   else {
-    if (at.box==="pack" && (item.eat||item.heal)) buttons.push(act("eat",item.eat?"Eat":"Use"));
+    if (at.box==="pack" && goodToTake(item)) buttons.push(act("eat",takeWord(item)));
     if (at.box==="pack" && item.wear) buttons.push(act("wear","Wear"));
     if (at.box==="pack" && !openBox && isGun(stack)) buttons.push(act("custom","Customize"));
     if (at.box==="pack" && !openBox && item.mount && gunForPart(stack.key)) buttons.push(act("tryon","Try it on the "+itemName(gunForPart(stack.key).key)));
@@ -262,7 +263,7 @@ function techHTML() {
 // ---------- What the buttons do ----------
 
 const ACT={
-  eat:at=>consume(+at.i)||(note="You don't need that now."),
+  eat:at=>{ if (!consume(+at.i)) note="You don't need that now."; else if (!stackAt(at)) chosen=null; },
   wear:at=>{ if (!wear(+at.i)) note="Your pack is too full to swap that."; else chosen=null; },
   off:at=>{ if (!takeOff(at.i)) note="Your pack is too full. Make room first."; else chosen=null; },
   fix:at=>fixStack(stackAt(at))||(note="You need a "+itemName(fixedWith(stackAt(at).key)).toLowerCase()+". Make one under Craft."),
@@ -357,6 +358,7 @@ function setupMenus() {
     }
     if (button.dataset.talk) { talkPressed(button.dataset.talk,button.dataset.at); for (const event of game.events.splice(0)) tellPlayer(event); if (panel) renderMenu(); return; }
     if (button.dataset.plan) { planPressed(button.dataset.plan,button.dataset.key); return renderMenu(); }
+    if (button.dataset.crop) { cropPressed(button); if (panel) renderMenu(); return; }
     if (button.dataset.home) { homePressed(button); for (const event of game.events.splice(0)) tellPlayer(event); return; }
     if (box) return tapSlot({box,i},e.shiftKey);
     note="";
@@ -377,7 +379,9 @@ function setupMenus() {
 // Snapshot of the settlement while menus pause the world.
 function plantStatus(p) {
   if(p.paused) return "Paused";
-  if(p.kind==="bank") return Math.floor(p.charge||0)+" / "+POWER.capacity+" kJ";
+  if(SETTINGS.pieces[p.kind].holds) return Math.floor(p.charge||0)+" / "+SETTINGS.pieces[p.kind].holds+" kJ";
+  if(p.kind==="alarm") return isLive(p)?"Listening":"No power";
+  if(p.kind==="shockwire") return isLive(p)?"Live":"Waiting for somebody";
   if(p.kind==="solarRack") return game.phase==="day"?"Generating · "+POWER.solar+" kW":"Night · no sunlight";
   if(p.kind==="dynamo") return (p.powered?"Running":"Backup")+" · "+countBox(p.slots,"wood")+" wood · "+(p.fuel||0)+" s in burner";
   if(p.kind==="conveyor") {

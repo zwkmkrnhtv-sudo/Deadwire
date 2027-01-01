@@ -1,6 +1,6 @@
 // What companions wear: salvaged steel, webbing, leather and a small light, strapped on so that it bends with the body.
 // The kit is a figure of its own in livingpeople.js, made in tools/people. Each module shows its part of it.
-const KIT={ drive:1, frame:3, grip:4, worker:5, sensor:6, scout:7, hauler:8, cargo:9, guard:10, team:11 };
+const KIT={ drive:1, frame:3, grip:4, worker:5, sensor:6, scout:7, hauler:8, cargo:9, guard:10, team:11, medic:12 };
 const KIT_TEAMS=hue(0x808080,0xb0532f,0x4f7f8a,0xb7a55e), KIT_LIGHT=[new THREE.Color(.75,1.5,.42),new THREE.Color(1.9,.42,.12)];      // green: fine. red: worn out
 function kitParts(f) {
   let on=0;

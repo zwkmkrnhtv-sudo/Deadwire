@@ -1,6 +1,6 @@
 # hero_new.py : the survivor. One body with everything you can put on; the game shows the pieces you wear.
 import sys; from survivors import *; from dead_ones import *; import raiders
-HAIR_,JACKET,BIG,LAMP,TRAIL,SHIRT,HANDL,HANDR=1,5,8,9,11,13,16,17
+HAIR_,JACKET,BIG,LAMP,TRAIL,SHIRT,HANDL,HANDR=1,5,8,9,11,13,16,17; RESP,CLOAK_,COAT,TBELT=18,19,20,21
 def half(o,side):                      # only the left or the right one
     c=o.copy(); c.data=o.data.copy(); bpy.context.scene.collection.objects.link(c); drop_idx(c,points(c)[:,0]*side<0); return c
 def headlamp(s):
@@ -38,7 +38,7 @@ def hero():
     ro=[ringroll(s,sh,i) for i in(1,-1)]; s.add(glue('rolls',*ro),'cotton',hx(0x6b5238),dye=2,part=SHIRT,tris=240,far=50,spread=1)
     pk=glue('chestpk',*[panel('cp',(sd*.095,1.335,.15),.105,.115,t,thick=.012,face=(sd*.25,0,1)) for sd in(1,-1)],*[panel('hp',(sd*.115,1.03,.15),.125,.125,t,thick=.014,face=(sd*.4,0,1)) for sd in(1,-1)]); s.add(pk,'canvas',hx(0x5b5a40),dye=2,part=JACKET,tris=330,far=60,spread=2)
     pk=glue('shirtpk',panel('sp',(.085,1.335,.15),.095,.105,ts,thick=.007,face=(.2,0,1))); s.add(pk,'cotton',hx(0x6b5238),dye=2,part=SHIRT,tris=70,far=0,spread=2)
-    cg=glue('cargo',*[panel('p',(sd*.2,.715,.0),.155,.18,tree(tr),face=(sd,0,.25)) for sd in(1,-1)]); s.add(cg,'canvas',hx(0x6d6149),dye=3,tris=210,far=44,spread=2)
+    cg=glue('cargo',*[panel('p',(sd*.2,.715,.0),.155,.18,tree(tr),face=(sd,0,.25)) for sd in(1,-1)]); s.add(cg,'canvas',hx(0x6d6149),dye=3,tris=210,far=44,spread=2); s.cargo=cg
     be,bu=belt(s,y=.992,t=tree(tr,un)); s.add(be,'leather',hx(0x3a2b1e),tris=100,far=24,spread=2); s.add(bu,'metal',hx(0x8a8271),tris=40,far=0,bone=0)
     fo=skinpart(s,'forearms',(b.W13[:,3:7].sum(1)>.5)&(b.P[:,1]<1.17)&(b.P[:,1]>.915)); s.add(fo,'skin',(.40,.265,.185),dye=1,tris=260,far=50,part=SHIRT)
     gl=gloves(s,y=.945,fat=.005)
@@ -57,7 +57,28 @@ def hero():
     flat=(points(tr),faces(tr)); gs=[]
     for i in(8,11): gs.append(wraps(s,i,.33,.12,4,.045,flat,seed=i,r=.12))
     s.add(glue('gaiters',*gs),'canvas',hx(0x6a5f48),part=TRAIL,tris=460,far=90,spread=1,dirt=1.5)
-    return s
+    more(s,t2); return s
+def more(s,t):           # what you can sew yourself: a respirator, a tool belt, a long leather coat and a torn cloak
+    toolbelt(s,t,part=TBELT); respirator(s,RESP)
+    kept=list(s.under); s.under=[o for o in s.under if o.name.split('.')[0] not in('shirt','jacket')]+[s.cargo]
+    co=top(s,'coat',hem=1.02,base=.030,loose=.85,open_=.050,rib=False,longer=1.04,frames=46,bendy=1.1,mass=.6,damp=9,skirt=(.56,.075,16,1.07,.95)); lip(co,.010); s.under.remove(co) if co in s.under else None; tc=tree(co)
+    s.add(co,'leather',hx(0x4a3322),part=COAT,tris=1500,far=300,skirt=(.99,.64),draw=coatline,wear=1.5,dirt=.9); cl=collar(s,'ccol',y=1.505,high=.066,t=tc,out=.026,gap=.46); s.add(cl,'leather',hx(0x4a3322),part=COAT,tris=150,far=40,spread=2)
+    be,bu=belt(s,y=1.05,wide=.050,t=tc); s.add(be,'leather',hx(0x2c1d13),part=COAT,tris=100,far=24,spread=2); s.add(bu,'metal',hx(0x9a8a62),part=COAT,tris=40,far=0,bone=0)
+    s.under=kept; cloak(s,0x4d5238,part=CLOAK_,low=.90,dye=0); camo(s.pieces[-1]); hk=cowl(s,'cowlh',y=1.49,fat=.032,rolls=2,seed=5); s.add(hk,'wool',lin_(0x4d5238),part=CLOAK_,tris=260,far=60,spread=3); camo(s.pieces[-1])
+def camo(piece):         # patches of earth and dry grass, dyed by hand
+    old=piece.get('draw')
+    def d(q):
+        if old: old(q)
+        over_(q,S(noise(q['pos'],9,31,3),.54,.60)*.8,(.085,.060,.036)); over_(q,S(noise(q['pos'],12,77,3),.60,.66)*.75,(.24,.21,.11)); tint_(q,S(noise(q['pos'],40,5,2),.5,.7)*.3,(.6,.6,.55))
+    piece['draw']=d
+def respirator(s,part):  # a half mask over nose and mouth, with a filter on each side
+    ex,ey,ez=s.eye; who=lambda P,w:(w[:,2]>.5)&(P[:,2]>.085)&(P[:,1]<ey-.030)&(P[:,1]>ey-.108)&(np.abs(P[:,0])<.050)
+    o=headwrap(s,'halfmask',who,lambda p:.014+.012*S(.045-abs(p[0]),0,.04),smooth=16,after=5); lip(o,.006); t=tree(o); cans=[]
+    c,n=snap(t,(0,ey-.072,ez+.10)); n=unit(V3([0,-.25,1])); cans.append(rod(c-n*.010,c+n*.014,.021,.019,16))
+    for sd in(1,-1):
+        q,m=snap(t,(sd*.046,ey-.072,ez+.05)); m=unit(V3([sd*.9,-.20,.45])); cans+=[rod(q-m*.008,q+m*.010,.016,.016,12),rod(q+m*.008,q+m*.030,.031,.031,20),rod(q+m*.028,q+m*.033,.025,.025,16)]
+    b=tree(s.body); st=[strap('rs',[(.092*math.sin(a),y+.01*math.cos(a),.03+.11*math.cos(a)) for a in np.linspace(.8,2*math.pi-.8,14)],.013,b,thick=.003,off=.004) for y in(ey-.020,ey-.074)]
+    s.add(o,'rubber',hx(0x35383a),part=part,tris=340,far=60,bone=2,sharp=1.3); s.add(glue('rcans',*cans),'paint',hx(0x6a3b32),part=part,tris=260,far=50,bone=2); s.add(glue('rstraps',*st),'rubber',hx(0x1f1e1c),part=part,tris=90,far=0,bone=2,sharp=.7)
 def guard():     # a soldier of the site, still in armor
     s=infected('deadguard',{'caucasian-male-young':.5,'african-male-young':.5,'male-young-maxmuscle-averageweight':.5,'male-young-averagemuscle-averageweight':.5},'skin_middleage_caucasian_male_bare.jpg',(.33,.255,.19),hair=0x1c1814,thick=.005,seed=90,leg=.20); s.light=.85; low_(s,0x4d5640,'canvas',seed=91,loose=.85,low=.15,ragged=.05,boot=.25,bc=0x241f1b)
     up_(s,'coat',0x4d5640,'canvas',hem=.94,wrist=.92,base=.020,seed=92,deep=.05,dr=(coatline,)); t2=s.tree()

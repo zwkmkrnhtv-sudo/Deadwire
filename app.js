@@ -100,8 +100,8 @@ function useNearby(target) {
   const hero=game.hero;
   if (!playing || panel || game.swing || hero.resting>0) return;
   const item=target?.kind?target:localAction(), inHand=ITEMS[input.tool];
-  if (inHand && (inHand.eat||inHand.heal) && !item) {
-    if (!consume()) say(inHand.eat && hero.hunger>=100?"Not hungry":"Already healthy");
+  if (goodToTake(inHand) && (!item || item.kind==="shore" && helpOf(inHand))) {
+    if (!consume()) say(inHand.eat && hero.hunger>=100?"Not hungry":"You don't need that now");
     if (!held()) equip(game.selected);
     return;
   }
@@ -125,9 +125,11 @@ function useNearby(target) {
   if (item.kind==="bench") return openMenu("Crafting");
   if (item.kind==="campfire" || item.kind==="fireplace") { craftGroup="Food"; return openMenu("Crafting"); }
   if (item.kind==="tower") { const up=hero.tower; return say(interact(item)?up?"Down again":"Up on the watchtower. Use your bow":"Step clear"); }
-  if (item.kind==="tank") return say("Waters every plot within "+SETTINGS.pieces.tank.reach+" m");
+  if (item.kind==="shore") return interact(item) ? gained({rawwater:SCOOP}) : say("Pack full");
+  if (item.kind==="tank") return tankFull(item) ? interact(item) ? gained({water:TANK_GIVES}) : say("Pack full") : say("Empty until tomorrow. It waters every plot within "+SETTINGS.pieces.tank.reach+" m");
   if (SETTINGS.pieces[item.kind]?.crop) {
     const seeds=cropOf(item.kind).seeds;
+    if (!item.planted && canChoose()) return openMenu("Crops",item);
     if (!item.planted) return say(interact(item)?"Seeds planted":seeds>1?"You need "+seeds+" seeds":"You need seeds. Herbs have them.");
     if (item.growth<1 && !item.fed && carried("fertilizer")) return interact(item) && say("Fertilized. "+Math.floor(item.growth*100)+"% grown");
     if (item.growth<1) return say("Growing "+Math.floor(item.growth*100)+"%");
@@ -272,7 +274,7 @@ function footsteps() {
 let knockedAt=-1e9;                       // when you were last told about somebody at the door
 function tellPlayer(event) {
   const {type,x,z,more}=event;
-  if (gunEvent(event)) return;
+  if (gunEvent(event) || careEvent(event)) return;
   const heard=blowSound(event);
   if (heard) playSound(...heard); else playSound(type==="door" && !more?"doorshut":type==="pound" && more.metal?"poundmetal":type,x,z);
   if (type==="pound") { beatenDoor(x,z); if (Math.random()<.4) playSound("groan",x,z); if (more.inside && more.first && performance.now()-knockedAt>15000) { knockedAt=performance.now(); say("Something is beating on the door"); } }
@@ -349,6 +351,7 @@ function drawBars(dt) {
   setBar("hungerBar",hero.hunger/100);
   setBar("staminaBar",hero.stamina/100);
   drawStance(dt);
+  drawAils(dt);
   const minutes=Math.floor((day?360:1080)+game.elapsed*720/phaseLength())%1440;
   setText("phase",`Day ${game.day} · ${pad(Math.floor(minutes/60))}:${pad(minutes%60)}`);
   setText("region",district(hero.x,hero.z));
@@ -365,8 +368,8 @@ function drawBars(dt) {
   setText("task",game.swing?"":game.jobs[0]?itemName(game.jobs[0].key)+" · "+Math.ceil(game.jobs[0].left)+" s":item?.planted?"Crop "+Math.floor(item.growth*100)+"%":"");
   setBar("swingBar",game.swing?1-game.swing/swingTime():0);
   el("swing").hidden=!game.swing;
-  const eats=!item && inHand && (inHand.eat||inHand.heal);
-  const action=eats?(inHand.eat?"Eat":"Use"):["gate","door","houseDoor","entry","siteDoor"].includes(item?.kind)?(item.open?"Close":"Open"):
+  const eats=goodToTake(inHand) && (!item || item.kind==="shore" && helpOf(inHand));
+  const action=eats?takeWord(inHand):item?.kind==="shore"?"Fill up":item?.kind==="tank" && tankFull(item)?"Take water":["gate","door","houseDoor","entry","siteDoor"].includes(item?.kind)?(item.open?"Close":"Open"):
     item?.kind==="page"?"Read":item?.kind==="folk"?isTrader(item.who)?"Trade":"Talk":item?.slots && item.kind!=="pickup"?"Open":({bank:"Power",solarRack:"Power",conveyor:"Inspect",scopeDesk:"Research",cell12:"Inspect",rigBench:"Modify",tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",greenhouse:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",tower:hero.tower?"Climb down":"Climb up",bench:"Craft",find:"Take",hatch:"Go down",stairs:"Go up",generator:"Switch on",console:found(bunkerNow()?.note)?"Open door":"Read",card:"Take",cardDoor:bunkerNow() && bunkerState(bunkerNow().key).card?"Open":"Look",speaker:"Cut cable",cell:found("helmet")?"Fit helmet":"Look",cage:item?cageNeeds(item)||"Baited":"",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
       radioPost:waitingSignal() && game.radio.fixed?"Listen":"Radio",
       radio:!game.radio.fixed?(RADIO_PARTS.every(found)?"Fix":"Look"):waitingSignal()?"Listen":"Radio"})[item?.kind]||(item?trapNeeds(item)||"Salvage":"");

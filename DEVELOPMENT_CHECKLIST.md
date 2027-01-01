@@ -10,6 +10,7 @@
 
 ## Arsenal and industry (ARSENAL.md)
 - [x] Stage 1 (0.65): guns, attachments, condition, ammunition, aiming through a scope. Played on a test computer with mouse and touch, not on a real phone; sounds only checked by numbers
+- [x] Stage 2 (0.66): wounds, medicine, water, crops, clothes, electric defenses. Played on a test computer with mouse and touch, not on a real phone
 - [ ] Stage 2: crafting and research that each have a use
 - [ ] Stage 3: production lines
 - [ ] Stage 4: clearer menus, nothing lost or doubled

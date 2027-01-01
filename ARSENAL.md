@@ -22,6 +22,7 @@ Look at which kinds of survival crafting HumanitZ has, then make our own where t
 supplies; medicine and treatment of infection; clothes, backpacks and protection; farming, cooking and clean water;
 electronics, electrical equipment and stored power; workshop machines; made-up weapon parts, ammunition and repair kits;
 companion equipment and modules.
+- [x] Medicine and treatment, clean water and cooking, farming with a choice, clothes you make yourself, electric defenses and big batteries, a medic's bag for companions (0.66).
 - Abstract game recipes, research and rare blueprints. Never real instructions for making weapons, never another game's assets.
 - Every new item has a useful role. No dozens of pointless materials.
 

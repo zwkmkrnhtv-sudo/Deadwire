@@ -213,9 +213,9 @@ function powerStep(group) {
     const spec=SETTINGS.pieces[p.kind];
     if(p.paused) continue;
     if(p.kind==="solarRack" && game.phase==="day") { solar+=POWER.solar; p.powered=true; }
-    if(p.kind==="bank") banks.push(p);
+    if(spec.holds) banks.push(p);
     if(p.kind==="dynamo" && (p.fuel>0 || countBox(p.slots,"wood"))) engines.push(p);
-    if(spec.makes && (p.job || nextJob(p)) || spec.always || spec.shines && darkNow()) loads.push({cost:spec.kw,p});
+    if(spec.makes && (p.job || nextJob(p)) || spec.always || spec.guards && fenceBusy(p) || spec.shines && darkNow()) loads.push({cost:spec.kw,p});
   }
   for(const p of group) if(p.kind==="conveyor") {
     const route=conveyorRoute(p);
@@ -237,7 +237,7 @@ function powerStep(group) {
   }
   let balance=(solar-spent)*POWER.step;
   for(const b of banks) {
-    const charge=b.charge||0, change=Math.max(-charge,Math.min(POWER.capacity-charge,balance));
+    const charge=b.charge||0, change=Math.max(-charge,Math.min(SETTINGS.pieces[b.kind].holds-charge,balance));
     b.charge=charge+change; balance-=change;
     b.powered=change!==0;
   }

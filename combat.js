@@ -41,8 +41,8 @@ function updateAttack(dt,controls) {
   if (isGun(stack)) return fireGun(stack);
   if (item?.gun) return fire(stack,item.gun);
   if (item?.throw) return throwIt(stack,item.throw,controls);
-  const spec=meleeOf(stack), tired=hero.stamina<spec.stamina;
-  hero.stamina=Math.max(0,hero.stamina-spec.stamina);
+  const spec=meleeOf(stack), tired=hero.stamina<spec.stamina && !feels("rush");
+  if (!feels("rush")) hero.stamina=Math.max(0,hero.stamina-spec.stamina);
   hero.attack={t:0,whole:spec.time*(tired?1.6:1),lands:spec.lands,heavy:spec.force,run:!!hero.running,with:stack||null};
   happened("swing",hero.x,hero.z,stack?.key);
 }

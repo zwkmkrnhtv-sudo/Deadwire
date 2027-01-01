@@ -297,7 +297,7 @@ function localAction() {
   if (page) return page;
   const somebody=folkInReach();
   if (somebody) return somebody;
-  const item=nearby();
+  const item=nearby() || shoreHere();
   const door=doorAction();
   if (door && (!item || !door.open || Math.hypot(x-item.x,z-item.z)>Math.hypot(x-door.x,z-door.z))) return door;
   const home=homeAction();

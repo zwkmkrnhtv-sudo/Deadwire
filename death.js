@@ -69,6 +69,7 @@ function respawn() {
   growLand();
   for (const [a, b] of [[0, 4], [0, -8], [4, 0], [-4, 0], [0, 2], [2, 0], [0, -2], [-2, 0]])
     if (!walkBlocked(at.x + a, at.z + b, .5)) { hero.x = at.x + a; hero.z = at.z + b; break; }
+  wellAgain(hero);
   Object.assign(hero, { dead: null, resting: 0, hp: SETTINGS.hero.hp, stamina: 100, hunger: Math.max(hero.hunger, DEATH.hunger), calm: 0, safe: DEATH.calm, angle: 0 });
   for (const z of game.zombies) if (z.roam) { z.after = 0; z.mad = 0; }
   growLand();

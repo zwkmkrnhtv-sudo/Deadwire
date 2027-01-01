@@ -72,9 +72,8 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.63 | What Onyx found: the nine worst bugs, each with a test | live |
 | 0.64 | Everybody new: bandits, survivors, companions, infected and you, made the same way (CHARACTERS.md); Onyx's other 13 findings | live |
 | 0.65 | Arsenal and industry 1: seven guns, twelve parts you can see, a page to change them, condition, ammunition, noise, a longer view through a scope | live |
-| next | **Arsenal and industry** (ARSENAL.md) 2: more useful crafting, clothes, medicine, farming and electronics, with research and blueprints | next |
-| then | 2: crafting and research: medicine, clothing, farming, electronics, rare blueprints | planned |
-| then | 3: from hand work to production lines that companions supply | planned |
+| 0.66 | Arsenal and industry 2: wounds and medicine, clean water, four crops, four things to wear, medical bench, purifier, alarm, electric fence, big battery | live |
+| next | 3: from hand work to production lines that companions supply | next |
 | then | 4: clearer crafting and backpack menus, nothing lost or doubled | planned |
 | Later | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
