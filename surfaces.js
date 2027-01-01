@@ -112,7 +112,7 @@ const shared={
   moonlit:{value:0},
   surfaceMap:{value:pictureStack(SURFACES.map(()=>new Uint8Array([128,128,128,60])),1)}, clock:{value:0}, hero:{value:new THREE.Vector3()}, coverRadius:{value:22}, coverCentre:{value:new THREE.Vector2()},
   groundMask:{value:maskPicture()}, groundMap:{value:pictureStack([0,1,2,3].map(()=>new Uint8Array([84,74,52,128])),1)}, wet:{value:0},
-  studio:{value:0}, labelMap:{value:null}, clouds:{value:new THREE.Vector3()}, building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
+  studio:{value:0}, labelMap:{value:null}, clouds:{value:new THREE.Vector3()}, hole:{value:0}, building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
   sightMap:{value:null}, sightBox:{value:new THREE.Vector4()}, sightSpan:{value:new THREE.Vector2(999,-999)},     // darkness.js
 };
 
@@ -129,7 +129,7 @@ const SEE_THROUGH=`
   if(near>.9 && fromHero.y>-.5) {
     float aside=length(fromHero-toEye/eyeFar*near);
     float grain=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
-    if(smoothstep(.8,1.8,aside)<grain*.98+.01) discard;
+    if(smoothstep(.8+hole*3.5,1.8+hole*4.,aside)<grain*.98+.01) discard;
   }`;
 // Years of rain: dark runs down the walls, and patches of dirt and moss. Only on things that never move.
 const GRIME=`
@@ -227,7 +227,7 @@ function patch(material,key,change) {
     Object.assign(shader.uniforms,shared);
     shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vWorld;");
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>",
-      "#include <common>\nvarying vec3 vWorld;\nuniform vec3 hero;\nuniform vec4 mist;\nuniform vec2 hazeSpan;\nuniform sampler2D sightMap;\nuniform vec4 sightBox;\nuniform vec2 sightSpan;\nuniform vec3 clouds;\nuniform float dark,studio;");
+      "#include <common>\nvarying vec3 vWorld;\nuniform vec3 hero;\nuniform vec4 mist;\nuniform vec2 hazeSpan;\nuniform sampler2D sightMap;\nuniform vec4 sightBox;\nuniform vec2 sightSpan;\nuniform vec3 clouds;\nuniform float dark,studio,hole;");
     change(shader);
     shader.vertexShader=shader.vertexShader.replace("#include <project_vertex>","#include <project_vertex>"+WORLD_VERTEX);
     shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",HAZE);
