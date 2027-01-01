@@ -178,7 +178,8 @@ function readInput(dt=0) {
   // The button and the space bar turn you to whoever is closest. On a phone a tap does too.
   const foe=(input.striking || (input.using && !input.pointing)) && !building() && (nearestFoe(reachNow()+1.2) || (input.attack && nearestFoe(7)));
   if (foe) { input.aimX=foe.x; input.aimZ=foe.z; return; }
-  if (!input.pointing && !input.using) {
+  // Running, you look where you run. Otherwise you look where the mouse is, and walk any way you like.
+  if ((!input.pointing || game.hero.running) && !input.using) {
     const moving=input.moveX || input.moveZ;
     input.aimX=game.hero.x+(moving?input.moveX:Math.sin(game.hero.angle));
     input.aimZ=game.hero.z+(moving?input.moveZ:Math.cos(game.hero.angle));

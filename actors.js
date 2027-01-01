@@ -43,10 +43,12 @@ function poseOf(actor) {
   if (!pose) poses.set(actor,pose={x:actor.x,z:actor.z,phase:(actor.look||0)%7,yaw:actor.angle||0,speed:0,turn:0,busy:0,way:0,act:"",hit:0});
   return pose;
 }
-function follow(pose,actor,dt,quick) {
+function follow(pose,actor,dt,quick,scale=0) {       // scale: how big they are, for feet that are planted (feet.js)
   const dx=actor.x-pose.x, dz=actor.z-pose.z, far=Math.hypot(dx,dz);
-  pose.x=actor.x; pose.z=actor.z;
-  if (!dt || far>3) return;
+  pose.x=actor.x; pose.z=actor.z; pose.x0=flatX(actor.x); pose.scale=scale;
+  if (!scale || far>3 || pose.feet && Math.abs(pose.feet.L.x-pose.x0)+Math.abs(pose.feet.L.z-pose.z)>4) pose.feet=null;
+  if (scale) pose.ground=floorAt(actor.x,actor.z);
+  if (!dt || far>3) { if (scale) pose.feet||=newFeet(pose,actor,scale); return; }
   const before=pose.speed;
   pose.speed+=(far/dt-pose.speed)*(1-Math.exp(-dt*14));
   // Weight: the body leans into a start and back when it stops.
@@ -62,11 +64,13 @@ function follow(pose,actor,dt,quick) {
   pose.back=back;
   const swing=actor===game.hero?Math.min(.8,.25+pose.speed*.054):Math.min(.86,.27+pose.speed*.068);
   pose.swing=swing;
+  if (scale) { stepFeet(pose,actor,dt,scale,Math.abs(dx)>100?0:dx,dz); pose.phase=pose.feet.cycle*6.283+1.571; return; }
   pose.phase+=back*6.283*far/(4*LEG*Math.sin(swing)*(1+Math.max(0,pose.speed-4)*.13));
 }
 // Hips, knees and feet. limp makes one leg lag. Returns how far the hips come down so a foot is on the ground.
 function stride(pose,{limp=0,crouch=0,wide=0,speed=pose.speed,size=1,runs=3}={}) {
   const go=Math.min(1,speed/(1.1*size)), a=(pose.swing||.3)*go, run=Math.max(0,Math.min(1,(speed-runs)/4));
+  if (pose.feet) { pose.wide=wide; pose.limp=limp; return hipsOver(pose,crouch,run); }      // plantLegs bends them, just before the bones are placed
   let lowest=0;
   for (const s of sides) {
     const side=s>0?"L":"R", at=pose.phase+(s>0?0:Math.PI), drag=s>0?1-limp:1;
@@ -184,10 +188,10 @@ const floorAt=(x,z)=>elevation(x,z)+(homeInterior(x,z)?.27:0)+(game.layers.has("
 
 function animateHero(dt,time,input) {
   const hero=game.hero, pose=poseOf(hero), down=hero.resting>0, item=ITEMS[input.tool];
-  follow(pose,hero,dt,15);
+  follow(pose,hero,dt,15,down || hero.tower?0:FIGURE_SCALE);
   pose.sneak=(pose.sneak||0)+((hero.sneaking?1:0)-(pose.sneak||0))*Math.min(1,dt*9);
   const run=Math.min(1,pose.speed/8), breath=Math.sin(time*1.9)*(1-run);
-  let lift=stride(pose,{runs:4.3,crouch:.05+pose.sneak*.42+(game.swing && SETTINGS.tools[game.target?.kind]===""?.55:0)});
+  let lift=stride(pose,{runs:4.3,crouch:.05+pose.sneak*.78+(game.swing && SETTINGS.tools[game.target?.kind]===""?.55:0)});
   // What the hands are doing: a stroke, a held tool, a meal, or nothing.
   const kind=building()?"repair":input.tool, tapping=pose.tap>0;
   pose.tap=Math.max(0,(pose.tap||0)-dt*2.6);
@@ -225,9 +229,9 @@ function animateHero(dt,time,input) {
   // Standing for a while: look around, shift the weight from one leg to the other.
   const rest=smoother(clamp01(((pose.calm||0)-1.5)/1.5))*(stroke||blow||pose.aim>0||down?0:1), glance=rest*(.75*Math.sin(time*.37)*Math.max(0,Math.sin(time*.61+1))+.35*Math.sin(time*.9)*Math.max(0,Math.sin(time*.23))), shift=rest*Math.sin(time*.55);
   pose.open=Math.max(0,(pose.open||0)-dt*1.7);
-  const lean=.05+run*.2*(pose.back||1)+pose.push*.16+(shape?.[6]||0), twist=shape?.[7]||0, picking=game.swing && !stroke;
+  const lean=.05+pose.sneak*.3+run*.2*(pose.back||1)+pose.push*.16+(shape?.[6]||0), twist=shape?.[7]||0, picking=game.swing && !stroke;
   const step=Math.min(1,pose.speed/2)*(1-run*.5);
-  if (force) lift=stride(pose,{runs:4.3,crouch:.05+pose.sneak*.42+.13*force+.1*Math.max(0,drive)});
+  if (force) lift=stride(pose,{runs:4.3,crouch:.05+pose.sneak*.78+.13*force+.1*Math.max(0,drive)});
   bend(B.hips,run*.05+.1*drive+hit.f*.2,pose.way*.85+.07*step*Math.sin(pose.phase)+twist*.28,-pose.turn*.5+.045*step*Math.cos(pose.phase)+shift*.045-hit.l*.2);
   bend(B.chest,hit.f*.55+lean+breath*.012+(picking?.6:0)+(pose.open?.12*Math.sin(pose.open*Math.PI):0),-pose.way*.85+twist*.8+hit.s*.5-(.1*run+.09*step)*Math.sin(pose.phase)+glance*.25,.03*Math.sin(pose.phase)*run-pose.turn*.4-.04*step*Math.cos(pose.phase)-shift*.05-hit.l*.5);
   bend(B.head,-hit.vf*.5-lean*.75-(picking?.1:0)+rest*.05*Math.sin(time*.8),-twist*.7+glance*.8,-shift*.03);
@@ -251,7 +255,9 @@ function animateHero(dt,time,input) {
     bend(B.chest,.1); bend(B.head,.1,.5,0); bend(B.hips);
     root=rootAt(hero,pose.yaw,FIGURE_SCALE,.16,-1.5); lift=0;
   } else root=rootAt(hero,pose.yaw,FIGURE_SCALE);
-  placeBones(bends,HERO_SIZE,hipMove.set(0,lift,.13*drive));
+  hipMove.set(0,lift,.13*drive);
+  if (pose.feet) plantLegs(pose,HERO_SIZE,hipMove);
+  placeBones(bends,HERO_SIZE,hipMove);
   drawFigure("survivor",root,{dyes:heroLook(),parts:heroParts(),flash:Math.max(0,pose.hit-=dt)*.5});
   if (hold && !down) {
     boneLocal.multiplyMatrices(root,boneFrames[B.chest]).multiply(toolM);
@@ -319,7 +325,7 @@ function lookOf(actor) {
 // Sets the pose somebody is in right now, and returns where they stand.
 function poseInfected(actor,dt,time) {
   const pose=poseOf(actor), l=lookOf(actor), size=l.scale/FIGURE_SCALE, n=l.n, stunned=Math.min(1,Math.max(0,actor.stun||0)*4);
-  follow(pose,actor,dt,7);
+  follow(pose,actor,dt,7,actor.rising>0 || actor.over?0:l.scale);
   reel(actor,pose,dt);
   const g=l.gait, sways=g==="stagger"?1:g==="halting"?.5:0, reeling=stunned*.5*Math.sin(time*7+n)+sways*(.6*Math.sin(pose.phase*.5+n)+.4*Math.sin(time*1.1+n*3))*Math.min(1,pose.speed*1.5+.25);
   const run=Math.min(1,pose.speed/3.6), sway=Math.sin(pose.phase), rise=Math.max(0,actor.rising||0);
@@ -342,7 +348,9 @@ function poseInfected(actor,dt,time) {
     else if (l.arms==="reach" || (l.arms==="one" && s>0)) { bend(a,-1.18+.12*w-lunge*.1-up*1.35+throwX*.4,-s*.12,s*.06+throwZ); bend(f,-.35-.12*w); }
     else { bend(a,-.3-.4*s*sway*run-lunge*.95-(s>0?.22:0)*(n%3)-up*2+throwX,0,s*(.16+.05*(n%4))+throwZ); bend(f,-.38-.1*w-(s<0?.3:0)*(n%2)); }
   }
-  placeBones(bends,l.sizes,hipMove.set(0,lift,.1*lunge-.05*up));
+  hipMove.set(0,lift,.1*lunge-.05*up);
+  if (pose.feet) plantLegs(pose,l.sizes,hipMove);
+  placeBones(bends,l.sizes,hipMove);
   return rootAt(actor,pose.yaw,l.scale,-2*rise*size+(actor.over?climbHeight(actor):0));
 }
 function animateInfected(actor,dt,time) {
