@@ -281,6 +281,10 @@ function tellPlayer(event) {
   showEvent(event);
   countHorde(type);
   if (SETTINGS.yields[type]) gained(more);
+  if (more && typeof more==="object" && (BOXES[type] || SETTINGS.yields[type])) { const news=planNews(more); if (news) say(news); }
+  if (type==="plandone") { planLook={}; }
+  if (type==="visitor") say(more[0]+" from "+PEOPLES[more[1]].name+" is at your gate, with things to trade");
+  if (type==="visitleft") say(more+" went on before the night");
   if (type==="empty") say("No arrows. Make some under Craft.");
   if (type==="goal") goalFlash=2.5;
   if (type==="crafted") gained({[more]:RECIPES[more]?.makes||1},"Made");
@@ -374,7 +378,9 @@ function drawBars(dt) {
   const goal=fieldGoal(options.hints!==false);
   setText("goalText",goal.text);
   setText("goalWay",goalWay(goal.at));
-  el("goal").hidden=!goal.text;
+  const plan=options.hints!==false || game.plans.length?planText():"";
+  setText("goalPlan",plan);
+  el("goal").hidden=!goal.text && !plan;
   el("goal").classList.toggle("fresh",goalFlash>0);
   el("goal").classList.toggle("hot",!!goal.hot);
   lookAround();

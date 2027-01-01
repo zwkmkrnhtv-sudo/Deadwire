@@ -1,7 +1,7 @@
 // What you run into on the way: people who need help, a camp nobody came back to, travellers, and sometimes a trick.
 // One thing at a time, never close to home. Drawing is in folkview.js.
 
-const MEET={ firstDay:2, rest:.8, look:25, near:62, far:96, end:150, home:120, place:46, wake:44, call:{ day:3, chance:.45, near:150, far:380, left:1.4 }, trap:6 };
+const MEET={ firstDay:2, rest:.8, look:25, near:62, far:96, end:150, home:120, place:46, wake:44, call:{ day:3, chance:.45, near:150, far:380, left:1.4 }, trap:6, visit:{ day:4, chance:.34 } };
 // Who is out there, by the camp they belong to. The name, the body, what they do and what they carry.
 const WANDERERS={
   landing:[["Teal","folk2","guard","bow"],["Corrie","folk4","hand",""],["Hob","folk1","guard","axe"],["Minnow","folk2","hand",""]],
@@ -39,7 +39,7 @@ function packMeet(m) {
   return {...m,people:m.people.map(p=>({id:p.id,group:p.group,name:p.name,model:p.model,role:p.role,weapon:p.weapon,hp:Math.round(p.hp),gone:p.gone,met:p.met,asked:p.asked,fed:p.fed,spot:p.spot,x:p.x,z:p.z,...(p.bait?{bait:true}:{}),...(p.hiding?{hiding:true}:{})}))};
 }
 function readMeet(saved) {
-  const known=["stand","camp","call","walk","trap"];
+  const known=["stand","camp","call","walk","trap","visit"];
   if (!saved || !known.includes(saved.kind) || ![saved.x,saved.z,saved.day].every(Number.isFinite) || !Array.isArray(saved.people)) return null;
   const people=saved.people.filter(p=>p && PEOPLES[p.group||saved.group] && Array.isArray(p.spot) && p.spot.slice(0,2).every(Number.isFinite));
   if (people.length!==saved.people.length || saved.kind==="camp" && !TALES[saved.tale]) return null;
@@ -81,7 +81,7 @@ function guests(kind,group,list,x,z,wide=1.8) {
 }
 const pickSome=(list,n)=>{ const from=[...list], out=[]; while (out.length<n && from.length) out.push(...from.splice(Math.floor(random()*from.length),1)); return out; };
 function startMeet(kind,at,more={}) {
-  const group=closestCamp(at.x,at.z), m={kind,x:at.x,z:at.z,day:game.day,group,stage:"wait",people:[],...more};
+  const group=more.group||closestCamp(at.x,at.z), m={kind,x:at.x,z:at.z,day:game.day,group,stage:"wait",people:[],...more};
   if (kind==="stand") m.people=guests(kind,group,[...pickSome(WANDERERS[group].filter(w=>w[2]==="guard"),1+Math.floor(random()*2)),...pickSome(WANDERERS[group].filter(w=>w[2]!=="guard"),1)],m.x,m.z);
   if (kind==="call") m.people=guests(kind,group,pickSome(WANDERERS[group].filter(w=>w[2]!=="guard"),1),m.x,m.z,.1);
   if (kind==="walk") { m.people=guests(kind,group,pickSome(WANDERERS[group],2+Math.floor(random()*2)),m.x,m.z,1); m.way=m.angle; }
@@ -107,6 +107,7 @@ function updateMeet(dt) {
   const {x,z}=surfaceSpot(), under=isUnder(hero.x);
   if (!m) { if (!under && !hero.dead) lookForMeet(x,z); return; }
   const far=under?999:Math.hypot(m.x-x,m.z-z);
+  if (m.kind==="visit") { if (nightNow() || game.day>m.day) { if (far<MEET.near) happened("visitleft",m.x,m.z,m.people[0].name); endMeet(); } return; }
   // It is over when you are gone, or when nobody came in time.
   if (m.kind==="call" && m.stage==="wait"?game.day+(nightNow()?.5:0)>m.day+MEET.call.left:far>(m.kind==="call" && m.stage==="wait"?1e9:MEET.end) || game.day>m.day+2) return endMeet();
   if (m.stage==="wait" && far<MEET.wake) wakeMeet(m);
@@ -135,8 +136,30 @@ function lookForMeet(x,z) {
   if (nightNow()) startMeet(roll<.5?"stand":"camp",at);
   else startMeet(roll<.36?"camp":roll<.68?"stand":roll<.88 || game.day<MEET.trap?"walk":"trap",at,{angle:ahead+Math.PI});
 }
-// At dawn somebody may call on the radio.
+// A place worth visiting: you have built something there, or patched up the cabin.
+const worthVisit=()=>game.houseLevel>0 || !!game.base || game.pieces.size+game.edges.size>=12;
+// A trader you have met before comes to your gate for the day, and brings something you are looking for.
+function visitHome() {
+  if (game.day<MEET.visit.day || hordeDay() || !worthVisit() || random()>MEET.visit.chance) return false;
+  const home=baseSpot(), met=["yard","fold"].filter(g=>game.folk.groups[g].met), group=met[Math.floor(random()*met.length)];
+  if (!group) return false;
+  for (let i=0;i<60;i++) {
+    const a=random()*6.283, d=10+i*.25, x=home.x+Math.sin(a)*d, z=home.z+Math.cos(a)*d, back=[x+Math.sin(a+1.2)*2,z+Math.cos(a+1.2)*2];
+    if ([[x,z],back].some(([px,pz])=>walkBlocked(px,pz,.6) || tooDeep(px,pz) || siteInside(px,pz)) || landHeight(x,z)-landHeight(home.x,home.z)>2) continue;
+    const m=startMeet("visit",{x,z},{group}), list=WANDERERS[group];
+    m.people=guests("visit",group,[list.find(w=>w[2]==="trader"),list.find(w=>w[2]==="guard")],x,z,0);
+    m.people.forEach((p,n)=>{ p.spot=[...(n?back:[x,z]),home.x,home.z,n?"guard":"stand"]; p.x=p.spot[0]; p.z=p.spot[1]; });
+    m.stage="on"; m.since=game.played;
+    const goods=stallOf(m.people[0]).goods, p=planNow();
+    for (const n of p?planLacks(p):[]) if (worthOf(n.key) && !GATHER[n.key]) goods[n.key]=Math.max(goods[n.key]||0,Math.min(n.need-n.own,20));
+    happened("visitor",x,z,[m.people[0].name,group]);
+    return true;
+  }
+  return false;
+}
+// At dawn somebody may come by, or call on the radio.
 function meetDawn() {
+  if (!game.meet && visitHome()) return;
   if (game.meet || game.day<MEET.call.day || !game.radio.fixed || game.meetRest>0 || hordeDay() || random()>MEET.call.chance) return;
   const home=baseSpot(), at=meetSpot(home.x,home.z,MEET.call.near,MEET.call.far);
   if (at) { startMeet("call",at); happened("calls",home.x,home.z,game.meet.people[0].name); }

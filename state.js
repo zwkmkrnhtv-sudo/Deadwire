@@ -117,6 +117,7 @@ function makeWhole(state) {
   whole.radio = { ...blank.radio, ...state.radio };
   whole.folk = makeFolk(state.folk);
   whole.meet = readMeet(state.meet);
+  whole.plans = readPlans(state.plans);
   whole.meetRest = Number.isFinite(state.meetRest) ? state.meetRest : 0;
   whole.rules = { ...DIFFICULTIES.Survivor, ...state.rules };
   whole.difficulty = state.difficulty || "Survivor";

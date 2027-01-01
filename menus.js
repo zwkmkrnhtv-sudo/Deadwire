@@ -109,7 +109,7 @@ function closeMenu() {
   lastBelt="";
   redraw=true;
 }
-const MENUS={Production:productionHTML,Companions:labHTML,Settlement:settlementHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML,Papers:papersHTML,Talk:talkHTML,Page:pageHTML};
+const MENUS={Production:productionHTML,Companions:labHTML,Settlement:settlementHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML,Papers:papersHTML,Talk:talkHTML,Page:pageHTML,Plans:plansHTML};
 function renderMenu() {
   const names=Object.entries(TABS);
   el("tabs").innerHTML=names.map(([key,[label,path]])=>`<button data-go="${key}" aria-pressed="${panel===key}" title="${label} (${keyName(keyFor(key))})"><svg viewBox="0 0 24 24">${path}</svg><span>${label}</span></button>`).join("");
@@ -197,9 +197,9 @@ function craftingHTML() {
     const no=whyNotCraft(key), item=ITEMS[madeBy(key)];
     let most=0;
     if (!no) for (most=1;most<10 && affordable(scaled(r.needs,most+1));) most++;
-    return `<div class="entry ${no?"off":""}">${itemIcon(madeBy(key))}<span><b class="r${item.rare}">${item.name}${r.makes>1?" ×"+r.makes:""}</b><small>${needsHTML(r.needs)}${r.tools?" · With "+toolsHTML(r.tools):""}</small>
+    return withPin(`<div class="entry ${no?"off":""}">${itemIcon(madeBy(key))}<span><b class="r${item.rare}">${item.name}${r.makes>1?" ×"+r.makes:""}</b><small>${needsHTML(r.needs)}${r.tools?" · With "+toolsHTML(r.tools):""}</small>
       <small>${item.about}${item.melee||item.gun?" Damage "+(item.melee||item.gun).damage+".":""} ${r.time}s${r.at?" · "+pieceName(r.at):""}</small>${no==="Need more"?lookFor(r.needs):""}</span>
-      <span class="buy">${no?`<i>${no}</i>`:`<button data-craft="${key}" data-n="1">Make</button>${most>1?`<button data-craft="${key}" data-n="${most}">×${most}</button>`:""}`}</span></div>`;
+      <span class="buy">${no?`<i>${no}</i>`:`<button data-craft="${key}" data-n="1">Make</button>${most>1?`<button data-craft="${key}" data-n="${most}">×${most}</button>`:""}`}</span></div>`,"recipe",key,!no && !planned("recipe",key));
   }).join("");
   const queue=game.jobs.map((job,i)=>`<button class="job" data-cancel="${i}" title="Tap to cancel">${itemIcon(madeBy(job.key))}<b>${job.n}</b>${i?"":`<s data-job style="width:${percent(jobShare(job))}"></s>`}</button>`).join("");
   return `<div class="queue">${queue||"<small>Nothing being made. Up to "+QUEUE+" jobs can wait here.</small>"}${queue?"<small>Tap a job to cancel it</small>":""}</div>
@@ -224,16 +224,16 @@ function cabinHTML() {
   if (!next) return `<div class="entry done"><span><b>${now.name}</b><small>${now.about}</small></span><i>Finished</i></div>`;
   const step=game.houseLevel+1, no=whyNotHouse();
   if (step>1 && !flat) houseModels("cabin"+step);
-  return `<button class="entry ${no?"off":""}" data-act="cabin">${pieceIcon("home"+step)}<span><b>Your cabin: ${next.name.toLowerCase()}</b><small>${needsHTML(houseCost())}${next.tools?" · With "+toolsHTML(next.tools):""}</small>${no==="Need more"?lookFor(houseCost()):""}
-    <small>${next.about}</small><small>${next.gives} · Health ${next.hp}</small></span><i>${no==="Need more"?"":no||"Build it"}</i></button>${note?`<p class="note">${note}</p>`:""}`;
+  return withPin(`<button class="entry ${no?"off":""}" data-act="cabin">${pieceIcon("home"+step)}<span><b>Your cabin: ${next.name.toLowerCase()}</b><small>${needsHTML(houseCost())}${next.tools?" · With "+toolsHTML(next.tools):""}</small>${no==="Need more"?lookFor(houseCost()):""}
+    <small>${next.about}</small><small>${next.gives} · Health ${next.hp}</small></span><i>${no==="Need more"?"":no||"Build it"}</i></button>`,"cabin","cabin",!no && !planned("cabin","cabin"))+`${note?`<p class="note">${note}</p>`:""}`;
 }
 function buildingHTML() {
   const all=Object.entries(SETTINGS.pieces).filter(([,s])=>s.cat), tabs=CATEGORIES.filter(c=>all.some(([,s])=>s.cat===c));
   if (!tabs.includes(category)) category=tabs[0];
   const cards=all.filter(([,s])=>s.cat===category).map(([kind,s])=>{
     const lacks=s.find && !found(s.find), locked=!knows(s.tech) || lacks, ok=!locked && affordable(priceOf(kind)) && !missingTool(s.tools);
-    return `<button class="entry ${ok?"":"off"}" data-place="${kind}" ${locked?"disabled":""}>${pieceIcon(kind)}<span><b>${s.name}</b><small>${needsHTML(priceOf(kind))}${s.tools?" · With "+toolsHTML(s.tools):""}</small>${locked?"":lookFor(priceOf(kind))}
-      <small>${s.about}</small><small>${pieceFacts(kind)}</small>${locked?`<small class="lock">${lacks?"Find "+FINDS[s.find].name.toLowerCase():"Learn "+TECHS[s.tech].name}</small>`:""}</span></button>`;
+    return withPin(`<button class="entry ${ok?"":"off"}" data-place="${kind}" ${locked?"disabled":""}>${pieceIcon(kind)}<span><b>${s.name}</b><small>${needsHTML(priceOf(kind))}${s.tools?" · With "+toolsHTML(s.tools):""}</small>${locked?"":lookFor(priceOf(kind))}
+      <small>${s.about}</small><small>${pieceFacts(kind)}</small>${locked?`<small class="lock">${lacks?"Find "+FINDS[s.find].name.toLowerCase():"Learn "+TECHS[s.tech].name}</small>`:""}</span></button>`,"piece",kind,ok && !planned("piece",kind));
   }).join("");
   return `<div class="tabs"><button data-place="repair">Repair</button><button data-place="upgrade">Upgrade</button><button data-place="remove">Remove</button><button data-place="renovate" ${yourHouse()?"":"disabled"}>Renovate</button>${settlementOpen()?'<button data-go="Settlement">Your places</button>':""}</div>
     <div class="tabs">${tabs.map(k=>`<button data-tab="${k}" aria-pressed="${category===k}">${k}</button>`).join("")}</div><div class="list">${category==="Structures"?claimHTML()+cabinHTML():category==="Furniture"?roomsHTML():""}${cards}</div>`;
@@ -247,8 +247,8 @@ function techHTML() {
     if (!list.length) return "";
     return `<h3>${branch}</h3><div class="list">`+list.map(([key,t])=>{
       const no=whyNotLearn(key), needs=(t.needs||[]).filter(n=>!game.learned.has(n)).map(n=>TECHS[n].name);
-      return `<button class="entry ${no==="Learned"?"done":no?"off":""}" data-tech="${key}" ${no?"disabled":""}><span><b>${t.name}</b><small>${t.about}</small>
-        <small>${no==="Learned"?"":needs.length?"First: "+needs.join(", "):t.find && !found(t.find)?"First find: "+FINDS[t.find].name.toLowerCase():needsHTML(techCost(key))}</small>${no==="Need more"?lookFor(techCost(key)):""}</span><i>${no==="Learned"?"Learned":no==="Locked"?"Locked":no||"Learn"}</i></button>`;
+      return withPin(`<button class="entry ${no==="Learned"?"done":no?"off":""}" data-tech="${key}" ${no?"disabled":""}><span><b>${t.name}</b><small>${t.about}</small>
+        <small>${no==="Learned"?"":needs.length?"First: "+needs.join(", "):t.find && !found(t.find)?"First find: "+FINDS[t.find].name.toLowerCase():needsHTML(techCost(key))}</small>${no==="Need more"?lookFor(techCost(key)):""}</span><i>${no==="Learned"?"Learned":no==="Locked"?"Locked":no||"Learn"}</i></button>`,"tech",key,no==="Learned" || !no && !planned("tech",key));
     }).join("")+"</div>";
   }).join("");
 }
@@ -345,6 +345,7 @@ function setupMenus() {
       return;
     }
     if (button.dataset.talk) { talkPressed(button.dataset.talk,button.dataset.at); for (const event of game.events.splice(0)) tellPlayer(event); if (panel) renderMenu(); return; }
+    if (button.dataset.plan) { planPressed(button.dataset.plan,button.dataset.key); return renderMenu(); }
     if (button.dataset.home) { homePressed(button); for (const event of game.events.splice(0)) tellPlayer(event); return; }
     if (box) return tapSlot({box,i},e.shiftKey);
     note="";

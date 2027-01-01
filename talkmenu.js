@@ -33,6 +33,7 @@ function talkHTML() {
   return `<div class="talk">${head}${standingHTML(p.group)}
     <div class="row asks">${isTrader(p)?act("trade","Trade"):""}${p.role==="medic"?act("heal",canHeal(p)?"Patch me up":game.hero.hp<SETTINGS.hero.hp-1?"Patch me up · tomorrow again":"Patch me up · you are fine",!canHeal(p)):""}
       ${act("ask",p.asked===game.day?"Heard of any places? · tomorrow again":"Heard of any places?",p.asked===game.day)}${act("story","Tell me something")}
+      ${planWish()?act("where","Where do I find "+itemName(planWish().key).toLowerCase()+"?"+(p.asked===game.day?" · tomorrow again":""),p.asked===game.day):""}
       ${gift?act("food",p.fed===game.day?"Give food · had some today":"Give "+many(gift,giveN),p.fed===game.day):""}${act("bye","Goodbye")}</div>
     <p class="soft">${group.about}</p></div>`;
 }
@@ -60,10 +61,10 @@ function wareHTML(key,n,picked,price,what,at,extra="") {
   return `<button class="slot r${ITEMS[key].rare||0} ${picked?"chosen":""} ${extra}" data-talk="${what}" data-at="${at}" aria-label="${itemName(key)}" title="${itemName(key)} · worth ${money(price)}">${itemIcon(key)}<b>${picked?picked+"/":""}${n}</b><small>${money(price)}</small></button>`;
 }
 function tradeHTML(p) {
-  const wares=waresOf(p), hidden=hiddenWares(p), get=sumGet(p,deal.get), give=sumGive(p,deal.give), why=whyNoDeal(p,deal.get,deal.give), list=(all,name)=>all.length?all.map(([key,n,at])=>`<button data-talk="${name}" data-at="${at}" title="Take it off">${many(key,n)} ×</button>`).join(""):"<small>Nothing yet</small>";
+  const lacking=new Set(planNow()?planLacks(planNow()).map(n=>n.key):[]), wares=waresOf(p), hidden=hiddenWares(p), get=sumGet(p,deal.get), give=sumGive(p,deal.give), why=whyNoDeal(p,deal.get,deal.give), list=(all,name)=>all.length?all.map(([key,n,at])=>`<button data-talk="${name}" data-at="${at}" title="Take it off">${many(key,n)} ×</button>`).join(""):"<small>Nothing yet</small>";
   const gets=Object.entries(deal.get).map(([key,n])=>[key,n,key]), gives=Object.entries(deal.give).map(([i,n])=>[game.slots[i].key,n,i]);
   return `<h3>${p.name}'s table<span class="row"><button data-talk="back">Back</button></span></h3>
-    <div class="market"><div><div class="cells">${wares.map(({key,n})=>wareHTML(key,n,deal.get[key],askFor(p,key),"get",key)).join("")||'<small class="soft">Sold out. New goods come every few days.</small>'}</div>
+    <div class="market"><div><div class="cells">${wares.map(({key,n})=>wareHTML(key,n,deal.get[key],askFor(p,key),"get",key,lacking.has(key)?"wanted":"")).join("")||'<small class="soft">Sold out. New goods come every few days.</small>'}</div>
       <p class="soft">${hidden?`There is more under the table, for people ${PEOPLES[p.group].name} knows better. `:""}They are short of ${WARES[p.group].wants.map(k=>itemName(k).toLowerCase()).join(", ")}, and pay more for it.</p></div>
     <div><div class="cells">${game.slots.map((s,i)=>s && worthOf(s.key)?wareHTML(s.key,s.n,deal.give[i],paysFor(p,s),"give",i,WARES[p.group].wants.includes(s.key)?"wanted":""):"").join("")||'<small class="soft">You have nothing they want.</small>'}</div></div></div>
     <div class="offer"><div><b>You get · ${money(get)}</b><span class="row">${list(gets,"unget")}</span></div><div><b>You give · ${money(give)}</b><span class="row">${list(gives,"ungive")}</span></div>
@@ -86,6 +87,7 @@ function talkPressed(what,at) {
   if (what==="heal" && healAt(p)) reply(lineFor(p,"healed"));
   if (what==="story") reply(storyOf(p)||lineFor(p,"nothing"));
   if (what==="ask") { const r=askAbout(p); reply(r?rumorText(p,r):lineFor(p,"nothing")); if (r) dealNote=""; if (r) say(r.name+" is on your map"); }
+  if (what==="where") { const r=askWhere(p); reply(r?whereText(p,r):lineFor(p,"nothing")); if (r) say(r.name+" is on your map"); }
   if (what==="food") { const good=giveFood(p); reply(lineFor(p,good?"thanks":"full")); }
   if (what==="get") { const left=(stallOf(p).goods[at]||0)-(deal.get[at]||0), n=stepOf(at,left); if (n>0) deal.get[at]=(deal.get[at]||0)+n; playSound("click"); }
   if (what==="give") { const s=game.slots[at], n=stepOf(s.key,s.n-(deal.give[at]||0)); if (n>0) deal.give[at]=(deal.give[at]||0)+n; playSound("click"); }
