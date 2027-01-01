@@ -55,9 +55,9 @@ function groundMaterial(level) {
       vec4 mask=texture2D(groundMask,g/${WORLD_SIZE.toFixed(1)}+.5);
       vec4 grass=texture(groundMap,vec3(g/5.3,0.)), grassFar=texture(groundMap,vec3(g.yx/31.+.37,0.),3.2);
       grass.rgb*=1.9/(1.+dot(grass.rgb,vec3(4.6)));                      // pale blades must not shine
-      grass.rgb*=vec3(.84,.82,.70)*mix(vec3(1.),grassFar.rgb/vec3(.0825,.0803,.0284),.7);
+      grass.rgb*=vec3(.92,.89,.77)*mix(vec3(1.),grassFar.rgb/vec3(.0825,.0803,.0284),.7);
       vec4 dirt=texture(groundMap,vec3(g/4.6,1.)), gravel=texture(groundMap,vec3(g/3.4,2.)), litter=texture(groundMap,vec3(g/3.9,3.));
-      dirt.rgb*=vec3(.74,.72,.70)*(.75+.5*texture(groundMap,vec3(g.yx/17.3,1.)).a); litter.rgb*=vec3(.78,.76,.74); gravel.rgb*=.8;
+      dirt.rgb*=vec3(.69,.69,.69)*(.75+.5*texture(groundMap,vec3(g.yx/17.3,1.)).a); litter.rgb*=vec3(.78,.76,.74); gravel.rgb*=.8;
       // Lush in one place, dry in the next.
       grass.rgb*=mix(vec3(.74,.84,.72),vec3(1.26,1.15,.94),smoothstep(.2,.8,mask.a));
       // The higher material wins at the border, so grass grows into the dirt instead of fading into it.
@@ -72,7 +72,7 @@ function groundMaterial(level) {
       // The ground never quite dries: mud in the low spots, and puddles on bare earth that grow when it rains.
       float soak=max(wet,.4), deepest=texture(groundMap,vec3(g/27.+.19,1.),2.5).a+texture(groundMap,vec3(g.yx/9.3+.61,1.),2.).a*.6;
       diffuseColor.rgb*=1.-soak*(.3+.18*smoothstep(.62,.35,groundHeight));
-      pool=smoothstep(.0,.035,.205+.12*(soak-.4)-deepest-(groundHeight-.2)*.05)*smoothstep(.55,.8,max(mask.r,mask.g));
+      pool=smoothstep(.0,.05,.150+.17*(soak-.4)-deepest-(groundHeight-.2)*.05)*smoothstep(.55,.8,max(mask.r,mask.g));
       diffuseColor.rgb*=1.-.58*pool;
       if(building>.01) {
         vec2 line=abs(fract((g+1.)*.5+.5)-.5)*2., wide=fwidth(g);
@@ -87,7 +87,7 @@ function groundMaterial(level) {
     shader.fragmentShader=shader.fragmentShader.replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
       totalEmissiveRadiance+=mist.rgb*pool*(.10+.75*pow(1.-clamp(normalize(cameraPosition-vWorld).y,0.,1.),2.5));`);
     if(level!=="Low") shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_maps>",`
-      vec2 rise=vec2(dFdx(groundHeight),dFdy(groundHeight))*${HIGH.has(level)?".034":".03"}*(1.-pool);
+      vec2 rise=vec2(dFdx(groundHeight),dFdy(groundHeight))*${HIGH.has(level)?".026":".022"}*(1.-pool);
       vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
       vec3 rx=cross(sy,normal),ry=cross(normal,sx);
       float det=dot(sx,rx);
@@ -156,6 +156,9 @@ function addMatrix(kind,matrix) {
   batch.instanceMatrix.array.set(matrix.elements,batch.count++*16);
 }
 function instance(kind,x,y,z,yaw,scale=1,tilt=0,roll=0,tall=1) {
+  if(onScreen(flatX(x),y,z)) setDown(kind,x,y,z,yaw,scale,tilt,roll,tall);
+}
+function setDown(kind,x,y,z,yaw,scale=1,tilt=0,roll=0,tall=1) {       // the same for something big, that looked for itself whether you see it
   transform.position.set(flatX(x),y,z);
   transform.rotation.set(tilt,yaw,roll,"YXZ");
   transform.scale.set(scale,scale*tall,scale);
@@ -187,14 +190,14 @@ function flushInstances() {
 
 // how many for each square metre, and what decides where they grow
 const COVER={
-  grass:{many:7.5,grow:(s,n)=>(1.08-s.dirt*1.3-s.gravel*.6)*(1-s.litter*.62)*(.22+1.1*step01(.26,.62,n)),size:[.72,.75]},
+  grass:{many:7.5,grow:(s,n)=>(1.08-s.dirt*1.3-s.gravel*.6)*(1-s.litter*.62)*(.05+1.15*step01(.36,.6,n)),size:[.72,.75]},
   reeds:{many:.34,grow:(s,n,m)=>(1-s.dirt*1.5)*step01(.6,.74,m),size:[.55,.6]},
   weed:{many:.2,grow:(s,n,m)=>(1-s.dirt)*step01(.42,.6,n),size:[.5,.5]},
   fern:{many:.2,grow:s=>s.litter*(1-s.dirt),size:[.7,.6]},
   bush:{many:.026,grow:(s,n)=>(1-s.dirt*2)*step01(.4,.55,n),size:[.75,.7]},
   bushDry:{many:.018,grow:(s,n,m)=>(1-s.dirt*1.6)*step01(.4,.6,m),size:[.8,.7]},
   litter:{many:.09,grow:s=>s.litter*1.2,size:[.8,1],flat:true},
-  pebbles:{many:.24,grow:s=>s.dirt*.55+s.gravel*.7,size:[.7,.9]},
+  pebbles:{many:.1,grow:s=>s.dirt*.55+s.gravel*.7,size:[.7,.9]},
   twig:{many:.036,grow:s=>.25+s.litter,size:[.6,.6]},
   sapling:{many:.016,grow:(s,n)=>s.litter*(1-s.dirt*2)*step01(.3,.6,n),size:[.6,.9]},
   bramble:{many:.03,grow:(s,n,m)=>(.25+s.litter)*(1-s.dirt*2)*step01(.45,.62,m),size:[.7,.7]},
@@ -206,7 +209,7 @@ const COVER={
 };
 const BUSHY=new Set(["bush","bushDry","bramble","heath","sapling","log","stump","fern"]);      // wide enough to reach into the next square
 const coverKinds=new Set(Object.keys(COVER)), CELL=16, coverCells=new Map();
-const ripeTint=new THREE.Color(), dryTint=new THREE.Color(0x857a58), greenTint=new THREE.Color(0x5d6442), darkTint=new THREE.Color(0x454d33);
+const ripeTint=new THREE.Color(), dryTint=new THREE.Color(0x756d4c), greenTint=new THREE.Color(0x5d6442), darkTint=new THREE.Color(0x454d33);
 // A patch of sixteen by sixteen metres takes a while to grow, so it grows kind by kind: a little in each frame
 // while you are still on your way, and all at once only when you are already there.
 function coverCell(a,b) {
@@ -272,7 +275,7 @@ function* growCover(a,b) {
       matrices.push(...transform.matrix.elements);
       if(kind==="grass") ripeTint.copy(darkTint).lerp(greenTint,.25+.75*shade).lerp(dryTint,clamp01(s.tone*1.25-.2+shade*.34));
       else if(flat) ripeTint.setHex(0x86643f).lerp(dryTint,shade*.7);
-      else ripeTint.setScalar(.78+.42*shade);
+      else ripeTint.setScalar((.78+.42*shade)*(kind==="pebbles"?.68:1));
       colors.push(ripeTint.r,ripeTint.g,ripeTint.b);
     }
     cell[kind]=inBlocks(matrices,colors,a*CELL,b*CELL);

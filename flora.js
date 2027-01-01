@@ -56,12 +56,12 @@ function leafPictures() {
     list.sort((p,q)=>p[0]-q[0]);
     for(const [age,x,y,x2,y2,turn] of list) {
       line(x,y,x2,y2,stem*.4,grey(64,2));
-      const v=92+age*92+34*r(),warm=r()-.35;
+      const v=70+age*118+26*r(),warm=(r()-.35)*.7;
       for(const s of [-1,1]) if(r()<.94) { const t=turn+s*(.6+.5*r()),l=big*(.65+.55*r()); blade(x+Math.cos(t)*l,y+Math.sin(t)*l,l,l*.46,t,v*(.88+.24*r()),warm); }
     }
   };
-  cell(1,cluster(120,6.4,112,3));
-  cell(2,cluster(130,4.7,112,2.4));
+  cell(1,cluster(34,14,112,5));
+  cell(2,cluster(48,10,112,4));
   cell(3,()=>{                                              // a fern frond
     line(128,255,128,8,4,grey(120));
     for(let i=0;i<17;i++) for(const s of [-1,1]) {
@@ -106,7 +106,7 @@ function leafPictures() {
       while(y<end) { const x2=x+(r()-.5)*15,y2=y+9; line(x,y,x2,y2,2.5,grey(80,1)); for(let k=0;k<3;k++) leaf(x+(r()-.5)*22,y+(r()-.5)*11,7.5,5.5,r()*3,grey(85+130*r())); x=x2; y=y2; }
     }
   });
-  cell(11,cluster(46,5,106,2.4));
+  cell(11,cluster(26,8.5,108,4));
   const pixels=c.getImageData(0,0,canvas.width,canvas.height).data, data=new Uint8Array(pixels.length);
   // Give the empty parts a leaf color too, or a bright rim shows around every leaf from far away.
   for(let i=0;i<pixels.length;i+=4) {
@@ -161,19 +161,19 @@ class Plant {
       }
     }
     for(let i=0;i<cards;i++) {
-      const y=1-(i+.5)/cards*1.55, around=i*2.4+r()*.6, w=Math.sqrt(Math.max(0,1-y*y));
+      const y=1-(i+.5)/cards*1.3, around=i*2.4+r()*.6, w=Math.sqrt(Math.max(0,1-y*y));
       const out=V(Math.cos(around)*w,y*flat,Math.sin(around)*w);
-      const face=out.clone().add(V((r()-.5)*.9,.35+(r()-.5)*.5,(r()-.5)*.9)).normalize();
+      const face=out.clone().multiplyScalar(.8).add(V((r()-.5)*.5,.75+r()*.35,(r()-.5)*.5)).normalize();      // leaves turn to the light, and to you
       const right=UP.clone().cross(face).normalize().applyAxisAngle(face,r()*6.28), up=face.clone().cross(right);
       const half=size*(.62+.24*r()), at=middle.clone().addScaledVector(out,size*.55);
       const spots=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,b])=>at.clone().addScaledVector(right,a*half).addScaledVector(up,b*half));
       // In a tree each ball also takes light as a part of the whole crown.
       const normals=spots.map(s=>{ const n=s.clone().sub(middle).normalize(); if(crown) n.multiplyScalar(.6).add(s.clone().sub(crown.at).normalize().multiplyScalar(.8)); return n.add(V(0,.45,0)).normalize(); });
-      const shade=(.74+.3*r())*(crown?.66+.46*clamp01((at.y-crown.low)/crown.high):1);
-      this.card(spots,normals,color,spots.map(s=>shade*(.62+.42*clamp01((s.y-middle.y)/size*.6+.5))),cell);
+      const shade=(.78+.3*r())*(crown?.5+.66*clamp01((at.y-crown.low)/crown.high):1);
+      this.card(spots,normals,color,spots.map(s=>shade*(.5+.62*clamp01((s.y-middle.y)/size*.62+.46))),cell);
     }
     // Loose sprigs that stick out break up the outline.
-    if(heart) for(let i=0;i<Math.ceil(cards*.7);i++) {
+    if(heart) for(let i=0;i<Math.ceil(cards*.45);i++) {
       const a=r()*6.283,y=r()*1.3-.45,w=Math.sqrt(1-Math.min(.95,y*y)),out=V(Math.cos(a)*w,y*flat,Math.sin(a)*w).normalize(),side=out.clone().cross(V(r()-.5,r()+.2,r()-.5)).normalize();
       const from=middle.clone().addScaledVector(out,size*.62),to=middle.clone().addScaledVector(out,size*(1.18+.5*r())).add(V(0,-.12*size*r(),0)),half=size*(.24+.14*r()),n=out.clone().add(V(0,.5,0)).normalize(),s=.72+.36*r();
       const e=(at,k)=>at.clone().addScaledVector(side,k*half);
@@ -218,7 +218,7 @@ function growFir(seed,{tall=7.4,wide=2.1,tiers=12,color=0x586a48,bare=0,arms=8}=
   }
   return plant.geometry();
 }
-function growBroad(seed,{tall=5.6,wide=1.75,color=0x60673f,second=0x525b3a,cell=LEAF.broad,birch=false,balls=17,cards=10,ball=.92}={}) {
+function growBroad(seed,{tall=5.6,wide=1.75,color=0x606d4a,second=0x526041,cell=LEAF.broad,birch=false,balls=14,cards=10,ball=1.02}={}) {
   const plant=new Plant(seed),r=plant.random,bark=tint(birch?0xc9c4b4:0x7a6857),leaves=[tint(color),tint(second)];
   const thick=birch?.17:.29, fork=V((r()-.5)*.3,tall*.42,(r()-.5)*.3);
   plant.tube(V(0,-.2,0),fork,thick*1.25,thick*.8,bark,7,birch);
@@ -305,13 +305,13 @@ function growIvy() {
 const FLORA={
   fir:()=>growFir(3), fir2:()=>growFir(19,{tall:8.6,wide:1.8,tiers:13,color:0x576b52}),
   fir3:()=>growFir(41,{tall:5.4,wide:1.75,tiers:9,color:0x6b7b4d}), firOld:()=>growFir(77,{tall:7.6,wide:1.7,tiers:10,color:0x74734a,bare:.45,arms:6}),
-  oak:()=>growBroad(5), oak2:()=>growBroad(23,{tall:6.4,wide:2,color:0x5b6539,second:0x6c6c44,balls:19}),
-  gold:()=>growBroad(61,{color:0x7a7256,second:0x676448,balls:18,tall:5.9}),
-  birch:()=>growBroad(9,{tall:6.6,wide:1.15,color:0x777845,second:0x686b40,cell:LEAF.small,birch:true,balls:16,ball:.72}),
+  oak:()=>growBroad(5), oak2:()=>growBroad(23,{tall:6.4,wide:2,color:0x586745,second:0x676e4d,balls:16}),
+  gold:()=>growBroad(61,{color:0x847852,second:0x716f4c,balls:15,tall:5.9}),
+  birch:()=>growBroad(9,{tall:6.6,wide:1.15,color:0x7d7d54,second:0x6b734d,cell:LEAF.small,birch:true,balls:14,ball:.8}),
   deadTree:()=>growDead(8), deadTree2:()=>growDead(31,6.4),
   firFar:()=>growFir(3,{tiers:6,arms:5,wide:2.3}), oakFar:()=>growBroad(5,{balls:4,cards:6,ball:1.7}),
-  berries:()=>growBush(31,0x4d6138,0x5c6b40,LEAF.small,.62,6),
-  bush:()=>growBush(4,0x58633f,0x687047,LEAF.small), bushDry:()=>growBush(12,0x7d7454,0x6a6746,LEAF.sprig,.5,4),
+  berries:()=>growBush(31,0x4d5e3e,0x5a6947,LEAF.small,.62,6),
+  bush:()=>growBush(4,0x546444,0x65724f,LEAF.small), bushDry:()=>growBush(12,0x737151,0x636748,LEAF.sprig,.5,4),
   fern:()=>growRing(2,{cell:LEAF.fern,count:7,long:.95,wide:.27,rise:.42,color:0x6d7a4c,bend:.45}),
   reeds:()=>growRing(6,{cell:LEAF.reeds,count:4,long:1,wide:.5,rise:.88,color:0x8f8d66,bend:.2}),
   weed:()=>growRing(7,{cell:LEAF.weed,count:3,long:1.1,wide:.36,rise:.95,color:0x78785f,bend:.1}),

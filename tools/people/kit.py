@@ -133,3 +133,18 @@ def low(q): return (1,0,float(np.clip((1.12-q[1])/.12,0,1))) if q[1]<1.12 else 1
 pieces.append(Sew().strap(path,.036,low,.006,(.55,.85,.0)).piece(cloth(128,1.5,.4),tint=tone(0x5a4c36),part=15,sharp=.7))
 s=Sew().lump(hip,(.045,.095,.125),0,.4,n=9,m=16,sag=.04).lump([hip[0]+.012,hip[1]+.03,hip[2]],(.042,.07,.13),0,.42,n=7,m=16,sag=.03)
 pieces.append(s.piece(cloth(256,1.4,.5,[(0,.3,1,.3)],folds=.8),tint=tone(0x5f5238),part=15,sharp=1.))
+
+# cargo pockets on both thighs, patches on the knees, and boots laced over the trousers
+s=Sew(); t=Sew(); g=Sew(); l=Sew()
+for side in(1,-1):
+    k=0 if side==1 else 3; thigh=7+k; shin=8+k
+    for y0,y1,o in((.77,.615,.02),):
+        rows=[]
+        for v,out in((0,.002),(.03,o),(.25,o+.004),(.3,o-.004),(.34,o+.003),(.9,o+.006),(1,.003)): A_=around(side*.1,.0,y0+(y1-y0)*v,side,side*.75,side*2.05,out,9); B_2=around(side*.1,.0,y0+(y1-y0)*v,side,side*.72,side*2.08,.0,9); rows.append([b if j in(0,8) else a for j,(a,b) in enumerate(zip(A_,B_2))])
+        s.grid(rows if side>0 else [r[::-1] for r in rows],thigh,flip=side<0)
+    rows=[[b if j in(0,len(q)-1) else a for j,(a,b) in enumerate(zip(q,around(side*.1,0,y,side,-.95,.95,-.001)))] for y,o in((.575,.0),(.56,.006),(.50,.008),(.44,.006),(.425,.0)) for q in [around(side*.1,0,y,side,-.95,.95,o)]]; t.grid(rows,shin)
+    g.grid([around(side*.101,-.012,y,side,-np.pi,np.pi,o,17) for y,o in((.265,-.002),(.258,.010),(.235,.011),(.225,.007),(.19,.0085),(.16,.0085),(.13,.009),(.105,.009),(.085,.003))],shin)
+    for y in(.24,.205,.17,.135): l.grid([around(side*.101,-.012,y+d,side,-.42,.42,o,5) for d,o in((.006,.008),(0,.013),(-.006,.008))],shin)
+pieces.append(s.piece(cloth(256,1.4,.35,[(0,.3,1,.3),(.04,0,.04,1),(.96,0,.96,1)],folds=.5),dye=D['legs'],tint=(1/.58,)*3,sharp=1.1))
+pieces.append(t.piece(cloth(128,1.6,.3,[(.05,0,.05,1),(.95,0,.95,1)]),dye=D['legs'],tint=(1/.8,)*3,sharp=1.))
+pieces.append(g.piece(cloth(128,.4,.5,[(0,.2,1,.2)],folds=.4),dye=D['boots'],tint=(1/.55,)*3,rough=.6,sharp=1)); pieces.append(l.piece(cloth(64),tint=tone(0x9a8a68),sharp=.6))

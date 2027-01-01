@@ -46,20 +46,8 @@ const BOOK_SHELF=[timber(PINE,.34,.06,1.6,-2.6,1.95,-1.0),timber(PINE,.34,.06,1.
 const HANGING_LAMP=[pipe(0x33393a,.04,.9,0,2.72,-3),["cone",0x7a6236,[.6,.3,.6],[0,2.25,-3],[0,0,0],"metal"],
   canvas(0x5e3a30,2.6,.02,1.7,.4,.31,-4.2,0,3),canvas(0x8a7a5c,2.1,.022,1.25,.4,.312,-4.2,0,3),
   timber(PINE,.9,.05,.3,1.8,1.95,-6.62),...repeat(4,i=>["tube",[0x8a5a40,0x5c6649,0xb0743a][i%3],[.16,.22,.16],[1.5+i*.2,2.09,-6.62],[0,0,0],"metal"])];
-// Somebody lived here before you: coats, boots, firewood, a map with notes on it. All against the walls, so nothing is in the way.
-const CABIN_LIFE=[
-  timber(PINE,.06,.12,1.1,-2.74,1.95,-2.9),...repeat(4,i=>pipe(0x4b504d,.03,.12,-2.68,1.93,-3.3+i*.27,0,0,80)),canvas(0x5a5038,.16,.95,.46,-2.62,1.42,-3.28,0,0,2),canvas(0x46505a,.14,.8,.4,-2.63,1.5,-2.76,0,0,3),part(cord([[-2.64,1.9,-2.5],[-2.6,1.5,-2.62],[-2.58,1.2,-2.5],[-2.6,1.5,-2.38],[-2.64,1.9,-2.48]],.045,16),0x94845a,"cloth"),
-  ...[-2.42,-2.2].map((x,i)=>canvas(0x3a2e25,.12,.2,.3,x,.41,2.3+i*.05,0,i*14)),...[-2.42,-2.2].map((x,i)=>canvas(0x3a2e25,.12,.26,.13,x-.0,.52,2.2+i*.05,0,i*14)),canvas(0x6a5a44,.9,.02,.55,-.1,.315,2.42,0,2),
-  ...repeat(9,i=>["tube",[0x6f5843,0x7a6249,0x5f4c3a][i%3],[.17,.62,.17],[2.42,.4+Math.floor(i/3)*.16,1.55+(i%3)*.18+Math.floor(i/3)*.05],[0,0,90],"wood"]),...repeat(9,i=>["tube",0x9a7f5c,[.13,.63,.13],[2.42,.4+Math.floor(i/3)*.16,1.55+(i%3)*.18+Math.floor(i/3)*.05],[0,0,90],"wood"]),
-  canvas(0xa39a7c,.012,.62,.86,2.76,1.62,1.75,0,0,1),...repeat(6,i=>plainBox([0x7a3a2c,0x4f6058,0x6d5a48][i%3],.014,.05+.1*(i%2),.12+.05*(i%3),2.752,1.42+.075*i,1.5+wobble(i,.24),0)),plainBox(0x7a2520,.016,.04,.04,2.748,1.72,1.86),plainBox(0x7a2520,.016,.04,.04,2.748,1.5,1.62),
-  canvas(0x9a937e,.012,.34,.26,2.76,1.6,-2.5),plainBox(0x7a3a2c,.014,.1,.26,2.753,1.72,-2.5),...repeat(3,i=>plainBox(0x6d6b63,.014,.012,.2,2.752,1.62-i*.06,-2.5)),
-  pipe(0x59605f,.32,.3,-.35,.45,-6.35,0,0,0),pipe(0x3d5550,.28,.02,-.35,.55,-6.35),part(cord([[-.5,.6,-6.35],[-.45,.78,-6.35],[-.35,.83,-6.35],[-.25,.78,-6.35],[-.2,.6,-6.35]],.014,12),0x3a3f40,"metal"),
-  ...repeat(7,i=>canvas([0x9a9684,0x8a8674][i%2],.19,.006,.26,[-.6,.9,1.6,.2,-1.5,1.4,-.9][i],.309+.001*i,[1.3,.4,-2.6,-2.2,-2.7,2.2,-3.0][i],0,i*61)),...repeat(16,i=>canvas([0x6d5433,0x7a5a34,0x5f5a3a][i%3],.09,.006,.06,wobble(i,1.1),.308,2.0+wobble(i+4,.62),0,i*47)),
-  ...[[-1.1,-6.42,0x7a4438],[-.95,-6.5,0x59605f],[1.05,-3.55,0x5c6649]].map(([x,z,c],i)=>["tube",c,[.11,.15,.11],[x,i===2?.36:.385,z],[i===2?90:0,i*40,0],"metal"]),
-  pipe(0x33393a,.014,.34,-2.62,2.12,1.6),["tube",0x4b504d,[.17,.05,.17],[-2.62,1.95,1.6],[0,0,0],"metal"],["tube",0xb8864a,[.12,.16,.12],[-2.62,1.84,1.6],[0,0,0],"plain"],["tube",0x4b504d,[.18,.06,.18],[-2.62,1.73,1.6],[0,0,0],"metal"],
-];
 const HOME_STUFF=["homeStuff0","homeStuff1","homeStuff2","homeStuff3"];       // the stairs of the big cabin stand where the table was
-[[...MODELS.homeTable,...CABIN_LIFE],[...MODELS.homeTable,...CABIN_LIFE,...MADE_BED,...BOOK_SHELF],[...MODELS.homeTable,...MADE_BED,...BOOK_SHELF,...HANGING_LAMP],[...MADE_BED,...HANGING_LAMP]].forEach((more,i)=>{ MODELS[HOME_STUFF[i]]=[...MODELS.homeStuff,...more]; });
+[[...MODELS.homeTable,...HOME_SIDE_TABLE,...HOME_LIFE],[...MODELS.homeTable,...HOME_SIDE_TABLE,...HOME_LIFE],[...MODELS.homeTable,...HOME_SIDE_TABLE,...HOME_COUNTER,...HOME_RUG,...HOME_BED,...HOME_LEFT,...BOOK_SHELF,...HANGING_LAMP],[...HOME_COUNTER,...HOME_RUG,...HOME_BED,...HOME_LEFT,...HANGING_LAMP]].forEach((more,i)=>{ MODELS[HOME_STUFF[i]]=[...MODELS.homeStuff,...more]; });
 Object.assign(FURNITURE,{ doubleBed:[.85,.98], nightstand:[.24,.22], dresser:[.5,.24], braidedRug:[] });
 Object.assign(MODELS,{
   doubleBed:[timber(PINE,1.75,.34,2.0,0,.25,0),timber(PINE,1.8,1.0,.09,0,.6,-.97),timber(PINE,1.8,.5,.08,0,.4,.98),canvas(0xaaa58e,1.62,.22,1.86,0,.5,.02),canvas(0x3f5a5f,1.72,.14,1.3,0,.6,.28),canvas(0x9a8f76,1.74,.05,.24,0,.66,-.32),...sides.map(s=>canvas(0xb9b09a,.66,.17,.4,s*.4,.67,-.66,-8,s*4))],
@@ -86,6 +74,7 @@ function drawHome(inside,dt) {
   const built=step>1 && homeHouse(), near=Math.hypot(flatX(game.hero.x),game.hero.z+2)<options.distance+14;
   home.bulb.visible=!inside; home.homeGlow.visible=!inside && night>.12 && !built;
   home.homeStuff.visible=near && (inside || !built || game.doorOpen);
+  if (home.homeStuff.visible && up===0) drawHomeThings();
   for (const name of own) home[name].visible=!built;
   if (built) { if (near && up>=0) drawHouse(built,game.hero,dt); return; }
   if (homeHouse() && near && up>=0) drawHouse(homeHouse(),game.hero,dt);

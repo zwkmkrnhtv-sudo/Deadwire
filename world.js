@@ -195,8 +195,11 @@ function homeInterior(x,z) {
 }
 // What stands in your cabin: the bed, the radio's table, the trunk, and the side table until the stairs take its place.
 // Middle, half as wide, half as deep.
-const HOME_BLOCKS=[[-1.69,-4.94,.84,1.5],[1.78,-6.18,.73,.36],[1.78,-4.35,.62,.45],[-2.2,.55,.48,.75]];
-const homeFurniture=(x,z,r)=>HOME_BLOCKS.some(([a,b,w,d],i)=>!(i===3 && game.houseLevel===3) && Math.abs(x-a)<w+r && Math.abs(z-b)<d+r);
+const HOME_BLOCKS=[[-1.69,-4.94,.84,1.5],[1.78,-6.18,.73,.36],[1.78,-4.35,.62,.45],[-2.2,.55,.48,.75],
+  [2.3,1.98,.38,.42],[-2.25,2.02,.42,.38],[-2.48,-2,.2,.46,-1],[2.4,-2.2,.26,.5,1]];       // the iron stove, the armchair, and two things that make way when you build on their square
+// The stairs of the big cabin need the room by the door. square: 1 or -1, where one of your own pieces can stand.
+const homeBlockStands=i=>!((i===3 || i===5) && game.houseLevel===3) && !(HOME_BLOCKS[i][4] && game.pieces.has(HOME_BLOCKS[i][4]+",-1"));
+const homeFurniture=(x,z,r)=>HOME_BLOCKS.some(([a,b,w,d],i)=>Math.abs(x-a)<w+r && Math.abs(z-b)<d+r && homeBlockStands(i));
 // Furniture and fireplaces out in the places without rooms, measured from their middle.
 const SITE_BLOCKS={ camp:[[1.7,1,.6,.6]] };
 function homeWall(x,z,radius) {

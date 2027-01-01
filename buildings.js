@@ -332,9 +332,10 @@ function renewModels(house) {
 }
 function drawHouse(house,hero,dt) {
   const {plan,kind,ox,oz}=house, at=flatX(hero.x), base=house.home?HOME_FLOOR:landHeight(house.x,house.z)+SILL, mine=siteInside(hero.x,hero.z)===house, level=levelOf(hero.x);
+  if (!mine && !onScreen(house.x,base+3,house.z,Math.hypot(house.wide,house.deep)+12)) return;
   houseModels(kind);
   if (house.oldKind) renewModels(house);
-  const show=(l,part)=>{ const full=`${kind}:${l}:${part}`, name=sameModel.get(full)||full; if (MODELS[name]) instance(name,ox,base+l*STOREY,oz,0); };
+  const show=(l,part)=>{ const full=`${kind}:${l}:${part}`, name=sameModel.get(full)||full; if (MODELS[name]) setDown(name,ox,base+l*STOREY,oz,0); };
   const seen=seenIn(house), beside=d=>{ const [a,b]=SIDE_WAY[d.side], i=(d.x-a)/2, j=(d.z-b)/2; return seen.has(cellOf(i,j)) || seen.has(cellOf(i+a,j+b)); };
   const doorsOf=(l,all=true)=>{ for (const d of plan.doors) if (d.level===l && (all || d.outer || beside(d)) && !(d.outer && plan.plan.look==="cabin0")) drawDoor(house,d,base+l*STOREY,dt); };
   const lines=(l,test)=>{ for (let j=plan.j0;j<plan.d;j++) if (test(0,j*2+1)) show(l,"X"+j); for (let i=plan.i0;i<plan.w;i++) if (test(i*2+1,0,1)) show(l,"Z"+i); };

@@ -223,8 +223,8 @@ function updateHero(dt, controls) {
     return updateAttack(dt, controls);
   }
   const was0 = { x: hero.x, z: hero.z };
-  if (!walkBlocked(x, hero.z, 0.5) && !atPit(x, hero.z, hero.x, hero.z)) hero.x = x;
-  if (!walkBlocked(hero.x, z, 0.5) && !atPit(hero.x, z, hero.x, hero.z)) hero.z = z;
+  if (!walkBlocked(x, hero.z, 0.5) && !propAhead(x, hero.z, hero.x, hero.z) && !atPit(x, hero.z, hero.x, hero.z)) hero.x = x;
+  if (!walkBlocked(hero.x, z, 0.5) && !propAhead(hero.x, z, hero.x, hero.z) && !atPit(hero.x, z, hero.x, hero.z)) hero.z = z;
   if (moveX || moveZ) throughDoor(hero, was0, moveX, moveZ, step);
   if (hero.x === was0.x && hero.z === was0.z && (moveX || moveZ)) stepClear(hero);      // never stuck for good
   const was = hero.x;

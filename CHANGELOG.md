@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.41: A closer look (Jan 1)
+
+**New**
+- Your starter cabin looks lived in: an iron stove, an armchair with a lamp, a patchwork quilt, a woven rug, curtains, a kitchen counter, a map on the wall and coats by the bed. What you built inside stays, and the wash tub and the log stack make way for your own pieces.
+- Each of the twelve infected has clothes you can tell apart from far away: a work vest, an apron, a raised hood, a beanie, a tie, suspenders, a jacket round the waist, a shoulder bag. The big one wears a leather apron.
+- Site Nine has a holding ring with torn clamps, coils, floodlights, test dummies, a watch window, computers and stretchers.
+- Leafy trees and bushes have bigger leaves that catch the light and are dark inside.
+
+**Better**
+- People have real shape again. The infected used to lose the folds of their clothes to spare triangles in eyes and hair.
+- The ground is calmer: no fine noise, fewer pebbles and puddles, grass in tufts with open patches between.
+- Nights have contrast: warm light from the cabin, fires and lamps, darker ground, and clothes keep their colors.
+- The camera stands a little closer. You can still zoom out as far as before.
+- The middle of Millbrook needs half as many draw calls and triangles, because what the camera can't see is left out.
+
 ## 0.40: Seeing them come (Jan 1)
 
 **Fixed**
