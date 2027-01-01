@@ -67,6 +67,7 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.58 | Life beyond the cabin 2 and 3: 52 people, bandits with a toll, patrols, six camps, trade thing for thing | done |
 | 0.59 | Life beyond the cabin 4: people in trouble, calls for help, camps nobody came back to, travellers, a trick | done |
 | 0.60 | Life beyond the cabin 5: plans that show what is missing and where to look, people who know, a trader at your gate | done |
+| 0.61 | Graphics: real foliage, every shop with its own goods, a weathered survivor, softer peeling walls | done |
 | Later | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |

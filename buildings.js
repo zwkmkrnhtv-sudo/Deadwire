@@ -386,7 +386,7 @@ function drawHouse(house,hero,dt) {
   const {edges}=floorOf(house,level), hides=(side,n)=>{ const eye=side==="E"?lens.toEyeX:lens.toEyeZ, back=n+(eye>0?0:1); if (Math.abs(eye)<.3) return false;
     for (let k=side==="E"?plan.j0:plan.i0;k<(side==="E"?plan.d:plan.w);k++) if (edges.has(side==="E"?n+","+k+",E":k+","+n+",S") && seen.has(side==="E"?cellOf(back,k):cellOf(k,back))) return true; return false; };
   lines(level,(x,z,z2)=>z2?(x-lx)*lens.toEyeX<.25 && !hides("E",(x-1)/2):(z-lz)*lens.toEyeZ<.25 && !hides("S",(z-1)/2));
-  for (const [model,i,j,side] of floorOf(house,level).plan.stuff) { const s=standAt(model,i,j,side); if (!roomSeen(house,ox+s.x+level*PAGE,oz+s.z)) continue; instance(model,ox+s.x,base+level*STOREY,oz+s.z,s.yaw); }
+  for (const [model,i,j,side] of floorOf(house,level).plan.stuff) { const s=standAt(model,i,j,side); if (!roomSeen(house,ox+s.x+level*PAGE,oz+s.z)) continue; instance(stocked(house,model),ox+s.x,base+level*STOREY,oz+s.z,s.yaw); }
 }
 // Ivy hangs from some of the walls.
 function houseIvy(house,y) {

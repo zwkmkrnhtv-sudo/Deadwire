@@ -161,12 +161,12 @@ const PLASTER=`
         vec2 at=vSurf.xy; float high=at.y;
         vec4 blot=texture(surfaceMap,vec3(at*.13+.37,3.)), fine=texture(surfaceMap,vec3(at*.41,3.)), run=texture(surfaceMap,vec3(at.x*.55,at.y*.045+.2,4.));
         float loose=blot.r*.62+fine.r*.38+.07*smoothstep(.5,.0,high)+.05*smoothstep(2.3,3.,high);
-        float off=smoothstep(PEEL,PEEL+.012,loose), lip=smoothstep(PEEL-.035,PEEL,loose)*(1.-off);
+        float edge=max(.012,fwidth(loose)*1.5), off=smoothstep(PEEL-edge*.35,PEEL+edge,loose)*(1.-.35*smoothstep(.02,.07,edge)), lip=smoothstep(PEEL-.035,PEEL,loose)*(1.-off)*(1.-smoothstep(.015,.05,edge));   // never sharper than a pixel
         base=diffuseColor.rgb*(.80+.40*grain.r);
         base*=mix(1.08,.74,smoothstep(.44,.66,run.r)*smoothstep(.2,2.6,high));                  // where water came down
         base=mix(base,base*vec3(.78,.66,.47),smoothstep(.50,.70,run.r+.10*(high-1.6))*.75);
         base=mix(base,base*1.16+.012,lip);
-        vec3 bare1=mix(vec3(.38,.34,.275),vec3(.23,.195,.155),smoothstep(PEEL+.05,PEEL+.11,loose))*(.55+.9*fine.r);
+        vec3 bare1=mix(vec3(.31,.275,.22),vec3(.20,.17,.135),smoothstep(PEEL+.05,PEEL+.11,loose))*(.55+.9*fine.r);
         base=mix(base,bare1,off);
         base*=1.-.35*smoothstep(PEEL+.03,PEEL,loose)*off;                                       // the paint left standing throws a little shadow
         base=mix(base,base*vec3(.46,.41,.34),(1.-smoothstep(.0,.55,high+(fine.r-.5)*.9))*.75);
