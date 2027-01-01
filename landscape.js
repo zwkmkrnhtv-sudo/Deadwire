@@ -17,24 +17,40 @@ function groundAt(x,z) {
   let site=0;
   for(const {2:sx,3:sz,house,pad=4} of sitesNear(x,z)) if(Math.abs(x-sx)<pad+7 && Math.abs(z-sz)<pad+7)
     site=Math.max(site,step01(4.6,.3,Math.max(0,beside(x-sx,z-sz,house?house.wide:4,house?house.deep:3))+(n1-.5)*4+(n2-.5)));
-  let tended=1;
+  let tended=1, lived=0;
   for (const key of placesNear(x,z)) {
     const far=outside(PLACES[key],x,z), look=PLACES[key].ground||"town", [near,,least,more,low,high]=PLACE_SOIL[look];
     if (far>=near) continue;
     if (look==="farm") tended=.3;
     let much=step01(near,-3,far)*(least+more*step01(low,high,n1));
+    if (PLACES[key].camp) { tended=Math.min(tended,.25); lived=trodden(PLACES[key],x,z,n1,n2); much=Math.max(much*.6,lived); }
     if (look==="town" && far<0) much*=1-.8*lawnAt(x,z);
     site=Math.max(site,much);
   }
   const bald=step01(.62,.8,n1*.62+n3*.42)*.85;
   soil.wet=0; soil.crop="";
-  if (!inHeart(x,z)) return wildSoil(x,z,n1,n2,n3,site,path,tended);
+  if (!inHeart(x,z)) { wildSoil(x,z,n1,n2,n3,site,path,tended); if (lived) { soil.gravel*=1-.72*Math.min(1,lived*1.4); soil.dirt=Math.max(soil.dirt,Math.min(1,lived*.95)); } return soil; }
   const wood=Math.max(step01(-10,-30,x),step01(.16,.45,Math.sin(x*.135)*Math.cos(z*.11)));
   soil.dirt=clamp01(Math.max(worn,yard,site*.75,bald,bareSpot(x,z,.5,n2)));
   soil.gravel=clamp01(Math.max(site*.8*step01(.25,.6,n2+site*.2),step01(34,48,x)*step01(.42,.7,n1)*.9,step01(2.4,1,path)*step01(.62,.85,n2)*.7));
   soil.litter=clamp01(wood*step01(.28,.62,n1*.6+n2*.4)*1.05*tended-worn);
   soil.tone=clamp01(n3*.62+n1*.26+n2*.16-.02);
   return soil;
+}
+
+// Where people live, they wear the ground down: around the fire, in front of what they use, and from one to the other.
+function trodden(camp,x,z,n1,n2) {
+  const rough=(n1-.5)*2.6+(n2-.5)*1.1, fires=camp.fires, uses=camp.uses||=camp.props.filter(([kind])=>/^(tent|stall|tarp|bench|campVan|trader|well|picnic|lookout)/.test(kind));
+  let worn=0;
+  for (const [fx,fz] of fires) {
+    worn=Math.max(worn,step01(6.2,2.2,Math.hypot(x-fx,z-fz)+rough));
+    for (const [,ux,uz] of uses) {
+      const dx=ux-fx, dz=uz-fz, t=clamp01(((x-fx)*dx+(z-fz)*dz)/(dx*dx+dz*dz)), off=Math.hypot(x-fx-dx*t,z-fz-dz*t);
+      if (off<4) worn=Math.max(worn,step01(2.1,.5,off+rough*.55)*.85);
+    }
+  }
+  for (const [,ux,uz] of uses) worn=Math.max(worn,step01(3.9,1.6,Math.hypot(x-ux,z-uz)+rough*.8)*.9);
+  return worn*(.8+.35*n2);
 }
 
 // Where the grass is dead, the earth shows through in places.
@@ -308,6 +324,7 @@ function* growCover(a,b) {
       for(const {2:sx,3:sz,house} of sitesNear(x,z)) { const d=beside(x-sx,z-sz,house?house.wide+.3:4.2,house?house.deep+.3:3.3); if(d<0?!house||nearFloor(house,x,z):false) inside=true; else if(d<5) near=Math.max(near,1-Math.max(0,d)/5); }
       if(inside || onAsphalt(x,z,.5) || shore(x,z)<.5) continue;
       const town=placeAt(x,z); if(town && (PLACES[town].ground||"town")==="town") near=Math.max(near,.5);
+      if(town && PLACES[town].camp && BUSHY.has(kind) && outside(PLACES[town],x,z)<-1) continue;      // they cleared it
       const s=groundAt(x,z);
       if(grow(s,worldNoise(x*.42+3,z*.42),worldNoise(x*.17+60,z*.17+20),near)<luck) continue;
       if(flat) flatMatrix(x,z,turn,grown,grown,.03);
@@ -478,7 +495,7 @@ function scatterRuins(hero,far) {
     if(d.x===tx && d.z===tz) instance("hold_"+d.slots[0].key,d.x+.05,1.09,d.z-.42,1.5,1,0,1.57);
     else if(only) instance("hold_"+d.slots[0].key,d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.32:.08),d.z-.3,2.2,1,0,1.53);
     else {
-      instance(hunted?"bundle":"crate",d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.31:.04),d.z,.4,hunted?1.2:.42);
+      instance(d.bag?"lootBag":hunted?"bundle":"crate",d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.31:.04),d.z,d.bag?d.x*7%6:.4,d.bag?1.15:hunted?1.2:.42);
       addMatrix("contact",flatMatrix(d.x,d.z,0,.7,.7));
     }
   }

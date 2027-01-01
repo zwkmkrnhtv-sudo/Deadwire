@@ -12,7 +12,7 @@ function packGame(one = game) {
   const { nodes, events, bullets, cages, target, swing, hero: { attack, ...hero }, ...rest } = one;
   const calm = list => list?.map(({ strike, blow, ...who }) => who);
   delete hero.blow;
-  return JSON.stringify({ ...rest, zombies: calm(rest.zombies), animals: calm(rest.animals), hero, version: STATE_VERSION }, packValue);
+  return JSON.stringify({ ...rest, zombies: calm(rest.zombies), animals: calm(rest.animals), folk: packFolk(one.folk), hero, version: STATE_VERSION }, packValue);
 }
 function unpackGame(text) {
   return makeWhole(typeof text === "string" ? JSON.parse(text, unpackValue) : structuredClone(text));
@@ -115,6 +115,7 @@ function makeWhole(state) {
   whole.pins=Array.isArray(state.pins)?state.pins.filter(p=>p && Number.isInteger(p.id) && p.id>0 && p.id<=MAP_PINS && typeof p.name==="string" && [p.x,p.z].every(v=>Number.isFinite(v) && Math.abs(v)<=SETTINGS.gridHalf*2)).slice(0,MAP_PINS):[];
   whole.found = new Set([...(state.found || [])].filter(key => FINDS[key]));
   whole.radio = { ...blank.radio, ...state.radio };
+  whole.folk = makeFolk(state.folk);
   whole.rules = { ...DIFFICULTIES.Survivor, ...state.rules };
   whole.difficulty = state.difficulty || "Survivor";
   whole.mode = MODES[state.mode] ? state.mode : "Normal";

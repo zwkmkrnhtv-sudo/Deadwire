@@ -78,6 +78,12 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `traps.js` | What each trap does |
 | `combat.js` | Blows, arrows, thrown things, what a hit does |
 | `animals.js` | Deer, rabbits, boar: where they live, how they flee and fight |
+| `camps.js` | Who lives where: the groups, camps (`pitch`), everybody's place by day and night (`LIVES`), and bands on the road (`BANDS`) |
+| `folk.js` | What people do: waking when you are near, walking, fighting, bandits and their toll, standing, rumors |
+| `folktalk.js` | Everything they say, by kind, group and role |
+| `barter.js` | What things are worth (`WORTH`), what each camp has (`WARES`), and a deal (`strikeDeal`) |
+| `talkmenu.js` | The menu for talking, the market table and the toll |
+| `folkview.js`, `folklook.js`, `camplook.js` | Drawing people, the camps' fires and the words over heads; how people move; models of tents, stalls and fences |
 | `goals.js` | The next thing to do, one line at a time |
 | `build.js` | Building, gathering, farming, crafting, research |
 | `state.js` | A game as text and back, and bringing old saves up to date |
@@ -97,6 +103,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `gear.js` | Food, small finds, the campfire and the crows |
 | `pictures.js` | Packed pictures of ground, wood, rust, stone, brick. Made by `tools/people/pictures.py`; never edit by hand |
 | `people.js` | Packed shapes and pictures of the survivor and the infected. Made by `tools/people`; never edit by hand |
+| `livingpeople.js` | The same for people who are still alive. Loads last, after the title is up; never edit by hand |
 | `surfaces.js` | Unpacks the pictures, and the materials that use them (wear, grime, mud) |
 | `flora.js` | Trees, bushes, grass and rocks, with the leaf pictures |
 | `landscape.js` | The ground, paths and small plants, and drawing many of one thing at once |

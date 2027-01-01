@@ -38,6 +38,7 @@ const outside = (place, x, z) => Math.max(Math.abs(x - place.x) - place.a, Math.
 // Which places reach close to a spot, sorted by squares of 64 metres. Asked for every blade of grass.
 const placesBy = new Map(), NOWHERE = [], placeCell = (x, z) => (Math.floor(x / 64) + 256) * 512 + Math.floor(z / 64) + 256;
 function sortPlaces() {
+  placesBy.clear();
   for (const key in PLACES) { const p = PLACES[key]; for (let a = Math.floor((p.x - p.a - 90) / 64); a <= Math.floor((p.x + p.a + 90) / 64); a++) for (let b = Math.floor((p.z - p.b - 90) / 64); b <= Math.floor((p.z + p.b + 90) / 64); b++) { const at = placeCell(a * 64, b * 64); if (!placesBy.has(at)) placesBy.set(at, []); placesBy.get(at).push(key); } }
 }
 sortPlaces();
@@ -92,6 +93,8 @@ const SIGNALS = [
     text:["Three clicks. Then a voice, over and over: they walked past us. They walked past us and went for your lights.","It comes from the southwest, beyond Freight Depot. Somebody there found out how to make them listen.","Go downstairs. Beware of the Warden. Bring the control plans back to this radio."] },
   { id:"farm", from:"Hollow Farm", when:()=>true, place:"farm",
     text:["This is Hollow Farm, west of the pines, on the long road.","The fences are down and we had to run. The hens are still in the barn.","If anyone hears this: take them. Please don't let them have the hens."] },
+  { id:"landing", from:"Sill Landing", when:()=>game.day>1 && heard("farm"), place:"landing",
+    text:["Hello? This is Sill Landing, on the river, straight west of the pines. There are six of us. We are alive, and we have a fire.","We trade. Bring rope, cloth or nails. Nobody here wants money.","One thing. If somebody stops you on a road and asks for a toll, pay it, or be quick. They are not with us."] },
   { id:"town", from:"Millbrook", when:()=>found("hens") || game.day > hordeEvery() + 1, place:"town",
     text:["Millbrook calling, east of the quarry. The power is gone and the streets are full.","The radio shop keeps an amplifier upstairs. With that you could hear the army channel.","The police locked a drone in their cellar, too. Somebody clever could use its eyes."] },
   { id:"twelve", from:"Site Twelve", when:()=>game.radio.amp && !heard("echo12"),
@@ -162,7 +165,8 @@ function leads() {
     {id:"echo12",name:"Repeating carrier",x:-111,z:105,size:21,main:true});
   if (heard("nine") && bunkerState("nine").cell!=="open") list.push({ id: "nine", name: PLACES.nine.name, x: PLACES.nine.x + 7, z: PLACES.nine.z + 6, size: 44, main: true });
   if (heard("four") && !found("voicebox")) list.push({ id: "four", name: PLACES.four.name, x: PLACES.four.x - 7, z: PLACES.four.z - 5, size: 46, main: true });
-  list.push(...trailLeads());
+  if (heard("landing") && !game.visited[PLACES.landing.name]) list.push({ id: "landing", name: PLACES.landing.name, x: PLACES.landing.x + 9, z: PLACES.landing.z + 6, size: 30, main: true });
+  list.push(...trailLeads(),...rumorLeads());
   if (game.supply && game.drops.some(d => d.supply)) list.push({ id: "supply", name: "Supply crate", x: game.supply.x + 9, z: game.supply.z - 7, size: 22 });
   return list;
 }

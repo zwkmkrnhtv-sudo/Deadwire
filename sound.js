@@ -173,6 +173,13 @@ const SOUNDS={
   moved:()=>[740,988].forEach((n,i)=>tone(n,n,.08,.04,"sine",i*.09)),
   fitted:()=>{ SOUNDS.clank(); tone(200,620,.5,.06,"sawtooth",.1); },
   groan:()=>SOUNDS.moan(),
+  // People: a few mumbled syllables, never words. Everybody has a pitch of their own.
+  speech:()=>{ const base=105+Math.random()*95, n=3+Math.floor(Math.random()*4); for (let i=0,at=0;i<n;i++) { const long=.07+Math.random()*.09, v=base*(.9+Math.random()*.28); tone(v,v*(i===n-1?.82:1.05),long,.05,"sawtooth",at); hiss(520+Math.random()*900,long,.05,5,"bandpass",at); at+=long+.02+Math.random()*.03; } },
+  hail:()=>{ tone(900,1500,.16,.05,"sine"); tone(1500,1050,.24,.05,"sine",.18); },
+  raid:()=>{ [98,92,87].forEach((n,i)=>tone(n,n*.97,.5,.09,"sawtooth",i*.16)); hiss(180,.5,.2,1,"lowpass"); },
+  folkdown:()=>{ hiss(160,.22,.3,1,"lowpass"); tone(150,80,.2,.07,"triangle"); },
+  standing:()=>[330,392,494].forEach((n,i)=>tone(n,n,.5,.04,"triangle",i*.13)),
+  deal:()=>{ hiss(1400,.06,.12,2); hiss(700,.09,.14,2,"bandpass",.09); [880,1175].forEach((n,i)=>tone(n,n,.12,.03,"triangle",.14+i*.07)); },
 };
 // Which sound belongs to a swing or a hit. Everything else is called as the event is.
 const BLOW_SOUND={cut:"cut",blunt:"blunt",stab:"stab",fist:"fist",arrow:"arrowhit",bullet:"bullethit"};
@@ -187,7 +194,7 @@ function blowSound({type,x,z,more}) {
     return [b.force>2.3?"smash":BLOW_SOUND[b.how]||"blunt",x,z,loud];
   }
 }
-const OFTEN={bodyfall:.09, grunt:.25, arrowhit:.05, bullethit:.06, cut:.04, blunt:.04, ring:.1, step:.12, hit:.04, turret:.07, groan:.35, moan:.18, snarl:.2, growl:.4, pop:.09, pound:.3, poundmetal:.3};
+const OFTEN={speech:.5, bodyfall:.09, grunt:.25, arrowhit:.05, bullethit:.06, cut:.04, blunt:.04, ring:.1, step:.12, hit:.04, turret:.07, groan:.35, moan:.18, snarl:.2, growl:.4, pop:.09, pound:.3, poundmetal:.3};
 
 function playSound(type,x,z,loud=1) {
   if (!audio || !soundOn || !SOUNDS[type]) return;

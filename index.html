@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="cover-32-v3.png">
   <link rel="manifest" href="manifest.webmanifest?v=017">
   <title>DEADWIRE: HORDE PROTOCOL</title>
-  <link rel="stylesheet" href="style.css?v=055">
+  <link rel="stylesheet" href="style.css?v=058">
 </head>
 <body class="away">
   <canvas id="view"></canvas>
@@ -35,6 +35,7 @@
     <button id="goal" data-panel="Map" title="Open the map"><b id="goalText"></b><span id="goalWay"></span></button>
     <div id="message" role="status"></div>
     <div id="report" role="status" hidden></div>
+    <div id="words"></div>
     <div id="gains" aria-live="polite"></div>
     <div id="fps" hidden></div>
     <div id="swing" hidden><i id="swingBar"></i></div>
@@ -79,12 +80,13 @@
   <script src="supplies.js?v=021"></script>
   <script src="pieces.js?v=025"></script>
   <script src="techs.js?v=051"></script>
-  <script src="atlas.js?v=050"></script>
-  <script src="places.js?v=051"></script>
+  <script src="atlas.js?v=058"></script>
+  <script src="places.js?v=058"></script>
   <script src="scenery.js?v=030"></script>
   <script src="blueprints.js?v=027"></script>
   <script src="towns.js?v=049"></script>
-  <script src="world.js?v=050"></script>
+  <script src="camps.js?v=058"></script>
+  <script src="world.js?v=058"></script>
   <script src="floors.js?v=055"></script>
   <script src="trails.js?v=051"></script>
   <script src="bunker.js?v=049"></script>
@@ -100,7 +102,7 @@
   <script src="rooms.js?v=049"></script>
   <script src="furnishings.js?v=021"></script>
   <script src="headquarters.js?v=026"></script>
-  <script src="properties.js?v=049"></script>
+  <script src="properties.js?v=058"></script>
   <script src="renovate.js?v=052"></script>
   <script src="storeys.js?v=049"></script>
   <script src="dressing.js?v=049"></script>
@@ -112,12 +114,15 @@
   <script src="animals.js?v=055"></script>
   <script src="steer.js?v=055"></script>
   <script src="impact.js?v=055"></script>
-  <script src="combat.js?v=055"></script>
+  <script src="combat.js?v=058"></script>
+  <script src="barter.js?v=058"></script>
+  <script src="folktalk.js?v=058"></script>
+  <script src="folk.js?v=058"></script>
   <script src="death.js?v=052"></script>
   <script src="goals.js?v=049"></script>
-  <script src="rules.js?v=055"></script>
+  <script src="rules.js?v=058"></script>
   <script src="build.js?v=051"></script>
-  <script src="state.js?v=055"></script>
+  <script src="state.js?v=058"></script>
   <script src="models.js?v=057"></script>
   <script src="structures.js?v=042"></script>
   <script src="supplylook.js?v=031"></script>
@@ -138,7 +143,7 @@
   <script src="cabinlife.js?v=041"></script>
   <script src="cabinlook.js?v=057"></script>
   <script src="cars.js?v=053"></script>
-  <script src="settlements.js?v=053"></script>
+  <script src="settlements.js?v=058"></script>
   <script src="openlook.js?v=030"></script>
   <script src="homelook.js?v=031"></script>
   <script src="landlook.js?v=022"></script>
@@ -152,15 +157,17 @@
   <script src="flora.js?v=052"></script>
   <script src="streets.js?v=053"></script>
   <script src="townlook.js?v=049"></script>
-  <script src="landscape.js?v=057"></script>
+  <script src="landscape.js?v=058"></script>
   <script src="terrain.js?v=052"></script>
   <script src="people.js?v=056"></script>
-  <script src="body.js?v=057"></script>
+  <script src="body.js?v=058"></script>
   <script src="reaction.js?v=055"></script>
   <script src="ragdoll.js?v=055"></script>
   <script src="feet.js?v=056"></script>
   <script src="actors.js?v=056"></script>
-  <script src="folklook.js?v=053"></script>
+  <script src="folklook.js?v=058"></script>
+  <script src="camplook.js?v=058"></script>
+  <script src="folkview.js?v=058"></script>
   <script src="pit.js?v=016"></script>
   <script src="under.js?v=041"></script>
   <script src="sitenine.js?v=041"></script>
@@ -170,7 +177,7 @@
   <script src="creatures.js?v=033"></script>
   <script src="effects.js?v=016"></script>
   <script src="saves.js?v=052"></script>
-  <script src="sound.js?v=055"></script>
+  <script src="sound.js?v=058"></script>
   <script src="ambience.js?v=049"></script>
   <script src="gains.js?v=028"></script>
   <script src="meter.js?v=055"></script>
@@ -179,7 +186,7 @@
   <script src="torch.js?v=056"></script>
   <script src="drift.js?v=056"></script>
   <script src="tracks.js?v=056"></script>
-  <script src="view.js?v=057"></script>
+  <script src="view.js?v=058"></script>
   <script src="input.js?v=055"></script>
   <script src="radio.js?v=051"></script>
   <script src="worldmap.js?v=051"></script>
@@ -188,9 +195,11 @@
   <script src="homesmenu.js?v=033"></script>
   <script src="hqmenu.js?v=035"></script>
   <script src="crew.js?v=046"></script>
-  <script src="menus.js?v=051"></script>
-  <script src="title.js?v=057"></script>
+  <script src="talkmenu.js?v=058"></script>
+  <script src="menus.js?v=058"></script>
+  <script src="title.js?v=058"></script>
   <script src="endscreen.js?v=048"></script>
-  <script src="app.js?v=056"></script>
+  <script src="app.js?v=058"></script>
+  <script src="livingpeople.js?v=058"></script>
 </body>
 </html>
