@@ -12,7 +12,7 @@
 - [x] Stage 1 (0.65): guns, attachments, condition, ammunition, aiming through a scope. Played on a test computer with mouse and touch, not on a real phone; sounds only checked by numbers
 - [x] Stage 2 (0.66): wounds, medicine, water, crops, clothes, electric defenses. Played on a test computer with mouse and touch, not on a real phone
 - [x] Stage 3 (0.67): production lines with machines, belts, depot and companions. Played on a test computer with mouse and touch, not on a real phone
-- [ ] Stage 4: clearer menus, nothing lost or doubled
+- [x] Stage 4 (0.68): clearer menus, nothing lost or doubled. Played on a test computer with mouse and touch, not on a real phone
 
 ## Impact & immersion (IMPACT.md)
 - [x] Stage 1, combat (0.54): hits that land where you see them, shoves, balance, falls, sounds, speed display. Not tried on a real device; sounds only checked by numbers

@@ -86,4 +86,25 @@ function testLoss({test,expect,freshGame}) {
   test("What is in a store or a machine lies on the ground when they break it",()=>{
     for (const kind of ["locker","press","depot","oilgen"]) { scene(3); const p=[...game.pieces.values()].find(p=>p.kind===kind) || (()=>{ const [x,z]=middleOf(kind,8,20), q={kind,cx:8,cz:20,x,z,hp:5,maxHp:5,rotation:0,slots:emptySlots(3)}; game.pieces.set("8,20",q); game.builds++; return q; })(); putIn(p.slots,newStack("oil",3)); putIn(p.slots,newStack("steel",2)); hurtPiece(p,9999); updateStructures?.(.1); const ground=game.drops.flatMap(d=>d.slots).reduce((n,s)=>n+(s.key==="oil"||s.key==="steel"?s.n:0),0); expect(![...game.pieces.values()].includes(p),kind+" stands"); expect(ground===5,kind+" left "+ground); }
   });
+  test("A horde night goes on where it was after loading, as often as you like",()=>{
+    scene(5); game.day=3; for (const p of game.pieces.values()) p.paused=true; game.phase="day"; game.elapsed=dayLong()-.5; game.hero.hp=1e6; game.zombies=[]; game.spawnWait=0;
+    const still={moveX:0,moveZ:0,aimX:0,aimZ:5,shooting:false}, hordes=game.stats.hordes, all=()=>game.zombies.filter(z=>z.hp>0).length+game.toSpawn.length; for (let t=0;t<2;t+=.1) updateGame(.1,still);
+    expect(game.phase==="night" && hordeDay() && all()>5,"no horde: "+game.phase+" "+all());
+    for (let k=0;k<5;k++) {
+      const before=[all(),game.day,game.phase,Math.round(game.elapsed*10),game.zombies.map(z=>z.kind+Math.round(z.hp)).sort().join(),JSON.stringify([...game.toSpawn].sort())].join("|");
+      game=unpackGame(packGame()); const after=[all(),game.day,game.phase,Math.round(game.elapsed*10),game.zombies.map(z=>z.kind+Math.round(z.hp)).sort().join(),JSON.stringify([...game.toSpawn].sort())].join("|");
+      expect(before===after,before+" > "+after); for (let t=0;t<4;t+=.1) { game.hero.hp=1e6; updateGame(.1,still); }
+    }
+    game.zombies=[]; game.toSpawn=[]; game.elapsed=nightLong()-.2; for (let t=0;t<1;t+=.1) { game.hero.hp=1e6; updateGame(.1,still); }
+    expect(game.phase==="day" && game.day===4 && game.stats.hordes===hordes+1,"morning: day "+game.day+", hordes "+(game.stats.hordes-hordes)); expect(daysToHorde()===2 || daysToHorde()===3,"the next one in "+daysToHorde());
+  });
+  test("Companions go on with their work after loading, with what they carry",()=>{
+    const count=()=>{ const all={}; const add=(k,n)=>{ all[k]=(all[k]||0)+n; }; for (const p of game.pieces.values()) for (const s of p.slots||[]) if (s) add(s.key,s.n); for (const c of game.crew) for (const k in c.cargo) add(k,c.cargo[k]); return all; };
+    scene(9); for (const p of game.pieces.values()) p.paused=!["solarRack","bigbank"].includes(p.kind); const bin=[...game.pieces.entries()].find(([,p])=>p.kind==="partsBin"), press=[...game.pieces.entries()].find(([,p])=>p.kind==="press"); for (const p of game.pieces.values()) if (p.slots) p.slots.fill(null);
+    setMachine(press[1],"1"); press[1].paused=false; putIn(bin[1].slots,newStack("scrap",60)); const base={kind:"walker",look:3,condition:100,cargo:{},role:"Escort",order:"Follow",xp:0,z:43,angle:0,wait:0,delay:0,scan:0,path:[]};
+    game.crew=[{...base,name:"Echo",modules:["link","hauler"],x:2},{...base,name:"Rust",modules:["link","tender"],x:-1,cargo:{}}]; expect(issueOrder(game.crew[0],"Haul",press[0],bin[0]) && issueOrder(game.crew[1],"Tend",press[0]),"orders");
+    let carriedOnce=false;
+    for (let k=0;k<40;k++) { for (let t=0;t<2;t+=.1) { game.played=(game.played||0)+.1; updateCrew(.1); updateStructures(.1); carriedOnce||=game.crew.some(c=>loadOf(c)); } const a=count(), jobs=game.crew.map(c=>c.order+JSON.stringify(c.job)+c.modules).join(); expect((a.scrap||0)+(a.steel||0)*6===60,"round "+k+": "+JSON.stringify(a)); game=unpackGame(packGame()); game.nodes=new Map(); game.zombies=[]; const b=count(); expect(JSON.stringify(a)===JSON.stringify(b),"loading: "+JSON.stringify(a)+" > "+JSON.stringify(b)); expect(jobs===game.crew.map(c=>c.order+JSON.stringify(c.job)+c.modules).join(),"jobs changed"); }
+    expect(carriedOnce && count().steel>=4,"they did nothing: "+JSON.stringify(count()));
+  });
 }

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.68.0: Menus that tell you what you need (Jan 2)
+
+Stage 4 of Arsenal and industry (ARSENAL.md).
+- **Crafting is a wall of pictures.** What you can make right now comes first and has a green line. Beside it stands the thing you chose: what it does, every ingredient with how many you have and whether they are in your pack or in storage, the tools, the workstation, and how long it takes.
+- **Something is missing?** It says where to look, or you make the missing part with one press from the same page.
+- **Choose how many,** up to as many as you have the things for.
+- **Recipes you don't know yet** have a page of their own, with the technology each one needs.
+- **Building works the same way,** with power, health and what a machine makes. Press a picture twice to place it at once.
+- **Search** in crafting, building and your goods.
+- **All your goods:** one page with everything you own, in which store it lies and how far away that is. What is close by you can take from there.
+- **Your pack** can show one kind of thing, and "Store everything" empties it into a box, except what is in your hands and what it shoots with.
+- On a phone the chosen thing stays at the bottom edge while you scroll, and the page remembers where you were.
+- **Two more tests:** saving five times in the middle of a horde night, and forty times while companions carry goods and run machines, changes nothing.
+
 ## 0.67.0: A factory of your own (Jan 2)
 
 Stage 3 of Arsenal and industry (ARSENAL.md). You still start with nothing but the axe in the cabin, and worlds from before go on.
