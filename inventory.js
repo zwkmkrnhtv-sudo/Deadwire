@@ -56,7 +56,7 @@ function receive(goods) {
 
 let linkedList = [], linkedFor = "";
 function linked() {
-  const { x, z } = game.hero, mark = [Math.round(x), Math.round(z), game.pieces.size, game.builds].join();
+  const { x, z } = game.hero, mark = [x, z, game.pieces.size, game.builds].join();
   if (linkedFor === mark && linkedList.game === game) return linkedList;
   linkedFor = mark;
   linkedList = [];
