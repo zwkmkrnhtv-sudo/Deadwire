@@ -19,6 +19,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     slots: emptySlots(SETTINGS.belt + SETTINGS.pockets), selected: 0,
     gear: { head: null, torso: null, legs: null, feet: null, back: null, extra: null },
     learned: new Set(), jobs: [],
+    meet: null, meetRest: 0,                      // what you run into on the way: encounters.js
     folk: makeFolk(),                             // everyone who is still alive: folk.js
     base: "", homes: {}, visitedBases: 0,         // where you live: headquarters.js. Land and buildings that are yours: properties.js
     houseHp: HOUSE_LEVELS[0].hp, houseLevel: 0, cabin: {}, doorOpen: false,
@@ -111,6 +112,7 @@ function dawn() {
   regrow();
   for (const p of game.pieces.values()) if (p.kind === "coop" && found("hens")) { p.eggs = Math.min(SETTINGS.pieces.coop.most, (p.eggs || 0) + SETTINGS.pieces.coop.lays * (p.fed ? BONUS.feed : 1)); p.fed = false; }
   supplyDawn();
+  meetDawn();
   happened("dawn");
 }
 // After the house fell: the horde moves on, and you dig yourself out. What you built and stored is still yours.
@@ -189,6 +191,7 @@ function updateGame(dt, controls) {
   updateZombies(dt);
   updateBursts(dt);
   updateCrew(dt);
+  updateMeet(dt);
   updateFolk(dt);
 
   if (baseFell() && !isOver()) { // an ended Hardcore world must reach its own ending

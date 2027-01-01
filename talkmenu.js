@@ -20,7 +20,7 @@ function standingHTML(group) {
 function talkHTML() {
   const p=talkingTo;
   if (!p || !p.awake) return `<div class="talk"><p class="static">They are gone.</p></div>`;
-  const group=PEOPLES[p.group], head=`<div class="signal person"><small>${[ROLE_NAMES[p.role],p.band?BANDS[p.band].name:group.name].join(" · ")}</small><b>${p.name}</b><p>“${talkLine}”</p></div>`;
+  const group=PEOPLES[p.group], head=`<div class="signal person"><small>${[ROLE_NAMES[p.role],p.band?BANDS[p.band].name:p.spot?"On the road":group.name].join(" · ")}</small><b>${p.name}</b><p>“${talkLine}”</p></div>`;
   const act=(what,label,off="")=>`<button data-talk="${what}" ${off?"disabled":""}>${label}</button>`;
   if (isRaider(p.group)) {
     const h=game.folk.units[unitOf(p)].hail;
@@ -35,6 +35,21 @@ function talkHTML() {
       ${act("ask",p.asked===game.day?"Heard of any places? · tomorrow again":"Heard of any places?",p.asked===game.day)}${act("story","Tell me something")}
       ${gift?act("food",p.fed===game.day?"Give food · had some today":"Give "+many(gift,giveN),p.fed===game.day):""}${act("bye","Goodbye")}</div>
     <p class="soft">${group.about}</p></div>`;
+}
+
+// ---------- A page somebody left ----------
+
+let pageShown=null;
+function openPage(tale) {
+  const r=readPage();
+  pageShown={tale,lead:r?.name||pageShown?.tale===tale && pageShown.lead||""};
+  openMenu("Page");
+  playSound("rustle");
+}
+function pageHTML() {
+  const t=TALES[pageShown?.tale];
+  return t?`<div class="talk"><div class="signal"><small>Written by hand</small><b>${t.name}</b>${t.text.map(line=>`<p>${line}</p>`).join("")}</div>
+    ${pageShown.lead?`<p class="soft">There is a sketch of the way to ${pageShown.lead}. It is on your map now.</p>`:""}<div class="row"><button data-go="Map">Open the map</button></div></div>`:"";
 }
 
 // ---------- The market table ----------

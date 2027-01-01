@@ -12,7 +12,7 @@ function packGame(one = game) {
   const { nodes, events, bullets, cages, target, swing, hero: { attack, ...hero }, ...rest } = one;
   const calm = list => list?.map(({ strike, blow, ...who }) => who);
   delete hero.blow;
-  return JSON.stringify({ ...rest, zombies: calm(rest.zombies), animals: calm(rest.animals), folk: packFolk(one.folk), hero, version: STATE_VERSION }, packValue);
+  return JSON.stringify({ ...rest, zombies: calm(rest.zombies), animals: calm(rest.animals), folk: packFolk(one.folk), meet: packMeet(one.meet), hero, version: STATE_VERSION }, packValue);
 }
 function unpackGame(text) {
   return makeWhole(typeof text === "string" ? JSON.parse(text, unpackValue) : structuredClone(text));
@@ -116,6 +116,8 @@ function makeWhole(state) {
   whole.found = new Set([...(state.found || [])].filter(key => FINDS[key]));
   whole.radio = { ...blank.radio, ...state.radio };
   whole.folk = makeFolk(state.folk);
+  whole.meet = readMeet(state.meet);
+  whole.meetRest = Number.isFinite(state.meetRest) ? state.meetRest : 0;
   whole.rules = { ...DIFFICULTIES.Survivor, ...state.rules };
   whole.difficulty = state.difficulty || "Survivor";
   whole.mode = MODES[state.mode] ? state.mode : "Normal";

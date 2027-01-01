@@ -232,6 +232,7 @@ function siteWall(x,z,radius=0) {
   }
   if (levelOf(x)) return !siteInside(x,z);
   if (tooDeep(x,z,radius)) return true;
+  for (const [bx,bz,wide,deep] of meetBlocks()) if (Math.abs(x-bx)<wide+radius && Math.abs(z-bz)<deep+radius) return true;      // a camp nobody came back to
   for (const [bx,bz,wide,deep] of blocksNear(x,z)) if (Math.abs(x-bx)<wide+radius && Math.abs(z-bz)<deep+radius) return true;      // wrecks, silos and the like
   return false;
 }
@@ -283,6 +284,8 @@ function localAction() {
   if (drop) return drop;
   const only=findNear() || bunkerAction();
   if (only) return only;
+  const page=pageInReach();
+  if (page) return page;
   const somebody=folkInReach();
   if (somebody) return somebody;
   const item=nearby();

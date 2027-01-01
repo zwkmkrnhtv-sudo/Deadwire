@@ -6,7 +6,8 @@
 - [x] Stage 3, graphics, camera, light (0.56): headlamp cone, fog banks, prints, dust, drifting leaves, coats and torn clothes, wide view past buildings
 - [x] Stage 4, speed and playtests (0.57): light shapes far away, light shadows, programs built in the menu, bosses with planted feet. Open: a real phone
 - [x] People who live in the world, and camps where you trade (0.58, PEOPLE.md 2 and 3)
-- [ ] World events, and exploring that helps the headquarters (PEOPLE.md 4 and 5)
+- [x] World events (0.59, PEOPLE.md 4)
+- [ ] Exploring that helps the headquarters (PEOPLE.md 5)
 
 ## The new direction (DIRECTION.md, section 30)
 - [x] Priority 1: changes since 0.15 checked, one-axe start locked by tests, new icon
@@ -95,7 +96,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 29 Thirteen old places including Site Twelve, Site Nine and Site Four
 - [~] 30 Interiors: rooms, doors, stairs, 40 pieces of furniture, 15 kinds of things to search. A card door in Site Four. Missing: locked doors elsewhere
 - [x] 31 Loot tables by place (14 lists) and container (11 kinds), other finds in every world
-- [~] 32 Wandering infected near old places. Missing: survivors, events, signals
+- [~] 32 Wandering infected near old places. Survivors and events since 0.58 and 0.59
 - [x] 33 Explored surface, coverage percentage, radio leads, home, companions, eight named pins and optional tracking
 
 ## Infected and hordes (34 to 38)

@@ -109,7 +109,7 @@ function closeMenu() {
   lastBelt="";
   redraw=true;
 }
-const MENUS={Production:productionHTML,Companions:labHTML,Settlement:settlementHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML,Papers:papersHTML,Talk:talkHTML};
+const MENUS={Production:productionHTML,Companions:labHTML,Settlement:settlementHTML,Inventory:inventoryHTML,Crafting:craftingHTML,Building:buildingHTML,Technology:techHTML,Storage:storageHTML,Map:mapHTML,Radio:radioHTML,Papers:papersHTML,Talk:talkHTML,Page:pageHTML};
 function renderMenu() {
   const names=Object.entries(TABS);
   el("tabs").innerHTML=names.map(([key,[label,path]])=>`<button data-go="${key}" aria-pressed="${panel===key}" title="${label} (${keyName(keyFor(key))})"><svg viewBox="0 0 24 24">${path}</svg><span>${label}</span></button>`).join("");

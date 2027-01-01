@@ -166,7 +166,7 @@ function leads() {
   if (heard("nine") && bunkerState("nine").cell!=="open") list.push({ id: "nine", name: PLACES.nine.name, x: PLACES.nine.x + 7, z: PLACES.nine.z + 6, size: 44, main: true });
   if (heard("four") && !found("voicebox")) list.push({ id: "four", name: PLACES.four.name, x: PLACES.four.x - 7, z: PLACES.four.z - 5, size: 46, main: true });
   if (heard("landing") && !game.visited[PLACES.landing.name]) list.push({ id: "landing", name: PLACES.landing.name, x: PLACES.landing.x + 9, z: PLACES.landing.z + 6, size: 30, main: true });
-  list.push(...trailLeads(),...rumorLeads());
+  list.push(...trailLeads(),...rumorLeads(),...meetLeads());
   if (game.supply && game.drops.some(d => d.supply)) list.push({ id: "supply", name: "Supply crate", x: game.supply.x + 9, z: game.supply.z - 7, size: 22 });
   return list;
 }

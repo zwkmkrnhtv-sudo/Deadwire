@@ -22,14 +22,14 @@ function makeFolk(saved={}) {
   const bands=Object.fromEntries(Object.keys(BANDS).map(key=>[key,{at:number(saved.bands?.[key]?.at,BANDS[key].end*(folkNumber(key)%100)/100),way:saved.bands?.[key]?.way<0?-1:1}]));
   const groups=Object.fromEntries(Object.keys(PEOPLES).map(key=>{ const s=saved.groups?.[key]||{}; return [key,{standing:number(s.standing,0),met:number(s.met,0),day:number(s.day,0),today:number(s.today,0),healed:number(s.healed,0)}]; }));
   const units=Object.fromEntries([...Object.keys(PEOPLES),...Object.keys(BANDS)].map(key=>[key,{truce:number(saved.units?.[key]?.truce,0),grudge:number(saved.units?.[key]?.grudge,0),spared:number(saved.units?.[key]?.spared,0)}]));
-  return {people,bands,groups,units,beaten:number(saved.beaten,0),deals:number(saved.deals,0),stalls:readStalls(saved.stalls),rumors:(Array.isArray(saved.rumors)?saved.rumors:[]).filter(r=>r && Number.isFinite(r.x) && Number.isFinite(r.z) && typeof r.name==="string").slice(-12)};
+  return {people,bands,groups,units,beaten:number(saved.beaten,0),deals:number(saved.deals,0),saved:number(saved.saved,0),tales:(Array.isArray(saved.tales)?saved.tales:[]).filter(Number.isInteger),stalls:readStalls(saved.stalls),rumors:(Array.isArray(saved.rumors)?saved.rumors:[]).filter(r=>r && Number.isFinite(r.x) && Number.isFinite(r.z) && typeof r.name==="string").slice(-12)};
 }
 const readStalls=all=>Object.fromEntries(Object.entries(all||{}).filter(([,v])=>v && Number.isFinite(v.round) && v.goods).map(([id,v])=>[id,{round:v.round,goods:Object.fromEntries(Object.entries(v.goods).filter(([key,n])=>ITEMS[key] && Number.isFinite(n) && n>0))}]));
 // A save keeps only what can't be worked out again.
 function packFolk(f) {
   if (!f) return undefined;
   const keep=(all,keys)=>Object.fromEntries(Object.entries(all).map(([k,v])=>[k,Object.fromEntries(keys.filter(q=>v[q]).map(q=>[q,typeof v[q]==="number"?Math.round(v[q]*10)/10:v[q]]))]).filter(([,v])=>Object.keys(v).length));
-  return {people:keep(Object.fromEntries(f.people.map(p=>[p.id,{...p,hp:p.hp<p.maxHp?Math.max(1,p.hp):0}])),["hp","gone","met","asked","fed"]),bands:keep(f.bands,["at","way"]),groups:keep(f.groups,["standing","met","day","today","healed"]),units:keep(f.units,["truce","grudge","spared"]),beaten:f.beaten,deals:f.deals,stalls:f.stalls,rumors:f.rumors};
+  return {people:keep(Object.fromEntries(f.people.map(p=>[p.id,{...p,hp:p.hp<p.maxHp?Math.max(1,p.hp):0}])),["hp","gone","met","asked","fed"]),bands:keep(f.bands,["at","way"]),groups:keep(f.groups,["standing","met","day","today","healed"]),units:keep(f.units,["truce","grudge","spared"]),beaten:f.beaten,deals:f.deals,saved:f.saved,tales:f.tales,stalls:f.stalls,rumors:f.rumors};
 }
 
 // ---------- Where somebody belongs at this hour ----------
@@ -42,6 +42,7 @@ function belongs(p) {
     const back=p.slot*1.9, side=(p.slot%2?1:-1)*(p.slot?.9:0), q=alongWay(b,s.at-back*s.way);
     return {x:q.x+q.dz*side,z:q.z-q.dx*side,lookX:q.x+q.dx*s.way*9,lookZ:q.z+q.dz*s.way*9,act:"stand",road:true};
   }
+  if (p.spot) return {x:p.spot[0],z:p.spot[1],lookX:p.spot[2],lookZ:p.spot[3],act:p.spot[4],road:game.meet?.kind==="walk"};
   const place=PLACES[p.camp], spot=nightNow()?p.night:p.days[Math.floor(game.elapsed/dayLong()*5+(p.look%10)/10)%p.days.length];
   return {x:place.x+spot[0],z:place.z+spot[1],lookX:place.x+spot[2],lookZ:place.z+spot[3],act:spot[4]};
 }
@@ -71,7 +72,7 @@ function updateFolk(dt) {
 function scanFolk() {
   const f=game.folk, {x,z}=surfaceSpot(), under=isUnder(game.hero.x);
   folkNear=[];
-  for (const p of f.people) {
+  for (const p of everyone()) {
     if (p.gone) { if (game.day<p.gone+FOLK.away) continue; p.gone=0; p.hp=p.maxHp; p.awake=false; }
     const at=p.awake?p:belongs(p), far=under?999:Math.hypot(at.x-x,at.z-z);
     if (!p.awake && far<FOLK.near) wakeFolk(p,at);
@@ -108,7 +109,7 @@ function stepFolk(p,dt) {
     return;
   }
   const at=belongs(p), far=Math.hypot(at.x-p.x,at.z-p.z), road=at.road;
-  if (road && far>4.5) game.folk.bands[p.band].held=.6;              // the others wait
+  if (p.band && far>4.5) game.folk.bands[p.band].held=.6;              // the others wait
   p.pace=road?FOLK.road*(far>1.2?1.6:1.05):far>14?FOLK.run*.7:FOLK.walk;
   if (road?far>.25:far>.35) {
     p.act="stand";
@@ -141,7 +142,7 @@ function decide(p) {
     if (raider && p.hp<p.maxHp*.28 || !FIGHTS.has(p.role)) {
       if (raider) { p.runs=9; p.fears=foe; sayAs(p,"runs",true); return {what:"flee",from:foe}; }
       if (gap(foe,p)<(p.plan?.what==="flee"?12:8)) { sayAs(p,"fear"); return {what:"flee",from:foe}; }
-    } else { if (foe!==hero) sayAs(p,foe.kind?"fight":"raid"); return {what:"fight",foe}; }
+    } else { if (foe!==hero) sayAs(p,foe.kind?p.spot?"needhelp":"fight":"raid"); return {what:"fight",foe}; }
   }
   if (raider && unit.hail) return {what:"face",close:p.role==="boss"?3.4:7+p.look%3};
   if (talkingTo===p || greets(p)) return {what:"face"};
@@ -150,10 +151,11 @@ function decide(p) {
 // Somebody friendly looks up when you come close for the first time that day.
 function greets(p) {
   const hero=game.hero, g=game.folk.groups[p.group];
+  if (p.bait && gap(p,hero)<18) sayAs(p,"bait");
   if (isRaider(p.group) || hero.dead || isUnder(hero.x) || gap(p,hero)>5.5) { p.greet=0; return false; }
   if (p.greeted!==game.day && !(game.folk.hush>game.played) && clearWay(p,hero)) {
     p.greeted=game.day; p.greet=4.5; game.folk.hush=game.played+4;
-    sayAs(p,followers()?"beasts":g.met?p.role==="guard"?"guardKnown":"hello":p.role==="guard"?"guard":PEOPLES[p.group].kind==="shy"?"shy":"first",true);
+    sayAs(p,p.spot && game.meet?.kind==="walk"?"walk":followers()?"beasts":g.met?p.role==="guard"?"guardKnown":"hello":p.role==="guard"?"guard":PEOPLES[p.group].kind==="shy"?"shy":"first",true);
     g.met||=game.day;
   }
   return p.act!=="sit" && (p.greet=(p.greet||0)-FOLK.think)>0;
@@ -206,7 +208,7 @@ function hurtByFolk(p,foe,dx,dz,arrow=false) {
 }
 // An arrow somebody else shot: it hits whoever it was not shot by.
 function folkArrow(bullet) {
-  const raider=bullet.by==="raider", p=game.folk.people.find(p=>p.id===bullet.from), hits=(o,wide)=>Math.hypot(flatX(o.x)-flatX(bullet.x),o.z-bullet.z)<wide;
+  const raider=bullet.by==="raider", p=everyone().find(p=>p.id===bullet.from), hits=(o,wide)=>Math.hypot(flatX(o.x)-flatX(bullet.x),o.z-bullet.z)<wide;
   if (!p) return;
   const foe=raider && !game.hero.dead && hits(game.hero,.6)?game.hero:folkNear.find(o=>isRaider(o.group)!==raider && standingFolk(o) && hits(o,.6)) || game.zombies.find(z=>z.hp>0 && !(z.rising>.4) && hits(z,.9));
   if (!foe) return;
@@ -291,7 +293,7 @@ function enrage(unit) {
 function meetRaiders(dt) {
   const f=game.folk, hero=game.hero;
   for (const unit in f.units) {
-    const u=f.units[unit], all=folkNear.filter(p=>unitOf(p)===unit && standingFolk(p));
+    const u=f.units[unit], all=folkNear.filter(p=>unitOf(p)===unit && standingFolk(p) && !p.hiding);
     if (!all.length || !isRaider(all[0].group) || u.angry) continue;
     u.rest=Math.max(0,(u.rest||0)-dt);
     const near=all.reduce((a,b)=>gap(a,hero)<gap(b,hero)?a:b), far=gap(near,hero);

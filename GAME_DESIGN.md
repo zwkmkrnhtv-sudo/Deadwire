@@ -76,6 +76,8 @@ A private research group tried to restore damaged nerves with a signal. It faile
 - **Trade:** no money. Every thing has a worth (`barter.js`), a stranger pays more, and each camp is short of something. Going back and forth never makes you richer at one table.
 - **Bandits:** they ask first. The toll is a part of what you have most of, and never what is in your hands. Three companions behind you, and they run.
 
+**On the way (0.59).** One encounter at a time, at least 120 m from home and 46 m from any place, from day 2, then most of a day of quiet. Help earns standing with the closest camp, never experience or advanced gear. Every empty camp leads on to another place.
+
 ## Finds only one region has (0.51)
 
 `trails.js` lists one find per region with its building, technology, radio signal and letter. To add one: a line there, a technology in `techs.js` with `find:`, its number in `BONUS`, and the place in the rules that uses it. Tests check that it can be reached and that it works. The basics never depend on these.
