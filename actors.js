@@ -325,7 +325,7 @@ function lookOf(actor) {
 // Sets the pose somebody is in right now, and returns where they stand.
 function poseInfected(actor,dt,time) {
   const pose=poseOf(actor), l=lookOf(actor), size=l.scale/FIGURE_SCALE, n=l.n, stunned=Math.min(1,Math.max(0,actor.stun||0)*4);
-  follow(pose,actor,dt,7,actor.rising>0 || actor.over?0:l.scale);
+  follow(pose,actor,dt,7,actor.rising>0 || actor.over || !feetMatter(actor)?0:l.scale);
   reel(actor,pose,dt);
   const g=l.gait, sways=g==="stagger"?1:g==="halting"?.5:0, reeling=stunned*.5*Math.sin(time*7+n)+sways*(.6*Math.sin(pose.phase*.5+n)+.4*Math.sin(time*1.1+n*3))*Math.min(1,pose.speed*1.5+.25);
   const run=Math.min(1,pose.speed/3.6), sway=Math.sin(pose.phase), rise=Math.max(0,actor.rising||0);

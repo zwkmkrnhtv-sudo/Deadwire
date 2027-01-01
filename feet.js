@@ -6,6 +6,9 @@ const GAIT={upper:.41, lower:.39, ankle:.1, hip:.9, half:.1, straight:.788};
 // How long a full cycle of two steps is, and for which share of it a foot is down. Running: long steps, feet hardly down.
 const cycleLength=(v,k)=>k*Math.min(3.3,.72+.34*v), footDown=(v,k)=>Math.max(.33,Math.min(.66,.66-.045*v/k));
 const footFloor=(actor,x,z)=>floorAt(x+actor.x-flatX(actor.x),z);
+// Far away nobody can tell, and the old stride costs less.
+const FEET_FAR={Low:13,Medium:20,High:34,Ultra:60};
+const feetMatter=actor=>Math.abs(flatX(actor.x)-flatX(game.hero.x))+Math.abs(actor.z-game.hero.z)<(FEET_FAR[look.level]||20);
 const turnOff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 
 function newFeet(pose,actor,scale) {
