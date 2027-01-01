@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.54: Impact (Jan 1)
+
+First stage of "Impact & immersion" (`IMPACT.md`): hits, shoves and falls.
+
+**Hits**
+- A blow lands exactly when the weapon is seen to reach somebody, and stops in them for a blink. Every weapon has its own swing, weight, pause and sound: a machete cuts left and right, a bat takes the whole back, a sledgehammer comes down from above, a spear goes straight.
+- Whoever is hit bends away from the blow and swings back. Shoves slide and die down instead of jumping, and carry as far as before.
+- New: balance. Enough force knocks somebody over; they lie for a moment and get up again. Light weapons rarely do it, a sledgehammer nearly always. Running into the blow and coming unseen count more. People thrown into others push them, and a wall stops them hard.
+- The infected raise an arm first. It lands 0.3 seconds later, so you can step back, and a blow stops it.
+- Your blow, and theirs, no longer goes through walls, trees or a corner of the cabin. A spear still reaches over what you built. Hitting wood, stone or metal knocks and throws chips.
+- Arrows have to go through somebody, not past them (0.58 m instead of 0.9), and stay in people, trees and walls.
+
+**Falls**
+- Bodies fall by their own weight, by where and how hard they were hit, and come to rest on ground, steps and walls (`ragdoll.js`). They stay for 12 seconds. At most 3 (Low) to 18 (Ultra) move at the same time; the rest fall the old way. At rest they cost nothing but the drawing.
+
+**Sight and sound**
+- About 20 new sounds: four kinds of swing, six kinds of hit, wood, stone, metal, armor, bodies landing.
+- The camera gives a few centimetres in the direction of a hit. Off when screen shake is off. The bright flash on whoever is hit is nearly gone.
+
+**The speed display (F)** counted the game's own clock, which leaves long gaps out, and only the last drawing pass. Now it shows real pictures per second, the usual and the slowest time of a picture, how much of it is the game, all draws, and memory where the browser tells.
+
+**Balance**
+- Damage, reach, time and push of every weapon are as they were. Over 48 test nights with a spear the base holds as often as before (34 of 48). Because nobody hits you through a wall any more, they spend more time on your house, so the house takes a little less damage (0.31 instead of 0.34).
+- The test "a new player gets through the first horde" now plays 12 nights and needs 8, instead of 2 of 3.
+
+**Known**
+- The Ram, the Howler and animals fall the old way. Not tried on a real phone or by ear.
+
 ## 0.53: People and buildings (Jan 1)
 
 First stage of "Life beyond the cabin" (`PEOPLE.md`).
