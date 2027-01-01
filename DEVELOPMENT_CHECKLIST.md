@@ -28,7 +28,7 @@
 - [x] The world in kilometers: loading, regions, roads, towns, places to settle (0.49: 2 by 2 km)
 - [x] The map: zoom, names, fog, distances, markers, road map (0.49)
 - [x] Finds, technologies, signals and letters that only one region has (0.51)
-- [~] Graphics toward a grounded look: infected, regions, fields, cloud shadows (0.50), items, furniture, ground, metal (0.52). People and buildings next
+- [~] Graphics toward a grounded look: infected, regions, fields, cloud shadows (0.50), items, furniture, ground, metal (0.52). People, roofs, walls, cars (0.53)
 - [~] Long trips, hordes and companions across it, speed: walked and measured on a test computer (0.49). Not on a real phone
 - [ ] Finds and technologies that only one region has
 - [ ] Graphics, second look
