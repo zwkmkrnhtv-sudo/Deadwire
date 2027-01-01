@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.47: The same night for everyone (Jan 1)
+
+**Fixed**
+- Nights looked different on High than on Low and Medium. The moonlight colors never reached High, and lamps were far too bright on Medium, which is what a phone uses. Now both look alike: dark blue land, warm light, and no pink where the two meet.
+
 ## 0.46: Hands that hold on (Jan 1)
 
 **Better**

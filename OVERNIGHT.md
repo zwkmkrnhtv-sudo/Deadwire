@@ -26,7 +26,7 @@ What the owner asked for on the evening of Dec 31, shortened. It adds to `DIRECT
 - [x] Menus, sound, icon, speed
 
 ## What is still weak (Jan 1)
-- Nobody has played 0.26 to 0.46 on a real phone or computer. Speed was measured on a test computer, and the sounds were checked by numbers only, never by ear.
+- Nobody has played 0.26 to 0.47 on a real phone or computer. Speed was measured on a test computer, and the sounds were checked by numbers only, never by ear.
 - Faces don't move, and free hands keep one shape.
 - The first start loads about 7 MB. On a slow connection that takes a while.
 
@@ -37,6 +37,8 @@ What the owner asked for on the evening of Dec 31, shortened. It adds to `DIRECT
 
 - People are finished in `tools/people`: `dead.py` and `hero.py` make them, `tailor.py` paints seams, cuffs and patches, `deepall.py` adds kits, sturdier hands and boots, and baked shade. Triangles are shared out by kind of thing (`thin_by`), never for the whole figure.
 - Everything drawn with `instance` is left out when the camera can't see it. Something wider than 9 metres has to look for itself and use `setDown`.
+
+- High and Ultra put the film look on in a last pass, Low and Medium in each material. Anything new in `CustomToneMapping` needs its uniforms in both places, and night pictures have to be checked on High and on Medium (`Q=Medium`).
 
 ## Next, in this order
 1. What a playtest shows.

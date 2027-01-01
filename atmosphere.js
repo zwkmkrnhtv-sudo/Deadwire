@@ -62,7 +62,9 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
     vec3 film=(x*(2.35*x+.09))/(x*(2.3*x+.62)+.15);       // a little light stays in the shadows
     float light=dot(film,vec3(.2126,.7152,.0722));
     float warm=smoothstep(.62,1.05,(film.r+.01)/(film.b+.01));
-    film=mix(film,light*vec3(.72,.94,1.3),moonlit*(1.-smoothstep(.14,.42,light))*(1.-warm));      // by moonlight the eye sees little color. Lamps and fires keep theirs
+    film=mix(film,light*vec3(.66,.95,1.38),moonlit*.55*(1.-smoothstep(.14,.42,light))*(1.-warm));      // by moonlight the eye sees little color. Lamps and fires keep theirs
+    film.g+=moonlit*1.4*max(0.,min(film.r,film.b*1.15)*1.03-film.g);
+    film.b=mix(film.b,max(0.,min(film.b,film.g-.7*max(0.,film.r-film.g))),min(1.,moonlit*2.)*.5);                      // where lamplight fades into moonlight, nothing turns pink
     film*=mix(vec3(.965,.995,1.04),vec3(1.02,1.,.965),smoothstep(.04,.5,light));
     return clamp(film,0.,1.);
   }`);
@@ -140,13 +142,13 @@ function drawLight(dt, time) {
   scene.fog.color.copy(air.air);
   scene.fog.near=eye+8; scene.fog.far=eye+reach+14;
   const flame=1+.05*Math.sin(time*9)+.04*Math.sin(time*23.7);
-  houseGlow.color.set(alert?0xffa850:0xffbc64);
-  houseGlow.intensity=night*(homeInterior(flatX(game.hero.x),game.hero.z)?66:135)*flame*(game.houseHp>0?1:0);
-  materialOf("halo").opacity=night*.34*flame;
-  materialOf("warmth").opacity=.10+night*.10;
-  materialOf("lightPool").opacity=night*.95;
+  houseGlow.color.set(alert?0xff9a44:0xffb050);
+  houseGlow.intensity=night*(homeInterior(flatX(game.hero.x),game.hero.z)?72:185)*flame*(game.houseHp>0?1:0);
+  materialOf("halo").opacity=night*(look.depth?.34:.55)*flame;
+  materialOf("warmth").opacity=.10+night*(look.depth?.10:.3);
+  materialOf("lightPool").opacity=night*(look.depth?.95:.5);          // without the last pass, light is added after the film look and counts for more
   materialOf("glow").color.setScalar(.75+.5*night);
-  if(isUnder(game.hero.x)) underLight(); else { materialOf("halo").color.setHex(0xffb669); materialOf("lightPool").color.setHex(0xffd9a0); }
+  if(isUnder(game.hero.x)) underLight(); else { materialOf("halo").color.setHex(0xffb669); materialOf("lightPool").color.setHex(look.depth?0xffd9a0:0xffbe78); }
   updateDust(time); if(cellar) dust.visible=false;
   drawRain();
 }
@@ -231,7 +233,7 @@ function setUpDepthPass() {
         }
         gl_FragColor=vec4(vec3(1.-hidden/12.*1.9),1.);
       }`,false),
-    last:pass({depth,near,far,texel,picture:{value:picture.texture},shade:{value:shade.texture}},`varying vec2 at; uniform sampler2D picture,shade; uniform vec2 texel; ${DEPTH}
+    last:pass({moonlit:shared.moonlit,depth,near,far,texel,picture:{value:picture.texture},shade:{value:shade.texture}},`varying vec2 at; uniform sampler2D picture,shade; uniform vec2 texel; ${DEPTH}
       void main() {
         float here=deepAt(at), sum=0., all=0.;
         for(int x=0;x<4;x++) for(int y=0;y<4;y++) {

@@ -263,8 +263,8 @@ const MATERIALS={
   leaves:leafMaterial, blades:bladeMaterial, ground:level=>groundMaterial(level),
   contact:()=>new THREE.MeshBasicMaterial({color:0x0b0a07,map:roundPicture(false),opacity:.72,...onTheGround}),
   contactBox:()=>new THREE.MeshBasicMaterial({color:0x0b0a07,map:roundPicture(true),opacity:.5,...onTheGround}),
-  halo:()=>new THREE.MeshBasicMaterial({color:0xffb669,map:roundPicture(false),opacity:0,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
-  flash:()=>new THREE.MeshBasicMaterial({color:0xffc27a,map:roundPicture(false),transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
+  halo:()=>new THREE.MeshBasicMaterial({toneMapped:false,color:0xffb669,map:roundPicture(false),opacity:0,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
+  flash:()=>new THREE.MeshBasicMaterial({toneMapped:false,color:0xffc27a,map:roundPicture(false),transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
   glow:()=>new THREE.MeshBasicMaterial({vertexColors:true,fog:false}),
   pane:()=>new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.34,depthWrite:false}),
 };
