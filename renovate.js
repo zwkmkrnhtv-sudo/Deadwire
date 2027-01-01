@@ -286,6 +286,10 @@ function changePart(p,id) {
   pay(option.cost); useTools(option.tools);
   if (p.type==="stuff" && isLoot(p)) dropNode(lootNode(p));
   if (id==="room") dropNode(game.nodes.get(p.x/2+","+p.z/2));
+  if (p.type==="edge" && /^(remove$|wall:|door:|gate:|way:)/.test(id)) {
+    if (p.edge?.door!==undefined) game.openDoors.delete(doorKey(p.house,p.edge.door));
+    game.openDoors.delete(doorKey(p.house,p.id)); // a newly fitted door starts shut
+  }
   const home=withChange(p,id);
   if (p.house.home) { game.cabin=home; HOMES.forEach(planHouse); } else { game.homes[p.house.name]=home; planHouse(p.house); }
   game.builds++;
