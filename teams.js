@@ -66,7 +66,7 @@ const seeAround=(x,z,far)=>{ for (let a=x-far;a<=x+far;a+=SEEN) for (let b=z-far
 function scoutGoal() {                   // the closest place that nobody has seen, or else a dark part of the map
   const {x,z}=surfaceSpot(), taken=game.crew.filter(c=>c.away).map(c=>c.away);
   const free=(a,b)=>!seenAt(a,b) && !taken.some(t=>Math.hypot(t.x-a,t.z-b)<40);
-  const sites=SITES.filter(s=>free(s[2],s[3])).sort((a,b)=>Math.hypot(a[2]-x,a[3]-z)-Math.hypot(b[2]-x,b[3]-z));
+  const sites=sitesAround(x,z,420).filter(s=>free(s[2],s[3])).sort((a,b)=>Math.hypot(a[2]-x,a[3]-z)-Math.hypot(b[2]-x,b[3]-z));
   if (sites.length) return { x:sites[0][2], z:sites[0][3] };
   for (let i=0;i<60;i++) { const a=(random()*2-1)*MAP*.9, b=(random()*2-1)*MAP*.9; if (free(a,b)) return { x:a, z:b }; }
   return null;
@@ -89,7 +89,7 @@ function scoutBack(c,empty=false) {
   if (empty) return;
   seeAround(x,z,SCOUT.sees);
   for (let k=.15;k<1;k+=.12) seeAround(fromX+(x-fromX)*k,fromZ+(z-fromZ)*k,12);
-  const found=SITES.filter(s=>Math.hypot(s[2]-x,s[3]-z)<SCOUT.sees), main=found[0], place=main && Object.entries(PLACES).find(([,p])=>outside(p,main[2],main[3])<0);
+  const found=sitesAround(x,z,SCOUT.sees).filter(s=>Math.hypot(s[2]-x,s[3]-z)<SCOUT.sees), main=found[0], place=main && Object.entries(PLACES).find(([,p])=>outside(p,main[2],main[3])<0);
   const danger=main?DANGER[Math.min(4,Math.max(0,place?4:main[4]))]:DANGER[0], goods=main?PLACE_WORDS[lootPlace({x:main[2],z:main[3]})]:"";
   c.condition=Math.max(1,c.condition-SCOUT.wear); c.xp+=3;
   c.news=main?`${place?place[1].name:main[0]}. ${danger}.${goods && !place?" Like other "+goods+".":""}`:"Only woods and fields out there.";

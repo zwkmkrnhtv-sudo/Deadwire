@@ -4,7 +4,7 @@
 
 const SETTINGS = {
   cell: 2,            // how wide one building square is
-  gridHalf: 120,      // the world reaches this many squares from the house each way
+  gridHalf: 500,      // the world reaches this many squares from the house each way
   trunk: { food:2, wood:12, patch:1, seed:2 },     // what lies in the trunk at home on the first day
   table: [-2.15, .55],                             // the axe waits here
   houseTough: .34,                       // thick walls: a blow does this much of its damage

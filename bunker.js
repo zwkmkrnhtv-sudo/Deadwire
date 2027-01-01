@@ -89,7 +89,7 @@ for (const key in BUNKERS) {
   b.plan.forEach((row,j)=>[...row].forEach((c,i)=>{ if (!"#.".includes(c)) (b.spots[c]||=[]).push([b.left+i*2+1,b.top+j*2+1,i,j]); }));
   b.arena=b.spots.L[0][3]; b.lab=b.spots.D[0][3];                    // rows: the boss's hall is above the first, the lab above the second
 }
-const BUNKER_PAGES=Object.values(BUNKERS).map(b=>b.page*PAGE/32);    // in blocks of land, see growLand
+const BUNKER_PAGES=Object.values(BUNKERS).map(b=>b.page*PAGE_BLOCKS);    // in blocks of land, see growLand
 const isUnder=x=>x< -10*PAGE;
 const bunkerAt=x=>{ if (isUnder(x)) { const page=levelOf(x); for (const key in BUNKERS) if (BUNKERS[key].page===page) return BUNKERS[key]; } return null; };
 const bunkerNow=()=>bunkerAt(game.hero.x);

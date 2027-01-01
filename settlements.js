@@ -115,9 +115,9 @@ Object.assign(MODELS,{
 const PROP_SHADOW={car:[1.1,2.3],carBurnt:[1.1,2.3],bus:[4.7,1.5],tractor:[1.2,1.8],silo:[2.3,2.3],haystack:[1.7,1.3],waterTower:[2.2,2.2],phoneBox:[.7,.7],barricade:[3.3,.6],hydrant:[.35,.35]};
 function drawPlaces(hero,far,dt,time) {
   const below=levelOf(game.hero.x)<0;
-  for (const key in PLACES) {
+  for (const key of placesNear(hero.x,hero.z)) {
     const place=PLACES[key];
-    if (below || outside(place,hero.x,hero.z)>far) continue;
+    if (below) continue;
     for (const [kind,x,z,yaw] of place.props) {
       if (Math.abs(x-hero.x)>far+4 || Math.abs(z-hero.z)>far+4 || Math.hypot(x-hero.x,z-hero.z)>far+4) continue;
       const y=elevation(x,z);

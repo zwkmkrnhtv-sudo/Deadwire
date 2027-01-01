@@ -23,7 +23,7 @@ const regionAt=(x,z)=>REGIONS.find(r=>r.at(flatX(x),z));
 // ---------- How far your land reaches ----------
 
 const LAND={ cabin:46, town:8, country:14, post:15, step:7, steps:3 };
-const houseOf=id=>HOUSES.find(h=>h.name===id);
+const houseOf=id=>houseNamed.get(id);
 const landSeen=new Map();
 // The land that belongs to a property: from, to in both directions. Next to other buildings it ends before their wall.
 function landOf(id,reach=game.homes[id]?.reach||0) {

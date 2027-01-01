@@ -2,8 +2,9 @@
 
 // ---------- What the ground is made of at one spot ----------
 
-const WORLD_SIZE=SETTINGS.gridHalf*4+28;
-const soil={dirt:0,gravel:0,litter:0,tone:0};
+const soil={dirt:0,gravel:0,litter:0,tone:0,wet:0};
+// How the ground of a big place looks: trodden yards on a farm, dust and rubble in a town, packed earth at a base.
+const PLACE_SOIL={ farm:[4,4,.34,.5,.4,.66], town:[6,6,.5,.45,.35,.6], base:[5,5,.42,.5,.35,.6] };
 const beside=(x,z,a,b)=>Math.max(Math.abs(x)-a,Math.abs(z)-b);           // how far outside a rectangle
 function groundAt(x,z) {
   // Turned and bent a little, or patches of noise come out square.
@@ -16,15 +17,18 @@ function groundAt(x,z) {
   let site=0;
   for(const {2:sx,3:sz,house,pad=4} of sitesNear(x,z)) if(Math.abs(x-sx)<pad+7 && Math.abs(z-sz)<pad+7)
     site=Math.max(site,step01(4.6,.3,Math.max(0,beside(x-sx,z-sz,house?house.wide:4,house?house.deep:3))+(n1-.5)*4+(n2-.5)));
-  // The big places: trodden yards on the farm, dust and rubble in the town.
-  const farm=outside(PLACES.farm,x,z), town=outside(PLACES.town,x,z);
-  if(farm<4) site=Math.max(site,step01(4,-3,farm)*(.34+.5*step01(.4,.66,n1)));
-  const tended=farm<2?.3:1;
-  const base=Math.min(outside(PLACES.nine,x,z),outside(PLACES.four,x,z));
-  if(base<5) site=Math.max(site,step01(5,-3,base)*(.42+.5*step01(.35,.6,n1)));
-  if(town<6) site=Math.max(site,step01(6,-3,town)*(.5+.45*step01(.35,.6,n1)));
-  if(town<0) site*=1-.8*lawnAt(x,z);
+  let tended=1;
+  for (const key of placesNear(x,z)) {
+    const far=outside(PLACES[key],x,z), look=PLACES[key].ground||"town", [near,,least,more,low,high]=PLACE_SOIL[look];
+    if (far>=near) continue;
+    if (look==="farm") tended=.3;
+    let much=step01(near,-3,far)*(least+more*step01(low,high,n1));
+    if (look==="town" && far<0) much*=1-.8*lawnAt(x,z);
+    site=Math.max(site,much);
+  }
   const bald=step01(.62,.8,n1*.62+n3*.42)*.85;
+  soil.wet=0;
+  if (!inHeart(x,z)) return wildSoil(x,z,n1,n2,n3,site,path,tended);
   const wood=Math.max(step01(-10,-30,x),step01(.16,.45,Math.sin(x*.135)*Math.cos(z*.11)));
   soil.dirt=clamp01(Math.max(worn,yard,site*.75,bald));
   soil.gravel=clamp01(Math.max(site*.8*step01(.25,.6,n2+site*.2),step01(34,48,x)*step01(.42,.7,n1)*.9,step01(2.4,1,path)*step01(.62,.85,n2)*.7));
@@ -33,16 +37,20 @@ function groundAt(x,z) {
   return soil;
 }
 
-function groundMask() {
-  const n=1024,data=new Uint8Array(n*n*4);
-  for(let i=0;i<n;i++) for(let j=0;j<n;j++) {
-    const s=groundAt(((j+.5)/n-.5)*WORLD_SIZE,((i+.5)/n-.5)*WORLD_SIZE),k=(i*n+j)*4;
-    data[k]=s.dirt*255; data[k+1]=s.gravel*255; data[k+2]=s.litter*255; data[k+3]=s.tone*255;
-  }
-  const mask=new THREE.DataTexture(data,n,n);
-  mask.magFilter=mask.minFilter=THREE.LinearFilter;
-  mask.needsUpdate=true;
-  return mask;
+// Beyond the heartland each country has its own soil, and water and wide roads leave their mark.
+function wildSoil(x,z,n1,n2,n3,site,path,tended) {
+  const l=countryAt(x,z), get=k=>blendOf(l,c=>c.soil[k]), water=shore(x,z), r=roadNear(x,z), wide=r && r.line.kind!=="track"?r.d-r.line.half:99;
+  const wood=step01(-.05,.3,thicket(x,z)+(n1-.5)*.3)*(.35+.65*blendOf(l,c=>c.woods[0])), earth=get("dirt"), rocky=get("gravel");
+  // A track has two ruts, a gravel road is open all the way, asphalt has a rough edge.
+  const rut=step01(2.6,1.15,path+(n1-.5)*1.5)*(.42+.62*step01(.1,.75,path)+(n2-.5)*.55), open=step01(.9,-.5,wide+(n1-.5)*1.6)*(r?.line.kind==="main"?1:.72+.3*n2+.22*step01(.35,.05,Math.abs(Math.abs(wide+2.7)-1.15)));
+  const worn=wide<9?open:rut, sand=step01(7,.5,water+(n1-.5)*4);
+  const bald=step01(.62-.3*earth,.8-.25*earth,n1*.62+n3*.42)*(.5+.5*earth);
+  soil.dirt=clamp01(Math.max(worn,site*.75,bald,sand*.9));
+  soil.gravel=clamp01(Math.max(site*.8*step01(.25,.6,n2+site*.2),rocky*step01(.62-.35*rocky,.85-.2*rocky,n1*.8+n2*.25),wide<9?open*(r.line.kind==="main"?.95:.35+.5*n2):step01(2.4,1,path)*step01(.62,.85,n2)*.6,sand*step01(.45,.75,n2+.15)));
+  soil.litter=clamp01((wood*step01(.3,.6,n1*.6+n2*.4)*1.1*get("litter")+.25*get("litter")*n1)*tended-worn-sand);
+  soil.tone=clamp01((n3*.62+n1*.26+n2*.16-.02)*.72+.34*get("dry"));
+  soil.wet=step01(16,1.5,water);
+  return soil;
 }
 
 function groundMaterial(level) {
@@ -52,7 +60,7 @@ function groundMaterial(level) {
       float groundHeight,pool;`)
     .replace("#include <color_fragment>",`
       vec2 g=vWorld.xz;
-      vec4 mask=texture2D(groundMask,g/${WORLD_SIZE.toFixed(1)}+.5);
+      vec4 mask=texture2D(groundMask,g/${MASK_METRES.toFixed(1)});
       vec4 grass=texture(groundMap,vec3(g/5.3,0.)), grassFar=texture(groundMap,vec3(g.yx/31.+.37,0.),3.2);
       grass.rgb*=1.9/(1.+dot(grass.rgb,vec3(4.6)));                      // pale blades must not shine
       grass.rgb*=vec3(.92,.89,.77)*mix(vec3(1.),grassFar.rgb/vec3(.0825,.0803,.0284),.7);
@@ -95,30 +103,6 @@ function groundMaterial(level) {
   });
 }
 
-const groundTiles=[];
-function createTerrain() {
-  readPictures();
-  shared.groundMask.value=groundMask();
-  // Tiles share one material. Hills out of sight are left out.
-  const tiles=14, span=WORLD_SIZE/tiles, half=WORLD_SIZE/2;
-  for(let i=0;i<tiles;i++) for(let j=0;j<tiles;j++) {
-    const surface=new THREE.PlaneGeometry(span,span,34,34).rotateX(-Math.PI/2);
-    const pos=surface.attributes.position,nor=surface.attributes.normal;
-    for(let k=0;k<pos.count;k++) {
-      const x=pos.getX(k)+(i+.5)*span-half,z=pos.getZ(k)+(j+.5)*span-half;
-      pos.setXYZ(k,x,landHeight(x,z),z);
-      const n=slope(x,z);
-      nor.setXYZ(k,n.x,n.y,n.z);
-    }
-    surface.computeBoundingSphere();
-    const ground=new THREE.Mesh(surface,materialOf("ground"));
-    ground.receiveShadow=true;
-    ground.paintName="ground";
-    groundTiles.push(ground);
-    scene.add(ground);
-  }
-  scene.add(oldWires());
-}
 const slopeNormal=new THREE.Vector3();
 function slope(x,z) {
   return slopeNormal.set(landHeight(x-.4,z)-landHeight(x+.4,z),.8,landHeight(x,z-.4)-landHeight(x,z+.4)).normalize();
@@ -191,7 +175,7 @@ function flushInstances() {
 // how many for each square metre, and what decides where they grow
 const COVER={
   grass:{many:7.5,grow:(s,n)=>(1.08-s.dirt*1.3-s.gravel*.6)*(1-s.litter*.62)*(.05+1.15*step01(.36,.6,n)),size:[.72,.75]},
-  reeds:{many:.34,grow:(s,n,m)=>(1-s.dirt*1.5)*step01(.6,.74,m),size:[.55,.6]},
+  reeds:{many:.5,grow:(s,n,m)=>Math.max((1-s.dirt*1.5)*step01(.6,.74,m)*.68,s.wet*step01(.35,.55,n)*1.3),size:[.55,.6]},
   weed:{many:.2,grow:(s,n,m)=>(1-s.dirt)*step01(.42,.6,n),size:[.5,.5]},
   fern:{many:.2,grow:s=>s.litter*(1-s.dirt),size:[.7,.6]},
   bush:{many:.026,grow:(s,n)=>(1-s.dirt*2)*step01(.4,.55,n),size:[.75,.7]},
@@ -255,14 +239,12 @@ function* growCover(a,b) {
     for(let i=0;i<tries;i++) {
       if(i%220===219) yield;
       const x=(a+r())*CELL,z=(b+r())*CELL,luck=r(),turn=r()*6.283,grown=size[0]+size[1]*r(),shade=r();
-      if(Math.max(Math.abs(x),Math.abs(z))>WORLD_SIZE/2-3) continue;
+      if(Math.max(Math.abs(x),Math.abs(z))>SETTINGS.gridHalf*2+9) continue;
       if(beside(x,z+2,3.25,5.3)<0 || (Math.abs(x)<1.5 && z>2.5 && z<5)) continue;
       let near=0,inside=false;
       for(const {2:sx,3:sz,house} of sitesNear(x,z)) { const d=beside(x-sx,z-sz,house?house.wide+.3:4.2,house?house.deep+.3:3.3); if(d<0?!house||nearFloor(house,x,z):false) inside=true; else if(d<5) near=Math.max(near,1-Math.max(0,d)/5); }
-      const near2=outside(PLACES.town,x,z);
-      if(near2<0 && (Math.abs(z+62)<5.8 || Math.abs(x-192)<5.8)) continue;       // not through the asphalt
-      if(near2<0) near=Math.max(near,.5);
-      if(inside) continue;
+      if(inside || onAsphalt(x,z,.5) || shore(x,z)<.5) continue;
+      const town=placeAt(x,z); if(town && (PLACES[town].ground||"town")==="town") near=Math.max(near,.5);
       const s=groundAt(x,z);
       if(grow(s,worldNoise(x*.42+3,z*.42),worldNoise(x*.17+60,z*.17+20),near)<luck) continue;
       if(flat) flatMatrix(x,z,turn,grown,grown,.03);
@@ -282,6 +264,7 @@ function* growCover(a,b) {
   }
   return cell;
 }
+const changedNear=at=>new Set(sitesAround(at.x,at.z,60).flatMap(s=>s.house||[]).concat(homeHouse()?[homeHouse()]:[]));
 const cover={x:1e9,z:0,game:null,built:-1};
 function updateCover(hero) {
   const built=game.builds, moved=Math.hypot(hero.x-cover.x,hero.z-cover.z);
@@ -293,7 +276,7 @@ function updateCover(hero) {
   shared.coverRadius.value=radius;
   const covered=new Set();                                       // nothing grows through a floor or a wall
   for(const p of game.pieces.values()) for(const [a,b] of SETTINGS.pieces[p.kind].size?cellsOf(p.kind,p.cx,p.cz,p.rotation):[[p.cx,p.cz]]) covered.add(a*4096+b);
-  for(const h of HOUSES) if(h.plan.changed) for(const [i,j,c] of h.plan.floors[-h.plan.low].squares) if(c===NEW_ROOM) covered.add((h.ox/2+i)*4096+h.oz/2+j);
+  for(const h of changedNear(hero)) if(h.plan.changed) for(const [i,j,c] of h.plan.floors[-h.plan.low].squares) if(c===NEW_ROOM) covered.add((h.ox/2+i)*4096+h.oz/2+j);
   for(const p of game.layers.values()) if(p.kind!=="roof") covered.add(p.cx*4096+p.cz);
   const coveredBlocks=new Set();
   for(const key of covered) { const b=(key%4096+6144)%4096-2048, a=Math.round((key-b)/4096); for(const x of [a*2-1.8,a*2+1.8]) for(const z of [b*2-1.8,b*2+1.8]) coveredBlocks.add(Math.floor(x/4)*4096+Math.floor(z/4)); }
@@ -340,7 +323,7 @@ function placementOf(item) {
   let kind=item.kind, scale=.88+.26*size, wide=1.5;
   if(kind==="tree") {
     const pine=x< -22||z< -40;
-    kind=pine?(luck<.3?"fir":luck<.55?"fir2":luck<.74?"fir3":luck<.82?"firOld":luck<.88?"birch":luck<.94?"oak":luck<.97?"deadTree":"deadTree2"):
+    kind=!inHeart(x,z)?wildTree(x,z,luck):pine?(luck<.3?"fir":luck<.55?"fir2":luck<.74?"fir3":luck<.82?"firOld":luck<.88?"birch":luck<.94?"oak":luck<.97?"deadTree":"deadTree2"):
       (luck<.17?"oak":luck<.32?"oak2":luck<.44?"birch":luck<.55?"gold":luck<.64?"fir":luck<.74?"fir3":luck<.82?"firOld":luck<.91?"deadTree":"deadTree2");
     scale=.8+.42*size; wide=kind.startsWith("fir")?2.1:2.3;
   } else if(kind==="rock") { kind=["rock","rock2","shale"][Math.floor(luck*3)]; wide=1.75; }
@@ -360,6 +343,14 @@ function placementOf(item) {
   placements.set(item,spot);
   return spot;
 }
+// Which tree grows here: by the country's own list, by the water always something that likes it wet.
+function wildTree(x,z,luck) {
+  const l=countryAt(x,z), {trees}=hash(x+3,z-9)<.5+.5*l.deep?l.here:l.next;
+  if(shore(x,z)<12 && luck<.5) return luck<.3?"birch":"gold";
+  let left=luck*trees.reduce((n,t)=>n+t[1],0);
+  for(const [kind,many] of trees) if((left-=many)<0) return kind;
+  return trees[0][0];
+}
 let drawStep=0;
 function scatter(hero,dt=0) {
   drawStep=dt;
@@ -367,7 +358,7 @@ function scatter(hero,dt=0) {
   const below=levelOf(game.hero.x)<0;
   updateCover(hero);
   for(const kind of coverKinds) { const batch=batches.get(kind); if(batch) batch.visible=!below && batch.count>0; }
-  if(!below) roadside(hero);
+  if(!below) { roadside(hero); drawBridges(hero,options.distance); }
   const far=options.distance, back=(far>30?20:16)*Math.max(1,options.zoom), size=BLOCK*2;
   for(const [key,list] of land.blocks) {
     const [a,b]=key.split(",");
@@ -405,7 +396,7 @@ function scatterBlock(list,hero,far,back) {
 function scatterRuins(hero,far) {
   const below=levelOf(game.hero.x)<0, back=16*Math.max(1,options.zoom);      // what is far behind the camera needs no drawing
   prepareHouses(hero);
-  for(const site of SITES) if(Math.hypot(site[2]-hero.x,site[3]-hero.z)<far+(site.pad||5)) {
+  for(const site of sitesAround(hero.x,hero.z,far)) {
     const {1:kind,2:sx,3:sz,house}=site, y=landHeight(sx,sz);
     if(below && siteInside(game.hero.x,game.hero.z)!==house || towardEye(sx-hero.x,sz-hero.z)>back+(site.pad||5)) continue;
     if(house) drawHouse(house,game.hero,drawStep); else instance(kind,sx,y,sz,0);

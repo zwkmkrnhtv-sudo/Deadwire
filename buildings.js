@@ -295,11 +295,12 @@ function houseModels(kind) {
 }
 // The shapes of a building are made a few at a time while you walk toward it, so nothing hitches.
 function prepareHouses(at) {
-  for (const h of HOUSES) if (!builtHouses.has(h.kind) && Math.hypot(h.x-at.x,h.z-at.z)<options.distance+45) { houseModels(h.kind); return; }
+  const around=sitesAround(at.x,at.z,options.distance+45).flatMap(s=>s.house||[]);
+  for (const h of around) if (!builtHouses.has(h.kind) && Math.hypot(h.x-at.x,h.z-at.z)<options.distance+45) { houseModels(h.kind); return; }
   if (!waitingModels.size || !(modelTurn=!modelTurn)) return;
   // The outside of every building in sight, and the inside only of those you could walk into soon.
   let next=null, least=Infinity;
-  for (const h of HOUSES) {
+  for (const h of around) {
     const list=waitingModels.get(h.kind); if (!list) continue;
     const far=Math.hypot(h.x-at.x,h.z-at.z)-Math.max(h.wide,h.deep), inside=!list[0].endsWith(":shell");
     if (far<(inside?13:options.distance+45) && far+(inside?30:0)<least) { least=far+(inside?30:0); next=h.kind; }

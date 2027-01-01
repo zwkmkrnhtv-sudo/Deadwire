@@ -95,11 +95,23 @@ function pictureStack(layers,n) {
 
 const HIGH=new Set(["High","Ultra"]);
 
+// What the ground is made of around you, half a metre for each dot. terrain.js fills it while you walk: the picture
+// repeats every MASK_METRES, so the far side is painted over with what comes next.
+const MASK_METRES=256, MASK_DOTS=512;
+function maskPicture() {
+  const mask=new THREE.DataTexture(new Uint8Array(MASK_DOTS*MASK_DOTS*4),MASK_DOTS,MASK_DOTS);
+  mask.magFilter=mask.minFilter=THREE.LinearFilter;
+  mask.wrapS=mask.wrapT=THREE.RepeatWrapping;
+  mask.needsUpdate=true; mask.needsFull=true;
+  mask.onUpdate=()=>{ mask.needsFull=false; };      // from then on only what is new is sent
+  return mask;
+}
+
 // Numbers every material shares, so one change reaches all of them.
 const shared={
   moonlit:{value:0},
   surfaceMap:{value:pictureStack(SURFACES.map(()=>new Uint8Array([128,128,128,60])),1)}, clock:{value:0}, hero:{value:new THREE.Vector3()}, coverRadius:{value:22}, coverCentre:{value:new THREE.Vector2()},
-  groundMask:{value:null}, groundMap:{value:pictureStack([0,1,2,3].map(()=>new Uint8Array([84,74,52,128])),1)}, wet:{value:0},
+  groundMask:{value:maskPicture()}, groundMap:{value:pictureStack([0,1,2,3].map(()=>new Uint8Array([84,74,52,128])),1)}, wet:{value:0},
   building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
   sightMap:{value:null}, sightBox:{value:new THREE.Vector4()}, sightSpan:{value:new THREE.Vector2(999,-999)},     // darkness.js
 };
@@ -266,6 +278,7 @@ const MATERIALS={
   halo:()=>new THREE.MeshBasicMaterial({toneMapped:false,color:0xffb669,map:roundPicture(false),opacity:0,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
   flash:()=>new THREE.MeshBasicMaterial({toneMapped:false,color:0xffc27a,map:roundPicture(false),transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),
   glow:()=>new THREE.MeshBasicMaterial({vertexColors:true,fog:false}),
+  water:level=>waterMaterial(level),
   pane:()=>new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.34,depthWrite:false}),
 };
 const made={};

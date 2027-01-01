@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","places","scenery","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","combat","death","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","combat","death","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -1224,7 +1224,7 @@ test("The cabin gets better in three steps, and nothing you put there is lost",(
   game=unpackGame(packGame(game)); expect(houseMost()===2200 && game.chest.slots.length===48,"forgotten in the save");
 });
 test("Every step of the cabin can be walked through, and upstairs is yours to fill",()=>{
-  richHouse(); carryStock();
+  richHouse(); carryStock(); const U=PAGE/2;
   for (let step=0;step<4;step++) {
     if (step) expect(upgradeHouse(),"step "+step);
     game.doorOpen=true; Object.assign(game.hero,{x:0,z:5});
@@ -1237,13 +1237,24 @@ test("Every step of the cabin can be walked through, and upstairs is yours to fi
   Object.assign(game.hero,{x:0,z:2.15}); run(.55,{...still,moveX:-1}); run(1.35,{...still,moveZ:-1});
   expect(levelOf(game.hero.x)===1 && Math.abs(elevation(game.hero.x,game.hero.z)-3.47)<.1,"up the stairs: "+game.hero.x+","+game.hero.z+" at "+elevation(game.hero.x,game.hero.z));
   const spots=walkAll(homeHouse()), near=(x,z)=>spots.some(s=>Math.hypot(s.x-x,s.z-z)<1.3);
-  for (const [cx,cz] of LOFT) expect(near(1024+cx*2,cz*2),"workroom square "+cx+","+cz); expect(near(1024,-4.5),"bedroom");
-  Object.assign(game.hero,{x:1024,z:-2});
-  expect(placePiece("bench",513,-1) && placePiece("locker",513,1) && !canPlace("turret",512,0) && !canPlace("bench",512,-1) && !canPlace("bench",511,0) && !canPlace("wall",520,0),"what goes upstairs");
-  pieceAt(513,1).slots[0]=newStack("ore",9); expect(have("ore")>=9 && nearby("bench"),"upstairs storage and bench");
-  Object.assign(game.hero,{x:1024,z:-4.5}); expect(homeAction()?.kind==="bed","no bed upstairs");
-  game=unpackGame(packGame(game)); run(.1); expect(levelOf(game.hero.x)===1 && pieceAt(513,1).slots[0].n===9,"upstairs after loading");
+  for (const [cx,cz] of LOFT) expect(near(PAGE+cx*2,cz*2),"workroom square "+cx+","+cz); expect(near(PAGE,-4.5),"bedroom");
+  Object.assign(game.hero,{x:PAGE,z:-2});
+  expect(placePiece("bench",U+1,-1) && placePiece("locker",U+1,1) && !canPlace("turret",U,0) && !canPlace("bench",U,-1) && !canPlace("bench",U-1,0) && !canPlace("wall",U+8,0),"what goes upstairs");
+  pieceAt(U+1,1).slots[0]=newStack("ore",9); expect(have("ore")>=9 && nearby("bench"),"upstairs storage and bench");
+  Object.assign(game.hero,{x:PAGE,z:-4.5}); expect(homeAction()?.kind==="bed","no bed upstairs");
+  game=unpackGame(packGame(game)); run(.1); expect(levelOf(game.hero.x)===1 && pieceAt(U+1,1).slots[0].n===9,"upstairs after loading");
   const z=oneZombie("walker",0,9); z.mad=9; const hp=game.houseHp; run(8); expect(z.z>3 && game.houseHp<hp && game.hero.hp===100,"it should beat on the house");
+});
+test("A save from before the big map keeps everything upstairs and below ground where it was",()=>{
+  const old=unpackValueDeep(packGame(game)); old.version=10;
+  Object.assign(old.hero,{x:1024.5,z:-4.5});
+  old.pieces=new Map([["513,-1",{kind:"shelf",cx:513,cz:-1,x:1026,z:-2,hp:9,maxHp:60,rotation:0,slots:[null]}],["4,6",{kind:"campfire",cx:4,cz:6,x:8,z:12,hp:9,maxHp:60,rotation:0}]]);
+  old.taken=new Map([["-10225,-90",9],["-59,7",9],["607,-31",8]]);
+  old.zombies=[{kind:"walker",x:-20*1024+44,z:-178,originX:-20*1024+40,originZ:-170,hp:30}];
+  const now=makeWhole(old);
+  expect(now.hero.x===PAGE+.5 && now.pieces.get((PAGE/2+1)+",-1")?.x===PAGE+2 && now.pieces.get("4,6")?.x===8,"pieces");
+  expect(now.taken.get((-10*PAGE+15)+",-90")===9 && now.taken.get("-59,7")===9 && now.taken.get((PAGE/2+95)+",-31")===8,"what was taken: "+[...now.taken.keys()]);
+  expect(now.zombies[0].x===-20*PAGE+44 && now.zombies[0].originX===-20*PAGE+40,"the infected below");
 });
 test("Big buildings take all their squares, turn, and come away whole",()=>{
   richHouse(); Object.assign(game.hero,{x:0,z:4});
