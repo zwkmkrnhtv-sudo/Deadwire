@@ -134,8 +134,8 @@ function asphaltOf(a,b) {
   const g=new THREE.BufferGeometry();
   for(const [name,list,size] of [["position",pos,3],["normal",nor,3],["color",col,3],["surf",surf,3],["edge",edge,4]]) g.setAttribute(name,new THREE.Float32BufferAttribute(list,size));
   g.computeBoundingSphere();
-  const mesh=new THREE.Mesh(g,materialOf("paint"));
-  mesh.paintName="paint"; mesh.receiveShadow=true;
+  const mesh=new THREE.Mesh(g,materialOf("asphalt"));
+  mesh.paintName="asphalt"; mesh.receiveShadow=true;
   return mesh;
 }
 // Is there asphalt under this spot? Nothing grows through it.

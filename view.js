@@ -12,7 +12,7 @@ const soft = { contact:1, contactBox:1, halo:1, flash:1, flame:1, warmth:1, ligh
 
 function geometryOf(name) {
   if (soft[name]) return (geometries[name] ||= ["halo","flash","flame"].includes(name) ? new THREE.PlaneGeometry(2,2) : new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2));
-  return (geometries[name] ||= FLORA[name] ? FLORA[name]() : buildModel(MODELS[name]));
+  return (geometries[name] ||= FLORA[name] ? FLORA[name]() : buildModel(MODELS[name],FINE.has(name)));
 }
 
 function makeMesh(name) {
@@ -322,18 +322,19 @@ function drawGhost(input) {
 }
 
 // Pictures for the tool buttons, taken of the real models. A new piece gets its picture for free.
+let TABLE = null;
 function takePicture(names) {
   if (flat) return "";
-  const size = 128, ratio = renderer.getPixelRatio();
+  const size = 256, ratio = renderer.getPixelRatio();
   const studio = new THREE.Scene(), eye = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  studio.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 3.2));
-  const lamp = new THREE.DirectionalLight(0xfff2dd, 3.6);
-  lamp.position.set(-2, 5, 4);
-  studio.add(lamp);
+  studio.add(new THREE.HemisphereLight(0xe4ebf0, 0x4a4036, 1.9));
+  const lamp = new THREE.DirectionalLight(0xfff0da, 4.6), back = new THREE.DirectionalLight(0xbfd4e6, 2.2);
+  studio.add(lamp, lamp.target, back, back.target);
   const size3 = new THREE.Box3();
   for (const name of names) {
     const model = new THREE.Mesh(geometryOf(name), materialOf(paintFor(name)));
     if (name.startsWith("hold_") && !name.endsWith("can")) { model.rotation.set(.1,name.includes("bow")?-1.1:1.1,-.72,"ZXY"); model.updateMatrixWorld(); }      // long things lie across the picture
+    model.castShadow = model.receiveShadow = true;
     size3.expandByObject(model);
     studio.add(model);
   }
@@ -344,13 +345,25 @@ function takePicture(names) {
   shared.mist.value.w = 0;
   // Stand far enough back that tall things fit in the picture too.
   const ball = size3.getBoundingSphere(new THREE.Sphere());
-  eye.position.set(3.4, 2.5, 4.2).normalize().multiplyScalar((names[0].startsWith("hold_") ? ball.radius * (names[0]==="hold_can" ? 3.8 : 2.75) : Math.max(1.05, ball.radius) * 3.75)).add(ball.center);
+  eye.position.set(3.4, 2.5, 4.2).normalize().multiplyScalar(.94 * (names[0].startsWith("hold_") ? ball.radius * (names[0]==="hold_can" ? 3.8 : 2.75) : Math.max(1.05, ball.radius) * 3.75)).add(ball.center);
   eye.lookAt(ball.center);
+  // A lamp from the left that throws real shadows, a cool one from behind for the outline, and a table to stand on.
+  lamp.target.position.copy(ball.center); lamp.position.copy(ball.center).addScaledVector(new THREE.Vector3(-.62, .78, .5), ball.radius * 4);
+  back.target.position.copy(ball.center); back.position.copy(ball.center).add(new THREE.Vector3(1.5, .9, -1.8));
+  lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.radius = 4; lamp.shadow.normalBias = ball.radius * .012;
+  Object.assign(lamp.shadow.camera, { left: -ball.radius * 1.5, right: ball.radius * 1.5, top: ball.radius * 1.5, bottom: -ball.radius * 1.5, near: ball.radius, far: ball.radius * 8 });
+  if (!names[0].startsWith("hold_")) {
+    const wide = ball.radius * 2.1, table = new THREE.Mesh(new THREE.PlaneGeometry(wide * 2, wide * 2).rotateX(-Math.PI / 2), TABLE ||= new THREE.MeshLambertMaterial({ color: 0x5c625f, map: roundPicture(false), transparent: true, depthWrite: false }));
+    table.position.set(ball.center.x, size3.min.y - .005, ball.center.z); table.receiveShadow = true; table.renderOrder = -1;
+    studio.add(table);
+  }
+  shared.studio.value = 1;
   renderer.setPixelRatio(1);
   renderer.setSize(size, size, false);
   renderer.setClearColor(0x1f2425, 1);        // the same as --tile in style.css
   renderer.render(studio, eye);
   const picture = renderer.domElement.toDataURL();
+  shared.studio.value = 0; lamp.shadow.map?.dispose();
   shared.hero.value.copy(who);
   shared.hazeSpan.value.copy(keep);
   shared.mist.value.w = mist;

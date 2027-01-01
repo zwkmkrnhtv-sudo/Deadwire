@@ -30,12 +30,15 @@ function groundAt(x,z) {
   soil.wet=0; soil.crop="";
   if (!inHeart(x,z)) return wildSoil(x,z,n1,n2,n3,site,path,tended);
   const wood=Math.max(step01(-10,-30,x),step01(.16,.45,Math.sin(x*.135)*Math.cos(z*.11)));
-  soil.dirt=clamp01(Math.max(worn,yard,site*.75,bald));
+  soil.dirt=clamp01(Math.max(worn,yard,site*.75,bald,bareSpot(x,z,.5,n2)));
   soil.gravel=clamp01(Math.max(site*.8*step01(.25,.6,n2+site*.2),step01(34,48,x)*step01(.42,.7,n1)*.9,step01(2.4,1,path)*step01(.62,.85,n2)*.7));
   soil.litter=clamp01(wood*step01(.28,.62,n1*.6+n2*.4)*1.05*tended-worn);
   soil.tone=clamp01(n3*.62+n1*.26+n2*.16-.02);
   return soil;
 }
+
+// Where the grass is dead, the earth shows through in places.
+const bareSpot=(x,z,dry,fine)=>deadGrass(x,z,dry)*step01(.52,.72,worldNoise(x/3.1+5,z/3.1)*.7+fine*.3)*.8;
 
 // Beyond the heartland each country has its own soil, and water and wide roads leave their mark.
 function wildSoil(x,z,n1,n2,n3,site,path,tended) {
@@ -45,7 +48,7 @@ function wildSoil(x,z,n1,n2,n3,site,path,tended) {
   const rut=step01(2.6,1.15,path+(n1-.5)*1.5)*(.42+.62*step01(.1,.75,path)+(n2-.5)*.55), open=step01(.9,-.5,wide+(n1-.5)*1.6)*(r?.line.kind==="main"?1:.72+.3*n2+.22*step01(.35,.05,Math.abs(Math.abs(wide+2.7)-1.15)));
   const worn=wide<9?open:rut, sand=step01(7,.5,water+(n1-.5)*4);
   const bald=step01(.62-.3*earth,.8-.25*earth,n1*.62+n3*.42)*(.5+.5*earth);
-  soil.dirt=clamp01(Math.max(worn,site*.75,bald,sand*.9));
+  soil.dirt=clamp01(Math.max(worn,site*.75,bald,sand*.9,bareSpot(x,z,get("dry"),n2)*tended));
   soil.gravel=clamp01(Math.max(site*.8*step01(.25,.6,n2+site*.2),rocky*step01(.62-.35*rocky,.85-.2*rocky,n1*.8+n2*.25),wide<9?open*(r.line.kind==="main"?.95:.35+.5*n2):step01(2.4,1,path)*step01(.62,.85,n2)*.6,sand*step01(.45,.75,n2+.15)));
   soil.litter=clamp01((wood*step01(.3,.6,n1*.6+n2*.4)*1.1*get("litter")+.25*get("litter")*n1)*tended-worn-sand);
   soil.tone=clamp01((n3*.62+n1*.26+n2*.16-.02)*.72+.34*get("dry"));
@@ -187,7 +190,7 @@ function flushInstances() {
 const COVER={
   grass:{many:7.5,grow:(s,n)=>s.crop==="plowed"?.02:s.crop?.22:(1.08-s.dirt*1.3-s.gravel*.6)*(1-s.litter*.62)*(.05+1.15*step01(.36,.6,n)),size:[.72,.75]},
   wheat:{many:4.2,grow:s=>s.crop==="wheat"?step01(-.75,-.1,Math.sin(s.row*7)):0,size:[.8,.45]},
-  bloom:{many:.5,grow:(s,n,m)=>s.crop?0:(1-s.dirt*1.4)*(1-s.litter*.5)*step01(.55,.72,m),size:[.7,.6]},
+  bloom:{many:.34,grow:(s,n,m)=>s.crop?0:(1-s.dirt*1.4)*(1-s.litter*.5)*step01(.58,.8,m),size:[.6,.8]},
   reeds:{many:.5,grow:(s,n,m)=>Math.max((1-s.dirt*1.5)*step01(.6,.74,m)*.68,s.wet*step01(.35,.55,n)*1.3),size:[.55,.6]},
   weed:{many:.2,grow:(s,n,m)=>(1-s.dirt)*step01(.42,.6,n),size:[.5,.5]},
   fern:{many:.2,grow:s=>s.litter*(1-s.dirt),size:[.7,.6]},
@@ -253,10 +256,22 @@ function forgetPlants(at) {
 // The green of each country, and the colors of its flowers.
 const HEART_GRASS=[.95,1.01,.88], landTint=[1,1,1];
 function tintAt(x,z) {
-  if(inHeart(x,z)) { for(let i=0;i<3;i++) landTint[i]=HEART_GRASS[i]; return landTint; }
-  const l=countryAt(x,z), t=.5+.5*l.deep;
-  for(let i=0;i<3;i++) landTint[i]=l.here.grass[i]*t+l.next.grass[i]*(1-t);
+  let dry=.5;
+  if(inHeart(x,z)) for(let i=0;i<3;i++) landTint[i]=HEART_GRASS[i];
+  else {
+    const l=countryAt(x,z), t=.5+.5*l.deep;
+    for(let i=0;i<3;i++) landTint[i]=l.here.grass[i]*t+l.next.grass[i]*(1-t);
+    dry=blendOf(l,c=>c.soil.dry);
+  }
+  // It is late in the year: whole patches have gone brown, and even the green ones are dull.
+  const dead=deadGrass(x,z,dry);
+  for(let i=0;i<3;i++) landTint[i]*=LATE[i]+(WITHERED[i]-LATE[i])*dead;
   return landTint;
+}
+const LATE=[1.02,.90,.92], WITHERED=[1.62,1.02,1.05];
+function deadGrass(x,z,dry) {
+  const n=worldNoise(x/41+9,z/41+3)*.46+worldNoise(z/15+30,x/15)*.32+worldNoise(x/5.5,z/5.5+40)*.22;
+  return step01(.66-.26*dry,.84-.26*dry,n);
 }
 function grassTint(x,z,color) { const t=tintAt(x,z); color.r*=t[0]; color.g*=t[1]; color.b*=t[2]; }
 const HEART_FLOWERS=[["#b9b39c",.4],["#a88f3c",.5]], flowerHues={};
