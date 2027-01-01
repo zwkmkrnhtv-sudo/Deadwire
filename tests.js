@@ -1517,6 +1517,16 @@ if (!inBrowser) test("A save from 0.5 opens with everything in it",()=>{
   run(5);
   expect(game.phase!=="lost","does not run");
 });
+if (!inBrowser) test("A browser without IndexedDB keeps a save that can be exported to a file",()=>{
+  const vm=require("vm"), fs=require("fs"), status={};
+  const context=vm.createContext({game,STATE_VERSION,packGame,flat:true,playing:false,panel:"",el:()=>status});
+  vm.runInContext(fs.readFileSync(__dirname+"/saves.js","utf8"),context);
+  vm.runInContext('started=true; writeSave("auto"); writeSave("manual");',context);
+  const rows=vm.runInContext("records",context);
+  expect(rows["1/auto"]?.state && rows["1/manual"]?.state,"no save exists to export");
+  const restored=unpackGame(rows["1/manual"].state);
+  expect(restored.day===game.day && countIn(restored.slots,"wood")===carried("wood"),"the fallback save cannot be loaded");
+});
 test("A broken or foreign save is refused in plain words",()=>{
   for (const bad of ["","{}","[1]",'{"mark":"DEADWIRE-SAVE","state":"{}"}']) {
     let message="";
