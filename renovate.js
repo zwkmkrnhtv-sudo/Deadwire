@@ -251,7 +251,7 @@ function whyNotChange(p,id) {
   if (p.edge?.type==="wall" && what!=="door" && what!=="gate") return "";
   const [a,b]=SIDE_WAY[p.side], on=who=>levelOf(who.x)===p.level && Math.abs(who.x-p.x)<(a?.55:1.1) && Math.abs(who.z-p.z)<(b?.55:1.1);
   if (p.house.home && !p.edge?.outer && !p.level && HOME_BLOCKS.some(([x,z,w,d],n)=>homeBlockStands(n) && Math.abs(x-p.x)<w+(a?.12:.95) && Math.abs(z-p.z)<d+(a?.95:.12))) return "Furniture in the way";
-  if (what!=="fix" && (on(game.hero) || game.zombies.some(on) || game.crew.some(c=>!c.away && on(c)))) return "Someone is there";
+  if ((what!=="fix" || p.edge?.hole) && (on(game.hero) || game.zombies.some(on) || game.crew.some(c=>!c.away && on(c)))) return "Someone is there";
   if (what==="door" || what==="gate" || what==="way") {
     const lx=flatX(p.x)-p.house.ox, lz=p.z-p.house.oz;
     if (floorOf(p.house,p.level).blocks.some(([x,z,w,d])=>Math.abs(x-lx)<w+(a?.9:.35) && Math.abs(z-lz)<d+(a?.35:.9))) return "Furniture in the way";

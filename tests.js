@@ -563,6 +563,17 @@ test("The infected break through a wall of yours when there's no other way, and 
     expect(!beatWall({...z,x:HOUSES.find(o=>!claimed(o)).x,z:HOUSES.find(o=>!claimed(o)).z}),"beats on others' walls");
 });
 
+test("A broken wall cannot be restored through a companion standing in the opening",()=>{
+  const h=ownHouse("Creek House"), p=wallOf(h,0,e=>e.outer && (e.face==="S"||e.face==="E")), [a,b]=SIDE_WAY[p.edge.face];
+  const z={kind:"walker",x:p.x+a*.6,z:p.z+b*.6,angle:Math.atan2(-a,-b),wait:0};
+  for(let n=0;n<400 && h.plan.edgeAt(0,p.i,p.j,p.side).type==="wall";n++) { z.wait=0; if(!beatWall(z)) break; }
+  let hole=partAt(h,p.x,p.z);
+  expect(hole.edge.hole,"no opening");
+  const crew={x:p.x,z:p.z}; game.crew.push(crew);
+  expect(!changePart(hole,"fix") && partAt(h,p.x,p.z).edge.hole,"a wall was built through the companion");
+  crew.x+=a*3; crew.z+=b*3;
+  expect(changePart(partAt(h,p.x,p.z),"fix") && partAt(h,p.x,p.z).edge.type==="wall","cannot restore after the companion moves");
+});
 test("New rooms grow onto the house, open with a door, and can go again",()=>{
   const h=ownHouse("Blue house"); game.nodes.clear(); const f0=floorOf(h,0), lots=[]; for(let i=-3;i<9;i++) for(let j=-3;j<9;j++) { const q=partNear(h,0,i*2,j*2); if(q?.type==="lot" && !partOptions(q)[0].no) lots.push([i,j]); }
   expect(lots.length>5,"lots: "+lots.length+" "+JSON.stringify(partOptions(partNear(h,0,-2,4)))); const west=lots.find(([i])=>i===-1); expect(west,"none on the west side"); const [i,j]=west, p=partNear(h,0,i*2,j*2), box={...h.box};
