@@ -207,18 +207,17 @@ function useSiteDoor({house,door,x,z}) {
 // Those who know you are in there beat on a closed door until it gives way. You hear every blow. A door to the
 // street holds longer, and several of them are faster than one. Sneak away from the door and they lose interest.
 const DOOR_BLOWS={ outer:10, inner:6 };
-const poundings=new Map();               // by door: how many blows so far, and when the last one was
 function beatDoor(zombie) {
   const at=doorsNear(zombie.x,zombie.z,1.5).find(d=>!d.open);
   if (!at) return false;
   if (zombie.wait>0) return true;
   zombie.wait=1;
   const hero=game.hero, inside=siteInside(hero.x,hero.z)===at.house, key=doorKey(at.house,at.door.n), now=game.day*1e4+game.elapsed+(game.phase==="night"?5e3:0);
-  let p=poundings.get(key);
-  if (!p || p.game!==game || Math.abs(now-p.at)>12) poundings.set(key,p={game,n:0});
+  let p=game.poundings.get(key);
+  if (!p || Math.abs(now-p.at)>12) game.poundings.set(key,p={n:0});
   p.n+=sizeOf(zombie)>1.4?3:1; p.at=now;
   if (inside && zombie.roam && !(hero.sneaking && gap(hero,at)>5)) zombie.after=Math.max(zombie.after||0,3.2);
-  if (p.n>=(at.door.blows||DOOR_BLOWS[at.door.outer?"outer":"inner"])) { poundings.delete(key); useSiteDoor(at); happened("doorbreak",at.x,at.z,{inside}); }
+  if (p.n>=(at.door.blows||DOOR_BLOWS[at.door.outer?"outer":"inner"])) { game.poundings.delete(key); useSiteDoor(at); happened("doorbreak",at.x,at.z,{inside}); }
   else happened("pound",at.x,at.z,{inside,first:p.n<=3,metal:["metal","lab","bars","ward"].includes(at.door.outer?"":doorStyle(at.house,at.door))});
   return true;
 }
