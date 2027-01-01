@@ -735,6 +735,21 @@ test("A radio station becomes your headquarters, and the horde goes there",()=>{
   basePost().hp=.5; run(3); expect(game.phase==="lost","lost"); recover(); expect(game.phase==="day" && basePost() && basePost().hp>100 && fromBase(game.hero.x,game.hero.z)<5 && !walkBlocked(game.hero.x,game.hero.z,.5),"back at the new base");
   game.day=4; Object.assign(game.hero,{x:0,z:0}); expect(moveBase(null) && HOME.x===0 && pieceAt(-40,30),"back to the cabin");
 });
+test("Respawning at a moved headquarters finds a free spot even if the usual eight are blocked",()=>{
+  const post=settle(-30,-42);
+  expect(moveBase(post),"could not move headquarters");
+  for(const [a,b] of [[0,2],[0,-4],[2,0],[-2,0],[0,1],[1,0],[0,-1],[-1,0]]) {
+    const cx=post.cx+a,cz=post.cz+b;
+    Object.assign(game.hero,{x:cx*2+2.2,z:cz*2});
+    expect(placePiece("wall",cx,cz),"could not block respawn candidate: "+whyNot("wall",cx,cz));
+  }
+  Object.assign(game.hero,{x:0,z:30});
+  hurtHero(9999,"walker");
+  game=unpackGame(packGame());
+  growLand();
+  expect(respawn(),"could not respawn");
+  expect(fromBase(game.hero.x,game.hero.z)<14 && !walkBlocked(game.hero.x,game.hero.z,.5),"respawned at the death location or in a wall");
+});
 test("You claim a cleared building, furnish it, and live there",()=>{
   settle(-40,30); const house=HOUSES.find(h=>h.kind==="grocer"), spot=(i,j)=>[house.ox/2+i,house.oz/2+j]; Object.assign(game.hero,{x:house.ox+4,z:house.oz+8}); growLand(); game.nodes.clear();
   expect(whyNot("locker",...spot(0,5))==="Claim this building first","before: "+whyNot("locker",...spot(0,5))); const z=addZombie("walker",house.ox+10,house.oz+8,{rising:0,roam:true,originX:0,originZ:0,idle:9}); expect(/floor/.test(whyNotClaim(house)) && !claimHouse(house),"with one inside"); z.hp=0; game.zombies=[];
