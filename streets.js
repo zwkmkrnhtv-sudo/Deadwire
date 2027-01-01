@@ -109,8 +109,8 @@ Object.assign(FLORA,{
   // Long arching canes in all directions, with leaves all along them
   bramble:()=>{ const p=new Plant(63), r=p.random, greens=[tint(0x565d3a),tint(0x676440)], wood=tint(0x7a5f4c); for (let k=0;k<11;k++) { const a=k*2.4+r()*.6, out=V(Math.cos(a),0,Math.sin(a)), l=.6+.6*r(), mid=out.clone().multiplyScalar(l*.5).add(V(0,.38+.34*r(),0)), tip=out.clone().multiplyScalar(l).add(V(0,.06+.12*r(),0)); p.tube(V(0,0,0),mid,.018,.013,wood,3); p.tube(mid,tip,.013,.006,wood,3); for (const t of [.35,.75,1.15,1.6]) { const at=t<1?mid.clone().multiplyScalar(t):mid.clone().lerp(tip,t-1); p.tuft(at.add(V((r()-.5)*.12,.03,(r()-.5)*.12)),.17+.09*r(),greens[k%2],k%3?LEAF.sprig:LEAF.small,2,false); } } return p.geometry(); },
   heath:()=>{ const p=new Plant(67), r=p.random; for (let k=0;k<9;k++) { const a=k*2.4, d=.08+.32*Math.sqrt(k/9), at=V(Math.cos(a)*d,.26+.12*r(),Math.sin(a)*d); p.tube(V(at.x*.7,0,at.z*.7),at,.008,.006,tint(0x6a7048),3); p.tuft(at,.075,tint([0xa39f8c,0x94874f,0x8a7690][k%3]),LEAF.small,2,false); } return p.geometry(); },
-  streetTree:()=>growBroad(83,{tall:4.4,wide:1.1,color:0x6f6a48,second:0x64643f,balls:9,ball:.78,cards:9}),
-  fruitTree:()=>growBroad(97,{tall:3.6,wide:1.45,color:0x5f6a42,second:0x74704a,balls:10,ball:.8,cards:9}),
+  streetTree:()=>growBroad(83,{tall:4.9,wide:1.3,color:0x5d6b47,second:0x6a7049,balls:13,ball:.86,cards:9,stout:.62}),
+  fruitTree:()=>growBroad(97,{tall:3.6,wide:1.45,color:0x5f6a42,second:0x6c7049,balls:12,ball:.84,cards:9,stout:.65}),
   kerbWeed:()=>growRing(19,{cell:LEAF.weed,count:4,long:.8,wide:.26,rise:.9,color:0x767455,bend:.15}),
   kerbGrass:()=>growRing(21,{cell:LEAF.reeds,count:5,long:.55,wide:.3,rise:.8,color:0x6a7048,bend:.3}),
 });

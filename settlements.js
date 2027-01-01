@@ -29,6 +29,9 @@ Object.assign(MODELS,{
   })(),
 });
 
+// On the lift in the workshop, a car is still waiting for its new exhaust.
+MODELS.carLift.push(...carParts(0x7c6a3a,{rust:.3}).map(([a,c,size,[x,y,z],...rest])=>[a,c,size,[x,y+.85,z],...rest]),...sides.map(s=>steel(0x6a706e,.9,.08,.12,s*.62,.95,.7)),...sides.map(s=>steel(0x6a706e,.9,.08,.12,s*.62,.95,-.7)));
+
 // ---------- Along the street ----------
 
 const lampPost=0x4c5355;

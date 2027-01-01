@@ -166,7 +166,7 @@ function partInfo(p) {                   // its name, and how it is
   const hp=wallHp(p.house,p.level,p.key,e), left=Math.max(0,hp-(e.hurt||0));
   return {name:WALLS[styleOf(p.house,e)].name+(e.window && e.window!=="none"?" with a "+PANES[e.window].name.toLowerCase():""),state:(wornPart(p)?"Damaged":e.fixed?"As good as new":"In good shape")+` · Strength ${Math.round(left)} of ${Math.round(hp)}`};
 }
-const THING_NAMES={ s:"", hospitalBed:"Hospital bed", tableSet:"Table and chairs", tv:"Television", fridges:"Fridges", bath:"Bathtub", radios:"Radios", mail:"Letter boxes", bars:"Bars", crates:"Boxes", rack:"Pallet rack", medbox:"Medicine cabinet", cache:"Parts crate", labTable:"Lab table", carLift:"Car lift", toolRack:"Tool rack", booth:"Booth", fireplaceOld:"Old fireplace", pews:"Pews" };
+const THING_NAMES={ s:"", hospitalBed:"Hospital bed", palletLoad:"Loaded pallet", palletStack:"Pallets", bayMarks:"Floor marks", cart:"Shopping cart", cartDown:"Shopping cart", fruitStand:"Fruit stand", tableSet:"Table and chairs", tv:"Television", fridges:"Fridges", bath:"Bathtub", radios:"Radios", mail:"Letter boxes", bars:"Bars", crates:"Boxes", rack:"Pallet rack", medbox:"Medicine cabinet", cache:"Parts crate", labTable:"Lab table", carLift:"Car lift", toolRack:"Tool rack", booth:"Booth", fireplaceOld:"Old fireplace", pews:"Pews" };
 // Everything that is possible: [{id, name, cost, tools, no}]. no says why it can't be done right now.
 function partOptions(p) {
   const list=[], add=(id,name,cost={},more={})=>list.push({id,name,cost:scaled(cost,game.rules.buildCost),tools:WALL_TOOLS,...more});

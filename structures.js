@@ -112,7 +112,7 @@ Object.assign(MODELS,{
   twig:[pipe(0x6b5a48,.075,1.5,0,.06,0,90,0,0,"wood"),pipe(0x75634f,.05,.7,.2,.08,.2,84,42,0,"wood"),pipe(0x6b5a48,.04,.55,-.17,.09,-.15,82,-38,0,"wood")],
   log:[["tube",0x6b5b4b,[.42,2.3,.4],[0,.17,0],[90,0,0],"wood"],["tube",0xa38c69,[.34,2.32,.33],[0,.17,0],[90,0,0],"wood"],pipe(0x64533f,.1,.6,.2,.36,.4,-30,0,-50,"wood")],
   tyre:[["tube",0x262725,[.92,.26,.92],[0,.13,0],[0,0,0],"plain"],["tube",0x4b4238,[.5,.27,.5],[0,.13,0],[0,0,0],"plain"]],
-  brickbits:repeat(6,i=>bricks(i%2?0x82503a:0x6f4a3a,.24,.09,.12,wobble(i,.5),.04,wobble(i+7,.5),wobble(i,14),i*55)),
+  brickbits:repeat(6,i=>bricks(i%2?0x6b4535:0x574034,.24,.09,.12,wobble(i,.5),.04,wobble(i+7,.5),wobble(i,14),i*55)),
   // Old roadside poles, fences and signs.
   pole:[
     pipe(0x6a5949,.25,6.1,0,2.95,0,0,0,0,"wood"),timber(0x62513f,2.1,.14,.13,0,5.35,.1),timber(0x62513f,1.3,.12,.12,0,4.85,.1),

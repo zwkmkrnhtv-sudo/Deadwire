@@ -232,7 +232,7 @@ function roofOver(layout,look,floor,high,out,shade) {
       put(plainBox,0x26211c,long+.1,.05,slope-.1,0,tall+rise/2-.05,s*reach/2,s*lean);
       if (t.tin) { const n=Math.ceil((long+.7)/1.08); for (let i=0;i<n;i++) { const k=(i*5+(s>0?1:2))%7===0?2:i%2; put(tin,[c,c+0x0a0908,0x74503c][k],1.12,.05,slope,(i-(n-1)/2)*1.05,tall+rise/2+.05+(i%2)*.02,s*reach/2,s*lean,wobble(i,.7)); } }
       else { const rows=Math.round(slope/.42), n=Math.ceil((long+.8)/1.7);
-        for (let i=0;i<rows;i++) for (let k=0;k<n;k++) { if (!look.home && (i*7+k*3+(s>0?1:0))%37===0) continue; const f=(i+.5)/rows; put(timber,shade(c,i*3+k*5+(i>>1)),1.74*(long+.8)/(n*1.7),.06,slope/rows+.13,(k-(n-1)/2)*(long+.8)/n+(i%2)*.1,drop(f)+.07+.012*(k%2),s*reach*f,s*lean+3,wobble(i+k,.8)); } }
+        for (let i=0;i<rows;i++) for (let k=0;k<n;k++) { if (!look.home && (i*7+k*3+(s>0?1:0))%37===0) continue; const f=(i+.5)/rows; const w=(long+.8)/n, edge=i%2&&k===0; put(timber,mixColor(shade(c,i*3+k*5+(i>>1)),c,.3),edge?w*.52:w*1.02,.06,slope/rows+.13,edge?-(long+.8)/2+w*.25:(k-(n-1)/2)*w-(i%2)*w*.5,drop(f)+.07+.012*(k%2),s*reach*f,s*lean+3,wobble(i+k,.8)); if (i%2 && k===n-1) put(timber,c,w*.52,.06,slope/rows+.13,(long+.8)/2-w*.25,drop(f)+.07,s*reach*f,s*lean+3); } }
       put(timber,look.trim,long+.86,.16,.12,0,tall-.05,s*(reach+.01));
       put(steel,0x59605f,long+.8,.1,.14,0,tall-.0,s*(reach+.1));
     }
@@ -249,9 +249,10 @@ function dress(layout,look,high,shellOf) {
   const main=layout.front||layout.doors.find(d=>d.type!=="door"), [a,b]=SIDE_WAY[main.side], out=shellOf(0), north=layout.plan.north, flipJ=j=>north?layout.baseD-1-j:j;
   const put=(make,c,u,y,w,h,d,o=0,tilt=0)=>out.push(b?make(c,w,h,d,main.x+u*b,y,main.z+o*b,tilt*b,0,0):make(c,d,h,w,main.x+o*a,y,main.z-u*a,0,0,-tilt*a));
   if (look.sign) {
-    const [text,back,ink]=look.sign, size=look.balconies?.075:.135, wide=text.length*4*size+.5, flat=!(look.tops||[]).some(t=>t.level===0), y=look.balconies?2.82:flat?high+.42:high-.35;
-    put(steel,0x3a3f40,0,y,wide+.12,5*size+.42,.08,.2); put(plainBox,back,0,y,wide,5*size+.3,.1,.21);
-    out.push([lettering(text,size),ink,[1,1,1],[main.x+.262*a,y,main.z+.262*b],[0,b>0?0:b<0?180:a*90,0],"metal"]);
+    const [text,back,ink]=look.sign, size=look.balconies?.075:.135, wide=text.length*4*size+.5, top=(look.tops||[]).find(t=>t.level===0), eave=top && (top.along==="x")===(b!==0), y=look.balconies?2.82:!top?high+.42:eave?high+.72:high-.35, out2=eave?.62:top?.5:0;      // over the gutter, or under the gable
+    if (eave) for (const s of sides) put(steel,0x3a3f40,s*wide*.36,high+.3,.06,.9,.06,out2+.12);
+    put(steel,0x3a3f40,0,y,wide+.12,5*size+.42,.08,.2+out2); put(plainBox,back,0,y,wide,5*size+.3,.1,.21+out2);
+    out.push([lettering(text,size),ink,[1,1,1],[main.x+(.262+out2)*a,y,main.z+(.262+out2)*b],[0,b>0?0:b<0?180:a*90,0],"metal"]);
   }
   if (look.awning) { const n=9; for (let i=0;i<n;i++) { const c=i%2?0x9a937e:look.awning, u=(i-4)*.86; put(canvas,c,u,2.72+wobble(i,.02),.86,.05,1.3,.75,20); put(canvas,c,u,2.42,.86,.22-.05*(i%3),.04,1.36); } for (const s of sides) put(steel,0x59605f,s*3.8,2.5,.05,.05,1.2,.7,-18); }
   if (look.balconies) for (const L of [1,2]) for (const u of [-3,3]) {

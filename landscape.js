@@ -57,7 +57,7 @@ function groundMaterial(level) {
       grass.rgb*=1.9/(1.+dot(grass.rgb,vec3(4.6)));                      // pale blades must not shine
       grass.rgb*=vec3(.92,.89,.77)*mix(vec3(1.),grassFar.rgb/vec3(.0825,.0803,.0284),.7);
       vec4 dirt=texture(groundMap,vec3(g/4.6,1.)), gravel=texture(groundMap,vec3(g/3.4,2.)), litter=texture(groundMap,vec3(g/3.9,3.));
-      dirt.rgb*=vec3(.69,.69,.69)*(.75+.5*texture(groundMap,vec3(g.yx/17.3,1.)).a); litter.rgb*=vec3(.78,.76,.74); gravel.rgb*=.8;
+      dirt.rgb*=vec3(.69,.69,.69)*(.75+.5*texture(groundMap,vec3(g.yx/17.3,1.)).a); litter.rgb*=vec3(.78,.76,.74); gravel.rgb=mix(vec3(.083,.078,.066),gravel.rgb*.8,.5);      // small stones, seen as one ground
       // Lush in one place, dry in the next.
       grass.rgb*=mix(vec3(.74,.84,.72),vec3(1.26,1.15,.94),smoothstep(.2,.8,mask.a));
       // The higher material wins at the border, so grass grows into the dirt instead of fading into it.
@@ -204,7 +204,7 @@ const COVER={
   heath:{many:.09,grow:(s,n,m)=>(1-s.dirt*1.4)*(1-s.litter*.7)*step01(.56,.7,n),size:[.6,.5]},
   stump:{many:.006,grow:s=>(.2+s.litter)*(1-s.dirt*2),size:[.8,.5]},
   log:{many:.0045,grow:s=>s.litter*(1-s.dirt*2),size:[.8,.35]},
-  brickbits:{many:.09,grow:(s,n,m,near)=>near,size:[.8,.6]},
+  brickbits:{many:.05,grow:(s,n,m,near)=>near,size:[.8,.6]},
   tyre:{many:.012,grow:(s,n,m,near)=>near*(1-s.gravel*.3),size:[.8,.2]},
 };
 const BUSHY=new Set(["bush","bushDry","bramble","heath","sapling","log","stump","fern"]);      // wide enough to reach into the next square

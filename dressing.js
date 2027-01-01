@@ -6,10 +6,12 @@
 Object.assign(FURNITURE,{
   bedTable:[.24,.21], dresserWide:[.64,.25], armchair:[.44,.4], lampStand:[.17,.17], laundry:[.22,.2], movingBoxes:[.5,.28], coffeeTable:[.53,.28], sideboard:[.78,.23], icebox:[.36,.34], kitchenUnit:[.52,.32], kitchenSink:[.52,.32], bin:[.19,.19],
   washer:[.31,.31], console:[.5,.17], coats:[.46,.17], officeChair:[.24,.24], copier:[.44,.32], waterCooler:[.18,.18], gondola:[.86,.26], drums:[.6,.52], dripStand:[.14,.14], gasBottles:[.36,.17], growthTank:[.43,.4], controlDesk:[.76,.32],
+  fruitStand:[.85,.48], cart:[.32,.46], cartDown:[],
+  forklift:[.5,1.0], tractor:[.78,1.3], palletLoad:[.58,.56], palletStack:[.58,.56], bayMarks:[],
   hayBales:[.72,.42], feedBin:[.62,.3], stallRail:[.95,.1],
   toolCart:[.36,.24], hoist:[.48,.75], lathe:[.88,.36], oldEngine:[.78,.42], cableSpool:[.5,.33], switchBoard:[.5,.2], jukebox:[.42,.3], boiler:[.3,.3], benchSeat:[.7,.18],
 });
-Object.assign(TAKEN_APART,{ armchair:{cloth:2}, bedTable:{plank:1}, dresserWide:{plank:3}, movingBoxes:{papers:1}, icebox:{sheet:2,motor:1}, kitchenUnit:{plank:2}, kitchenSink:{plank:1,tube:1}, washer:{sheet:1,motor:1}, copier:{circuit:1,gears:1}, gondola:{sheet:2}, drums:{sheet:2}, dripStand:{tube:1}, gasBottles:{tube:1,filter:1}, growthTank:{glass:2,circuit:1}, controlDesk:{circuit:2,cable:1}, toolCart:{sheet:1,bolts:3}, hoist:{steel:2}, lathe:{gears:2,bearing:1}, oldEngine:{motor:1,gears:1}, cableSpool:{cable:3}, switchBoard:{fuse:2,cable:1}, jukebox:{circuit:1,glass:1}, boiler:{tube:2}, laundry:{cloth:2}, officeChair:{cloth:1}, waterCooler:{plastic:2} });
+Object.assign(TAKEN_APART,{ cart:{tube:2}, cartDown:{tube:2}, fruitStand:{plank:3}, tractor:{steel:3,motor:1,oil:1,gears:2,scrap:6}, forklift:{steel:3,motor:1,oil:1,gears:2}, palletLoad:{plank:2,cloth:1}, palletStack:{plank:4}, armchair:{cloth:2}, bedTable:{plank:1}, dresserWide:{plank:3}, movingBoxes:{papers:1}, icebox:{sheet:2,motor:1}, kitchenUnit:{plank:2}, kitchenSink:{plank:1,tube:1}, washer:{sheet:1,motor:1}, copier:{circuit:1,gears:1}, gondola:{sheet:2}, drums:{sheet:2}, dripStand:{tube:1}, gasBottles:{tube:1,filter:1}, growthTank:{glass:2,circuit:1}, controlDesk:{circuit:2,cable:1}, toolCart:{sheet:1,bolts:3}, hoist:{steel:2}, lathe:{gears:2,bearing:1}, oldEngine:{motor:1,gears:1}, cableSpool:{cable:3}, switchBoard:{fuse:2,cable:1}, jukebox:{circuit:1,glass:1}, boiler:{tube:2}, laundry:{cloth:2}, officeChair:{cloth:1}, waterCooler:{plastic:2} });
 
 // where: "wall" is any free wall, "corner" prefers the ends of one, "by:bed" stands beside it, "at:desk" in front of it, "free" in the open.
 const ROOM_STUFF={
@@ -38,6 +40,12 @@ const SAME_AS={ kitchenSink:["sink"], icebox:["fridges"], tableSet:["booth"], la
 // Things as tall as you: no window behind them.
 const TALL_STUFF=new Set(["bookcase","icebox","lockers","shelves","cupboard","wardrobe","switchBoard","fridges","servers","organ","growthTank","boiler","coats","jukebox","rack","dresserWide","altar","gondola","toolRack","workbench","radios","sideboard","waterCooler","mail"]);
 
+// Floor by floor: which room, what, where and which way it looks.
+const BIG_THINGS={
+  grocer:[[["S","fruitStand",1.35,4.75,"s"],["S","fruitStand",2.7,4.9,"s"],["S","cart",4.5,4.7,"e"],["S","cart",5.1,4.9,"s"],["S","cart",.9,2.4,"s"],["S","cartDown",3,4.2,"s"]]],
+  barnhall:[[["W","tractor",1.6,2.7,"s"],["W","tractor",.9,2.6,"s"],["W","tractor",3.2,2.9,"s"]]],
+  warehouse:[[["W","bayMarks",3.5,4.1,"s"],["W","forklift",3.55,2.35,"e"],["W","forklift",3.7,2.6,"s"],["W","palletLoad",5.2,4.6,"s"],["W","palletLoad",6.1,4.65,"s"],["W","palletStack",1.4,4.7,"s"],["W","palletLoad",2.1,4.75,"e"],["W","palletStack",5.6,2.3,"s"]]],
+};
 // The same number for the same place, every time: 0 to 1.
 function luckOf(n) { let h=Math.imul(n|0,374761393)^0x5bd1e995; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967296; }
 function furnish(layout) {
@@ -90,6 +98,20 @@ function furnish(layout) {
       return seen;
     };
     let now=reach([]), open=lines([]);
+    // Put it there, if it fits and nothing behind it gets out of reach.
+    const settle=(letter,item)=>{
+      const b=blockOf(item);
+      if (![[1,1],[1,-1],[-1,1],[-1,-1]].every(([s,t])=>letterAt(b.x+s*(b.w+.02),b.z+t*(b.d+.02))===letter)) return false;
+      const wallGap=[[1,0],[-1,0],[0,1],[0,-1]].every(([s,t])=>{ const x=b.x+s*(b.w+.13), z=b.z+t*(b.d+.13); return letterAt(x,z)===letter; });
+      if (!wallGap || keep.some(k=>over(b,k)) || lying.some(k=>over(b,k)) || solid.some(k=>k.w && over(b,k,.03)) || loot.some(l=>{ const q=blockOf(l), [a,c]=SIDE_WAY[l[3].toUpperCase()]; return over(b,{x:q.x-a*(q.w+.3),z:q.z-c*(q.d+.3),w:a?.28:q.w*.6,d:c?.28:q.d*.6}); })) return false;
+      const then=reach([b]);
+      if (then<0 || Math.floor(then/1e5)<Math.floor(now/1e5) || now%1e5-then%1e5>(b.w*2+.8)*(b.d*2+.8)/S/S+6) return false;
+      const still=lines([b]);
+      if (open.size-still.size>1 || must.some(k=>open.has(k) && !still.has(k))) return false;
+      open=still;
+      stuff.push(Object.assign(item,{auto:true})); solid.push(b); floor.blocks.push([b.x,b.z,b.w,b.d]); now=then;
+      return true;
+    };
     const roll=(...a)=>luckOf(a.reduce((h,v)=>h*31+Math.round(v*4),[...layout.kind].reduce((h,c)=>h*7+c.charCodeAt(0),n*3)%99991));
     for (const [letter,squares] of rooms) {
       const type=types[letter]||types["*"], wants=ROOM_STUFF[type]||[], mine=()=>solid.filter(b=>letterAt(b.x,b.z)===letter);
@@ -126,21 +148,11 @@ function furnish(layout) {
           }
         }
         spots.sort((p,q)=>p[0]-q[0]);
-        for (const [,item] of spots.slice(0,60)) {
-          const b=blockOf(item);
-          if (![[1,1],[1,-1],[-1,1],[-1,-1]].every(([s,t])=>letterAt(b.x+s*(b.w+.02),b.z+t*(b.d+.02))===letter)) continue;
-          const wallGap=[[1,0],[-1,0],[0,1],[0,-1]].every(([s,t])=>{ const x=b.x+s*(b.w+.13), z=b.z+t*(b.d+.13); return letterAt(x,z)===letter; });
-          if (!wallGap || keep.some(k=>over(b,k)) || lying.some(k=>over(b,k)) || solid.some(k=>k.w && over(b,k,.03)) || loot.some(l=>{ const q=blockOf(l), [a,c]=SIDE_WAY[l[3].toUpperCase()]; return over(b,{x:q.x-a*(q.w+.3),z:q.z-c*(q.d+.3),w:a?.28:q.w*.6,d:c?.28:q.d*.6}); })) continue;
-          const then=reach([b]);
-          if (then<0 || Math.floor(then/1e5)<Math.floor(now/1e5) || now%1e5-then%1e5>(b.w*2+.8)*(b.d*2+.8)/S/S+6) continue;
-          const still=lines([b]);
-          if (open.size-still.size>1 || must.some(k=>open.has(k) && !still.has(k))) continue;
-          open=still;
-          stuff.push(Object.assign(item,{auto:true})); solid.push(b); floor.blocks.push([b.x,b.z,b.w,b.d]); now=then; left--;
-          break;
-        }
+        for (const [,item] of spots.slice(0,60)) if (settle(letter,item)) { left--; break; }
       });
     }
+    // Big things with a place of their own. They come last, so the numbers of all others stay the same.
+    for (const [letter,...item] of layout.kind in BIG_THINGS?BIG_THINGS[layout.kind][n]||[]:[]) if (FURNITURE[item[0]].length) settle(letter,item); else stuff.push(Object.assign(item,{auto:true}));
     // No window behind a tall thing.
     for (const [model,i,j,side] of [...stuff,...loot]) {
       if (!TALL_STUFF.has(model) || side!==side.toUpperCase()) continue;

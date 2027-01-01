@@ -122,14 +122,26 @@ function landmark(kind) {
   if(kind==="camp") {
     add(repeat(5,i=>["rockD",0x716e64,[.5,.2,.5],[wobble(i,2.6),.02,wobble(i+4,2)],[0,i*40,0],"stone"]));
     // A ridge tent with a sagging fly, a fire ring, a log to sit on and supplies.
-    add(sides.map(s=>canvas([0x5c6649,0x525b42][s>0?1:0],1.62,.05,3.5,-1.8+s*.56,.86,-.82,0,0,-s*56)),
-      canvas(0x3a4030,.05,1.1,1.2,-1.8,.55,-2.5,0,90),pipe(old,.08,1.65,-1.8,.82,.95,0,0,0,"wood"),pipe(old,.08,1.65,-1.8,.82,-2.55,0,0,0,"wood"),
-      pipe(old,.07,3.6,-1.8,1.6,-.8,90,0,0,"wood"),canvas(0x8a7c58,1.1,.12,2.4,-1.8,.1,-.9),
-      ...sides.map(s=>sides.map(b=>pipe(0x9a8f74,.025,1.1,-1.8+s*1.42,.42,-.8+b*1.9,b*40,0,s*42,"cloth"))),
+    add(sides.map(s=>canvas([0x5c6649,0x525b42][s>0?1:0],1.62,.05,3.5,-3.7+s*.56,.86,-.82,0,0,-s*56)),
+      canvas(0x3a4030,.05,1.1,1.2,-3.7,.55,-2.5,0,90),pipe(old,.08,1.65,-3.7,.82,.95,0,0,0,"wood"),pipe(old,.08,1.65,-3.7,.82,-2.55,0,0,0,"wood"),
+      pipe(old,.07,3.6,-3.7,1.6,-.8,90,0,0,"wood"),canvas(0x8a7c58,1.1,.12,2.4,-3.7,.1,-.9),
+      ...sides.map(s=>sides.map(b=>pipe(0x9a8f74,.025,1.1,-3.7+s*1.42,.42,-.8+b*1.9,b*40,0,s*42,"cloth"))),
       repeat(9,i=>["rockS",[0x77746a,0x66645c][i%2],[.42,.34,.38],[1.7+Math.sin(i*.7)*.78,.1,1+Math.cos(i*.7)*.78],[0,i*40,0],"stone"]),
       plainBox(0x1d1a18,1,.06,1,1.7,.04,1),repeat(4,i=>timber(0x2e2722,.13,.13,.95,1.7,.16+i*.03,1,8,i*47)),
       ["tube",0x6b5b4b,[.42,1.9,.4],[3.05,.2,.1],[90,-18,0],"wood"],
-      steel(army,.5,.42,.3,-3.2,.2,1.1,0,25),steel(army,.5,.42,.3,-3.35,.2,1.6,0,12),canvas(0x8c7857,.5,.3,.36,3,.15,1.8,0,30));
+      steel(army,.5,.42,.3,-2.2,.2,1.7,0,25),steel(army,.5,.42,.3,-2.45,.2,2.15,0,12),canvas(0x8c7857,.5,.3,.36,3,.15,1.8,0,30));
+    // The mast that gave the relay its name, with a dish, its guy ropes and a cable to the radio on the table
+    const mx=.1, mz=-4.1;
+    add(sides.map(s=>sides.map(t=>steel(0x7d837d,.07,6.6,.07,mx+s*.26,3.3,mz+t*.26,-t*1.9,0,s*1.9))),repeat(8,i=>{ const w=.62-.05*i, y=.5+i*.8; return [steel(0x6a706e,w,.05,.05,mx,y,mz+w*.45),steel(0x6a706e,.05,.05,w,mx+w*.45,y,mz),steel(0x8a5a3c,w*1.3,.04,.04,mx,y+.4,mz+w*.42,0,0,i%2?42:-42)]; }),
+      ["ball",0xa3a69c,[1.3,.34,1.3],[mx+.35,4.7,mz+.5],[64,20,0],"metal"],steel(0x59605f,.06,.06,.5,mx+.42,4.75,mz+.95),steel(0xc9682c,.16,.2,.16,mx,6.7,mz),...[[1.9,-1.1,-38,0],[-1.5,1.7,40,0]].map(([x,z])=>pipe(0x3a3f40,.02,.1,mx+x,.05,mz+z)),cement(0x77756c,1.0,.16,1.0,mx,.06,mz));
+    const tx=4.0, tz=2.1;
+    add(repeat(4,i=>timber([0x7d6b57,0x8a7a62][i%2],1.5,.04,.19,tx,.76,tz-.3+i*.2)),sides.map(s=>sides.map(t=>steel(0x59605f,.04,.78,.04,tx+s*.62,.38,tz+t*.26,0,0,s*12))),steel(army,.56,.32,.34,tx-.34,.94,tz-.08,0,8),plainBox(0x22282a,.2,.1,.02,tx-.4,1.0,tz+.1,0,8),steel(0xb9a06a,.05,.05,.03,tx-.18,.94,tz+.11),pipe(0x3a3f40,.02,.9,tx-.56,1.5,tz-.2),
+      canvas(0xb5ab8a,.5,.01,.36,tx+.3,.79,tz+.05,0,-9),canvas(0x8a4a34,.1,.1,.1,tx+.62,.83,tz-.16),plainBox(0x2a2c2c,7.3,.03,.03,2.05,.045,-1.0,0,-58),
+      canvas(0x4f5a45,.48,.05,.44,tx-.1,.44,tz+.85,0,10),canvas(0x4f5a45,.48,.46,.05,tx-.06,.72,tz+1.07,-12,10),sides.map(s=>steel(0x59605f,.04,.62,.04,tx-.1+s*.22,.28,tz+.86,0,10,s*24)));
+    // Sandbags toward the woods, water, fuel and a lantern on the tent pole
+    add(repeat(13,i=>{ const a=i<7?i*.3:.15+(i-7)*.3; return canvas([0x8c7f5f,0x7d7254,0x978a68][i%3],.62,.2,.34,-3.2-Math.sin(a)*1.5,i<7?.11:.3,1.9+Math.cos(a)*1.5,0,a*57.3+wobble(i,8),wobble(i,4)); }),
+      steel(0x6f3a2e,.3,.44,.18,4.9,.24,.9,0,20),steel(0x4e5a3a,.3,.44,.18,4.62,.24,.62,0,-14),tube(0x5f7f8a,.3,.42,.3,-.5,.23,-2.4,"plain"),
+      steel(0x3a3f40,.16,.04,.16,-3.7,1.42,1.06),plainBox(0xffc069,.1,.16,.1,-3.7,1.32,1.06),steel(0x3a3f40,.16,.04,.16,-3.7,1.22,1.06));
     siteLights.camp=[1.7,.5,1];
     return parts;
   }
