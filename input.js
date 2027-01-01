@@ -22,8 +22,8 @@ const ACTIONS={
   pause:["Pause","KeyP"], sound:["Sound on or off","KeyN"], speed:["Show speed","KeyF"],
 };
 const ALSO={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",ShiftRight:"sprint",Tab:"Inventory"};
-const keyFor=action=>options.keys?.[action]||ACTIONS[action][1];
-const keyName=code=>({ShiftLeft:"Shift",ShiftRight:"Right Shift",ControlLeft:"Ctrl",Space:"Space"})[code]||code.replace(/^(Key|Digit|Arrow)/,"").replace("Numpad","Num ");
+const keyFor=action=>options.keys?.[action]??ACTIONS[action][1];
+const keyName=code=>({ShiftLeft:"Shift",ShiftRight:"Right Shift",ControlLeft:"Ctrl",Space:"Space"})[code]||(code?code.replace(/^(Key|Digit|Arrow)/,"").replace("Numpad","Num "):"Unbound");
 function actionFor(code) {
   for (const action in ACTIONS) if (keyFor(action)===code) return action;
   return ALSO[code];

@@ -35,6 +35,22 @@ if (!inBrowser) test("The menu preview can start without a WebGL renderer",()=>{
   const context={flat:true,renderer:undefined,setTouch(){},applyVolume(){},matchMedia:()=>({matches:false})};
   require("vm").runInNewContext(require("fs").readFileSync(__dirname+"/saves.js","utf8")+"\napplyOptions()",context);
 });
+if (!inBrowser) test("Rebinding a key to another action actually gives that action the key",()=>{
+  const vm=require("vm"), fs=require("fs"), events={}, received=[];
+  const element={addEventListener(){},firstElementChild:{style:{}},classList:{toggle(){}}};
+  const context=vm.createContext({RULES,options:{keys:{},touch:"Auto"},playing:true,panel:"",received,canvas:element,
+    addEventListener:(name,fn)=>events[name]=fn, document:{getElementById:()=>element,body:element},
+    el:()=>element,matchMedia:()=>({matches:false}),saveOptions(){},keyPressed(){}});
+  for(const name of ["input","title"]) vm.runInContext(fs.readFileSync(__dirname+"/"+name+".js","utf8"),context);
+  vm.runInContext('drawScreen=()=>{}; keyPressed=code=>received.push(actionFor(code)); waitingForKey="right"; setUpInput(canvas);',context);
+  const event={code:"KeyW",target:{tagName:"BODY"},preventDefault(){}};
+  events.keydown(event); // assign the existing Move up key to Move right
+  events.keydown(event); // press it in the game
+  expect(received[0]==="right" && vm.runInContext('isDown("right") && !isDown("up")',context),"the original action still receives the reassigned key");
+  expect(vm.runInContext('keyFor("up")==="" && keyFor("right")==="KeyW"',context),"two actions claim one key");
+  events.keyup(event);
+  expect(vm.runInContext('!isDown("right")',context),"the remapped key is stuck down");
+});
 test("Solid trunks and rocks block walking until harvested",()=>{
   for(const key of ["-3,2","3,2"]) {
     const n=game.nodes.get(key);
