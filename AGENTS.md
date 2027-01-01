@@ -83,6 +83,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `encounters.js` | What you run into on the way: people in trouble, calls, empty camps, travellers, a trick. Rules only, drawn in `folkview.js` |
 | `plans.js` | Plans: what is missing, where it can be found, who knows. Rules only |
 | `plansmenu.js` | The flag beside an entry, the line under the goal, the page with your plans |
+| `qatests.js` | Tests for bugs that players found, listed in QA.md |
 | `planstests.js` | Tests for plans and the trader at the gate |
 | `folktalk.js` | Everything they say, by kind, group and role |
 | `barter.js` | What things are worth (`WORTH`), what each camp has (`WARES`), and a deal (`strikeDeal`) |

@@ -69,6 +69,8 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.60 | Life beyond the cabin 5: plans that show what is missing and where to look, people who know, a trader at your gate | done |
 | 0.61 | Graphics: real foliage, every shop with its own goods, a weathered survivor, softer peeling walls | done |
 | 0.62 | Graphics: moving water, halls and corners with what people left, a smaller window behind buildings | done |
+| 0.63 | What Onyx found: the nine worst bugs, each with a test | live |
+| 0.64 | New bandits and survivors, then companions, then one look (CHARACTERS.md) | next |
 | Later | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |

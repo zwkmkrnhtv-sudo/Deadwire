@@ -33,7 +33,7 @@ const isDown=action=>[...keys].some(code=>actionFor(code)===action);
 function setUpInput(canvas) {
   addEventListener("keydown",e=>{
     if (catchKey(e)) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.ctrlKey || e.metaKey || e.altKey) && !/^(Control|Alt|Meta)/.test(e.code)) return;      // shortcuts of the browser, but not Ctrl by itself
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type!=="range") return;
     if (/^(Arrow|Space|Tab)/.test(e.code) && (playing || panel)) e.preventDefault();
     if (!e.repeat) keyPressed(e.code);

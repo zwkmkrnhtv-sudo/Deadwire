@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.63.0: What Onyx found (Jan 1)
+
+Onyx tested 0.62 and wrote down 22 bugs. These are the worst nine, each tried out first and then fixed, with a test so it stays fixed (qatests.js).
+- A beaten bandit pays once. Loading a save or walking off and coming back fills no pockets again, and brings no second good word. (Live since 0.62.1.)
+- A world you delete while it is open stays deleted when you leave it. If you press Save yourself, it gets a new place.
+- A blow belongs to the weapon it began with: no more sledgehammer damage at the speed of a machete.
+- Taking back a job returns the damaged club you put in, not a new one.
+- Arrows stop at trees, rocks, palisades, walls and closed gates, yours and those of bandits. They fly over stakes and wire, through open gates, and from a watchtower over your walls. A bow no longer turns to somebody behind a wall.
+- A hard blow moves the infected inside the cabin too, and never through its wall.
+- The infected go for a survivor right beside them before they come after you, unless you hit them.
+- With empty pockets bandits no longer offer a toll of nothing: walk away, or stand your ground.
+
+Also:
+- No tree grows through a boat, a fruit tree or the board of a town any more, and the boats on the shore are solid.
+- Ctrl can be a key for the backpack or anything else.
+- Making something that gives two says two.
+
 ## 0.62.1: A bandit pays once (Jan 1)
 
 - A beaten bandit counts as gone the moment it falls. Before, you could save or walk off while it lay there, and it stood in its camp again with full pockets and another good word for you.

@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","camps","world","floors","trails","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","steer","impact","combat","barter","folktalk","folk","encounters","plans","death","goals","rules","build","state","impacttests","movetests","folktests","planstests"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","camps","world","floors","trails","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","steer","impact","combat","barter","folktalk","folk","encounters","plans","death","goals","rules","build","state","impacttests","qatests","movetests","folktests","planstests"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -1666,6 +1666,14 @@ if (!inBrowser) test("A browser without IndexedDB keeps a save that can be expor
   const restored=unpackGame(rows["1/manual"].state);
   expect(restored.day===game.day && countIn(restored.slots,"wood")===carried("wood"),"the fallback save cannot be loaded");
 });
+if (!inBrowser) test("A world you deleted stays deleted when you leave it, unless you save it yourself",()=>{
+  freshGame(); const vm=require("vm"), fs=require("fs"), said=[], context=vm.createContext({game,STATE_VERSION,packGame,flat:true,playing:false,panel:"",el:()=>({})});
+  vm.runInContext(fs.readFileSync(__dirname+"/saves.js","utf8"),context);
+  const keys=code=>vm.runInContext(code+";Object.keys(records).sort().join()",context);
+  expect(keys('started=true;writeSave("auto")')==="1/auto","no autosave"); expect(keys('deletePlace(1);writeSave();writeSave("auto")')==="","it comes back: "+keys(""));
+  expect(keys('records["1/manual"]={state:"x",date:1};writeSave("manual")')==="1/manual,2/manual","your own save is refused, or lands on somebody else's: "+keys(""));
+  expect(keys('writeSave("auto")')==="1/manual,2/auto,2/manual","no autosaves after that: "+keys(""));
+});
 test("A broken or foreign save is refused in plain words",()=>{
   for (const bad of ["","{}","[1]",'{"mark":"DEADWIRE-SAVE","state":"{}"}']) {
     let message="";
@@ -2012,7 +2020,7 @@ if (!inBrowser) test("Losing pointer capture releases both the touch stick and t
   canvas.handlers.lostpointercapture?.({...mouse,type:"lostpointercapture"});
   expect(vm.runInContext("!input.using && viewFinger===null",context),"mouse keeps using the tool after capture is lost");
 });
-testImpact({test,expect,run,still,freshGame,oneZombie});
+testImpact({test,expect,run,still,freshGame,oneZombie});testFound({test,expect,run,still,freshGame,oneZombie});
 testMoves({test,expect,freshGame});
 testFolk({test,expect,run,still,freshGame});
 testPlans({test,expect,run,still,freshGame});

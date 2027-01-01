@@ -85,7 +85,9 @@ function recordOf(state=game,date=Date.now(),picture="") {
     played:Math.round(state.played||0), state:packGame(state) };
 }
 function writeSave(kind="auto") {
+  if (kind==="auto" && dropped===game) return;             // you deleted this world: only your own Save brings it back
   if (!started || game.phase==="lost" || game.over && endOf(place)) return;
+  if (dropped===game) { const free=freePlace(); if (!free) return statusSave("All six places are full. Delete one first."); place=free; dropped=null; }
   saveClock=0;
   const key=place+"/"+kind, last=records[key], record=recordOf(game,Date.now(),kind==="manual"?snapshot():last?.picture||snapshot());
   const put={[key]:record}, older=records[place+"/prev"];
@@ -140,8 +142,10 @@ function beginNew(settings) {
   writeSave();
   return true;
 }
+let dropped=null;                        // the world that is still open although its save was deleted
 function deletePlace(n) {
   const gone={};
+  if (started && n===place) dropped=game;
   for (const [kind] of inPlace(n)) { gone[n+"/"+kind]=null; delete records[n+"/"+kind]; }
   store(gone);
 }

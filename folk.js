@@ -186,7 +186,7 @@ function fightOn(p,foe,dt) {
     if ((p.draw=(p.draw||0)+dt)<.95) return;
     p.draw=0; p.wait=1.9+(p.look%5)*.12;
     const miss=((game.played*977+p.look)%1-.5)*.13, a=Math.atan2(foe.x-p.x,foe.z-p.z)+miss;
-    game.bullets.push({kind:"arrow",by:isRaider(p.group)?"raider":"folk",from:p.id,x:p.x+Math.sin(a),z:p.z+Math.cos(a),dx:Math.sin(a),dz:Math.cos(a),angle:a,damage:FOLK.damage.arrow,left:20,pierce:0});
+    game.bullets.push({kind:"arrow",by:isRaider(p.group)?"raider":"folk",from:p.id,x:p.x+Math.sin(a),z:p.z+Math.cos(a),dx:Math.sin(a),dz:Math.cos(a),angle:a,damage:FOLK.damage.arrow,left:20,pierce:0,from0:[p.x,p.z],...(campOf(p)?{up:2,whole:20}:{})});
     happened("shot",p.x,p.z,"bow");
     return;
   }
@@ -269,6 +269,10 @@ function keepApart(dt) {
 
 const preyOf=new WeakMap();
 // One that lives out there goes for whoever is closest, and that isn't always you.
+// In their own camp they stand on the step behind the fence, and shoot over it.
+const campOf=p=>p.camp && Math.hypot(p.x-PLACES[p.camp].x,p.z-PLACES[p.camp].z)<Math.max(PLACES[p.camp].a,PLACES[p.camp].b)+2;
+// Somebody stands much closer to it than you do.
+const folkCloser=(zombie,hero)=>{ const far=gap(zombie,hero)*.7; return far>1 && folkNear.some(p=>standingFolk(p) && !p.hiding && gap(p,zombie)<far && sameRoom(p,zombie) && clearWay(zombie,p)); };
 function huntFolk(zombie,dt) {
   if (!folkNear.length) return false;
   let hunt=preyOf.get(zombie);

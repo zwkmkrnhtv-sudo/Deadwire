@@ -124,6 +124,15 @@ function wildAt(i,j) {
   for (const kind of ["berries","mushrooms","stones"]) if (more<(sum+=s[kind]*(kind==="stones"?1+3*bed:1))) return kind;
   return "";
 }
+// Nothing wild grows through a boat, a fruit tree or the board of a town.
+const KEEP_OFF={rowboatOut:2.2,fruitTree:1.9,townSign:2.6}, offLimits=new Map();
+function inTheThing(x,z) {
+  if (!offLimits.size) for (const place of PLACE_LIST) for (const [kind,a,b] of place.props) {
+    const far=KEEP_OFF[kind.startsWith("townSign")?"townSign":kind];
+    if (far) for (let i=Math.floor((a-far)/16);i<=Math.floor((a+far)/16);i++) for (let j=Math.floor((b-far)/16);j<=Math.floor((b+far)/16);j++) { const key=i+","+j; if (!offLimits.has(key)) offLimits.set(key,[]); offLimits.get(key).push([a,b,far]); }
+  }
+  return (offLimits.get(Math.floor(x/16)+","+Math.floor(z/16))||NOTHING).some(([a,b,far])=>Math.hypot(a-x,b-z)<far);
+}
 function growBlock(a,b) {
   const list=[], limit=SETTINGS.gridHalf-2, page=Math.round(a/PAGE_BLOCKS), a0=a-page*PAGE_BLOCKS;
   if (!fixedPlaces.done) fixedPlaces();
@@ -141,7 +150,7 @@ function growBlock(a,b) {
     const x=i*2,z=j*2;
     if (Math.max(Math.abs(i),Math.abs(j))>limit || Math.max(Math.abs(i),Math.abs(j))<6) continue;
     const kind=wildAt(i,j);
-    if (kind && road(x,z)>=2 && !placeAt(x,z,1) && !sitesNear(x,z).some(({2:sx,3:sz,pad=6})=>Math.max(Math.abs(x-sx),Math.abs(z-sz))<pad+1)) add(kind,i,j);
+    if (kind && road(x,z)>=2 && !placeAt(x,z,1) && !sitesNear(x,z).some(({2:sx,3:sz,pad=6})=>Math.max(Math.abs(x-sx),Math.abs(z-sz))<pad+1) && !inTheThing(x,z)) add(kind,i,j);
   }
   for (const [kind,cx,cz] of fixed) add(kind,cx,cz);
   for (const house of housesBy.get(a0+","+b)||NOTHING) {

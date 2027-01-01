@@ -11,14 +11,15 @@ function testMoves({test,expect,freshGame}) {
     return false;
   };
   test("The infected find their way around cars, trees and houses",()=>{
-    quiet(); const r=dice(11), towns=PLACE_LIST.filter(p=>p.blocks?.length>3), free=(x,z)=>!walkBlocked(x,z,.5) && !siteInside(x,z) && !homeInterior(x,z); let n=0, got=0;
-    for (let i=0;i<5000 && n<70;i++) {
+    // Around a camp the fence is closed but for a gate or two: the way in is long, and not all of them make it in time.
+    for (const [camps,most,least] of [[false,70,68],[true,40,33]]) { quiet(); const r=dice(11), towns=PLACE_LIST.filter(p=>p.blocks?.length>3 && !!p.camp===camps), free=(x,z)=>!walkBlocked(x,z,.5) && !siteInside(x,z) && !homeInterior(x,z); let n=0, got=0;
+    for (let i=0;i<5000 && n<most;i++) {
       const p=towns[Math.floor(r()*towns.length)], b=p.blocks[Math.floor(r()*p.blocks.length)], a=r()*6.28, c=5+4*r(), d=6+4*r();
       const from=[b[0]+Math.cos(a)*(b[2]+c),b[1]+Math.sin(a)*(b[3]+c)], to=[b[0]-Math.cos(a)*(b[2]+d),b[1]-Math.sin(a)*(b[3]+d)], far=Math.hypot(from[0]-to[0],from[1]-to[1]);
       if (far>SURVIVAL.wanderRange*2 || !free(...from) || !free(...to)) continue;
       n++; if (sent(from,to,far/SETTINGS.zombies.walker.speed*2.5+6)) got++;
     }
-    expect(n===70 && got>=67,`${got} of ${n} arrive`);
+    expect(n===most && got>=least,`${got} of ${n} arrive${camps?" in the camps":""}`); }
   });
   test("They find you in any room, past the furniture, through doors and over stairs",()=>{
     quiet(); const r=dice(21), list=HOUSES.filter(h=>!h.home); let n=0, got=0;
