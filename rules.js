@@ -253,7 +253,10 @@ function updateZombies(dt) {
     zombie.mad = Math.max(0, (zombie.mad || 0) - dt);
     if (spec.boss) { updateBoss(zombie, dt); continue; }
     if (zombie.over) { keepClimbing(zombie, dt); continue; }
+    if (!slideOn(zombie, dt)) continue;
+    if (zombie.down > 0) { zombie.down -= dt; zombie.stun = 0; continue; }          // off their feet
     if (zombie.stun > 0) { zombie.stun -= dt; continue; }
+    if (zombie.strike) { updateStrike(zombie, dt); if (zombie.strike) continue; }
     if (isUnder(zombie.x)) { updateUnder(zombie, spec, dt); continue; }
     const cage = zombie.warden ? null : cageLure(zombie);
     if (cage && cageCatch(zombie, cage)) continue;
@@ -311,7 +314,7 @@ function updateZombies(dt) {
       continue;
     }
     if (lure && far < 1.6) continue;
-    if (heroNear && !lure && goal === hero && !hero.tower && far < 1.4 && sameRoom(zombie, hero)) lightFuse(zombie, dt) || hit(zombie, spec, "hero");
+    if (heroNear && !lure && goal === hero && !hero.tower && far < 1.4 && blowClear(zombie, hero)) lightFuse(zombie, dt) || hit(zombie, spec, "hero");
     else if (blocked && blocked !== "house" && startClimb(zombie, blocked)) continue;
     else if (blocked && lightFuse(zombie, dt)) continue;
     else if (blocked) {
@@ -352,25 +355,13 @@ function aroundRuin(zombie, x, z, step) {
   if (!siteWall(zombie.x, zombie.z + dz) && !solidAt(zombie.x, zombie.z + dz, .45)) zombie.z += dz;
 }
 
-function hit(zombie, spec, target) {
-  if (zombie.wait > 0) return;
-  zombie.wait = 1;
-  if (target === "house") {
-    game.houseHp -= spec.breaks * SETTINGS.houseTough * game.rules.enemies;
-    happened("house", zombie.x * .85, zombie.z * .85);
-  } else if (target === "hero") hurtHero(spec.damage * game.rules.enemies, zombie.kind);
-  else {
-    happened("thump", target.x, target.z);
-    hurtPiece(target, spec.breaks * game.rules.enemies);
-  }
-}
 function hurtHero(damage, by = "") {
   const hero = game.hero;
   if (hero.dead || hero.safe > 0) return;
   hero.hp -= damage * (1 - armor());
   hero.calm = 5;
   for (const s of Object.values(game.gear)) wearDown(s, damage / 6);
-  happened("ouch", hero.x, hero.z);
+  happened("ouch", hero.x, hero.z, damage);
   if (hero.hp <= 0) die(by);
 }
 

@@ -10,7 +10,9 @@ const unpackValue = (key, value) => value?.$map ? new Map(value.$map) : value?.$
 function packGame(one = game) {
   // The land grows back by itself, and sounds, bolts and a half-finished swing don't need keeping.
   const { nodes, events, bullets, cages, target, swing, hero: { attack, ...hero }, ...rest } = one;
-  return JSON.stringify({ ...rest, hero, version: STATE_VERSION }, packValue);
+  const calm = list => list?.map(({ strike, blow, ...who }) => who);
+  delete hero.blow;
+  return JSON.stringify({ ...rest, zombies: calm(rest.zombies), animals: calm(rest.animals), hero, version: STATE_VERSION }, packValue);
 }
 function unpackGame(text) {
   return makeWhole(typeof text === "string" ? JSON.parse(text, unpackValue) : structuredClone(text));
@@ -134,7 +136,7 @@ function makeWhole(state) {
   whole.animals = (whole.animals || []).filter(a => SETTINGS.animals[a.kind]);
   whole.drops = whole.drops.map(d => ({ ...d, slots: known(d.slots || []).filter(Boolean) })).filter(d => d.slots.length);
   whole.zombies = (whole.zombies || []).filter(z => SETTINGS.zombies[z.kind]);
-  for (const z of whole.zombies) { z.maxHp ||= SETTINGS.zombies[z.kind].hp; z.look ||= Math.floor(Math.abs(z.x * 977 + z.z * 131)); }
+  for (const z of whole.zombies) { z.strike = null; z.maxHp ||= SETTINGS.zombies[z.kind].hp; z.look ||= Math.floor(Math.abs(z.x * 977 + z.z * 131)); }
   if (!whole.cabin || typeof whole.cabin !== "object") whole.cabin = {};
   whole.homes = Object.fromEntries(Object.entries(whole.homes || {}).filter(([id, h]) => h && (houseOf(id) || Number.isFinite(h.x) && Number.isFinite(h.z))).map(([id, h]) => [id, { ...h, name: String(h.name || id).slice(0, 24), reach: Math.max(0, Math.min(LAND.steps, h.reach | 0)) }]));
   if (whole.landDue) {

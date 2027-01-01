@@ -1,7 +1,6 @@
 // Fighting: blows, arrows, things you throw, and what a hit does. Weapons themselves are lines in items.js.
 
-const FISTS={damage:8,time:.45,reach:1.7,arc:.7,push:.35,stamina:3,hits:1,stun:.12};
-const LANDS=.45;                         // how far into a swing it hits
+const FISTS={damage:8,time:.45,reach:1.7,arc:.7,push:.35,stamina:3,hits:1,stun:.12,lands:.42,hold:.03,force:.5,how:"fist"};
 const meleeOf=stack=>ITEMS[stack?.key]?.melee || FISTS;
 const dull=stack=>stack?.life===0?.5:1;  // worn out: half the damage, but never useless
 const ammoFor=gun=>gun.ammo?carried(gun.ammo):Infinity;
@@ -27,9 +26,12 @@ function updateAttack(dt,controls) {
   const hero=game.hero, blow=hero.attack;
   hero.wait-=dt;
   if (blow) {
-    const before=blow.t;
-    blow.t+=dt;
-    if (before<blow.whole*LANDS && blow.t>=blow.whole*LANDS) landBlow(blow);
+    const before=blow.t, at=blow.whole*(blow.lands??.45);
+    // The weapon stops for a moment in what it hit, and makes up for it on the way back. The swing takes as long as ever.
+    if (blow.hold>0) { const stop=Math.min(dt,blow.hold); blow.hold-=stop; blow.late=(blow.late||0)+stop; dt-=stop; }
+    blow.t+=dt*(blow.late && !(blow.hold>0)?(blow.whole-at)/Math.max(.05,blow.whole-at-blow.late):1);
+    if (before<at && blow.t>=at) landBlow();
+    for (const next of blow.queue||[]) if ((next.wait-=dt)<=0 && !next.done) { next.done=true; if (next.foe.hp>0 && canReach(next.foe,next.spec,1.12)) next.land(); }
     if (blow.t>=blow.whole) hero.attack=null;
     return;
   }
@@ -39,32 +41,45 @@ function updateAttack(dt,controls) {
   if (item?.throw) return throwIt(stack,item.throw,controls);
   const spec=meleeOf(stack), tired=hero.stamina<spec.stamina;
   hero.stamina=Math.max(0,hero.stamina-spec.stamina);
-  hero.attack={t:0,whole:spec.time*(tired?1.6:1)};
+  hero.attack={t:0,whole:spec.time*(tired?1.6:1),lands:spec.lands,heavy:spec.force,run:!!hero.running};
   happened("swing",hero.x,hero.z,stack?.key);
 }
-function landBlow() {
-  const hero=game.hero, stack=held(), spec=meleeOf(stack), near=[];
-  for (const list of [game.zombies,game.animals]) for (const foe of list) {
-    const dx=foe.x-hero.x, dz=foe.z-hero.z, far=Math.hypot(dx,dz);
-    if (foe.hp<=0 || foe.rising>.4 || far>spec.reach+.45*sizeOf(foe) || (far>.6 && angleBetween(Math.atan2(dx,dz),hero.angle)>spec.arc)) continue;
-    // Walls stop a blow. A spear goes over the top.
-    const wall=solidAt((foe.x+hero.x)/2,(foe.z+hero.z)/2,.05);
-    if (wall==="house" || (wall && !spec.over) || !sameRoom(foe,hero)) continue;
-    near.push([far,foe,dx/(far||1),dz/(far||1)]);
-  }
-  near.sort((a,b)=>a[0]-b[0]);
-  if (near.length && ambush(near[0][1])>1) happened("ambush",hero.x,hero.z);
-  for (const [,foe,dx,dz] of near.slice(0,spec.hits)) strikeFoe(foe,spec.damage*dull(stack)*ambush(foe),dx,dz,spec.push,spec.stun);
-  if (near.length && stack && ITEMS[stack.key].melee) wearDown(stack);
+function canReach(foe,spec,more=1) {
+  const hero=game.hero, dx=foe.x-hero.x, dz=foe.z-hero.z, far=Math.hypot(dx,dz);
+  if (foe.hp<=0 || foe.rising>.4 || far>(spec.reach+.45*sizeOf(foe))*more || (far>.6 && angleBetween(Math.atan2(dx,dz),hero.angle)>spec.arc*more)) return false;
+  return blowClear(hero,foe,spec.over);
 }
-function strikeFoe(foe,damage,dx,dz,push,stun=0) {
+function landBlow() {
+  const hero=game.hero, stack=held(), spec=meleeOf(stack), near=[], swing=hero.attack;
+  for (const list of [game.zombies,game.animals]) for (const foe of list) if (canReach(foe,spec)) near.push([Math.hypot(foe.x-hero.x,foe.z-hero.z),foe]);
+  near.sort((a,b)=>a[0]-b[0]);
+  if (!near.length) { if (blowMeetsWall(hero,spec) && swing) swing.hold=.05; return; }
+  if (ambush(near[0][1])>1) happened("ambush",hero.x,hero.z);
+  const land=foe=>{
+    const dx=foe.x-hero.x, dz=foe.z-hero.z, far=Math.hypot(dx,dz)||1, secret=ambush(foe);
+    const force=spec.force*(stack?.life===0?.7:1)*(swing?.run?IMPACT.runUp:1)*(secret>1?IMPACT.unaware:1);
+    strikeFoe(foe,spec.damage*dull(stack)*secret,dx/far,dz/far,spec.push,spec.stun,{force,how:spec.how,by:"hero"});
+  };
+  // A wide swing meets them one after the other, from your right to your left.
+  const all=near.slice(0,spec.hits).map(([,foe])=>foe), side=foe=>Math.sin(Math.atan2(foe.x-hero.x,foe.z-hero.z)-hero.angle);
+  land(all[0]);
+  const rest=all.slice(1).sort((a,b)=>side(a)-side(b));
+  if (swing) { swing.hold=spec.hold; swing.queue=rest.map((foe,i)=>({foe,spec,wait:.03+.035*i,land:()=>{ land(foe); game.zombies=game.zombies.filter(z=>z.hp>0); }})); }
+  else rest.forEach(land);
+  game.zombies=game.zombies.filter(z=>z.hp>0);
+  if (stack && ITEMS[stack.key].melee) wearDown(stack);
+}
+// push: metres. blow: how it was done, for their balance and for what you see and hear.
+function strikeFoe(foe,damage,dx,dz,push,stun=0,{force=push,how="blunt",by=""}={}) {
+  const size=sizeOf(foe);
   if (SETTINGS.zombies[foe.kind]?.boss) push=stun=0;
-  const by=push/Math.max(.6,sizeOf(foe)), x=foe.x+dx*by, z=foe.z+dz*by;
-  if (!solidAt(x,z,.45) && !siteWall(x,z,.3)) { foe.x=x; foe.z=z; }
+  markBlow(foe,dx,dz,force,how,by);
+  if (push) shove(foe,dx,dz,push/Math.max(.6,size));
   foe.flinch=.16;
-  foe.stun=Math.max(foe.stun||0,stun/sizeOf(foe));
+  foe.stun=Math.max(foe.stun||0,stun/size);
+  if (stun) foe.strike=null;             // their arm never comes down
   foe.mad=6;                             // whoever gets hit comes after you
-  foe.pushX=dx; foe.pushZ=dz;
+  unbalance(foe,force);
   if (SETTINGS.animals[foe.kind]) hurtAnimal(foe,damage); else hurtZombie(foe,damage);
   game.zombies=game.zombies.filter(z=>z.hp>0);
 }
@@ -92,22 +107,28 @@ function throwIt(stack,spec,controls) {
   game.bullets.push({kind:"can",x:hero.x,z:hero.z,dx:Math.sin(hero.angle),dz:Math.cos(hero.angle),angle:hero.angle,damage:0,left:far,whole:far,lure:spec.lure});
   happened("throw",hero.x,hero.z);
 }
+// How close it came on its way, not only where it is now. An arrow has to go through them, not past them.
+function missedBy(bullet,foe,x,z) {
+  const along=Math.max(0,Math.min(Math.hypot(bullet.x-x,bullet.z-z),(foe.x-x)*bullet.dx+(foe.z-z)*bullet.dz));
+  return Math.hypot(foe.x-x-bullet.dx*along,foe.z-z-bullet.dz*along)>(bullet.kind==="arrow"?.58:.9)*Math.max(.7,sizeOf(foe));
+}
 function updateBullets(dt) {
   for (const bullet of game.bullets) {
     const step=(bullet.kind==="can"?14:bullet.kind==="arrow"?30:SETTINGS.bulletSpeed)*dt;
+    const fromX=bullet.x, fromZ=bullet.z;
     bullet.x+=bullet.dx*step;
     bullet.z+=bullet.dz*step;
     bullet.left-=step;
-    if (bullet.kind!=="can" && siteWall(bullet.x,bullet.z)) { bullet.left=0; continue; }
+    if (bullet.kind!=="can" && siteWall(bullet.x,bullet.z)) { bullet.left=0; happened("stick",fromX,fromZ,bullet); continue; }
     if (bullet.kind==="can") {
       if (bullet.left<=0) { game.lures.push({x:bullet.x,z:bullet.z,left:bullet.lure}); happened("clatter",bullet.x,bullet.z); }
       continue;
     }
     for (const list of [game.zombies,game.animals]) for (const foe of list) {
-      if (bullet.left<=0 || foe.hp<=0 || foe===bullet.last || Math.hypot(foe.x-bullet.x,foe.z-bullet.z)>.9*Math.max(.7,sizeOf(foe))) continue;
+      if (bullet.left<=0 || foe.hp<=0 || foe===bullet.last || missedBy(bullet,foe,fromX,fromZ)) continue;
       if (list===game.animals && bullet.kind!=="arrow") continue;          // turrets leave animals alone
       if (bullet.pierce>0) { bullet.pierce--; bullet.last=foe; } else bullet.left=0;
-      strikeFoe(foe,bullet.damage,bullet.dx,bullet.dz,SURVIVAL.knockback);
+      strikeFoe(foe,bullet.damage,bullet.dx,bullet.dz,SURVIVAL.knockback,0,{force:bullet.kind==="arrow"?.35+bullet.damage/90:.3,how:bullet.kind==="arrow"?"arrow":"bullet",by:bullet.kind==="arrow"?"hero":""});
     }
   }
   game.bullets=game.bullets.filter(b=>b.left>0);
@@ -117,7 +138,7 @@ function updateBullets(dt) {
 function hurtZombie(zombie,amount) {
   amount=zombie.boss?amount*bossTakes(zombie):throughArmor(zombie,amount);
   zombie.hp-=amount;
-  if (zombie.hp>0) return happened("hit",zombie.x,zombie.z);
+  if (zombie.hp>0) return happened("hit",zombie.x,zombie.z,zombie);
   game.stats.down++;
   if(zombie.warden) game.wardenDown=true;
   if (zombie.boss) return bossBeaten(zombie);

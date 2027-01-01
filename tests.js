@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","world","floors","trails","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","combat","death","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","world","floors","trails","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","impact","combat","death","goals","rules","build","state","impacttests"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -209,8 +209,7 @@ test("A Hardcore death still ends the world if the headquarters falls at the sam
   game.mode="Hardcore"; game.day=3; game.phase="night";
   Object.assign(game.hero,{x:0,z:9,hp:1});
   oneZombie("big",0,10);
-  game.houseHp=0;
-  run(1/60);
+  for (let i=0;i<60 && !game.hero.dead;i++) { if (game.zombies[0].strike?.t>IMPACT.windup-1/60) game.houseHp=0; run(1/60); }
   expect(game.hero.dead?.by==="big","the hero did not die in that simulation step");
   run(2);
   expect(game.hero.dead && game.events.some(e=>e.type==="dead"), "death screen never comes");
@@ -432,13 +431,13 @@ test("A distant landmark has loot and a limited local encounter",()=>{
 test("A hit pushes a zombie back without pushing it through a wall",()=>{
   const target=oneZombie("walker",0,9);
   shoot(0,7,0,20,10);
-  updateBullets(.025);
-  expect(target.z>9 && target.flinch>0,"no reaction");
+  updateBullets(.025); for (let i=0;i<30;i++) slideOn(target,1/60);
+  expect(target.z>9.2 && target.z<9.2+SURVIVAL.knockback && target.flinch>0,"no reaction");
   target.z=8.5;
   game.pieces.set("0,5",{kind:"wall"});
   shoot(0,6.5,0,20,10);
-  updateBullets(.025);
-  expect(!solidAt(target.x,target.z,.45),"pushed into structure");
+  updateBullets(.025); for (let i=0;i<30;i++) slideOn(target,1/60);
+  expect(target.blow.how==="bullet" && !solidAt(target.x,target.z,.45),"pushed into structure");
 });
 
 test("Harvested trees never regrow through a new foundation",()=>{
@@ -1090,7 +1089,7 @@ test("Turrets need research in the ruins first",()=>{
 });
 test("A new player with a spear, a few walls and spikes gets through the first horde",()=>{
   let held=0;
-  for (const seed of [11,22,33]) {
+  for (const seed of [11,22,33,44,55,66,77,88,99,110,121,132]) {                 // twelve nights, so luck evens out
     newGame(seed); game.animals=[]; game.day=3; game.elapsed=SETTINGS.daySeconds-1;
     Object.assign(game.hero,{x:0,z:6}); game.slots[0]=newStack("spear"); receive({wood:200,stone:60});
     for (const [x,z] of [[4,0],[-4,0],[0,6],[3,5],[-3,5]]) placePiece("spikes",x,z);
@@ -1098,7 +1097,7 @@ test("A new player with a spear, a few walls and spikes gets through the first h
     for (let i=0;i<61*60 && game.phase!=="lost";i++) updateGame(1/60,fighter());
     if (game.phase!=="lost" && game.houseHp>0) held++;
   }
-  expect(held>=2,"only "+held+" of 3");
+  expect(held>=8,"only "+held+" of 12");
 });
 test("A 0.6 save opens: the blaster became a bow with arrows",()=>{
   const old=unpackValueDeep(packGame(game));
@@ -2013,6 +2012,7 @@ if (!inBrowser) test("Losing pointer capture releases both the touch stick and t
   canvas.handlers.lostpointercapture?.({...mouse,type:"lostpointercapture"});
   expect(vm.runInContext("!input.using && viewFinger===null",context),"mouse keeps using the tool after capture is lost");
 });
+testImpact({test,expect,run,still,freshGame,oneZombie});
 const result = crosses ? crosses + " not working" : "All good";
 if (inBrowser) document.getElementById("result").textContent = result;
 else { console.log(result); process.exitCode = crosses ? 1 : 0; }
