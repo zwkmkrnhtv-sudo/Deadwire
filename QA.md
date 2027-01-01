@@ -29,3 +29,10 @@ Onyx (ChatGPT) tested version 0.62 and wrote down 22 bugs on January 1. Each one
 - [x] Low graphics keeps drawing too many footprints (0.64)
 - [x] Some shader programs are still built while you play (0.64)
 - [x] The speed display ignores stops longer than two seconds (0.64)
+
+# What Onyx found in 0.64
+
+- [x] Moving or sorting a nearly broken hammer during a blow keeps it from wearing out (0.65.1)
+- [x] Arrows and aiming go through the cabin's closed door and side wall (0.65.1)
+- [x] A beaten medic causes errors again and again when getting up (0.65.1)
+- [x] A beaten medic stands up and heals you right after loading a save (0.65.1)

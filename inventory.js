@@ -23,6 +23,7 @@ function putIn(slots, stack, first = 0) {
   const order = slots.map((_, i) => (i + first) % slots.length);
   for (const i of order) {
     if (slots[i]) continue;
+    if (most === 1 && stack.n === 1) { slots[i] = stack; return 0; }      // one weapon or tool stays the same thing wherever it goes, so a blow under way still wears it down
     const n = Math.min(stack.n, most);
     slots[i] = { ...stack, n };
     stack.n -= n;
@@ -119,7 +120,7 @@ function sortSlots(slots, first = 0) {
 function sendStack(i, from, to) {
   const s = from[i];
   if (!s) return false;
-  const before = s.n, left = putIn(to, { ...s }, to === game.slots ? SETTINGS.belt : 0);
+  const before = s.n, left = putIn(to, stackMax(s.key) === 1 ? s : { ...s }, to === game.slots ? SETTINGS.belt : 0);
   if (left === before) return false;
   if (left) s.n = left; else from[i] = null;
   return true;
@@ -143,7 +144,7 @@ function dropStack(i) {
 }
 function takeDrop(drop) {
   const left = [];
-  for (const s of drop.slots) { const n = putIn(game.slots, { ...s }, SETTINGS.belt); if (n) left.push({ ...s, n }); }
+  for (const s of drop.slots) { const n = putIn(game.slots, stackMax(s.key) === 1 ? s : { ...s }, SETTINGS.belt); if (n) left.push({ ...s, n }); }
   if (left.length === drop.slots.length && left.every((s, i) => s.n === drop.slots[i].n)) return false;
   drop.slots = left;
   if (!left.length) game.drops.splice(game.drops.indexOf(drop), 1);
