@@ -268,15 +268,16 @@ function renderScene() {
   // Phones redraw the shadows every second or third frame. Nobody can see that, and it saves a lot of work.
   renderer.shadowMap.autoUpdate=look.shadowEvery===1;
   if(shadowTurn++%look.shadowEvery===0) renderer.shadowMap.needsUpdate=true;
-  if(!look.depth) { renderer.render(scene,camera); drawCount=renderer.info.render.calls; triangleCount=renderer.info.render.triangles; return; }
+  renderer.info.autoReset=false; renderer.info.reset();          // one count for all passes together
+  if(!look.depth) { renderer.render(scene,camera); meterDraws(); return; }
   const tall=Math.tan(camera.fov*Math.PI/360);
   deep.lens.value.set(tall*camera.aspect,tall);
   deep.near.value=camera.near; deep.far.value=camera.far;
   renderer.setRenderTarget(deep.picture);
   renderer.render(scene,camera);
-  drawCount=renderer.info.render.calls; triangleCount=renderer.info.render.triangles;
   renderer.setRenderTarget(deep.shade);
   renderer.render(deep.corners.stage,deep.eye);
   renderer.setRenderTarget(null);
   renderer.render(deep.last.stage,deep.eye);
+  meterDraws();
 }

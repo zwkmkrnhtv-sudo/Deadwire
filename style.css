@@ -55,7 +55,7 @@ body.away #hud, body.menu #hud { visibility:hidden; }
 .gain.r1 { border-color:#7fb592; } .gain.r2 { border-color:#6fa8cf; } .gain.r3 { border-color:#c08fdc; } .gain.gone { opacity:0; transform:translateX(24px); }
 .gain img, .gain .letter { width:34px; height:34px; border-radius:2px; } .gain span { white-space:nowrap; } .gain b { font:700 17px/1.1 var(--head); letter-spacing:.02em; } .gain small { font:500 14px var(--head); color:var(--soft); }
 @keyframes gain { from { opacity:0; transform:translateX(24px); } }
-#fps { position:absolute; top:calc(var(--topEdge) + 90px); left:var(--left); font:12px monospace; text-shadow:0 1px 2px #000; }
+#fps { white-space:pre; position:absolute; top:calc(var(--topEdge) + 90px); left:var(--left); font:12px monospace; text-shadow:0 1px 2px #000; }
 #swing { position:absolute; left:50%; top:calc(50% + 44px); width:84px; height:7px; margin-left:-42px; border-radius:4px; background:#14191bcc; overflow:hidden; }
 #swing i { display:block; height:100%; background:var(--accent); transform-origin:left; }
 #task { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--base) + var(--slot) + 14px); padding:5px 10px; border-radius:3px; font-size:12px; background:#14191bd9; white-space:nowrap; }

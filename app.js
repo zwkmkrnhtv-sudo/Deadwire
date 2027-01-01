@@ -5,7 +5,7 @@ const STEP=1/60;                         // the rules always move in steps this 
 let redraw=true;
 let playing=false;                       // false on the title, pause and end screens
 let clock=0, leftOver=0, lastTime=0, lastCell="";
-let frames=0, frameTime=0, slowSeconds=0, messageTimer=0;
+let slowSeconds=0, messageTimer=0;
 
 function start() {
   newGame(20261230);                     // the yard behind the title
@@ -224,12 +224,14 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (options.frames && now<nextFrame-2) return;
   nextFrame=Math.max(now,nextFrame+1000/(options.frames||1000));
+  const beganAt=performance.now();
+  meterFrame(now);
   const dt=Math.min(.1,Math.max(0,(now-lastTime)/1000));       // after a long gap, don't jump
   lastTime=now;
   updateMusic();
-  if (panel) return menuTick(dt);
+  if (panel) { meterReset(); return menuTick(dt); }
   const behind=!playing && !started;     // the yard moves a little behind the title
-  if (!playing && !redraw && !behind) return;
+  if (!playing && !redraw && !behind) return meterReset();
   redraw=false;
   if (playing && (saveClock+=dt)>SURVIVAL.saveSeconds) writeSave();
   readInput(dt);
@@ -244,7 +246,6 @@ function frame(now) {
       // Keep going on the tree you hold the button on.
       if (clicked && input.using && !game.swing && clicked.kind in SETTINGS.tools && !clicked.returnDay && game.hero.stamina>=SURVIVAL.swingCost) interact(clicked);
     }
-    checkSpeed(dt);
     footsteps(dt);
   }
   for (const event of game.events.splice(0)) tellPlayer(event);
@@ -253,6 +254,7 @@ function frame(now) {
   fadeGains(dt);
   fadeReport(dt);
   drawBars(dt);
+  checkSpeed(beganAt);
 }
 let goalFlash=0, radioCall=3;
 let walked=0, stepAt={x:0,z:0};
@@ -267,7 +269,8 @@ function footsteps() {
 let knockedAt=-1e9;                       // when you were last told about somebody at the door
 function tellPlayer(event) {
   const {type,x,z,more}=event;
-  playSound(type==="door" && !more?"doorshut":type==="pound" && more.metal?"poundmetal":type,x,z);
+  const heard=blowSound(event);
+  if (heard) playSound(...heard); else playSound(type==="door" && !more?"doorshut":type==="pound" && more.metal?"poundmetal":type,x,z);
   if (type==="pound") { beatenDoor(x,z); if (Math.random()<.4) playSound("groan",x,z); if (more.inside && more.first && performance.now()-knockedAt>15000) { knockedAt=performance.now(); say("Something is beating on the door"); } }
   if (type==="doorbreak" && more.inside) say("They broke the door open");
   if (type==="strike") playSound({tree:"chop",rock:"mine",ore:"mine",herbs:"rustle",hay:"rustle",berries:"rustle",mushrooms:"rustle",stones:"mine"}[more]||"clank");
@@ -383,16 +386,13 @@ function setText(id,text) {              // only touch the page when something c
   if (textAt[id]!==text) el(id).textContent=textAt[id]=text;
 }
 
-// Counts frames each second (F shows it). Slow for 3 seconds: draw a little less.
-function checkSpeed(dt) {
-  frames++;
-  frameTime+=dt;
-  if (frameTime<1) return;
-  const fps=Math.round(frames/frameTime);
-  setText("fps",`${fps} fps, ${drawCount} draws, ${Math.round(triangleCount/1000)}k`);
-  slowSeconds=fps<(options.frames===30?24:40)?slowSeconds+1:0;
+// Once a second: the numbers for F, and when it was slow for 3 seconds, draw a little less.
+function checkSpeed(started) {
+  if (!meterEnd(started)) return;
+  if (!el("fps").hidden) setText("fps",meterText());
+  if (!playing) { slowSeconds=0; return; }
+  slowSeconds=meter.fps<(options.frames===30?24:40)?slowSeconds+1:0;
   if (slowSeconds>=3 && !flat) { drawLess(); slowSeconds=0; }
-  frames=frameTime=0;
 }
 
 start();

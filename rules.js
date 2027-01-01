@@ -546,6 +546,8 @@ function updateCrew(dt) {
       if(foe) {
         c.task="Defending";
         if(crewWalk(c,foe,dt,1.6)) {
+          const dx=foe.x-c.x, dz=foe.z-c.z, far=Math.hypot(dx,dz)||1;
+          markBlow(foe,dx/far,dz/far,c.kind==="big"?2:.7,"fist"); if (!foe.boss) shove(foe,dx/far,dz/far,.18); foe.flinch=.16; unbalance(foe,c.kind==="big"?1.6:.5);
           hurtZombie(foe,CREW.damage+Math.min(8,Math.floor(c.xp/5)));
           c.condition=Math.max(0,c.condition-(c.modules.includes("frame")?1:2));
           c.wait=1; c.xp++;
