@@ -25,6 +25,7 @@ function regionAt(x,z) {
   if (inHeart(x,z)) return REGIONS.find(r=>r.at(x,z));
   const here=countryAt(x,z).here, place=PLACES[placeAt(x,z,10)];
   if (!place) return here;
+  if (place.camp) return townRegions[place.name]||={name:place.name,good:PEOPLES[place.camp].about};      // somebody lives here already
   const type=place.ground==="farm"?"Farmland":place.ground==="base"?"Industrial district":"Residential neighborhood", name=place.town||place.name;
   return townRegions[name]||={name,type,good:here.good};
 }

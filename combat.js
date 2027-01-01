@@ -6,16 +6,16 @@ const meleeOf=stack=>ITEMS[stack?.key]?.melee || FISTS;
 const dull=stack=>stack?.life===0?.5:1;  // worn out: half the damage, but never useless
 const ammoFor=gun=>gun.ammo?carried(gun.ammo):Infinity;
 const angleBetween=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
-const sizeOf=foe=>(SETTINGS.zombies[foe.kind]||SETTINGS.animals[foe.kind]).size;
+const sizeOf=foe=>foe.model?1:(SETTINGS.zombies[foe.kind]||SETTINGS.animals[foe.kind]).size;
 
 // The closest thing worth hitting. The attack button and the space bar turn you toward it.
 function nearestFoe(range) {
   const {x,z}=game.hero;
   let best=range, found=null;
-  for (const list of [game.zombies,game.animals]) {
+  for (const list of [game.zombies,raidersNear,game.animals]) {
     for (const foe of list) {
       const far=Math.hypot(foe.x-x,foe.z-z)-.4*sizeOf(foe);
-      if (far<best && !(foe.rising>.4) && !(isUnder(x) && !clearLine(bunkerAt(x),x,z,foe.x,foe.z,.1))) { best=far; found=foe; }
+      if (far<best && !(foe.rising>.4) && !(foe.down>0) && !(isUnder(x) && !clearLine(bunkerAt(x),x,z,foe.x,foe.z,.1))) { best=far; found=foe; }
     }
     if (found) return found;             // the infected come first
   }
@@ -44,9 +44,9 @@ function updateAttack(dt,controls) {
 }
 function landBlow() {
   const hero=game.hero, stack=held(), spec=meleeOf(stack), near=[];
-  for (const list of [game.zombies,game.animals]) for (const foe of list) {
+  for (const list of [game.zombies,raidersNear,game.animals]) for (const foe of list) {
     const dx=foe.x-hero.x, dz=foe.z-hero.z, far=Math.hypot(dx,dz);
-    if (foe.hp<=0 || foe.rising>.4 || far>spec.reach+.45*sizeOf(foe) || (far>.6 && angleBetween(Math.atan2(dx,dz),hero.angle)>spec.arc)) continue;
+    if (foe.hp<=0 || foe.down>0 || foe.rising>.4 || far>spec.reach+.45*sizeOf(foe) || (far>.6 && angleBetween(Math.atan2(dx,dz),hero.angle)>spec.arc)) continue;
     // Walls stop a blow. A spear goes over the top.
     const wall=solidAt((foe.x+hero.x)/2,(foe.z+hero.z)/2,.05);
     if (wall==="house" || (wall && !spec.over) || !sameRoom(foe,hero)) continue;
@@ -65,7 +65,7 @@ function strikeFoe(foe,damage,dx,dz,push,stun=0) {
   foe.stun=Math.max(foe.stun||0,stun/sizeOf(foe));
   foe.mad=6;                             // whoever gets hit comes after you
   foe.pushX=dx; foe.pushZ=dz;
-  if (SETTINGS.animals[foe.kind]) hurtAnimal(foe,damage); else hurtZombie(foe,damage);
+  if (foe.model) hurtFolk(foe,damage,"hero"); else if (SETTINGS.animals[foe.kind]) hurtAnimal(foe,damage); else hurtZombie(foe,damage);
   game.zombies=game.zombies.filter(z=>z.hp>0);
 }
 
@@ -103,8 +103,9 @@ function updateBullets(dt) {
       if (bullet.left<=0) { game.lures.push({x:bullet.x,z:bullet.z,left:bullet.lure}); happened("clatter",bullet.x,bullet.z); }
       continue;
     }
-    for (const list of [game.zombies,game.animals]) for (const foe of list) {
-      if (bullet.left<=0 || foe.hp<=0 || foe===bullet.last || Math.hypot(foe.x-bullet.x,foe.z-bullet.z)>.9*Math.max(.7,sizeOf(foe))) continue;
+    if (bullet.by) { folkArrow(bullet); continue; }          // somebody else's
+    for (const list of [game.zombies,raidersNear,game.animals]) for (const foe of list) {
+      if (bullet.left<=0 || foe.hp<=0 || foe.down>0 || foe===bullet.last || Math.hypot(foe.x-bullet.x,foe.z-bullet.z)>.9*Math.max(.7,sizeOf(foe))) continue;
       if (list===game.animals && bullet.kind!=="arrow") continue;          // turrets leave animals alone
       if (bullet.pierce>0) { bullet.pierce--; bullet.last=foe; } else bullet.left=0;
       strikeFoe(foe,bullet.damage,bullet.dx,bullet.dz,SURVIVAL.knockback);
@@ -119,6 +120,7 @@ function hurtZombie(zombie,amount) {
   zombie.hp-=amount;
   if (zombie.hp>0) return happened("hit",zombie.x,zombie.z);
   game.stats.down++;
+  if (folkNear.length) witnessed(zombie);
   if(zombie.warden) game.wardenDown=true;
   if (zombie.boss) return bossBeaten(zombie);
   goesOff(zombie);

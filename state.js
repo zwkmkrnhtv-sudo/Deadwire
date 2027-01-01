@@ -10,7 +10,7 @@ const unpackValue = (key, value) => value?.$map ? new Map(value.$map) : value?.$
 function packGame(one = game) {
   // The land grows back by itself, and sounds, bolts and a half-finished swing don't need keeping.
   const { nodes, events, bullets, cages, target, swing, hero: { attack, ...hero }, ...rest } = one;
-  return JSON.stringify({ ...rest, hero, version: STATE_VERSION }, packValue);
+  return JSON.stringify({ ...rest, folk: packFolk(one.folk), hero, version: STATE_VERSION }, packValue);
 }
 function unpackGame(text) {
   return makeWhole(typeof text === "string" ? JSON.parse(text, unpackValue) : structuredClone(text));
@@ -113,6 +113,7 @@ function makeWhole(state) {
   whole.pins=Array.isArray(state.pins)?state.pins.filter(p=>p && Number.isInteger(p.id) && p.id>0 && p.id<=MAP_PINS && typeof p.name==="string" && [p.x,p.z].every(v=>Number.isFinite(v) && Math.abs(v)<=SETTINGS.gridHalf*2)).slice(0,MAP_PINS):[];
   whole.found = new Set([...(state.found || [])].filter(key => FINDS[key]));
   whole.radio = { ...blank.radio, ...state.radio };
+  whole.folk = makeFolk(state.folk);
   whole.rules = { ...DIFFICULTIES.Survivor, ...state.rules };
   whole.difficulty = state.difficulty || "Survivor";
   whole.mode = MODES[state.mode] ? state.mode : "Normal";

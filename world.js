@@ -283,6 +283,8 @@ function localAction() {
   if (drop) return drop;
   const only=findNear() || bunkerAction();
   if (only) return only;
+  const somebody=folkInReach();
+  if (somebody) return somebody;
   const item=nearby();
   const door=doorAction();
   if (door && (!item || !door.open || Math.hypot(x-item.x,z-item.z)>Math.hypot(x-door.x,z-door.z))) return door;
