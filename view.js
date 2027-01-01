@@ -115,6 +115,7 @@ function showEvent({ type, x, z, more }) {
   if (type==="pillar") { dustAt(x,1,z,0xa8a59b,16,3,2.4,.7); puff(x,1.8,z,0x85867f,26,8,.2); }
   if (type==="slam") { for (let i=0;i<10;i++) dustAt(x+Math.sin(i*.63)*2.6,.1,z+Math.cos(i*.63)*2.6,0xa8a59b,1,1.6,1.2,.45); if (options.shake) lens.shake=.4; }
   if (type==="roar" && options.shake) lens.shake=.5;
+  if (type==="rockfall") { for (let i=0;i<9;i++) dustAt(x+Math.sin(i*.7)*1.2,.1,z+Math.cos(i*.7)*1.2,0xa8a59b,1,1.2,1.3,.5); puff(x,.4,z,0x85867f,20,7,.17); nearShake({x,z},.5); }
   if (type==="howl") { waves.push({x,z,reach:more,t:0},{x,z,reach:more*.8,t:-.12}); if (options.shake) lens.shake=Math.max(lens.shake,more>10?.5:.15); }
   if (type==="burst") startBlast(x,z,more);
   if (type==="climbing") dustAt(x,.4,z,0x94866e,4,1.2,1,.28);

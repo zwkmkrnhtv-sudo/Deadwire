@@ -169,6 +169,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] Traps: stakes, barbed wire, jaw trap, swinging log, fire trench, leaf trap
 - [x] The radio, its leads, a farm and a town (never tried on a real phone yet)
 - [x] The first military bunker with a boss whose power you take home (Site Nine and the Ram), after the Warden at Site Twelve
+- [x] Boss attacks you read from movement and sound, without red marks; marks as an option (0.69)
 - [~] More bunkers and labs, each with its own boss and power: Site Nine and Site Four. More to come
 - [x] A cage trap that catches the infected alive, unlocked by bunker research
 - [~] Zombie control: link, modification station, eleven modules, wood, stone and farm workers, builders that repair, carriers, scouts, teams

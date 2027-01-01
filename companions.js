@@ -26,7 +26,9 @@ Object.assign(MODELS,{
     ...sides.map(s=>part(cord([[s*.13,1.6,-.42],[s*.2,1.68,-.36],[s*.26,1.62,-.2],[s*.22,1.5,-.1]],.045,14),0x1e2324,"plain")),part(cord([[-.12,1.0,-.34],[0,.93,-.38],[.12,1.0,-.34]],.04,10),0x7a3226,"plain"),
     ...sides.flatMap(s=>[strap([[s*.2,1.36,-.25],[s*.21,1.56,-.2],[s*.21,1.64,-.02],[s*.2,1.55,.18],[s*.13,1.36,.335],[s*.03,1.2,.35]],.075,0x33291f),strap([[s*.04,1.16,.35],[s*.2,1.13,.28],[s*.31,1.14,.05],[s*.24,1.16,-.2]],.065,0x33291f)]),
     part(ROUND,0x59605d,"metal",[0,1.2,.36],[90,0,0],[.2,.05,.2]),part(ROUND,0x1c2021,"metal",[0,1.2,.385],[90,0,0],[.14,.02,.14]),...rivets(repeat(6,i=>[Math.sin(i*1.047)*.083,1.2+Math.cos(i*1.047)*.083,.387])),...chain(5,[.2,1.12,.29],[.02,-.075,-.005])],
-  ramCoils:[...sides.map(s=>["ball",0xff8a2a,[.13,.13,.13],[s*.13,1.63,-.43]]),...sides.map(s=>["tube",0xff8a2a,[.215,.46,.215],[s*.13,1.3,-.38],[8,0,0]]),["tube",0xff8a2a,[.1,.02,.1],[0,1.2,.39],[90,0,0]]],
+  // The coils on its back: dull red at rest, white hot before it charges.
+  ramCoils:[...sides.map(s=>["tube",0x2e1009,[.208,.5,.208],[s*.13,1.3,-.38],[8,0,0]]),["tube",0xd8913c,[.1,.02,.1],[0,1.2,.39],[90,0,0]]],
+  ramCoilsHot:[...sides.map(s=>["tube",0xe8702a,[.212,.5,.212],[s*.13,1.3,-.38],[8,0,0]]),...sides.map(s=>["ball",0xf0a05a,[.1,.1,.1],[s*.13,1.62,-.43]]),["tube",0xffd9a0,[.1,.022,.1],[0,1.2,.39],[90,0,0]]],
   uChain:chain(10,[0,.03,-.9],[0,0,.095]).map((p,i)=>[p[0],p[1],[1.25,1.25,1.25],[.05*Math.sin(i),.03,p[3][2]],[90,i%2?12:-8,i%2?70:0],p[5]]),
   ramArmL:shoulder(1), ramArmR:shoulder(-1), ramFistL:cuff(1), ramFistR:cuff(-1),
   // A friend: a steel cap with a visor and an aerial, and a small pack on its back.
@@ -55,7 +57,7 @@ function cuff(s) {                      // the hands are cast in concrete, with 
   return [part(skin([[.58,.08,.09],[.6,.145,.16],[.69,.175,.185],[.8,.17,.18],[.88,.145,.15],[.91,.09,.1]].map(([y,w,d])=>circle(13,w,d).map(([a,c])=>{ const k=lumpy(Math.atan2(a,c),y); return [a*k+s*.275,y,c*k+.035]; })),{sharp:28,fine:1,paint:p=>blend(shade(0x8b897f,.8+.35*noisy(p.x,p.y,p.z,24)),shade(0x4f3a2b),step01(.62,.9,noisy(p.x*2,p.y,p.z,9))*.7)}),0xffffff,"concrete"),
     ...repeat(5,i=>pipe(0x6b4a34,.018,.2+.05*(i%3),s*.275+wobble(i,.12),.66+.03*i,.07+wobble(i+3,.13),60+wobble(i,40),0,wobble(i+5,50))),part(ROUND,0x454b49,"metal",[s*.27,.95,.02],[0,0,0],[.25,.08,.26]),...rivets([[s*.27,.95,.15],[s*.27-.11,.95,.08],[s*.27+.11,.95,.08]]),...chain(5,[s*.4,.95,-.02],[s*.006,-.08,-.004],40)];
 }
-for (const kind of ["ramEyes","ramCoils","rigLight","rigPackLight","ramKitLight"]) for (const p of MODELS[kind]) { p[4]||=[0,0,0]; p[5]="glow"; }
+for (const kind of ["ramEyes","ramCoils","ramCoilsHot","rigLight","rigPackLight","ramKitLight"]) for (const p of MODELS[kind]) { p[4]||=[0,0,0]; p[5]="glow"; }
 // A rack for wood and stone, worn over the pack.
 MODELS.cargoRig=[tin(0x59614a,.44,.5,.24,0,1.27,-.33),steel(0x3a3f40,.48,.05,.28,0,1.5,-.33),steel(0x3a3f40,.48,.05,.28,0,1.04,-.33),...sides.map(s=>canvas(0x3d3227,.05,.53,.27,s*.13,1.27,-.33)),...repeat(3,i=>timber([0x7d6b57,0x94836b][i%2],.6,.09,.09,.02*i,1.58+.075*(i>1),-.38+.1*(i%2),0,wobble(i,6)))];
 // The same helmet lying around, and as a thing in your pack: bigger, so you can see what it is.
@@ -104,7 +106,7 @@ function animateRam(z,dt,time,falling=0) {
   const go=(name,to,quick=9)=>pose[name]=(pose[name]??to)+(to-(pose[name]??to))*(1-Math.exp(-dt*quick));
   const sway=Math.sin(pose.phase), breath=Math.sin(time*1.6), shake=Math.sin(time*31);
   // stoop: how far it bends down. arms: turn at the shoulder, and out to the side.
-  const S={ sleep:[1.02,-.5,.1,.62,.5],roar:[-.32,-.5,1.0,.1,-.5],walk:[.5,-.3,.34,.14,-.05],aim:[1.0,.75,.5,.42,-.5],charge:[1.12,1.0,.5,.3,-.62],slam:[-.3,-2.75,.3,.12,-.2],rest:[.72,.0,.22,.3,.1],stunned:[.86,.35,.5,.72,.45],dead:[.4,-.4,.9,.5,.3] }[does]||[.5,-.3,.34,.14,0];
+  const S={ sleep:[1.02,-.5,.1,.62,.5],roar:[-.32,-.5,1.0,.1,-.5],walk:[.5,-.3,.34,.14,-.05],aim:[1.0,.75,.5,.42,-.5],charge:[1.12,1.0,.5,.3,-.62],slam:[-.3,-2.75,.3,.12,-.2],grab:u<.45?[1.5,-.75,.16,.62,-.5]:[-.28,-2.7,.24,.16,-.15],rest:[.72,.0,.22,.3,.1],stunned:[.86,.35,.5,.72,.45],dead:[.4,-.4,.9,.5,.3] }[does]||[.5,-.3,.34,.14,0];
   const slammed=does==="rest" && z.t>RAM.rest-.35, stoop=go("stoop",slammed?1.15:S[0],slammed?26:8), arm=go("armX",slammed?-.7:S[1],slammed?26:9), out=go("armZ",S[2]), crouch=go("low",S[3]), nod=go("nod",S[4]);
   const lift=stride(pose,{crouch,wide:.16,size});
   if (does==="aim") { const paw=Math.sin(time*11)*.35; bend(B.thighR,-crouch*.9+.35+paw,0,-.16); bend(B.shinR,crouch*1.5+.3-paw*.6); }
@@ -114,7 +116,7 @@ function animateRam(z,dt,time,falling=0) {
   bend(B.head,nod-(does==="walk"?.12:0)+(does==="roar"?-.2:0),(does==="stunned"?.5*Math.sin(time*4.3):.12*Math.sin(time*.7)),does==="stunned"?.3*Math.sin(time*3.1):rough);
   for (const s of sides) {
     const side=s>0?"L":"R", hit=does==="walk"?-.3*s*sway:0;
-    bend(B["arm"+side],arm+hit+.05*breath,0,s*out); bend(B["fore"+side],does==="slam"?-.35:does==="roar"?-.9:-.45,0,does==="roar"?-s*.2:0);
+    bend(B["arm"+side],arm+hit+.05*breath,0,s*out); bend(B["fore"+side],does==="slam"||does==="grab"&&u>=.45?-.35:does==="roar"?-.9:-.45,0,does==="roar"?-s*.2:0);
   }
   hipMove.set(0,lift,0);
   if (pose.feet) plantLegs(pose,ramLook.sizes,hipMove);
@@ -126,14 +128,15 @@ function animateRam(z,dt,time,falling=0) {
   if (!falling) {
     const lit=does==="sleep"?0:does==="stunned"?(Math.sin(time*18)>-.3?1:0):1;
     if (does!=="stunned" && does!=="sleep") strapOn("ramEyes",root,B.head);
-    if (lit) strapOn("ramCoils",root,B.chest);
-    const back=does==="charge"||does==="stunned"?2.2:does==="aim"?1.2+u:.9;
-    if (lit) glowAt(z.x-Math.sin(pose.yaw)*.5,1.5*size,z.z-Math.cos(pose.yaw)*.5,back);
+    const hot=does==="charge"||does==="stunned"||does==="aim"&&(u>.64||Math.sin(time*(14+30*u))>.5-u*1.4);   // it flickers on, faster and faster
+    if (lit) strapOn(hot?"ramCoilsHot":"ramCoils",root,B.chest);
+    if (lit) warmGlow("ramGlow",z.x-Math.sin(pose.yaw)*.5,1.5*size,z.z-Math.cos(pose.yaw)*.5,does==="aim"?1.4+1.6*u:hot?2.8:1.3,0xff7a30,hot?.5:.16);
   }
   for (const side of ["L","R"]) { strapOn("ramArm"+side,root,B["arm"+side]); strapOn("ramFist"+side,root,B["fore"+side]); }
   if (falling) return;
-  if (does==="aim") warnStrip(z,u);
-  if (does==="slam") warnRing(z,u);
+  ramCues(z,does,u,dt,time,pose.yaw,size);
+  if (options.marks && does==="aim") warnStrip(z,u);
+  if (options.marks && does==="slam") warnRing(z,u);
   if (does==="charge" && Math.random()<.6) dustAt(z.x,.2,z.z,0x9a958a,2,1.4,1.2,.4);
   if (does==="stunned") for (let i=0;i<3;i++) { const a=time*3+i*2.09; instance("glint",z.x+Math.sin(z.angle)*1.2+Math.sin(a)*.9,1.35*size,z.z+Math.cos(z.angle)*1.2+Math.cos(a)*.9,time*3,.9); }
 }

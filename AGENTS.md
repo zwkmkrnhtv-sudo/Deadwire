@@ -51,6 +51,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `floors.js` | How buildings work: walls, doors, stairs, floors, and how the infected find their way |
 | `bunker.js` | Military bunkers: each one is a drawing in letters on a page of its own far below. Doors, power, ways, who waits there |
 | `boss.js` | The bosses and their moves. The Ram |
+| `bosscues.js` | What tells you that a boss is about to strike: dust, lamp, shadow, air, sounds. No marks on the floor |
 | `howler.js` | Site Four's boss, its power for companions, and the guards' armor. A new boss is a file like this: a line in `SETTINGS.zombies` and one in `BOSSES` |
 | `horde.js` | How a horde finds its way (a map of costs from the house outward), climbers and gas carriers |
 | `hordelook.js` | What each kind of infected wears, and the blast |

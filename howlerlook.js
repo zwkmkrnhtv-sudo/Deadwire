@@ -86,9 +86,10 @@ function animateHowler(z,dt,time,falling=0) {
   if (falling) return;
   const lit=does==="sleep"?0:does==="stunned"?(Math.sin(time*21)>-.2?1:0):1;
   if (lit) { strapOn("howlTubes",root,B.chest); glowAt(z.x-Math.sin(pose.yaw)*.4,1.6*size,z.z-Math.cos(pose.yaw)*.4,fed?1.5:.9); }
-  if (does==="shout" && b) { warnShout(b,z,u); glowAt(z.x+Math.sin(pose.yaw)*.8,1.62*size,z.z+Math.cos(pose.yaw)*.8,.6+2.2*u); }
-  if (does==="swipe") warnFan(z,u);
-  if (does==="leap" || does==="fly") warnDisc(z.toX??z.x,z.toZ??z.z,HOWL.land,does==="fly"?1:u);
+  howlerCues(z,does,u,dt,time,pose.yaw,size);
+  if (does==="shout" && b) { if (options.marks) warnShout(b,z,u); glowAt(z.x+Math.sin(pose.yaw)*.8,1.62*size,z.z+Math.cos(pose.yaw)*.8,.6+2.2*u); }
+  if (options.marks && does==="swipe") warnFan(z,u);
+  if (options.marks && (does==="leap" || does==="fly")) warnDisc(z.toX??z.x,z.toZ??z.z,HOWL.land,does==="fly"?1:u);
   if (does==="stunned") for (let i=0;i<3;i++) { const a=time*3+i*2.09; instance("glint",z.x+Math.sin(a)*.8,1.75*size,z.z+Math.cos(a)*.8,time*3,.9); }
 }
 
@@ -126,15 +127,16 @@ function warnShout(b,z,share) {
     m.position.set(flatX(x+dx/far*1.75),.07,pz+dz/far*1.75); m.scale.setScalar(pulse);
   });
 }
-// The shout itself: rings that run outward.
+// The shout itself: thin rings in the air that run outward, and the dust they drive along.
 const waves=[];
 function drawWaves(dt) {
   for (let i=waves.length-1;i>=0;i--) {
     const w=waves[i]; w.t+=dt;
     if (w.t>.55) { waves.splice(i,1); continue; }
     if (i>2) continue;
-    const m=markMesh("wave"+i,flatRing(.9,1),0xbfeef6,.7), u=w.t/.55;
-    m.material.opacity=.75*(1-u); m.position.set(flatX(w.x),elevation(w.x,w.z)+.5,w.z); m.scale.setScalar(.5+w.reach*u);
+    const m=markMesh("wave"+i,flatRing(.965,1),0xbfdde2,.3), u=w.t/.55;
+    m.material.opacity=.3*(1-u)**1.5; m.position.set(flatX(w.x),elevation(w.x,w.z)+.5,w.z); m.scale.setScalar(.5+w.reach*u);
+    if (i===0) for (let k=0;k<5;k++) { const a=Math.random()*6.2832, far=.5+w.reach*u; if (!bunkerNow() || clearLine(bunkerNow(),w.x,w.z,w.x+Math.sin(a)*far,w.z+Math.cos(a)*far,.1)) dustAt(w.x+Math.sin(a)*far,.1,w.z+Math.cos(a)*far,0x9fa39c,1,.8,1.5,.4); }
   }
 }
 const BOSS_LOOKS={ram:animateRam,howler:animateHowler};

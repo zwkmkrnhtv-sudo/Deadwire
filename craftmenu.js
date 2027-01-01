@@ -55,7 +55,7 @@ function recipeHTML(key) {
       :`<div class="make">${most>1?`<button data-count="-1" aria-label="One less" ${n<2?"disabled":""}>−</button><output>${n}</output><button data-count="1" aria-label="One more" ${n>=most?"disabled":""}>+</button><button data-count="most" ${n>=most?"disabled":""}>Most</button>`:""}
       ${no && no!=="Queue full"?`<span class="why">${no==="Need more"?"Something is missing":no}</span>`:no?`<span class="why">${QUEUE} jobs are waiting already</span>`:`<button class="go" data-craft="${key}" data-n="${n}">Make${n>1?" "+n:""} · ${+(r.time*n).toFixed(1)} s</button>`}
       <button class="plan" data-plan="recipe" data-key="${key}" aria-pressed="${planned("recipe",key)}">${planned("recipe",key)?"On your plans":"Plan it"}</button></div>`}
-    ${usesHTML(made)}</div>`;
+    ${usesHTML(made,true)}</div>`;
 }
 const toolRows=list=>(list||[]).map(k=>{ const ok=toolFor(k); return `<li class="${ok?"":"short"}">${itemIcon(k)}<span><b>${itemName(k)}</b><small>${ok?"You have it. It isn't used up":whereIs(k)?"Look in "+whereIs(k):"You need this tool"}</small></span><em>${ok?"✓":"–"}</em></li>`; }).join("");
 // One ingredient: how many you have, where they are, and how to get more.

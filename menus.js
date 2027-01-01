@@ -170,10 +170,10 @@ function detailHTML(at) {
 // The gun a part would go on: the one in your hand, or the first that takes it.
 const gunForPart=key=>[held(),...game.slots].find(s=>s && fitsOn(s,key));
 // What you can do with it now, and what comes later. And where there is more.
-function usesHTML(key) {
+function usesHTML(key,made=false) {
   const all=usesOf(key), now=all.filter(u=>knows(u.tech)).map(u=>u.name), later=all.length-now.length, where=whereIs(key), tool=ITEMS[key].job;
   return (now.length?`<p class="uses"><b>${tool?"Needed for":"Good for"}</b> ${now.slice(0,6).join(", ")}${now.length>6?" and "+(now.length-6)+" more":""}${later?" · "+later+" more to learn":""}</p>`:later?`<p class="uses"><b>Good for</b> things you haven't learned yet</p>`:"")
-    +(where?`<p class="uses"><b>Look in</b> ${where}</p>`:"");
+    +(where?`<p class="uses"><b>${made?"Or find it in":"Look in"}</b> ${where}</p>`:"");
 }
 function inventoryHTML() {
   const used=game.slots.slice(SETTINGS.belt).filter(Boolean).length;

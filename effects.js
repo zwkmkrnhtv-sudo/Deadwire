@@ -10,7 +10,7 @@ function setUpEffects() {
   chipMesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(660).fill(1),3);
   chipMesh.frustumCulled=false; chipMesh.count=0;
   scene.add(chipMesh);
-  const many=150, shape=new THREE.BufferGeometry();
+  const many=260, shape=new THREE.BufferGeometry();
   shape.setAttribute("position",new THREE.BufferAttribute(new Float32Array(many*3),3));
   shape.setAttribute("look",new THREE.BufferAttribute(new Float32Array(many*4),4));
   shape.setAttribute("size",new THREE.BufferAttribute(new Float32Array(many),1));
@@ -37,7 +37,7 @@ function dustAt(x,y,z,color,count,wide,size,strength=.4) {
   x=flatX(x);
   chipColor.set(color);
   for (let i=0;i<count;i++) {
-    if (dustBits.length>=150) dustBits.shift();
+    if (dustBits.length>=260) dustBits.shift();
     dustBits.push({x:x+(Math.random()-.5)*wide,y:y+level+Math.random()*.4,z:z+(Math.random()-.5)*wide,r:chipColor.r,g:chipColor.g,b:chipColor.b,t:0,life:.7+Math.random()*.7,
       size:size*(.6+Math.random()*.7),a:strength,vx:(Math.random()-.5)*wide*.7,vy:.3+Math.random()*.6,vz:(Math.random()-.5)*wide*.7});
   }

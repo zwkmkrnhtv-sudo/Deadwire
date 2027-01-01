@@ -1508,6 +1508,22 @@ test("The Ram wakes, runs into a pillar, and you can beat it",()=>{
   expect(Math.hypot(game.crew[0].x-game.hero.x,game.crew[0].z-game.hero.z)<4,"it doesn't come along");
   standBy(b,"E",-1); useBunker(localAction()); expect(!isUnder(game.crew[0].x),"left below");
 });
+test("The Ram throws a piece of the floor at whoever stays far away, and a pillar stops it",()=>{
+  const b=goUnder(), s=bunkerState("nine"); s.power=s.lower=true; game.zombies=game.zombies.filter(z=>z.boss); const ram=bossNow(), [bx,bz]=b.spots.b[0]; s.boss="awake";
+  const face=()=>{ Object.assign(ram,{x:bx,z:bz,next:0,turns:1,called:true}); bossDo(ram,"walk",0); };
+  let spot=null; for (let a=0;a<6.28 && !spot;a+=.2) { const x=bx+Math.sin(a)*8, z=bz+Math.cos(a)*8; if (cellIn(b,x,z)[1]<b.arena-1 && !bunkerWall(b,x,z,.6) && clearLine(b,bx,bz,x,z,.5)) spot=[x,z]; } expect(spot,"no room");
+  Object.assign(game.hero,{x:spot[0],z:spot[1],hp:100}); face(); run(.1,still); expect(ram.does==="grab","it does "+ram.does); run(RAM.grab+RAM.rockFly+.2,still); expect(game.hero.hp<100 && !ram.rock,"missed "+game.hero.hp);
+  face(); Object.assign(game.hero,{x:spot[0],z:spot[1],hp:100}); run(RAM.grab+.15,still); expect(ram.rock,"nothing thrown"); game.hero.x+=(bx-spot[0])*.01+2.6*Math.sign(bz-spot[1]||1); const hp=game.hero.hp; ram.next=9; run(RAM.rockFly,still); expect(game.hero.hp===hp || Math.hypot(game.hero.x-spot[0],game.hero.z-spot[1])<RAM.rockLand,"no way to step aside");
+  const [px,pz]=b.spots.p[2], dx=px-bx, dz=pz-bz, far=Math.hypot(dx,dz); Object.assign(game.hero,{x:bx+dx/far*(far+1.6),z:bz+dz/far*(far+1.6),hp:100}); bossDo(ram,"rest",9); ram.rock={fromX:bx,fromZ:bz,toX:game.hero.x,toZ:game.hero.z,x:bx,z:bz,t:0}; run(1,still); expect(game.hero.hp===100 && !ram.rock,"through concrete");
+  const text=packGame(); game=unpackGame(text); expect(true);
+});
+test("Stay under the Ram's fists, and after two blows it runs you over",()=>{
+  const b=goUnder(), s=bunkerState("nine"); s.power=s.lower=true; game.zombies=game.zombies.filter(z=>z.boss); const ram=bossNow(), [bx,bz]=b.spots.b[0]; s.boss="awake"; Object.assign(ram,{x:bx,z:bz,called:true,next:1}); bossDo(ram,"walk",0);
+  const did=[]; run(9,still,()=>{ Object.assign(game.hero,{x:ram.x+1.9,z:ram.z,hp:100}); if (did[did.length-1]!==ram.does) did.push(ram.does); }); const list=did.filter(d=>d!=="walk"&&d!=="rest"); expect(list.slice(0,4).join()==="slam,slam,aim,charge",list.join());
+});
+test("A word about a boss's move, only the first two times",()=>{
+  goUnder(); const ram=bossNow(), say=()=>BOSSES.ram.hint(ram); for (const n of [1,2]) { bossDo(ram,"aim",1); expect(say(),"no word the time "+n); } bossDo(ram,"aim",1); expect(!say(),"it keeps explaining"); bossDo(ram,"grab",1); expect(say().includes("throw"),"the throw"); bossDo(ram,"stunned",1); expect(say()==="Hit it now","stunned");
+});
 test("A boss you leave sleeps again, and being knocked out takes you home",()=>{
   const b=goUnder(), s=bunkerState("nine"); s.power=s.lower=true;
   game.zombies=game.zombies.filter(z=>z.boss); Object.assign(game.hero,{x:b.x,z:b.z-10}); run(1,still);

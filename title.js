@@ -99,7 +99,7 @@ function settingsHTML() {
   if (settingsTab==="Graphics") return pick("quality","Quality",["Auto",...Object.keys(LOOKS)],options.auto?"Auto":options.quality)+pick("shadows","Shadows",["Off","Medium","High"])+
     slide("brightness","Brightness",.7,1.8,.05)+slide("sharpness","Sharpness",.5,1.5,.1)+slide("distance","View distance",26,80,2)+slide("plants","Plants",.2,1.6,.1)+pick("frames","Frame limit",[[0,"None"],[30,"30"],[60,"60"]]);
   if (settingsTab==="Camera") return slide("zoom","Distance",ZOOM.least,ZOOM.most,.05)+slide("tilt","Angle",TILT.least,TILT.most,1)+slide("sensitivity","Follow speed",3,14,1)+
-    pick("shake","Shake when the house is hit",[[true,"On"],[false,"Off"]])+`<p class="fine">Turn the camera with ${keyName(keyFor("lookLeft"))} and ${keyName(keyFor("lookRight"))}, the right mouse button, or two fingers.</p>`;
+    pick("shake","Shake when the house is hit",[[true,"On"],[false,"Off"]])+pick("marks","Marks on the floor for a boss's attacks",[[false,"Off"],[true,"On"]])+`<p class="fine">Turn the camera with ${keyName(keyFor("lookLeft"))} and ${keyName(keyFor("lookRight"))}, the right mouse button, or two fingers.</p>`;
   if (settingsTab==="Sound") return slide("master","Everything",0,1,.05)+slide("effects","Effects",0,1,.05)+slide("ambience","Wind and nature",0,1,.05)+slide("music","Music",0,1,.05);
   if (settingsTab==="Game") return `<p class="rule"><b>${modeText()}</b> This was set when the world was made.</p>`+rulesHTML(game.rules)+`<p class="fine">These change this game only.</p>`;
   return pick("touch","Controls",[["Auto","Automatic"],["Touch","Touch"],["Keyboard","Keyboard and mouse"]])+
