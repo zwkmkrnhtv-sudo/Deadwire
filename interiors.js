@@ -27,6 +27,7 @@ const ROOM_LOOKS={
   added:{ high:[0xb39a74], floor:"boards" },
 };
 const PLAIN_ROOM={ high:[0xb5b29e], floor:"boards" };
+const painted=(c,w,h,d,x,y,z,rx=0,ry=0,rz=0)=>["box",c,[w,h,d],[x,y,z],[rx,ry,rz],"plaster"];
 const pickOf=(list,n)=>list[Math.floor(n*list.length)%list.length];
 
 // The look of one room of a building: always the same one.
@@ -42,9 +43,9 @@ function roomLook(kind,n,letter) {
 function paintWall(put,room,u,w,y0,y1) {
   if (w<.03 || y1-y0<.03) return;
   const {look,high}=room, band=look.band||0, face=(make,c,a,b)=>{ if (b-a>.02) put(make,c,u,(a+b)/2,w,b-a,.02,0,0,"flat"); };
-  if (!band) return face(plainBox,high,y0,y1);
-  face(look.wood?timber:plainBox,look.low,y0,Math.min(y1,band));
-  face(look.planks?timber:plainBox,high,Math.max(y0,band),y1);
+  if (!band) return face(painted,high,y0,y1);
+  face(look.wood?timber:look.tiles?plainBox:painted,look.low,y0,Math.min(y1,band));
+  face(look.planks?timber:painted,high,Math.max(y0,band),y1);
   if (look.tiles) {                      // thin joints between the tiles
     for (let y=.25;y<band;y+=.25) if (y>y0+.02 && y<y1-.02) put(plainBox,0x9a9d92,u,y,w,.012,.022);
     for (let a=Math.ceil((u-w/2)/.25+.01)*.25;a<u+w/2-.02;a+=.25) { const b=Math.min(y1,band); if (b-y0>.05) put(plainBox,0x9a9d92,a,(y0+b)/2,.012,b-y0,.022); }

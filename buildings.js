@@ -208,7 +208,7 @@ function roofOver(layout,look,floor,high,out,shade) {
     if (!bare(i,j)) continue;
     const x=i*2, z=j*2, roll=houseRoll(i,j,L+20);
     if (pitched(i,j)) { out.push(plainBox(0x2a2520,2.02,.06,2.02,x,high-.03,z)); continue; }
-    out.push(["box",mixColor(c,0x3a3a37,.42),[2.02,.18,2.02],[x,high+.02,z],[0,0,0],"concrete","flat"]);
+    out.push(["box",mixColor(c,0x3a3a37,.42),[2.02,.18,2.02],[x,high+.02,z],[0,0,0],"tar","flat"]);
     // Tar strips with their seams, patches, moss along the edge and grit that the rain washed together.
     for (const s of [-.5,.5]) out.push(roofBit(0x2f302e,2.02,.05,x,.0,z+s,0,high)); if (houseRoll(i,j,71)>.5) out.push(roofBit(0x33342f,.05,2.02,x+houseRoll(j,i,72)-.5,.001,z,0,high));
     if (houseRoll(i,j,73)>.62) out.push(roofBit(mixColor(c,0x1f201e,.62),1.1+houseRoll(i,j,74),.8,x,.004,z,houseRoll(i,j,75)>.5?90:4,high));
