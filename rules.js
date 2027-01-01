@@ -187,7 +187,7 @@ function updateGame(dt, controls) {
   updateBursts(dt);
   updateCrew(dt);
 
-  if (baseFell()) {
+  if (baseFell() && !isOver()) { // an ended Hardcore world must reach its own ending
     game.houseHp = Math.max(0, game.houseHp);
     game.phase = "lost";
     happened("lost");
