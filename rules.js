@@ -285,9 +285,10 @@ function updateZombies(dt) {
     if (goal === home && !(homeRoom && inRing(homeRoom, zombie.x, zombie.z))) { marchStuck(zombie, dt); goal = marchStep(zombie) || goal; }
     const toX = goal.x - zombie.x, toZ = goal.z - zombie.z;
     const far = Math.hypot(toX, toZ) || 1;
-    zombie.angle = Math.atan2(toX, toZ);
+    const straight = Math.atan2(toX, toZ), closeBy = target === hero && far < 1.6, way = closeBy ? straight : steer(zombie, straight, far, dt, target === hero && !homeInterior(hero.x, hero.z), goal === hero);
 
-    let speed = spec.speed;
+    let speed = spec.speed * turnTo(zombie, way, dt) * ownPace(zombie);
+    if (target === hero && far > 1.5 && far < 3.2 && Math.abs(zombie.crowd || 0) > .3) speed *= .4;      // no room in front: they wait behind the others
     if(zombie.warden) {
       zombie.cycle=((zombie.cycle||0)+dt)%WARDEN.period;
       if(zombie.cycle>WARDEN.rush) speed*=WARDEN.boost;
@@ -305,7 +306,7 @@ function updateZombies(dt) {
     }
     if (zombie.held > 0) { zombie.held -= dt; continue; }
 
-    const x = zombie.x + (toX / far) * speed * dt, z = zombie.z + (toZ / far) * speed * dt;
+    const x = zombie.x + Math.sin(way) * speed * dt, z = zombie.z + Math.cos(way) * speed * dt;
     const blocked = solidAt(x, z, 0.45), full = atPit(x, z, zombie.x, zombie.z, true);
     if (full) {                          // around the rim, always the same way for the same one
       const way = zombie.look % 2 ? 1 : -1, dx = full.x - zombie.x, dz = full.z - zombie.z, l = Math.hypot(dx, dz) || 1;
@@ -314,7 +315,7 @@ function updateZombies(dt) {
       continue;
     }
     if (lure && far < 1.6) continue;
-    if (heroNear && !lure && goal === hero && !hero.tower && far < 1.4 && blowClear(zombie, hero)) lightFuse(zombie, dt) || hit(zombie, spec, "hero");
+    if (heroNear && !lure && goal === hero && !hero.tower && far < 1.4 && blowClear(zombie, hero)) lightFuse(zombie, dt) || (angleBetween(straight, zombie.angle) < .7 && hit(zombie, spec, "hero"));
     else if (blocked && blocked !== "house" && startClimb(zombie, blocked)) continue;
     else if (blocked && lightFuse(zombie, dt)) continue;
     else if (blocked) {
@@ -331,9 +332,10 @@ function updateZombies(dt) {
       if(!walkBlocked(tx,tz,.4) && !solidAt(tx,tz,.4)) { zombie.x=tx; zombie.z=tz; }
       else if(solidNode(zombie.x,zombie.z,.4)) clearNode(zombie);
     }
-    else if (siteWall(x, z, .3)) beatDoor(zombie) || beatWall(zombie) || (houseAround(zombie.x, zombie.z) ? slip : aroundRuin)(zombie, x, z, speed * dt);
+    else if (inWay(zombie, x, z, goal === hero && far < 1.3 ? 0 : dt)) beatDoor(zombie) || beatWall(zombie) || (houseAround(zombie.x, zombie.z) ? slip : aroundRuin)(zombie, x, z, speed * dt);
     else { zombie.x = x; zombie.z = z; }
     climb(zombie);
+    if (target === hero) meetOnStairs(zombie, hero);
   }
   game.zombies = game.zombies.filter((z) => z.hp > 0);
   spreadOut();
@@ -373,6 +375,7 @@ function spreadOut() {
     if (dx > 2 || dx < -2 || dz > 2 || dz < -2) continue;
     const far = Math.hypot(dx, dz) || 0.01;
     const room = 0.55 * (SETTINGS.zombies[a.kind].size + SETTINGS.zombies[b.kind].size);
+    noteCrowd(a, b, dx, dz, far, room);
     if (far >= room) continue;
     const px = (dx / far) * (room - far) * 0.2, pz = (dz / far) * (room - far) * 0.2;
     const shut = (x, z) => solidAt(x, z, .45) || solidNode(x, z, .4) || (isUnder(x) && siteWall(x, z, .4));
