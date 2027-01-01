@@ -27,7 +27,7 @@ function groundAt(x,z) {
     site=Math.max(site,much);
   }
   const bald=step01(.62,.8,n1*.62+n3*.42)*.85;
-  soil.wet=0;
+  soil.wet=0; soil.crop="";
   if (!inHeart(x,z)) return wildSoil(x,z,n1,n2,n3,site,path,tended);
   const wood=Math.max(step01(-10,-30,x),step01(.16,.45,Math.sin(x*.135)*Math.cos(z*.11)));
   soil.dirt=clamp01(Math.max(worn,yard,site*.75,bald));
@@ -50,6 +50,15 @@ function wildSoil(x,z,n1,n2,n3,site,path,tended) {
   soil.litter=clamp01((wood*step01(.3,.6,n1*.6+n2*.4)*1.1*get("litter")+.25*get("litter")*n1)*tended-worn-sand);
   soil.tone=clamp01((n3*.62+n1*.26+n2*.16-.02)*.72+.34*get("dry"));
   soil.wet=step01(16,1.5,water);
+  const field=site<.1 && wide>7 && path>3 && water>8?parcelAt(x,z,l):null;
+  soil.crop="";
+  if(field && field.edge>1.6 && field.kind!=="pasture") {
+    soil.crop=field.kind; soil.row=field.row;
+    const furrow=.5+.5*Math.sin(field.row*(field.kind==="plowed"?5.2:7));
+    soil.litter=0;
+    if(field.kind==="plowed") { soil.dirt=.72+.28*furrow; soil.gravel=0; soil.tone=.15+.35*furrow; }
+    else { soil.dirt=clamp01(.34+.3*furrow+(n2-.5)*.3); soil.gravel=0; soil.tone=1; }
+  }
   return soil;
 }
 
@@ -57,7 +66,7 @@ function groundMaterial(level) {
   return patch(new THREE.MeshLambertMaterial(),"ground"+level,shader=>{
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>
       uniform sampler2DArray groundMap; uniform sampler2D groundMask; uniform float building,wet; uniform vec3 aimCell;
-      float groundHeight,pool;`)
+      float groundHeight,pool; varying vec3 vLand;`)
     .replace("#include <color_fragment>",`
       vec2 g=vWorld.xz;
       vec4 mask=texture2D(groundMask,g/${MASK_METRES.toFixed(1)});
@@ -68,6 +77,7 @@ function groundMaterial(level) {
       dirt.rgb*=vec3(.69,.69,.69)*(.75+.5*texture(groundMap,vec3(g.yx/17.3,1.)).a); litter.rgb*=vec3(.78,.76,.74); gravel.rgb=mix(vec3(.083,.078,.066),gravel.rgb*.8,.5);      // small stones, seen as one ground
       // Lush in one place, dry in the next.
       grass.rgb*=mix(vec3(.74,.84,.72),vec3(1.26,1.15,.94),smoothstep(.2,.8,mask.a));
+      if(vLand.g>.1) grass.rgb*=vLand;
       // The higher material wins at the border, so grass grows into the dirt instead of fading into it.
       float a=clamp((mask.b-.5+(litter.a-grass.a)*.7)*3.4+.5,0.,1.);
       vec4 mixed=mix(grass,litter,a*.92);
@@ -91,6 +101,7 @@ function groundMaterial(level) {
         diffuseColor.rgb*=1.-.16*shown;
         if(max(cell.x,cell.y)<1.) diffuseColor.rgb+=vec3(.12,.085,.04)*building;
       }`);
+    shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nattribute vec3 land; varying vec3 vLand;").replace("#include <begin_vertex>","#include <begin_vertex>\nvLand=land;");
     // Puddles give back the color of the sky, more when you look along them.
     shader.fragmentShader=shader.fragmentShader.replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
       totalEmissiveRadiance+=mist.rgb*pool*(.10+.75*pow(1.-clamp(normalize(cameraPosition-vWorld).y,0.,1.),2.5));`);
@@ -111,7 +122,7 @@ function slope(x,z) {
 // ---------- Drawing many of one thing at once ----------
 
 const batches=new Map(), transform=new THREE.Object3D();
-const NO_SHADOW=new Set(["redBerries","mushrooms","rig","frameRig","rockWeeds","streetPapers","pathStone","kerbWeed","kerbGrass","cones","gardenBed","pumpkins","heath","bikeDown","cartDown","luggage","picketDown","tyres","contact","contactBox","lightPool","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassMid","grassLow","ivy","windowGlow","lampGlow","ripe","pitMouth","pitWalls","pitCover","pitRim"]);
+const NO_SHADOW=new Set(["redBerries","mushrooms","rig","frameRig","rockWeeds","streetPapers","pathStone","kerbWeed","kerbGrass","cones","gardenBed","pumpkins","heath","bikeDown","cartDown","luggage","picketDown","tyres","contact","contactBox","lightPool","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassMid","grassLow","bloom","ivy","windowGlow","lampGlow","ripe","pitMouth","pitWalls","pitCover","pitRim"]);
 function batchFor(kind,room=128) {
   let batch=batches.get(kind);
   if(!batch) {
@@ -174,7 +185,9 @@ function flushInstances() {
 
 // how many for each square metre, and what decides where they grow
 const COVER={
-  grass:{many:7.5,grow:(s,n)=>(1.08-s.dirt*1.3-s.gravel*.6)*(1-s.litter*.62)*(.05+1.15*step01(.36,.6,n)),size:[.72,.75]},
+  grass:{many:7.5,grow:(s,n)=>s.crop==="plowed"?.02:s.crop?.22:(1.08-s.dirt*1.3-s.gravel*.6)*(1-s.litter*.62)*(.05+1.15*step01(.36,.6,n)),size:[.72,.75]},
+  wheat:{many:4.2,grow:s=>s.crop==="wheat"?step01(-.75,-.1,Math.sin(s.row*7)):0,size:[.8,.45]},
+  bloom:{many:.5,grow:(s,n,m)=>s.crop?0:(1-s.dirt*1.4)*(1-s.litter*.5)*step01(.55,.72,m),size:[.7,.6]},
   reeds:{many:.5,grow:(s,n,m)=>Math.max((1-s.dirt*1.5)*step01(.6,.74,m)*.68,s.wet*step01(.35,.55,n)*1.3),size:[.55,.6]},
   weed:{many:.2,grow:(s,n,m)=>(1-s.dirt)*step01(.42,.6,n),size:[.5,.5]},
   fern:{many:.2,grow:s=>s.litter*(1-s.dirt),size:[.7,.6]},
@@ -237,6 +250,23 @@ function growAhead(hero) {
 function forgetPlants(at) {
   for(const list of [coverCells,coverGrowers]) for(const key of list.keys()) { const [a,b]=key.split(","); if(Math.hypot((+a+.5)*CELL-at.x,(+b+.5)*CELL-at.z)>look.cover+110) list.delete(key); }
 }
+// The green of each country, and the colors of its flowers.
+const HEART_GRASS=[.95,1.01,.88], landTint=[1,1,1];
+function tintAt(x,z) {
+  if(inHeart(x,z)) { for(let i=0;i<3;i++) landTint[i]=HEART_GRASS[i]; return landTint; }
+  const l=countryAt(x,z), t=.5+.5*l.deep;
+  for(let i=0;i<3;i++) landTint[i]=l.here.grass[i]*t+l.next.grass[i]*(1-t);
+  return landTint;
+}
+function grassTint(x,z,color) { const t=tintAt(x,z); color.r*=t[0]; color.g*=t[1]; color.b*=t[2]; }
+const HEART_FLOWERS=[["#b9b39c",.4],["#a88f3c",.5]], flowerHues={};
+// Flowers of one color stand together.
+function flowerTint(x,z,shade,color) {
+  const list=inHeart(x,z)?HEART_FLOWERS:countryAt(x,z).here.flowers, sum=list.reduce((n,f)=>n+f[1],0);
+  let left=clamp01(worldNoise(x*.11+70,z*.11+15)*1.6-.3)*sum*.999, pick=list[0][0];
+  for(const [hue,many] of list) { pick=hue; if((left-=many)<0) break; }
+  color.copy(flowerHues[pick]||=new THREE.Color(pick)).multiplyScalar(.62+.3*shade);
+}
 function* growCover(a,b) {
   const cell={}, r=landscapeSeed(1+Math.floor(hash(a*31+7,b*17+3)*2147483000));
   for(const [kind,{many,grow,size,flat}] of Object.entries(COVER)) {
@@ -260,7 +290,9 @@ function* growCover(a,b) {
         transform.updateMatrix();
       }
       matrices.push(...transform.matrix.elements);
-      if(kind==="grass") ripeTint.copy(darkTint).lerp(greenTint,.25+.75*shade).lerp(dryTint,clamp01(s.tone*1.25-.2+shade*.34));
+      if(kind==="grass") { ripeTint.copy(darkTint).lerp(greenTint,.25+.75*shade).lerp(dryTint,clamp01(s.tone*1.25-.2+shade*.34)); grassTint(x,z,ripeTint); }
+      else if(kind==="wheat") ripeTint.setRGB(.50,.37,.17).multiplyScalar(.78+.4*shade);
+      else if(kind==="bloom") flowerTint(x,z,shade,ripeTint);
       else if(flat) ripeTint.setHex(0x86643f).lerp(dryTint,shade*.7);
       else ripeTint.setScalar((.78+.42*shade)*(kind==="pebbles"?.68:1));
       colors.push(ripeTint.r,ripeTint.g,ripeTint.b);
@@ -286,8 +318,8 @@ function updateCover(hero) {
   const coveredBlocks=new Set();
   for(const key of covered) { const b=(key%4096+6144)%4096-2048, a=Math.round((key-b)/4096); for(const x of [a*2-1.8,a*2+1.8]) for(const z of [b*2-1.8,b*2+1.8]) coveredBlocks.add(Math.floor(x/4)*4096+Math.floor(z/4)); }
   for(const kind of coverKinds) {
-    const share=kind==="grass"?look.grass:look.plants, shape=kind!=="grass"?kind:look.level==="Low"?"grassLow":look.level==="Medium"?"grassMid":kind;
-    const batch=batchFor(kind,kind==="grass"?look.grassRoom:700);
+    const share=kind==="grass"||kind==="wheat"?look.grass:look.plants, shape=kind!=="grass"?kind:look.level==="Low"?"grassLow":look.level==="Medium"?"grassMid":kind;
+    const batch=batchFor(kind,kind==="grass"?look.grassRoom:kind==="wheat"?look.grassRoom*.6|0:700);
     if(batch.shape!==shape) { batch.shape=shape; batch.geometry=geometryOf(shape); }
     if(!batch.instanceColor) batch.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(batch.instanceMatrix.count*3),3);
     let count=0;

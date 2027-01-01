@@ -68,6 +68,10 @@ A private research group tried to restore damaged nerves with a signal. It faile
 3. **Late:** machines, belts, workers and robots, vehicles, a second settlement.
 4. **After that:** bigger hordes, rare places, large automated settlements. No ending.
 
+## How the land and the infected look (0.50)
+
+Each region in `atlas.js` has its own `grass` and `flowers`. Barrow Fields is cut into fields by `parcelAt`. The infected get blotchy skin, patchy hair, mud and stains in the shader (`FILTH` in `body.js`); `filth` is a number per person, 0 means clean. Companions and the player stay clean. Stains are dark brown and never graphic.
+
 ## The country (0.49)
 
 2 by 2 kilometers. The old world is the heart, with a soft edge, and nine regions lie around it (`atlas.js`). Each has its own trees, soil and danger, and something the others don't have much of: wood and hides in Tallpine and Broadwood, research in Halden Heights, metal and machine parts in Graywater, food and seeds in Barrow Fields, household goods in Kesterfield, boats and rope in Arden Lakeland. Basics are found everywhere. Roads are wide enough for cars, which come later.

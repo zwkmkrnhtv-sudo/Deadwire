@@ -114,6 +114,9 @@ function wildAt(i,j) {
   const water=shore(x,z);
   if (water<2.5) return "";
   const l=countryAt(x,z), here=luck(i,j,5)<.5+.5*l.deep?l.here:l.next, {roll:r,small:s,woods:[thick,thin]}=here, bed=Math.max(0,1-water/16);
+  // In the fields nothing stands in the way, and all that grows wild grows along the edges.
+  const field=parcelAt(x,z,l);
+  if (field && field.kind!=="pasture") { if (field.edge>3) return ""; return roll<.34?"tree":roll<.42?"rock":more<.3?"berries":more<.36?"stones":""; }
   let sum=0;
   for (const kind of ["salvage","debris","herbs","ore","rock"]) if (roll<(sum+=r[kind]*(bed && (kind==="herbs"||kind==="rock")?1+bed:1))) return kind;
   if (roll<sum+(1-sum)*(thicket(x,z)>.06?thick:thin)*(1-.6*bed)) return "tree";

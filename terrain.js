@@ -29,7 +29,10 @@ function* makeTile(a,b) {
     const k=(j*n+i)*3; position[k]=a*TILE+i*cut; position[k+1]=at(i,j); position[k+2]=b*TILE+j*cut;
     slopeNormal.set(at(i-1,j)-at(i+1,j),cut*2,at(i,j-1)-at(i,j+1)).normalize(); normal[k]=slopeNormal.x; normal[k+1]=slopeNormal.y; normal[k+2]=slopeNormal.z;
   }
+  const land=new Float32Array(n*n*3);
+  for(let j=0;j<n;j++) { for(let i=0;i<n;i++) land.set(tintAt(a*TILE+i*cut,b*TILE+j*cut),(j*n+i)*3); if(j%16===15) yield; }
   const ground=sheetOf(position,normal,gridIndex(n),"ground");
+  ground.geometry.setAttribute("land",new THREE.BufferAttribute(land,3));
   ground.receiveShadow=true;
   const tile={a,b,ground,parts:[ground]};
   const asphalt=asphaltOf(a,b); if(asphalt) tile.parts.push(asphalt);
