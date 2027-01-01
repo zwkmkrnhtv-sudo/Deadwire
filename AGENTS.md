@@ -88,6 +88,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `barter.js` | What things are worth (`WORTH`), what each camp has (`WARES`), and a deal (`strikeDeal`) |
 | `talkmenu.js` | The menu for talking, the market table and the toll |
 | `folkview.js`, `folklook.js`, `camplook.js` | Drawing people, the camps' fires and the words over heads; how people move; models of tents, stalls and fences |
+| `shopstock.js` | What stands on the shelves of each kind of shop, by the same list its boxes are filled from |
 | `goals.js` | The next thing to do, one line at a time |
 | `build.js` | Building, gathering, farming, crafting, research |
 | `state.js` | A game as text and back, and bringing old saves up to date |

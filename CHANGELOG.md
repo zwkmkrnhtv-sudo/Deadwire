@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.61: Real trees and real shops (Jan 1)
+
+Graphics, closer to a place where people lived.
+
+- **Trees:** oaks, birches and autumn trees have fine leaves in many small clumps instead of a few big ones. Each tree needs a little less drawing than before.
+- **Shops:** every shop shows what it sold. Hammers, saws, rope and paint at the hardware store, books at the bookshop, medicine and a drawer cabinet at the pharmacy, nets, rods and buoys at the fishing shop, radios at the radio shop. You can tell what you will find before you search.
+- **You:** a washed-out checked shirt, tanned skin and a few days of stubble instead of a pale face.
+- **Walls:** peeling paint has soft, dirty edges and no longer breaks into white dots from far away.
+
+Nothing moved: shelves stand where they stood, so old saves, claimed shops and searched boxes stay as they are.
+
 ## 0.60: Every trip is for something (Jan 1)
 
 Fifth and last part of "Life beyond the cabin" (`PEOPLE.md`): exploring, scavenging and your base belong together.
