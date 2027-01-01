@@ -189,12 +189,13 @@ function activeRecipes(p) {
   return p.recipe?[all[p.recipe-1]]:all;
 }
 function shipment(route) {
-  const {from,to}=route, recipes=activeRecipes(to), source=activeRecipes(from);
+  const {from,to}=route, recipes=activeRecipes(to), source=SETTINGS.pieces[from.kind].makes;
+  const sourceNeeds=from.recipe?activeRecipes(from)?.flatMap(r=>Object.keys(r.needs))||[]:[];
   const wants=recipes?.flatMap(r=>Object.keys(r.needs));
   let best=null, least=Infinity;
   for(const s of from.slots) {
     if(!s || !["Materials","Parts","Supplies","Food","Medical"].includes(ITEMS[s.key].kind)) continue;
-    if(source && !source.some(r=>r.gives[s.key])) continue;
+    if(source && (!source.some(r=>r.gives[s.key]) || sourceNeeds.includes(s.key))) continue;
     if(to.kind==="dynamo" && s.key!=="wood" || wants && !wants.includes(s.key)) continue;
     const n=countBox(to.slots,s.key);
     if(n>=least || putIn(copySlots(to.slots),{...s,n:1})) continue;

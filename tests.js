@@ -1703,6 +1703,22 @@ test("Belts face the arrows and back up safely at a full store",()=>{
   factoryTime(3);
   expect(countBox(src.slots,"wood")===3,"wrong direction");
 });
+test("A conveyor can unload finished goods after the machine recipe is changed",()=>{
+  gridYard();
+  const press=plant("press",1,5), dest=plant("shelf",1,7);
+  plant("conveyor",1,6); plant("solarRack",2,4);
+  dest.slots.fill(newStack("axe"));
+  setMachine(press,"4"); putIn(press.slots,newStack("scrap",4));
+  factoryTime(6);
+  expect(countBox(press.slots,"nails")===10,"first batch did not finish");
+  setMachine(press,"5");
+  putIn(press.slots,newStack("steel",1));
+  dest.slots[0]=null;
+  factoryTime(2);
+  const shipped=countBox(dest.slots,"nails");
+  expect(shipped>0 && countBox(press.slots,"nails")+shipped===10,"previous finished batch is stuck");
+  expect(countBox(press.slots,"steel")===1 && !countBox(dest.slots,"steel"),"new recipe input was stolen");
+});
 test("A worker bin feeds a press that sends only finished parts to a shelf",()=>{
   gridYard(); game.learned.add("Analysis");
   const bin=plant("partsBin",1,3), press=plant("press",1,5), shelf=plant("shelf",1,7);
