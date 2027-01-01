@@ -68,12 +68,32 @@ function guessSurface(hex) {
 // Joins a list of parts into ONE shape with the colors painted on. The graphics chip then has one
 // thing to draw instead of ten, and that keeps a big crowd of zombies fast.
 // Each corner also knows its surface picture, and how far it is from the edges of its part.
-function buildModel(parts) {
+const FINE=new Set(), FINE_HOME=new Set();      // what people look at from close by: itemart.js and homeart.js fill these
+// fine: for what you hold, search and look at from close by. Nothing real has a perfectly sharp edge, and a light
+// that runs along a rounded one is what makes a thing look solid. So boxes, tubes and balls get real edges.
+const fineShapes=new Map();
+function finer(shape,size) {
+  const [w,h,d]=size, least=Math.min(w,h,d), most=Math.max(w,h,d), once=(key,make)=>{ if(!fineShapes.has(key)) fineShapes.set(key,make()); return fineShapes.get(key); }, cm=v=>v.toFixed(3);
+  if(shape==="box" && least>.018 && most/least<60) {
+    const r=Math.min(.035*most,.24*least), longest=h>=w&&h>=d?1:w>=d?0:2;
+    const ring=(y,cut)=>{ const a=w/2-cut,b=d/2-cut,c=r*.9; return [[a-c,b],[a-c*.29,b-c*.29],[a,b-c],[a,c-b],[a-c*.29,c*.29-b],[a-c,-b],[c-a,-b],[c*.29-a,c*.29-b],[-a,c-b],[-a,b-c],[c*.29-a,b-c*.29],[c-a,b]].map(([x,z])=>[x,y,z]); };
+    return [once("box"+[w,h,d].map(cm),()=>skin([ring(-h/2,r),ring(r*.29-h/2,r*.29),ring(r-h/2,0),ring(h/2-r,0),ring(h/2-r*.29,r*.29),ring(h/2,r)],{sharp:80,fine:1,grain:longest})),[1,1,1]];
+  }
+  if(shape==="tube" && least>.012) {
+    const R=w/2, c=Math.min(.16*R,.2*h,.05);
+    return [once("tube"+[w,h].map(cm),()=>lathe([[-h/2,.001],[-h/2,R-c],[c*.3-h/2,R-c*.3],[c-h/2,R],[h/2-c,R],[h/2-c*.3,R-c*.3],[h/2,R-c],[h/2,.001]],{n:most>.25?30:16,sharp:50,fine:1})),[1,1,d/w]];
+  }
+  if(shape==="cone") return [once("cone",()=>lathe([[-.5,.001],[-.5,.48],[-.48,.5],[.47,.02],[.5,.001]],{n:22,sharp:50,fine:1})),size];
+  if(shape==="ball" && most>.05) return [once("ball",()=>lathe(repeat(13,i=>{ const a=i/12*Math.PI; return [-Math.cos(a)*.5,Math.max(.001,Math.sin(a)*.5)]; }),{n:20,sharp:80,fine:1})),size];
+  return [shape,size];
+}
+function buildModel(parts,fine=false) {
   let total=0;
   const list=parts.map(([shape,hex,size,at,turn=[0,0,0],surface,joined,fate])=>{
+    if(fine && !joined) [shape,size]=finer(shape,size);
     const source=SHAPES[shape].index?SHAPES[shape].toNonIndexed():SHAPES[shape];
     total+=source.attributes.position.count;
-    return {shape,hex,size,at,turn,source,joined,fate,made:SHAPES[shape].made,kind:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
+    return {shape,hex,size,at,turn,source,joined,fate,made:SHAPES[shape].made,kind:surface==="print"?11:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
   });
   const positions=new Float32Array(total*3),normals=new Float32Array(total*3),colors=new Float32Array(total*3);
   const surf=new Float32Array(total*3),edge=new Float32Array(total*4).fill(9);
@@ -104,6 +124,7 @@ function buildModel(parts) {
         surf[o*3]=spot[1]/tile+shiftU; surf[o*3+1]=(around+closed)*Math.max(1,Math.round(size[0]*3.14/tile))+shiftV;
         if(kind===6) { const t=surf[o*3]; surf[o*3]=surf[o*3+1]; surf[o*3+1]=t; }
       } else { surf[o*3]=spot[u]/tile+shiftU; surf[o*3+1]=spot[v]/tile+(kind===7?0:shiftV); }
+      if(made?.label) { surf[o*3]=source.attributes.uv.getX(i); surf[o*3+1]=source.attributes.uv.getY(i); }
       surf[o*3+2]=kind;
       if(shape==="box" && joined==="ends") {        // a board that goes on in the next square
         edge[o*4+1]=(p.getComponent(v)+.5)*size[v]; edge[o*4+3]=(.5-p.getComponent(v))*size[v];

@@ -85,12 +85,13 @@ function recordOf(state=game,date=Date.now(),picture="") {
     played:Math.round(state.played||0), state:packGame(state) };
 }
 function writeSave(kind="auto") {
-  if (!db || !started || game.phase==="lost" || game.over && endOf(place)) return;
+  if (!started || game.phase==="lost" || game.over && endOf(place)) return;
   saveClock=0;
   const key=place+"/"+kind, last=records[key], record=recordOf(game,Date.now(),kind==="manual"?snapshot():last?.picture||snapshot());
   const put={[key]:record}, older=records[place+"/prev"];
   if (kind==="auto" && last && (!older || last.date-older.date>PREV_AFTER)) put[place+"/prev"]=last;
   Object.assign(records,put);
+  if (!db) { if (kind==="manual") statusSave("Saved for this session. Keep a file."); return; }
   store(put,()=>{ if (kind==="manual") statusSave("Saved"); },()=>statusSave("Save failed. The browser may be out of space."));
 }
 const saveOptions=()=>store({options:{...options}});

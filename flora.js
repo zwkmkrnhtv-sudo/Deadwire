@@ -305,14 +305,14 @@ function growWheat(seed,count=9) {
   return g;
 }
 // Flowers: thin dark stems with a pale head, which takes its color from where it grows.
-function growBloom(seed,count=9) {
+function growBloom(seed,count=7) {
   const r=landscapeSeed(seed),p=[],n=[],c=[],f=[], put=(x,y,z,s,g=s,b=s)=>{ p.push(x,y,z); n.push(0,1,0); c.push(s,g,b); };
   for(let i=0;i<count;i++) {
-    const a=r()*6.283,far=.06+.42*Math.sqrt(r()),x=Math.cos(a)*far,z=Math.sin(a)*far,h=.2+.24*r(),turn=r()*6.283,dx=Math.cos(turn)*.008,dz=Math.sin(turn)*.008,w=.032+.02*r();
+    const a=r()*6.283,far=.06+.42*Math.sqrt(r()),x=Math.cos(a)*far,z=Math.sin(a)*far,h=.13+.3*r()*r()+.05*r(),turn=r()*6.283,dx=Math.cos(turn)*.006,dz=Math.sin(turn)*.006,w=.015+.02*r(),lean=(r()-.5)*1.3,old=.55+.45*r();
     let o=p.length/3;
     put(x-dx,0,z-dz,.10,.16,.07); put(x+dx,0,z+dz,.10,.16,.07); put(x,h,z,.2,.3,.14); f.push(o,o+1,o+2);
-    o+=3; put(x,h+.012,z,.62,.55,.4);
-    for(let k=0;k<5;k++) { const b=turn+k*1.2566; put(x+Math.cos(b)*w,h+.02*(r()-.3),z+Math.sin(b)*w,.86); }
+    o+=3; put(x,h+.008,z,.36,.30,.18);
+    for(let k=0;k<5;k++) { const b=turn+k*1.2566; put(x+Math.cos(b)*w,h+w*(Math.cos(b)*lean+.5*(r()-.3)),z+Math.sin(b)*w,old); }
     for(let k=0;k<5;k++) f.push(o,o+1+(k+1)%5,o+1+k);
   }
   const g=new THREE.BufferGeometry();
@@ -354,13 +354,17 @@ const TREES=["fir","fir2","fir3","firOld","oak","oak2","gold","birch","deadTree"
 
 // ---------- Rocks: a ball with slices taken off, so it has flat broken faces ----------
 
-function boulder(seed,squash,cuts,detail=4) {
+function boulder(seed,squash,cuts,detail=5) {
   const r=landscapeSeed(seed),shape=new THREE.IcosahedronGeometry(.5,detail),p=shape.attributes.position,at=V(0,0,0);
-  const planes=Array.from({length:cuts},()=>[V(r()-.5,(r()-.35)*.9,r()-.5).normalize(),.2+.17*r()]);
+  const planes=Array.from({length:cuts},()=>[V(r()-.5,(r()-.35)*.9,r()-.5).normalize(),.17+.17*r()]), lean=V(r()-.5,1.6,r()-.5).normalize();
   for(let i=0;i<p.count;i++) {
     at.fromBufferAttribute(p,i);
-    at.multiplyScalar(1+.16*(worldNoise(at.x*3+seed,at.y*3+at.z*2.3)-.5));
+    at.multiplyScalar(1+(detail>1?.55:.16)*(worldNoise(at.x*2.6+seed,at.y*2.4+at.z*2.3)-.5));
     for(const [n,d] of planes) { const over=at.dot(n)-d; if(over>0) at.addScaledVector(n,-over*.96); }
+    if(detail>1) {                                           // ledges, where one layer of stone broke off before the next
+      const layer=at.dot(lean)*8.5+.9*worldNoise(at.x*3+seed*2,at.z*3), step=layer-Math.floor(layer);
+      const k=1+.085*(step<.72?step/.72:(1-step)/.28)-.04; at.x*=k; at.z*=k;
+    }
     if(detail>1) at.multiplyScalar(1+.07*(worldNoise(at.x*9+seed,at.y*9+at.z*7)-.5)+.035*(worldNoise(at.x*23+at.y*11,at.z*23-at.y*15+seed)-.5));       // broken edges and small dents
     p.setXYZ(i,at.x,at.y*squash,at.z);
   }
@@ -387,7 +391,7 @@ Object.assign(MODELS,{
   rock2:[rockPart("rockC",0x6b6b65,1.9,2.2,1.8,-.25,.72,-.1,6,40,8),rockPart("rockA",0x75736a,1.4,1.2,1.3,.75,.3,.45,0,200),rockPart("rockB",0x65635b,.7,.6,.7,-1,.12,.75)],
   shale:[rockPart("rockD",0x7d776b,2.6,1.7,2.1,0,.2,0,4,10,-6),rockPart("rockD",0x8a8475,2.1,1.5,1.7,.25,.62,-.1,-5,75,7),rockPart("rockD",0x6f6c66,1.4,1.2,1.2,-.1,1,.1,3,140,-8),rockPart("rockB",0x807b6f,.8,.6,.7,1.15,.1,.6)],
   rubble:[rockPart("rockB",0x7d7b72,1,.7,.9,.35,.14,.1),rockPart("rockA",0x88857a,.6,.45,.55,-.45,.1,.35),rockPart("rockD",0x74716a,.8,.5,.7,-.2,.08,-.45),rockPart("rockS",0x8b887d,.35,.3,.35,.2,.08,.75)],
-  ore:[rockPart("rockC",0x6c6863,2,1.9,1.9,0,.6,0,0,20),rockPart("rockA",0x77726a,1.1,1,1,.95,.25,.5),
-    ...Array.from({length:8},(_,i)=>["rockB",i%3?0x7d4a2b:0x986538,[.5+.2*(i%3),.42,.4],[.52*Math.cos(i*.8+.4),.56+.3*Math.sin(i*2.1),.5*Math.sin(i*.8+.4)],[25*i,50*i,0],"stone"])],      // rusty ore in the stone
+  ore:[rockPart("rockC",0x5f5852,2,1.9,1.9,0,.6,0,0,20),rockPart("rockA",0x6a5a4c,1.1,1,1,.95,.25,.5),
+    ...Array.from({length:9},(_,i)=>["rockD",[0x5e3a24,0x6d452a,0x4d3527][i%3],[.34+.3*(i%3),.5,.16+.1*(i%2)],[.56*Math.cos(i*.72+.4),.5+.34*Math.sin(i*2.1),.54*Math.sin(i*.72+.4)],[20*i,-i*41+90,35],"stone"])],      // veins of rusty ore
   pebbles:Array.from({length:6},(_,i)=>rockPart("rockS",[0x8d897c,0x76746c,0x9a917f][i%3],.13+.07*(i%4),.1+.03*(i%3),.13+.05*(i%2),.42*Math.cos(i*2.1),.02,.4*Math.sin(i*2.7),0,i*50)),
 });

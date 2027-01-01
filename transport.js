@@ -52,7 +52,7 @@ function unpackAt(id,load) {
 // The trip is over: it stands at the place where it ended, or back where you sent it off.
 function endRoad(c,why) {
   const t=c.away, back=t.load.length?unpackAt(t.from,t.load):[];
-  if (back.length) { const at=spotOfHome(t.from); dropAt(at.x+2,at.z+4,back); }       // never lost
+  if (back.length) { const at=spotOfHome(t.from)||t; dropAt(at.x+2,at.z+4,back); }       // never lost
   delete c.away;
   Object.assign(c,{ order:"Hold", task:"Hold", x:t.fromX, z:t.fromZ });
   if (!crewClear(c.x,c.z)) clearNode(c);

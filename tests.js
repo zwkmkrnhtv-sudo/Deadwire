@@ -35,6 +35,22 @@ if (!inBrowser) test("The menu preview can start without a WebGL renderer",()=>{
   const context={flat:true,renderer:undefined,setTouch(){},applyVolume(){},matchMedia:()=>({matches:false})};
   require("vm").runInNewContext(require("fs").readFileSync(__dirname+"/saves.js","utf8")+"\napplyOptions()",context);
 });
+if (!inBrowser) test("Rebinding a key to another action actually gives that action the key",()=>{
+  const vm=require("vm"), fs=require("fs"), events={}, received=[];
+  const element={addEventListener(){},firstElementChild:{style:{}},classList:{toggle(){}}};
+  const context=vm.createContext({RULES,options:{keys:{},touch:"Auto"},playing:true,panel:"",received,canvas:element,
+    addEventListener:(name,fn)=>events[name]=fn, document:{getElementById:()=>element,body:element},
+    el:()=>element,matchMedia:()=>({matches:false}),saveOptions(){},keyPressed(){}});
+  for(const name of ["input","title"]) vm.runInContext(fs.readFileSync(__dirname+"/"+name+".js","utf8"),context);
+  vm.runInContext('drawScreen=()=>{}; keyPressed=code=>received.push(actionFor(code)); waitingForKey="right"; setUpInput(canvas);',context);
+  const event={code:"KeyW",target:{tagName:"BODY"},preventDefault(){}};
+  events.keydown(event); // assign the existing Move up key to Move right
+  events.keydown(event); // press it in the game
+  expect(received[0]==="right" && vm.runInContext('isDown("right") && !isDown("up")',context),"the original action still receives the reassigned key");
+  expect(vm.runInContext('keyFor("up")==="" && keyFor("right")==="KeyW"',context),"two actions claim one key");
+  events.keyup(event);
+  expect(vm.runInContext('!isDown("right")',context),"the remapped key is stuck down");
+});
 test("Solid trunks and rocks block walking until harvested",()=>{
   for(const key of ["-3,2","3,2"]) {
     const n=game.nodes.get(key);
@@ -188,6 +204,20 @@ test("You die, lie there, and come back at home with the clock running on", () =
   expect(fromBase(game.hero.x, game.hero.z) < 10 && game.stats.deaths === 1, "not at home");
   expect(!respawn(), "twice");
 });
+test("A Hardcore death still ends the world if the headquarters falls at the same time", () => {
+  freshGame();
+  game.mode="Hardcore"; game.day=3; game.phase="night";
+  Object.assign(game.hero,{x:0,z:9,hp:1});
+  oneZombie("big",0,10);
+  game.houseHp=0;
+  run(1/60);
+  expect(game.hero.dead?.by==="big","the hero did not die in that simulation step");
+  run(2);
+  expect(game.hero.dead && game.events.some(e=>e.type==="dead"), "death screen never comes");
+  expect(game.phase!=="lost" && !game.events.some(e=>e.type==="lost"), "base loss overrides the Hardcore ending");
+  game=unpackGame(packGame());
+  expect(game.hero.dead && isOver() && !respawn(), "wrong result after loading");
+});
 test("Keep everything: nothing is lost", () => {
   const was = dieWith("keep"); respawn();
   expect(carried("axe") && carried("wood") === 30 && carried("berry") === 4 && worn() === 3, "something is gone");
@@ -213,6 +243,17 @@ test("Hardcore: one life, and the end is kept in the save", () => {
   expect(!respawn() && game.hero.dead, "came back");
   const back = unpackGame(packGame());
   expect(back.mode === "Hardcore" && back.over && back.hero.dead && worldStats(back).days === game.day, "not in the save");
+});
+test("A Hardcore death just before dawn cannot count an extra survived horde",()=>{
+  game.mode="Hardcore"; game.day=hordeEvery(); game.phase="night";
+  game.elapsed=nightLong()-.1;
+  const before=worldStats(), elapsed=game.elapsed;
+  hurtHero(9999,"walker");
+  run(2);
+  expect(game.events.some(e=>e.type==="dead"),"never reached ending screen");
+  expect(game.day===before.days && game.stats.hordes===before.hordes && game.elapsed===elapsed && game.played===before.played,"the ended world kept playing");
+  const back=unpackGame(packGame());
+  expect(back.over.day===before.days && worldStats(back).days===before.days && worldStats(back).hordes===before.hordes,"the final report changed on reload");
 });
 test("Older saves come back with everything, and a broken setting does no harm", () => {
   freshGame(); game.day = 8;
@@ -436,6 +477,16 @@ test("A save remembers which trees are gone",()=>{
 
 // ---------- Added in 0.6 ----------
 
+test("Crossing the storage range immediately changes which items can be spent",()=>{
+  setStock("wood",0);
+  game.chest.slots[0]=newStack("wood",50);
+  Object.assign(game.hero,{x:1.8+SETTINGS.shareRange-.1,z:-4.3});
+  expect(have("wood")===50,"wood not reachable inside range");
+  game.hero.x+=.2;
+  expect(!have("wood") && !pay({wood:1}) && countIn(game.chest.slots,"wood")===50,"spent from outside the storage range");
+  game.hero.x-=.2;
+  expect(have("wood")===50 && pay({wood:1}) && countIn(game.chest.slots,"wood")===49,"storage not available on re-entering range");
+});
 test("Storage close by is used for building and crafting, but not from far away",()=>{
   setStock("wood",0);
   game.chest.slots[0]={key:"wood",n:50};
@@ -484,6 +535,18 @@ test("A fallen house can be dug out, and nothing you built is lost",()=>{
   const day=game.day;
   recover();
   expect(game.phase==="day" && game.day===day+1 && game.houseHp>0 && pieceAt(4,4) && carried("wood")>0,"recovery");
+});
+test("Digging out a fallen headquarters after a Normal death lets you move again",()=>{
+  game.mode="Normal"; game.penalty="all";
+  hurtHero(9999,"walker");
+  game.houseHp=0;
+  run(.1);
+  expect(game.phase==="lost" && game.hero.dead && !carried("axe"),"not a fallen headquarters with a death penalty");
+  recover();
+  expect(!game.hero.dead && game.hero.hp>0 && game.phase==="day","still dead after rebuilding");
+  const x=game.hero.x;
+  run(.5,{...still,moveX:1});
+  expect(game.hero.x>x && game.stats.deaths===1 && !carried("axe"),"could not move, or death losses were undone");
 });
 test("A wall becomes a stone wall in place, for the difference in price",()=>{
   placePiece("wall",4,4);
@@ -544,6 +607,23 @@ test("Doors: a new one opens and closes, holds as long as its kind, and nobody c
     for (const d of [...h.plan.doors]) { const q=partAt(h,h.ox+d.x+d.level*PAGE,h.oz+d.z); if (q?.type==="edge") for (const o of partOptions(q)) if (o.id.startsWith("wall:") && !o.no) changePart(q,o.id); }
     const all=h.plan.floors.reduce((n,f)=>n+f.squares.length,0); expect(squaresReached(h,h.plan)===all,"closed off: "+squaresReached(h,h.plan)+" of "+all);
 });
+test("Removing an open door and building a new one does not reopen the replacement",()=>{
+  const h=ownHouse("Blue house");
+  let p=null;
+  for(const [key,e] of floorOf(h,0).edges) {
+    if(e.type!=="wall") continue;
+    const [i,j,side]=key.split(","),[a,b]=SIDE_WAY[side], q=partNear(h,0,+i*2+a,+j*2+b);
+    if(q?.type==="edge" && partOptions(q).some(o=>o.id==="door:metal" && !o.no) && changePart(q,"door:metal")) { p=q; break; }
+  }
+  expect(p,"no place for the first door");
+  const door=doorsNear(p.x,p.z,.5)[0];
+  expect(door && useSiteDoor(door) && doorOpenAt(h,door.door.n),"first door did not open");
+  expect(changePart(partAt(h,p.x,p.z),"remove"),"could not remove the door");
+  game=unpackGame(packGame()); growLand();
+  expect(changePart(partAt(h,p.x,p.z),"door:metal"),"could not build a replacement");
+  const replacement=doorsNear(p.x,p.z,.5)[0];
+  expect(replacement && !replacement.open && houseWall(h,p.x,p.z,.3,false),"a brand new door inherited the removed door's open state");
+});
 test("Furniture goes and the floor changes, and it is all there after loading",()=>{
   const h=ownHouse("Blue house"), s=h.plan.floors[0].plan.stuff.find(s=>standAt(...s).wide), at=standAt(...s), n=h.plan.floors[0].plan.stuff.length, p=partNear(h,0,at.x,at.z); expect(p.type==="stuff","picked "+p?.type);
     expect(changePart(p,"remove") && h.plan.floors[0].plan.stuff.length===n-1 && !houseWall(h,p.x,p.z,.1),"still there");
@@ -563,6 +643,17 @@ test("The infected break through a wall of yours when there's no other way, and 
     expect(!beatWall({...z,x:HOUSES.find(o=>!claimed(o)).x,z:HOUSES.find(o=>!claimed(o)).z}),"beats on others' walls");
 });
 
+test("A broken wall cannot be restored through a companion standing in the opening",()=>{
+  const h=ownHouse("Creek House"), p=wallOf(h,0,e=>e.outer && (e.face==="S"||e.face==="E")), [a,b]=SIDE_WAY[p.edge.face];
+  const z={kind:"walker",x:p.x+a*.6,z:p.z+b*.6,angle:Math.atan2(-a,-b),wait:0};
+  for(let n=0;n<400 && h.plan.edgeAt(0,p.i,p.j,p.side).type==="wall";n++) { z.wait=0; if(!beatWall(z)) break; }
+  let hole=partAt(h,p.x,p.z);
+  expect(hole.edge.hole,"no opening");
+  const crew={x:p.x,z:p.z}; game.crew.push(crew);
+  expect(!changePart(hole,"fix") && partAt(h,p.x,p.z).edge.hole,"a wall was built through the companion");
+  crew.x+=a*3; crew.z+=b*3;
+  expect(changePart(partAt(h,p.x,p.z),"fix") && partAt(h,p.x,p.z).edge.type==="wall","cannot restore after the companion moves");
+});
 test("New rooms grow onto the house, open with a door, and can go again",()=>{
   const h=ownHouse("Blue house"); game.nodes.clear(); const f0=floorOf(h,0), lots=[]; for(let i=-3;i<9;i++) for(let j=-3;j<9;j++) { const q=partNear(h,0,i*2,j*2); if(q?.type==="lot" && !partOptions(q)[0].no) lots.push([i,j]); }
   expect(lots.length>5,"lots: "+lots.length+" "+JSON.stringify(partOptions(partNear(h,0,-2,4)))); const west=lots.find(([i])=>i===-1); expect(west,"none on the west side"); const [i,j]=west, p=partNear(h,0,i*2,j*2), box={...h.box};
@@ -642,7 +733,7 @@ test("They beat on the door only when they know you are there, and it takes them
   const house=HOUSES.find(h=>h.name==="Blue house"), d=house.plan.doors.find(d=>d.type==="main"), [a,b]=SIDE_WAY[d.side]; game.animals=[]; game.nodes.clear(); game.openDoors.clear(); game.elapsed=5; roomFor=()=>null;
   const heard=[], old=happened; happened=(t,...r)=>{ heard.push(t); old(t,...r); };
   try {
-    const put=more=>{ game.zombies=[]; heard.length=0; game.openDoors.clear(); poundings.clear(); const z=addZombie("walker",house.ox+d.x+a*1.2,house.oz+d.z+b*1.2,{rising:0,roam:true,originX:house.ox+d.x+a*3,originZ:house.oz+d.z+b*3,idle:9,...more}); Object.assign(game.hero,{x:house.ox+d.x-a*2,z:house.oz+d.z-b*2,hp:100}); return z; };
+    const put=more=>{ game.zombies=[]; heard.length=0; game.openDoors.clear(); game.poundings.clear(); const z=addZombie("walker",house.ox+d.x+a*1.2,house.oz+d.z+b*1.2,{rising:0,roam:true,originX:house.ox+d.x+a*3,originZ:house.oz+d.z+b*3,idle:9,...more}); Object.assign(game.hero,{x:house.ox+d.x-a*2,z:house.oz+d.z-b*2,hp:100}); return z; };
     const quiet={...still,sneak:true}; put({}); for(let i=0;i<360;i++) updateGame(1/60,quiet); expect(!heard.includes("pound"),"it doesn't know, but beats on the door");
     put({after:4}); run(6); const blows=heard.filter(t=>t==="pound").length; expect(blows>=4 && blows<=7,"blows: "+blows); expect(!doorOpenAt(house,d.n),"open too soon"); run(7); expect(heard.includes("doorbreak") && doorOpenAt(house,d.n),"it never gives way: "+heard.filter(t=>t==="pound").length);
     put({after:4}); Object.assign(game.hero,{x:house.ox+2,z:house.oz}); for(let i=0;i<900;i++) updateGame(1/60,quiet); expect(!heard.includes("doorbreak"),"it never loses interest");
@@ -676,6 +767,21 @@ test("A radio station becomes your headquarters, and the horde goes there",()=>{
   game.zombies=game.zombies.slice(0,6); Object.assign(game.hero,{x:0,z:9}); const house=game.houseHp, hp=basePost().hp; game.phase="night"; game.day=3; run(26); expect(basePost().hp<hp && game.houseHp===house,"they beat on the station: "+basePost().hp+" "+game.zombies.map(z=>[z.x|0,z.z|0]).join(" "));
   basePost().hp=.5; run(3); expect(game.phase==="lost","lost"); recover(); expect(game.phase==="day" && basePost() && basePost().hp>100 && fromBase(game.hero.x,game.hero.z)<5 && !walkBlocked(game.hero.x,game.hero.z,.5),"back at the new base");
   game.day=4; Object.assign(game.hero,{x:0,z:0}); expect(moveBase(null) && HOME.x===0 && pieceAt(-40,30),"back to the cabin");
+});
+test("Respawning at a moved headquarters finds a free spot even if the usual eight are blocked",()=>{
+  const post=settle(-30,-42);
+  expect(moveBase(post),"could not move headquarters");
+  for(const [a,b] of [[0,2],[0,-4],[2,0],[-2,0],[0,1],[1,0],[0,-1],[-1,0]]) {
+    const cx=post.cx+a,cz=post.cz+b;
+    Object.assign(game.hero,{x:cx*2+2.2,z:cz*2});
+    expect(placePiece("wall",cx,cz),"could not block respawn candidate: "+whyNot("wall",cx,cz));
+  }
+  Object.assign(game.hero,{x:0,z:30});
+  hurtHero(9999,"walker");
+  game=unpackGame(packGame());
+  growLand();
+  expect(respawn(),"could not respawn");
+  expect(fromBase(game.hero.x,game.hero.z)<14 && !walkBlocked(game.hero.x,game.hero.z,.5),"respawned at the death location or in a wall");
 });
 test("You claim a cleared building, furnish it, and live there",()=>{
   settle(-40,30); const house=HOUSES.find(h=>h.kind==="grocer"), spot=(i,j)=>[house.ox/2+i,house.oz/2+j]; Object.assign(game.hero,{x:house.ox+4,z:house.oz+8}); growLand(); game.nodes.clear();
@@ -794,6 +900,28 @@ test("A carrier brings goods from one of your places to another, and nothing get
   game=unpackGame(packGame(game)); const d=game.crew.find(q=>q.away), box=pieceAt(far[0]+1,far[1]+1); expect(d.away.road && d.away.to==="post:60,52","saved");
   for (let i=0;i<40 && d.away;i++) run(5); expect(!d.away && countIn(box.slots,"wood")===70 && countIn(box.slots,"nails")===0 && countIn(game.chest.slots,"nails")===15,"brought "+countIn(box.slots,"wood")+", "+d.news); expect(d.order==="Hold" && gap(d,game.hero)<12,"back where you sent it");
   expect(sendGoods(d,"post:60,52","") && issueOrder(d,"Follow"),"call back"); run(8); expect(!d.away && d.order==="Follow" && countIn(box.slots,"wood")===70,"comes back empty");
+});
+test("A carrier returns its load safely if its source camp is given up mid-trip",()=>{
+  game.homes={}; game.animals=[]; game.nodes.clear();
+  for(const t of Object.keys(TECHS)) game.learned.add(t);
+  stockUp(game.slots); receive({plank:100,nails:100,wood:100,cloth:8,rope:8,mallet:1});
+  Object.assign(game.hero,{x:-57,z:-84});
+  expect(placePiece("claimPost",-30,-42),"post: "+whyNot("claimPost",-30,-42));
+  const id="post:-30,-42";
+  Object.assign(game.hero,{x:-57,z:-80});
+  expect(placePiece("shelf",-27,-40),"shelf: "+whyNot("shelf",-27,-40));
+  const shelf=pieceAt(-27,-40); shelf.slots[0]=newStack("wood",10);
+  const c=friend(["hauler"]);
+  expect(sendGoods(c,id,"","wood"),"could not send carrier");
+  roadStep(c,c.away.left+.01);
+  expect(c.away.leg==="bring" && units(c.away.load)===10 && !countIn(shelf.slots,"wood"),"cargo not picked up");
+  expect(removePiece(-30,-42) && !isPlace(id),"camp not given up");
+  game=unpackGame(packGame());
+  const back=game.crew[0];
+  const before=game.drops.reduce((n,d)=>n+countIn(d.slots,"wood"),0);
+  roadStep(back,back.away.left+.01);
+  expect(!back.away && back.order==="Hold","carrier did not return");
+  expect(game.drops.reduce((n,d)=>n+countIn(d.slots,"wood"),0)===before+10,"carried goods disappeared");
 });
 test("Teams take orders on their own, and a tool arm works faster",()=>{
   const a=friend(), b=friend(), c=friend(["grip"]); a.team=1; b.team=2; expect(orderAll("Follow",1)===1 && a.order==="Follow" && b.order==="Hold","team 1"); expect(orderAll("Follow")===3,"everyone"); expect(workTime(c)<workTime(a),"tool arm");
@@ -1190,6 +1318,18 @@ test("Buildings: closed doors, stairs, and walls nothing goes through",()=>{
   run(14,still,()=>{ z1.mad=9; }); expect(doorOpenAt(house,door.n),"never beats the door down");
   game=unpackGame(packGame(game)); expect(doorOpenAt(house,door.n),"door forgotten in the save");
 });
+test("Saving mid-horde preserves blows already dealt to a closed door",()=>{
+  const house=HOUSES.find(h=>h.name==="Grocer"), door=house.plan.doors.find(d=>d.outer && d.level===0);
+  const x=house.ox+door.x, z=house.oz+door.z;
+  const foe={kind:"walker",x,z,wait:0};
+  game.day=3; game.phase="night";
+  const blows=door.blows||DOOR_BLOWS.outer;
+  for(let i=0;i<blows-1;i++) { foe.wait=0; expect(beatDoor(foe),"cannot pound the door"); }
+  expect(!doorOpenAt(house,door.n),"door opened too early");
+  game=unpackGame(packGame());
+  growLand(); foe.wait=0;
+  expect(beatDoor(foe) && doorOpenAt(house,door.n),"door regained all its resistance after loading");
+});
 test("The infected follow you over stairs, up and down",()=>{
   for (const [name,level] of [["Elm Court",2],["Police station",-1],["Freight Depot",1]]) {
     freshGame(); game.places.town={day:1,left:[],awake:true};
@@ -1517,6 +1657,16 @@ if (!inBrowser) test("A save from 0.5 opens with everything in it",()=>{
   run(5);
   expect(game.phase!=="lost","does not run");
 });
+if (!inBrowser) test("A browser without IndexedDB keeps a save that can be exported to a file",()=>{
+  const vm=require("vm"), fs=require("fs"), status={};
+  const context=vm.createContext({game,STATE_VERSION,packGame,flat:true,playing:false,panel:"",el:()=>status});
+  vm.runInContext(fs.readFileSync(__dirname+"/saves.js","utf8"),context);
+  vm.runInContext('started=true; writeSave("auto"); writeSave("manual");',context);
+  const rows=vm.runInContext("records",context);
+  expect(rows["1/auto"]?.state && rows["1/manual"]?.state,"no save exists to export");
+  const restored=unpackGame(rows["1/manual"].state);
+  expect(restored.day===game.day && countIn(restored.slots,"wood")===carried("wood"),"the fallback save cannot be loaded");
+});
 test("A broken or foreign save is refused in plain words",()=>{
   for (const bad of ["","{}","[1]",'{"mark":"DEADWIRE-SAVE","state":"{}"}']) {
     let message="";
@@ -1703,6 +1853,22 @@ test("Belts face the arrows and back up safely at a full store",()=>{
   factoryTime(3);
   expect(countBox(src.slots,"wood")===3,"wrong direction");
 });
+test("A conveyor can unload finished goods after the machine recipe is changed",()=>{
+  gridYard();
+  const press=plant("press",1,5), dest=plant("shelf",1,7);
+  plant("conveyor",1,6); plant("solarRack",2,4);
+  dest.slots.fill(newStack("axe"));
+  setMachine(press,"4"); putIn(press.slots,newStack("scrap",4));
+  factoryTime(6);
+  expect(countBox(press.slots,"nails")===10,"first batch did not finish");
+  setMachine(press,"5");
+  putIn(press.slots,newStack("steel",1));
+  dest.slots[0]=null;
+  factoryTime(2);
+  const shipped=countBox(dest.slots,"nails");
+  expect(shipped>0 && countBox(press.slots,"nails")+shipped===10,"previous finished batch is stuck");
+  expect(countBox(press.slots,"steel")===1 && !countBox(dest.slots,"steel"),"new recipe input was stolen");
+});
 test("A worker bin feeds a press that sends only finished parts to a shelf",()=>{
   gridYard(); game.learned.add("Analysis");
   const bin=plant("partsBin",1,3), press=plant("press",1,5), shelf=plant("shelf",1,7);
@@ -1823,6 +1989,30 @@ test("A companion that lost you catches up, out of sight and on dry land",()=>{
   expect(Math.abs(c.x-x)<2,"one that waits stays");
 });
 
+if (!inBrowser) test("Losing pointer capture releases both the touch stick and the attack/build pointer",()=>{
+  const vm=require("vm"), fs=require("fs");
+  const target=()=>({handlers:{},addEventListener(n,f){this.handlers[n]=f;},setPointerCapture(){},
+    firstElementChild:{style:{}},classList:{toggle(){},remove(){}},getBoundingClientRect:()=>({left:0,top:0,width:100})});
+  const pad=target(), canvas=target(), attack=target(), body=target();
+  const context=vm.createContext({options:{keys:{},touch:"Auto"},playing:true,panel:"",canvas,
+    document:{getElementById:()=>pad,body},el:()=>attack,addEventListener(){},matchMedia:()=>({matches:true}),
+    wakeSound(){},building:()=>false,toolStarted(){},useTool(){}});
+  vm.runInContext(fs.readFileSync(__dirname+"/input.js","utf8")+"\nreadInput=()=>{}; setUpInput(canvas);",context);
+  const event={pointerId:1,pointerType:"touch",clientX:95,clientY:50};
+  pad.handlers.pointerdown(event);
+  expect(vm.runInContext("stick.id===1 && stick.x>0",context),"stick did not move");
+  pad.handlers.lostpointercapture?.({...event,type:"lostpointercapture"});
+  expect(vm.runInContext("stick.id===null && stick.x===0 && stick.z===0",context),"stick stays down after capture is lost");
+  canvas.handlers.pointerdown({...event,pointerId:2});
+  expect(vm.runInContext("input.using && viewFinger===2",context),"touch did not start");
+  canvas.handlers.lostpointercapture?.({...event,pointerId:2,type:"lostpointercapture"});
+  expect(vm.runInContext("!input.using && viewFinger===null",context),"touch keeps using the tool after capture is lost");
+  const mouse={...event,pointerId:3,pointerType:"mouse",button:0};
+  canvas.handlers.pointerdown(mouse);
+  expect(vm.runInContext("input.using && viewFinger===3",context),"mouse did not start");
+  canvas.handlers.lostpointercapture?.({...mouse,type:"lostpointercapture"});
+  expect(vm.runInContext("!input.using && viewFinger===null",context),"mouse keeps using the tool after capture is lost");
+});
 const result = crosses ? crosses + " not working" : "All good";
 if (inBrowser) document.getElementById("result").textContent = result;
 else { console.log(result); process.exitCode = crosses ? 1 : 0; }

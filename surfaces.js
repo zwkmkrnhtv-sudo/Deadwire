@@ -112,7 +112,7 @@ const shared={
   moonlit:{value:0},
   surfaceMap:{value:pictureStack(SURFACES.map(()=>new Uint8Array([128,128,128,60])),1)}, clock:{value:0}, hero:{value:new THREE.Vector3()}, coverRadius:{value:22}, coverCentre:{value:new THREE.Vector2()},
   groundMask:{value:maskPicture()}, groundMap:{value:pictureStack([0,1,2,3].map(()=>new Uint8Array([84,74,52,128])),1)}, wet:{value:0},
-  clouds:{value:new THREE.Vector3()}, building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
+  studio:{value:0}, labelMap:{value:null}, clouds:{value:new THREE.Vector3()}, building:{value:0}, dark:{value:0}, aimCell:{value:new THREE.Vector3()}, wind:{value:1}, mist:{value:new THREE.Vector4(.5,.5,.5,0)}, hazeSpan:{value:new THREE.Vector2(40,80)},
   sightMap:{value:null}, sightBox:{value:new THREE.Vector4()}, sightSpan:{value:new THREE.Vector2(999,-999)},     // darkness.js
 };
 
@@ -138,6 +138,18 @@ const GRIME=`
       base*=mix(vec3(1.),vec3(.62,.59,.5),dirty*.6);
       base=mix(base,vec3(dot(base,vec3(.3,.55,.15))),.22);
       base*=mix(vec3(.60,.57,.50),vec3(1.),smoothstep(-.15,1.25,vUp+(spot.a-.5)*.7));      // splashed and damp near the ground`;
+// A road nobody sweeps: silt along the curb, leaves that gathered there, moss in the seams, and no two metres alike.
+const roadDirt=street=>`
+      vec2 g=vWorld.xz;
+      float big=texture(groundMap,vec3(g/37.+.13,1.),2.).a, mid=texture(groundMap,vec3(g.yx/13.1+.41,1.),1.).a, leafy=texture(groundMap,vec3(g/19.+.77,3.),2.).a;
+      float gutter=${street?"smoothstep(2.1,3.62,vAcross)*(1.-smoothstep(3.69,3.72,vAcross))":"0."}, walk=${street?"step(3.72,vAcross)":"0."};
+      vec4 earth=texture(groundMap,vec3(g/4.6,1.)), leaves=texture(groundMap,vec3(g/3.9,3.)), turf=texture(groundMap,vec3(g/5.3,0.));
+      base*=mix(.70,1.16,smoothstep(.25,.7,big*.6+mid*.4));
+      float silt=gutter*.62+smoothstep(.42,.72,mid*.55+big*.45)*.5+walk*.12;
+      base=mix(base,earth.rgb*vec3(.50,.50,.52),clamp((silt-.55+(earth.a-grain.r)*.75)*3.+.5,0.,1.)*.82);
+      base=mix(base,leaves.rgb*vec3(.55,.50,.46),clamp((smoothstep(.38,.62,leafy)*.34+gutter*.30+walk*.06-.52+(leaves.a-.5)*.9)*5.,0.,1.)*.85);
+      float moss=(1.-smoothstep(.0,.10+.05*mid,rim))*walk+gutter*smoothstep(.5,.62,turf.a)*.7;
+      base=mix(base,turf.rgb*vec3(.72,.86,.62),clamp(moss*smoothstep(.34,.6,big*.5+mid*.5)*1.5,0.,1.)*.85);`;
 // Haze in the distance, and thin mist that lies in the low ground at dawn and at night.
 const HAZE=`#include <opaque_fragment>
   // The shadows of clouds drift over the land.
@@ -169,7 +181,7 @@ function patch(material,key,change) {
     Object.assign(shader.uniforms,shared);
     shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vWorld;");
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>",
-      "#include <common>\nvarying vec3 vWorld;\nuniform vec3 hero;\nuniform vec4 mist;\nuniform vec2 hazeSpan;\nuniform sampler2D sightMap;\nuniform vec4 sightBox;\nuniform vec2 sightSpan;\nuniform vec3 clouds;\nuniform float dark;");
+      "#include <common>\nvarying vec3 vWorld;\nuniform vec3 hero;\nuniform vec4 mist;\nuniform vec2 hazeSpan;\nuniform sampler2D sightMap;\nuniform vec4 sightBox;\nuniform vec2 sightSpan;\nuniform vec3 clouds;\nuniform float dark,studio;");
     change(shader);
     shader.vertexShader=shader.vertexShader.replace("#include <project_vertex>","#include <project_vertex>"+WORLD_VERTEX);
     shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",HAZE);
@@ -178,17 +190,18 @@ function patch(material,key,change) {
   return material;
 }
 
-function surfaceMaterial(level,tall) {
+function surfaceMaterial(level,tall,road="") {
   const simple=level==="Low";
   const material=simple?new THREE.MeshLambertMaterial({vertexColors:true}):
     new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0});
-  return patch(material,"surface"+level+tall,shader=>{
+  return patch(material,"surface"+level+tall+road,shader=>{
     shader.vertexShader=shader.vertexShader.replace("#include <common>",
-      "#include <common>\nattribute vec3 surf;\nattribute vec4 edge;\nvarying vec3 vSurf;\nvarying vec4 vEdge;\nvarying float vUp;")
-      .replace("#include <begin_vertex>","#include <begin_vertex>\nvSurf=surf; vEdge=edge; vUp=position.y;");
+      "#include <common>\nattribute vec3 surf;\nattribute vec4 edge;\nvarying vec3 vSurf;\nvarying vec4 vEdge;\nvarying float vUp,vAcross;")
+      .replace("#include <begin_vertex>","#include <begin_vertex>\nvSurf=surf; vEdge=edge; vUp=position.y; vAcross=abs(position.z);");
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>
-      uniform sampler2DArray surfaceMap;
-      varying vec3 vSurf; varying vec4 vEdge; varying float vUp;
+      uniform sampler2DArray surfaceMap; uniform sampler2D labelMap;
+      ${road?"uniform sampler2DArray groundMap;":""}
+      varying vec3 vSurf; varying vec4 vEdge; varying float vUp,vAcross;
       vec4 grain; float layer;`)
     .replace("#include <color_fragment>",`#include <color_fragment>
       ${tall?SEE_THROUGH:""}
@@ -196,11 +209,14 @@ function surfaceMaterial(level,tall) {
       grain=layer>7.5?vec4(.5,.5,.5,0.):texture(surfaceMap,vec3(vSurf.xy,layer));      // 8 glows, 9 has its own picture, 10 has one and glows
       vec3 base=diffuseColor.rgb*(.36+1.28*grain.r);
       float grey=dot(base,vec3(.3,.55,.15)), rubbed=grain.a;
+      ${tall?"rubbed*=.15+1.25*smoothstep(.25,.62,texture(surfaceMap,vec3(vWorld.xz*.043+vWorld.y*.05,3.)).r);":""}      // one roof plate rusts, the next does not
       // What age does to each surface: grey wood, rust, moss on stone, stains on concrete.
       vec3 aged=layer==1.?vec3(grey)*vec3(1.12,1.04,.93):
         layer==2.||layer==6.?mix(base,vec3(.19,.07,.028)*(.45+grain.r*1.3),.85):
         layer==3.?mix(base,vec3(.075,.095,.035)*(.5+grain.r),.7):
         layer==4.?base*vec3(.62,.6,.52):layer==7.?vec3(grey)*vec3(.8,.72,.62):base*.82;
+      if(layer>10.5) { vec4 ink=texture2D(labelMap,vSurf.xy); if(ink.a<.3) discard; base=ink.rgb*diffuseColor.rgb; }
+      rubbed*=1.-studio*(layer==2.?.6:.3);      // the backpack shows a thing at its best
       if(layer<7.5) base=mix(base,aged,rubbed*(layer==1.?.62:layer==3.?.55:.8));
       // Seams between planks and blocks are dark. The rims of metal are rubbed bright.
       float rim=min(min(vEdge.x,vEdge.y),min(vEdge.z,vEdge.w));
@@ -208,12 +224,28 @@ function surfaceMaterial(level,tall) {
       base*=layer==2.?mix(1.35,1.,seam):mix(.5,1.,seam);
       // Mud splashed up from the ground.
       base=mix(base,base*vec3(.44,.37,.29),(1.-smoothstep(.0,1.05,vUp+(grain.r-.5)*1.1))*.8);
-      ${tall?GRIME:""}
+      ${tall?GRIME:road?roadDirt(road==="street"):""}
       diffuseColor.rgb=base;`)
     .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>7.5 && layer<8.5) totalEmissiveRadiance+=vColor.rgb*1.1;");
     if(!simple) shader.fragmentShader=shader.fragmentShader
     .replace("#include <roughnessmap_fragment>",`
-      float roughnessFactor=layer==2.?mix(.42,.95,grain.a):layer==6.?mix(.5,.95,grain.a):layer==1.?.86:.94;`)
+      float roughnessFactor=layer==2.?mix(.26+.26*grain.r,.95,grain.a):layer==6.?mix(.42,.95,grain.a):layer==1.?.60+.28*grain.r:layer<.5?.48+.34*grain.r:.94;`)
+    // Dark steel still mirrors: its color is what it throws back.
+    .replace("#include <lights_physical_fragment>","diffuseColor.rgb=mix(diffuseColor.rgb,pow(max(diffuseColor.rgb,vec3(.0001)),vec3(.66))*.84,metalnessFactor);\n#include <lights_physical_fragment>")
+    // Bare metal is metal; painted metal and rust are not.
+    .replace("#include <metalnessmap_fragment>",`
+      float most=max(vColor.r,max(vColor.g,vColor.b)), bare=1.-smoothstep(.2,.45,(most-min(vColor.r,min(vColor.g,vColor.b)))/(most+.01));
+      float metalnessFactor=layer==2.?.78*bare*(1.-min(1.,rubbed*1.7)):layer==6.?.22*bare*(1.-rubbed):0.;`)
+    // What shiny things mirror: the sky above, the ground below, and a broken horizon between them.
+    .replace("#include <lights_fragment_maps>",`#include <lights_fragment_maps>
+      #if defined(RE_IndirectSpecular) && NUM_HEMI_LIGHTS>0
+        vec3 seen=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);
+        float soft=.10+.7*material.roughness, horizon=.07*sin(atan(seen.x+.00001,seen.z+.00002)*9.)+.05*sin(atan(seen.x+.00001,seen.z+.00002)*23.);
+        vec3 mirrored=mix(hemisphereLights[0].groundColor*.6,hemisphereLights[0].skyColor*1.15,smoothstep(-soft,soft,seen.y-horizon*(1.-material.roughness)));
+        mirrored+=hemisphereLights[0].skyColor*studio*(1.9*smoothstep(.70-.3*soft,.78+.2*soft,dot(seen,vec3(-.53,.62,.58)))+1.1*smoothstep(.80-.3*soft,.9,dot(seen,vec3(.88,.25,-.40))));
+        if(vWorld.y>sightSpan.x && vWorld.y<sightSpan.y) { vec2 plan=abs((vWorld.xz-sightBox.xy)*sightBox.zw-.5); if(max(plan.x,plan.y)<.5) mirrored*=.38; }      // under a roof there is little sky to mirror
+        radiance+=mirrored*RECIPROCAL_PI;
+      #endif`)
     .replace("#include <normal_fragment_maps>",`
       vec2 bump=(grain.gb*2.-1.)*${HIGH.has(level)?"1.15":".9"}*(layer==3.?1.9:1.);
       vec3 p1=dFdx(vViewPosition),p2=dFdy(vViewPosition);
@@ -279,6 +311,7 @@ function roundPicture(square) {
 }
 const onTheGround={transparent:true,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2};
 const MATERIALS={
+  street:level=>surfaceMaterial(level,false,"street"), asphalt:level=>surfaceMaterial(level,false,"asphalt"),
   paint:level=>surfaceMaterial(level,false), tall:level=>surfaceMaterial(level,true),
   leaves:leafMaterial, blades:bladeMaterial, ground:level=>groundMaterial(level),
   contact:()=>new THREE.MeshBasicMaterial({color:0x0b0a07,map:roundPicture(false),opacity:.72,...onTheGround}),
@@ -295,7 +328,9 @@ function materialOf(name) {
   return made[own] ||= MATERIALS[name](look.level);
 }
 const TALL=new Set(["uWall","uWallLab","uWallHall","uWallLive","uPillar","uPillarCracked","uFrame","uTank","hatch","watchTower","armyTent","armyTruck","radarDish","wireFence","cage","sawmill","smelter","smokehouse","greenhouse","tank","station","infirmary","shed","armory","tower","towerRoof","towerLadder","pole","sign","lamp","roof","houseRoof","houseBack","houseLeft","houseRight","facade","homeDoor","houseRoof1","houseBack1","houseLeft1","houseRight1","facade1","silo","waterTower","windpump","bus","streetLamp","phoneBox","coop","plankWall","windowWall","brickWall","brickWindow","houseDoorFrame","houseDoorLeaf","fireplace","shelf","camp","farmhouse","barn"]);
+const ROADWAY={ street:"street", streetB:"street", streetC:"street", junction:"asphalt" };
 function paintFor(kind) {
+  if(ROADWAY[kind]) return ROADWAY[kind];
   if(MATERIALS[kind]) return kind;
   if(kind==="greenhouseGlass") return "pane";
   if(["bulb","homeGlow","lampGlow","bullet"].includes(kind) || kind.endsWith(":lit")) return "glow";

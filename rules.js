@@ -31,7 +31,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     decoded:false, wardenDown:false, crew:[],
     pins:[], tracking:0,
     found: new Set(), radio: { fixed: false, amp: false, heard: [] }, places: {}, supply: null, seen: new Set(), openDoors: new Set(),
-    bunkers: {}, cages: [], trapped: 0,
+    bunkers: {}, cages: [], trapped: 0, poundings: new Map(),
     swing: 0, target: null,
     zombies: [], animals: [], bullets: [], lures: [], goal: 0, toSpawn: [], spawnWait: 0,
     events: [],              // what just happened, for sounds and effects
@@ -114,11 +114,12 @@ function dawn() {
 }
 // After the house fell: the horde moves on, and you dig yourself out. What you built and stored is still yours.
 function recover() {
-  if (game.phase !== "lost") return;
+  if (game.phase !== "lost" || isOver()) return;
   for (const key in game.places) sleepPlace(key);
   if (bunkerNow()) clearBunker(bunkerNow());
   game.zombies = []; game.toSpawn = []; game.bullets = [];
   patchBase();
+  game.hero.dead = null; // the player dug themselves out; the death penalty was already paid
   game.phase = "night";
   if (hordeDay()) game.stats.hordes--;   // this one you didn't hold
   dawn();
@@ -161,6 +162,7 @@ function spawnZombie(kind) {
 // controls: { moveX, moveZ, aimX, aimZ, shooting, sprint }
 let clearedFor = null;
 function updateGame(dt, controls) {
+  if (isOver()) return lieStill(dt); // only finish the death animation, not another moment of the world
   if (clearedFor !== game) { clearedFor = game; if (!game.hero.tower) stepClear(game.hero); for (const c of game.crew) if (!c.away) stepClear(c, .32); }        // an old save can put you inside something solid
   if (game.phase === "lost") return;
   game.played += dt;
@@ -187,7 +189,7 @@ function updateGame(dt, controls) {
   updateBursts(dt);
   updateCrew(dt);
 
-  if (baseFell()) {
+  if (baseFell() && !isOver()) { // an ended Hardcore world must reach its own ending
     game.houseHp = Math.max(0, game.houseHp);
     game.phase = "lost";
     happened("lost");
