@@ -103,12 +103,12 @@ function bestHouse(key,need,near,known=true,far=1e9) {
 function planWay(n) {
   const {key}=n, missing=n.need-n.own, recipe=Object.entries(RECIPES).find(([k,r])=>madeBy(k)===key && knows(r.tech)), mill=Object.entries(SETTINGS.pieces).find(([,s])=>s.makes?.some?.(m=>m.gives?.[key]));
   if (GATHER[key]) return {text:GATHER[key]};
-  if (recipe && (n.tool || Object.keys(recipe[1].needs).every(k=>have(k)>=recipe[1].needs[k]))) return {text:"You can make it: open Craft"};
+  if (recipe && (n.tool || Object.keys(recipe[1].needs).every(k=>have(k)>=recipe[1].needs[k]))) return {text:"You can make it"};
   const me=surfaceSpot(), h=bestHouse(key,missing,me), d=h?Math.hypot(h.x-me.x,h.z-me.z):1e9;
   const stall=Object.keys(WARES).find(g=>game.folk.groups[g].met && PLACES[g]?.camp && WARES[g].has.some(([from,k])=>k===key && from<=game.folk.groups[g].standing));
   if (h && (!stall || d<Math.hypot(PLACES[stall].x-me.x,PLACES[stall].z-me.z)+60)) return {text:"Try the "+houseWord(h),at:{x:h.x,z:h.z,name:h.name}};
   if (stall) return {text:"They trade it at "+PLACES[stall].name,at:{x:PLACES[stall].x,z:PLACES[stall].z,name:PLACES[stall].name}};
-  if (recipe) return {text:"Make it: open Craft"};
+  if (recipe) return {text:"Made under Craft"};
   if (mill) return {text:"A "+pieceName(mill[0]).toLowerCase()+" makes it"};
   const where=whereIs(key);
   return {text:where?"Look in "+where:"Explore further"};
@@ -116,13 +116,14 @@ function planWay(n) {
 // The one thing to look for next, looked up again now and then and not at every picture.
 let planLook={};
 function planLine() {
-  const p=planNow();
-  if (!p) return null;
+  if (planLook.game===game && Math.abs(game.played-planLook.at)<.4 && planLook.size===game.plans.length+game.goal*9) return planLook.line;
+  const p=planNow(), at=game.played, size=game.plans.length+game.goal*9;
+  if (!p) { planLook={game,at,size,line:null}; return null; }
   const lacks=planLacks(p), mark=p.kind+p.key+lacks.map(n=>n.key+n.own).join()+game.taken.size+":"+Math.floor(game.played/6);
-  if (planLook.game===game && planLook.mark===mark) return planLook.line;
+  if (planLook.game===game && planLook.mark===mark) { planLook.at=at; return planLook.line; }
   const n=[...lacks].sort((a,b)=>!!GATHER[a.key]-!!GATHER[b.key] || (b.need-b.own)/b.need-(a.need-a.own)/a.need)[0];
   const line={plan:p,name:planName(p),lacks,next:n||null,way:n?planWay(n):null};
-  planLook={game,mark,line};
+  planLook={game,at,size,mark,line};
   return line;
 }
 // You picked something up. Is it for a plan? Says which one, and how far you are.

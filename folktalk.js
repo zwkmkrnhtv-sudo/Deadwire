@@ -67,7 +67,7 @@ function lineFor(p,kind) {
   return all[i];
 }
 const rumorText=(p,r)=>lineFor({...p,group:"",role:""},"rumor:"+r.risk).replace("NAME",r.name).replace("WAY",WAY_WORDS(r.x-p.x,r.z-p.z)).replace("FAR",FAR_WORDS(Math.hypot(r.x-p.x,r.z-p.z))).replace(/^./,c=>c.toUpperCase());
-lines("where","THING? There is a WORD WAY, FAR. Nobody has been through it yet.","Try the WORD WAY. NAME, they called it. FAR.","I saw THING in a WORD once. WAY, FAR. I didn't stay to count.","You need THING? Then you want NAME. WAY, FAR.");
+lines("where","THING? There is a WORD WAY, FAR. Nobody has been through it yet, as far as I know.","Try the WORD WAY. NAME, they called it. FAR.","I saw THING in a WORD once. WAY, FAR. I didn't stay to count.","THING, you say. Then you want NAME. WAY, FAR.");
 const whereText=(p,r)=>lineFor({...p,group:"",role:""},"where").replace("THING",ITEMS[r.key].name.toLowerCase()).replace("WORD",r.word).replace("NAME",r.name).replace("WAY",WAY_WORDS(r.x-p.x,r.z-p.z)).replace("FAR",FAR_WORDS(Math.hypot(r.x-p.x,r.z-p.z))).replace(/(^|[.?] )(.)/g,(a,b,c)=>b+c.toUpperCase());
 // They tell you one thing after the other, a new one each time you ask.
 const toldTo=new Map();

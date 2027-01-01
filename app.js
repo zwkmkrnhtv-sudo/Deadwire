@@ -283,7 +283,7 @@ function tellPlayer(event) {
   if (SETTINGS.yields[type]) gained(more);
   if (more && typeof more==="object" && (BOXES[type] || SETTINGS.yields[type])) { const news=planNews(more); if (news) say(news); }
   if (type==="plandone") { planLook={}; }
-  if (type==="visitor") say(more[0]+" from "+PEOPLES[more[1]].name+" is at your gate, with things to trade");
+  if (type==="visitor") say(more[0]+" from "+PEOPLES[more[1]].name.replace(/^The/,"the")+" is at your gate, with things to trade");
   if (type==="visitleft") say(more+" went on before the night");
   if (type==="empty") say("No arrows. Make some under Craft.");
   if (type==="goal") goalFlash=2.5;

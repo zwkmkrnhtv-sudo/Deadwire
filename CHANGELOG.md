@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.60: Every trip is for something (Jan 1)
+
+Fifth and last part of "Life beyond the cabin" (`PEOPLE.md`): exploring, scavenging and your base belong together.
+
+**Plans**
+- Press the small flag beside anything you can't build, make or learn yet. Up to three plans at once.
+- The line under your goal says what is missing, how much you have and where to look: "Solar rack: circuit board 0/2 · hardware store".
+- It counts what you carry and what lies in the stores of your headquarters, wherever you are.
+- It only names buildings you have seen, and never one you have emptied. "Show me" marks it on your map.
+- What you find for a plan is called out, and so is the moment you have everything. What is built, made or learned goes off the list by itself.
+- In the first days the steps about the workbench and the cabin show this without a flag.
+
+**People and your base**
+- People you meet can tell you where to find what you are missing, once a day each. It goes on your map.
+- What a plan needs is marked on the market table.
+- Once you have met the tinkers or the growers and have built something worth seeing, one of their traders sometimes stands at your gate for a day, with something you are looking for.
+
+**Tests**
+- Ten tests of the rules. One makes sure that everything you can plan can be found, made, gathered or traded. One compares every box in 60 buildings with the real world. And a run on computer and phone size.
+
 ## 0.59: Something on the way (Jan 1)
 
 Fourth part of "Life beyond the cabin" (`PEOPLE.md`): what happens out there.

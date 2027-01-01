@@ -78,6 +78,8 @@ A private research group tried to restore damaged nerves with a signal. It faile
 
 **On the way (0.59).** One encounter at a time, at least 120 m from home and 46 m from any place, from day 2, then most of a day of quiet. Help earns standing with the closest camp, never experience or advanced gear. Every empty camp leads on to another place.
 
+**Plans (0.60).** A plan never says where something is that you could not know: only buildings you have seen, minus the boxes you have searched. Unknown ones you hear of from people. Visitors come only to a place where something is built, and bring a part of what the plan needs, never all of it for free.
+
 ## Finds only one region has (0.51)
 
 `trails.js` lists one find per region with its building, technology, radio signal and letter. To add one: a line there, a technology in `techs.js` with `find:`, its number in `BONUS`, and the place in the rules that uses it. Tests check that it can be reached and that it works. The basics never depend on these.

@@ -1,11 +1,12 @@
 // Tests of plans, of the people who know where things are, and of the trader at your gate.
 
 function testPlans({test,expect,freshGame}) {
+  const empty=()=>{ game.slots=emptySlots(game.slots.length); game.chest.slots=emptySlots(game.chest.slots.length); };
   const seeAll=()=>{ for (const h of HOUSES) game.seen.add(Math.floor(h.x/SEEN)+","+Math.floor(h.z/SEEN)); };
   test("A plan counts your pack and your stores, from anywhere",()=>{
     freshGame(); expect(togglePlan("piece","bench") && planned("piece","bench"),"not on the list");
     const need=priceOf("bench"), key=Object.keys(need)[0], own=()=>planNeeds({kind:"piece",key:"bench"}).find(n=>n.key===key).own;
-    game.slots=emptySlots(game.slots.length); game.chest.slots=emptySlots(game.chest.slots.length); expect(own()===0,"out of nothing");
+    empty(); expect(own()===0,"out of nothing");
     receive({[key]:3}); game.chest.slots[0]={key,n:4}; expect(own()===7,"at home: "+own());
     Object.assign(game.hero,{x:600,z:-300}); expect(own()===7 && have(key)===3,"far away: "+own());
   });
@@ -28,9 +29,9 @@ function testPlans({test,expect,freshGame}) {
   });
   test("It leads to a building that has the thing, never to one you have emptied or not seen",()=>{
     freshGame(); Object.assign(game.hero,{x:0,z:9});
-    expect(!planWay({key:"nails",need:12,own:0}).at,"knows a house nobody has seen");
-    seeAll(); const way=planWay({key:"nails",need:12,own:0}); expect(way.at,"no house with nails"); const h=HOUSES.find(h=>h.name===way.at.name); expect(leftIn(h,"nails")>.1,"no nails in there");
-    for (const [,at] of boxesOf(h)) game.taken.set(at,99); expect(leftIn(h,"nails")===0 && planWay({key:"nails",need:12,own:0}).at?.name!==h.name,"sends you back to an empty house");
+    expect(!planWay({key:"glass",need:6,own:0}).at,"knows a house nobody has seen");
+    seeAll(); const way=planWay({key:"glass",need:6,own:0}); expect(way.at,"no house with glass"); const h=HOUSES.find(h=>h.name===way.at.name); expect(leftIn(h,"glass")>.1,"no glass in there");
+    for (const [,at] of boxesOf(h)) game.taken.set(at,99); expect(leftIn(h,"glass")===0 && planWay({key:"glass",need:6,own:0}).at?.name!==h.name,"sends you back to an empty house");
   });
   test("Every box in every building is where the game puts it",()=>{
     freshGame(); let n=0;
@@ -38,21 +39,21 @@ function testPlans({test,expect,freshGame}) {
     expect(n>200,"only "+n);
   });
   test("Picking up something for a plan says so, and only then",()=>{
-    freshGame(); game.slots=emptySlots(game.slots.length); togglePlan("piece","bench"); const cost=priceOf("bench"), [key,need]=Object.entries(cost)[0];
+    freshGame(); empty(); togglePlan("piece","bench"); const cost=priceOf("bench"), [key,need]=Object.entries(cost)[0];
     receive({[key]:1}); expect(planNews({[key]:1}).includes("1 of "+need),planNews({[key]:1})); expect(planNews({berry:3})==="","talks about berries");
     receive(cost); for (const t of planTools(game.plans[0])) receive({[t]:1}); expect(/everything/.test(planNews({[key]:need})),planNews({[key]:need}));
   });
   test("People know a building you have not seen that has what you need",()=>{
-    freshGame(); game.day=3; togglePlan("piece","bench"); game.plans=[]; const kind=Object.keys(SETTINGS.pieces).find(k=>SETTINGS.pieces[k].cat && SETTINGS.pieces[k].cost.nails); togglePlan("piece",kind); game.slots=emptySlots(game.slots.length);
+    freshGame(); game.day=3; togglePlan("piece","bench"); game.plans=[]; const kind=Object.keys(SETTINGS.pieces).find(k=>SETTINGS.pieces[k].cat && SETTINGS.pieces[k].cost.glass); togglePlan("piece",kind); empty();
     const p=game.folk.people.find(p=>p.group==="landing"), at=belongs(p); Object.assign(p,{x:at.x,z:at.z});
     expect(planWish(),"wishes for nothing"); const r=askWhere(p); expect(r && leftIn(HOUSES.find(h=>h.name===r.name),r.key)>.1,"no answer"); expect(!seenHouse(HOUSES.find(h=>h.name===r.name)),"you know it already");
     const text=whereText(p,r); expect(!/THING|WORD|NAME|WAY|FAR/.test(text),text); expect(leads().some(l=>l.name===r.name),"not on the map"); expect(askWhere(p)===null && askAbout(p)===null,"twice a day");
   });
   test("A trader you know comes to your gate, brings what you need, and goes before the night",()=>{
-    freshGame(); game.day=5; game.elapsed=1; expect(!visitHome(),"comes to a stranger"); game.folk.groups.yard.met=2; game.houseLevel=1; game.slots=emptySlots(game.slots.length);
-    const kind=Object.keys(SETTINGS.pieces).find(k=>SETTINGS.pieces[k].cat && SETTINGS.pieces[k].cost.nails); togglePlan("piece",kind);
+    freshGame(); game.day=5; game.elapsed=1; expect(!visitHome(),"comes to a stranger"); game.folk.groups.yard.met=2; game.houseLevel=1; empty();
+    const kind=Object.keys(SETTINGS.pieces).find(k=>SETTINGS.pieces[k].cat && SETTINGS.pieces[k].cost.glass); togglePlan("piece",kind);
     let came=false; for (let i=0;i<60 && !came;i++) came=visitHome(); expect(came && game.meet.kind==="visit","nobody ever comes");
-    const m=game.meet, p=m.people[0], d=Math.hypot(m.x,m.z); expect(isTrader(p) && d>6 && d<30 && !siteInside(m.x,m.z),"stands at "+m.x+", "+m.z); expect(waresOf(p).some(w=>w.key==="nails"),"has no nails");
+    const m=game.meet, p=m.people[0], d=Math.hypot(m.x,m.z); expect(isTrader(p) && d>6 && d<30 && !siteInside(m.x,m.z),"stands at "+m.x+", "+m.z); expect(waresOf(p).some(w=>w.key==="glass"),"has no glass");
     Object.assign(game.hero,{x:0,z:0}); for (let i=0;i<8;i++) { game.played+=.5; updateMeet(.5); } expect(game.meet===m,"gone at once"); Object.assign(game.hero,{x:700,z:0}); updateMeet(.6); expect(game.meet===m,"gone because you left");
     const back=unpackGame(packGame(game)); expect(back.meet?.kind==="visit" && back.plans.length===1,"not saved");
     game.phase="night"; updateMeet(.6); expect(!game.meet,"stays for the night");

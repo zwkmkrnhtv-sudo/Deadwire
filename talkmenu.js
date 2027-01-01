@@ -33,7 +33,7 @@ function talkHTML() {
   return `<div class="talk">${head}${standingHTML(p.group)}
     <div class="row asks">${isTrader(p)?act("trade","Trade"):""}${p.role==="medic"?act("heal",canHeal(p)?"Patch me up":game.hero.hp<SETTINGS.hero.hp-1?"Patch me up · tomorrow again":"Patch me up · you are fine",!canHeal(p)):""}
       ${act("ask",p.asked===game.day?"Heard of any places? · tomorrow again":"Heard of any places?",p.asked===game.day)}${act("story","Tell me something")}
-      ${planWish()?act("where","Where do I find "+itemName(planWish().key).toLowerCase()+"?"+(p.asked===game.day?" · tomorrow again":""),p.asked===game.day):""}
+      ${planWish()?act("where","Where to find: "+itemName(planWish().key).toLowerCase()+(p.asked===game.day?" · tomorrow again":""),p.asked===game.day):""}
       ${gift?act("food",p.fed===game.day?"Give food · had some today":"Give "+many(gift,giveN),p.fed===game.day):""}${act("bye","Goodbye")}</div>
     <p class="soft">${group.about}</p></div>`;
 }

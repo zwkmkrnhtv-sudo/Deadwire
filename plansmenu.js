@@ -19,7 +19,8 @@ function planText() {
   const first=planFirst(line.plan);
   if (!line.next) return line.name+": "+(first?first.replace(/^L/,"l").replace(/^F/,"f"):"you have everything");
   const {next,way}=line, far=way.at?Math.round(farTo(way.at.x,way.at.z)):0;
-  return `${line.name}: ${itemName(next.key).toLowerCase()} ${next.own}/${next.need} · ${way.text}${way.at && far>12?" "+arrowTo(way.at.x,way.at.z)+" "+far+" m":""}`;
+  const lead=way.at?(far>12?arrowTo(way.at.x,way.at.z)+" "+far+" m, ":"")+way.text.replace("Try the ",""):way.text;
+  return `${line.plan.kind==="cabin"?"Cabin":line.name}: ${itemName(next.key).toLowerCase()}${next.tool?"":" "+next.own+"/"+next.need} · ${lead}`;
 }
 const planWays=new Map();
 function plansHTML() {
@@ -33,5 +34,5 @@ function plansHTML() {
       return `<div class="entry ${way?"":"done"}">${itemIcon(n.key)}<span><b>${itemName(n.key)} ${n.tool?"":n.own+"/"+n.need}</b><small>${way?way.text+(way.at?", "+arrowTo(way.at.x,way.at.z)+" "+far+" m":""):"You have it"}</small></span>${way?.at?`<button data-plan="way" data-key="${id}">Show me</button>`:way?"":"<i>✓</i>"}</div>`; }).join("")}
       <div class="row"><button data-go="${go}">${lacks.length?"Open "+go.toLowerCase():"Everything is there. Open "+go.toLowerCase()}</button>${planned(p.kind,p.key)?`<button data-plan="${p.kind}" data-key="${p.key}">Take it off</button>`:""}</div></section>`;
   };
-  return `<div class="plans"><p class="soft">${list.length?"It counts what you carry and what lies in the stores of your headquarters. People you meet may know where to look.":"Nothing planned. Press the small flag beside anything you can build, make or learn, and you see here what is missing and where to look."}</p>${list.map(one).join("")}</div>`;
+  return `<p class="soft">${list.length?"It counts what you carry and what lies in the stores of your headquarters. People you meet may know where to look.":"Nothing planned. Press the small flag beside anything you can build, make or learn, and you see here what is missing and where to look."}</p><div class="plans">${list.map(one).join("")}</div>`;
 }

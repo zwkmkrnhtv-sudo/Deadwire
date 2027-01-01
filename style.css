@@ -282,7 +282,7 @@ button.entry[data-map] { text-align:left; width:100%; font:inherit; color:inheri
 /* Plans: a small flag beside an entry, a line under the goal, and a page of their own */
 .plannable { display:flex; gap:3px; } .plannable .entry { flex:1; min-width:0; } .planpin { flex:none; width:38px; padding:0; display:grid; place-items:center; border-radius:3px; background:#212627; border:1px solid transparent; color:#7c8580; }
 .planpin svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; } .planpin:hover { border-color:var(--accent); } .planpin[aria-pressed=true] { color:var(--accent); background:#33291d; } .planpin[aria-pressed=true] svg { fill:currentColor; }
-#goal #goalPlan { color:#b9d3c4; }
-.plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:14px; align-items:start; } .plans>.soft { grid-column:1/-1; margin:0; } .plan h3 { display:flex; justify-content:space-between; gap:10px; margin-top:0; } .plan h3 em { font-style:normal; color:var(--soft); font-size:14px; }
-.plan .entry { margin-bottom:5px; } .plan .entry img, .plan .entry .letter { width:42px; height:42px; } .plan .entry button { flex:none; min-height:40px; } .plan .soft { margin:0 0 6px; }
+#goal #goalPlan { color:#b9d3c4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #goal:has(#goalPlan:not(:empty)) ~ #message { margin-top:20px; }
+.plans { display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:14px; align-items:start; } .plan h3 { display:flex; justify-content:space-between; gap:10px; margin-top:0; } .plan h3 em { font-style:normal; color:var(--soft); font-size:14px; }
+.plan .entry { margin-bottom:5px; } .plan .entry img, .plan .entry .letter { width:42px; height:42px; } .plan .entry button { flex:none; min-height:40px; padding:6px 12px; border-radius:3px; background:var(--raise); border:1px solid var(--line); font:700 15px var(--head); letter-spacing:.03em; } .plan .soft { margin:0 0 6px; }
 @media (max-height:500px) and (min-width:621px) { #goal #goalPlan { display:block; margin-left:0; } }

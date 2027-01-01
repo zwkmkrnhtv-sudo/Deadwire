@@ -62,7 +62,7 @@ test("Solid trunks and rocks block walking until harvested",()=>{
 
 if(!inBrowser) test("The map shows only what you have seen, one name for each place, and the big roads once you have a road map",()=>{
   const vm=require("vm"), read=n=>require("fs").readFileSync(__dirname+"/"+n+".js","utf8"), context=vm.createContext({game,SETTINGS,STANCE,SEEN,MAP,MAP_PINS,letters,placeAt,PLACES,HOUSES,SITES,ROADS,NOTHING,HEART,leads,flatX,shore,heartEdge,inHeart,countryAt,thicket,relief,
-    HOME,baseHouse,landOf,houseOf,homeName,homeFacts:typeof homeFacts==="undefined"?id=>({at:game.homes[id]}):homeFacts,settlementOpen:()=>false,clean:t=>t,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1,requestAnimationFrame:()=>{},el:()=>null});
+    HOME,baseHouse,landOf,houseOf,homeName,planNow:()=>null,homeFacts:typeof homeFacts==="undefined"?id=>({at:game.homes[id]}):homeFacts,settlementOpen:()=>false,clean:t=>t,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1,requestAnimationFrame:()=>{},el:()=>null});
   vm.runInContext(read("radio")+"\n"+read("worldmap"),context);
   const show=code=>vm.runInContext(code,context);
   game.seen=new Set(["-3,0"]);

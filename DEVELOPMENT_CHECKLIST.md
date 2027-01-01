@@ -7,7 +7,7 @@
 - [x] Stage 4, speed and playtests (0.57): light shapes far away, light shadows, programs built in the menu, bosses with planted feet. Open: a real phone
 - [x] People who live in the world, and camps where you trade (0.58, PEOPLE.md 2 and 3)
 - [x] World events (0.59, PEOPLE.md 4)
-- [ ] Exploring that helps the headquarters (PEOPLE.md 5)
+- [x] Exploring that helps the headquarters: plans, people who know where, visits (0.60, PEOPLE.md 5)
 
 ## The new direction (DIRECTION.md, section 30)
 - [x] Priority 1: changes since 0.15 checked, one-axe start locked by tests, new icon
