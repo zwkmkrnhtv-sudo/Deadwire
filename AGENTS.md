@@ -53,6 +53,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `friends.js` | What companions can do beyond the lab: Seven, underground, the Ram's power, the cage trap. Orders and work are in `rules.js`, modules in `build.js` |
 | `under.js`, `companions.js` | What bunkers, bosses, friends and the cage look like |
 | `crew.js` | The companions sign and the boss bar. The menu is `labHTML` in `teammenu.js` |
+| `transport.js` | Companions that carry goods from one of your places to another (`sendGoods`, `roadStep`) |
 | `teams.js` | How many companions you can lead (`LEAD`), teams, carriers (`haulStep`) and scouts (`sendScout`) |
 | `stance.js` | Walking, running, sneaking and how far you are noticed (`noticeNow`) |
 | `headquarters.js` | Where you live: `baseSpot()`, moving it (`moveBase`), and claiming buildings. Never write 0,0 for home, use `baseSpot()` or `HOME` |

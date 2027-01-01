@@ -420,7 +420,7 @@ function issueOrder(c,order,resource,store) {
 // One word for the whole team. Workers keep working, unless you call everybody to you.
 function orderAll(order,team=0) {
   let n=0;
-  for(const c of inTeam(team)) if((!["Gather","Haul","Scout"].includes(c.order) || order==="Follow") && issueOrder(c,order)) n++;
+  for(const c of inTeam(team)) if((!["Gather","Haul","Scout","Transport"].includes(c.order) || order==="Follow") && issueOrder(c,order)) n++;
   if(n) happened("orders",game.hero.x,game.hero.z,[team,order]);
   return n;
 }
@@ -529,7 +529,8 @@ function updateCrew(dt) {
     const signal=c.special || led++<limit;
     if(c.away) {
       const after=c.away.after;
-      if(after && c.away.left<=dt) { scoutBack(c,true); issueOrder(c,after); } else scoutStep(c,dt);
+      if(after && c.away.left<=dt) { if(c.away.road) endRoad(c,""); else scoutBack(c,true); issueOrder(c,after); }
+      else if(c.away.road) roadStep(c,dt); else scoutStep(c,dt);
       continue;
     }
     if(solidNode(c.x,c.z,.32)) clearNode(c);

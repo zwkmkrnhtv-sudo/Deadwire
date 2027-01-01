@@ -26,9 +26,8 @@ What the owner asked for on the evening of Dec 31, shortened. It adds to `DIRECT
 - [x] Menus, sound, icon, speed
 
 ## What is still weak (Jan 1)
-- Nobody has played 0.26 to 0.32 on a real phone or computer. Speed was measured on a test computer, and the sounds were checked by numbers only, never by ear.
+- Nobody has played 0.26 to 0.33 on a real phone or computer. Speed was measured on a test computer, and the sounds were checked by numbers only, never by ear.
 - Hands don't close around tools, and faces don't move.
-- Animals are simpler than the people.
 - The first start loads about 6 MB. On a slow connection that takes a while.
 
 ## Decisions
@@ -38,6 +37,6 @@ What the owner asked for on the evening of Dec 31, shortened. It adds to `DIRECT
 
 ## Next, in this order
 1. What a playtest shows.
-2. Companions that carry goods between places, and several places working at once.
+2. Several places working at once while you are away from them: gathering still pauses far from you.
 3. Extra floors on top of your own buildings.
 4. More places to explore.

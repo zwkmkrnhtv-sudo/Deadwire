@@ -7,7 +7,7 @@ const whereFrom=(c,h=game.hero)=>gap(c,h)<4?"beside you":Math.round(gap(c,h))+" 
 const ORDER_WORDS={ Follow:"Follow", Hold:"Wait here", Home:"Return home", Guard:"Guard here", Scout:"Scout", Cancel:"Cancel task" };
 const KIND_WORDS={ walker:"Walker", runner:"Runner", brute:"Brute" };
 const TASK_WORDS={ Hold:"Waiting", Follow:"Following you", Guard:"On guard", Home:"Going home" };
-const taskOf=c=>c.away?"Scouting, back in about "+Math.ceil(c.away.left)+" s":c.condition<=0?"Needs service":TASK_WORDS[c.task]||c.task;
+const taskOf=c=>c.away?.road?roadWords(c):c.away?"Scouting, back in about "+Math.ceil(c.away.left)+" s":c.condition<=0?"Needs service":TASK_WORDS[c.task]||c.task;
 
 function labHTML() {
   const list=subjects(), cells=pods(), free=cells.filter(p=>!p.subject).length, target=linkTarget();
@@ -33,7 +33,7 @@ function memberHTML(c,i,button) {
   const facts=[["Speed",paceOf(c)+" m/s"],["Carries",loadOf(c)+" of "+limitOf(c)],["Sees",(has("sensor")?16:10)+" m"],["Done",c.xp+(c.xp===1?" job":" jobs")]];
   const spare=Object.entries(RIGS).filter(([k,m])=>!has(k) && (active || k==="link") && (!TECHS[m.need].find || found(TECHS[m.need].find)));
   const why=m=>!knows(m.need)?"Learn "+TECHS[m.need].name:!labReady()?"Go to your modification station":active && !near?"It has to stand beside you":c.modules.length>=CREW.slots?"No free slot":!active && crewFull()?"You can't lead more yet":!affordable(m.cost)?"":"";
-  return `<div class="who">${photo?`<img src="${photo}" alt="">`:`<span class="noface">${clean(c.name[0]||"?")}</span>`}<div><b>${clean(c.name)}</b><small>${KIND_WORDS[c.kind]||clean(c.kind)}${active?" · "+clean(c.role)+" · "+(c.away?"out scouting":whereFrom(c)):" · in containment"}</small>
+  return `<div class="who">${photo?`<img src="${photo}" alt="">`:`<span class="noface">${clean(c.name[0]||"?")}</span>`}<div><b>${clean(c.name)}</b><small>${KIND_WORDS[c.kind]||clean(c.kind)}${active?" · "+clean(c.role)+" · "+(c.away?.road?"on the road":c.away?"out scouting":whereFrom(c)):" · in containment"}</small>
       <small>${clean(active?taskOf(c):"Fit a control helmet, and it will follow you")}</small><span class="health"><i style="width:${c.condition}%"></i></span><small>Condition ${c.condition}%</small></div></div>
     ${c.news?`<p class="static">Last scouting: ${clean(c.news)}</p>`:""}
     ${active?`<h3>Orders</h3><div class="row lab orders">${orders.map(key=>button(key,ORDER_WORDS[key],i,key!=="Cancel" || c.order!=="Hold",c.order===key)).join("")}</div>
@@ -59,7 +59,7 @@ function jobsHTML(c,i,button) {
   return `<h3>Work</h3><div class="row lab">${pick("box","Its store",bins,store)}</div>
     ${c.modules.includes("worker")?`<p class="facts">It works within ${CREW.workRadius} m of where you stand now. For crops, learn Irrigation and put seeds in the store.</p>
       <div class="row lab orders">${[["tree","Gather wood"],["rock","Gather stone"],["farm","Tend crops"]].map(([k,t])=>button(k,t,i,k!=="farm" || knows("Agriculture"),c.job?.resource===k)).join("")}</div>`:""}
-    ${c.modules.includes("hauler")?`<p class="facts">It fills a machine from its store and brings back what is finished. With another store, it moves everything there.</p>
+    ${c.modules.includes("hauler")?`<p class="facts">It fills a machine from its store and brings back what is finished. With another store, it moves everything there.${allHomes().length>1?" To bring goods to another place, open Your places.":""}</p>
       <div class="row lab">${targets.length?pick("to","Carry to",targets,c.job?.target)+button("haul","Start carrying",i,true,c.order==="Haul"):"There is no machine or other store yet."}</div>`:""}`;
 }
 function labPressed(action,i) {

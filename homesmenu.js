@@ -32,7 +32,17 @@ function settlementHTML() {
     ${f.id?`<div class="row lab"><input id="homeTitle" maxlength="24" aria-label="Name of this place" value="${clean(f.name)}"><button data-home="name">Rename</button></div>`:""}
     <dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${note?`<p class="note">${note}</p>`:""}
     <div class="row lab"><button data-home="track">Show me the way</button>${far<60?`<button data-home="land">Show its land</button>`:""}</div></div>
-    <h3>Headquarters</h3>${move}</div></div>`;
+    <h3>Headquarters</h3>${move}${all.length>1?`<h3>Bring goods from here</h3>${roadHTML(all)}`:""}</div></div>`;
+}
+// Goods from this place to another: where to, what, and who goes. Below it everybody who is on the road now.
+const roadPick={ to:"", goods:"", who:"" };      // what you chose last, kept while the menu draws itself again
+function roadHTML(all) {
+  if (!knows("Logistics")) return `<p class="static">Learn ${TECHS.Logistics.name} to send companions with goods from one place to another.</p>`;
+  const others=all.filter(id=>id!==openHome), goods=goodsAt(openHome), free=game.crew.map((c,i)=>[c,i]).filter(([c])=>canCarry(c)), out=roadCrew();
+  const pick=(id,label,list,now)=>`<label class="pick"><small>${label}</small><select aria-label="${label}" id="road_${id}" data-road="${id}">${list.map(([v,text])=>`<option value="${clean(String(v))}" ${String(v)===now?"selected":""}>${clean(text)}</option>`).join("")}</select></label>`;
+  const form=!goods.length?'<p class="static">The stores here are empty.</p>':!free.length?`<p class="static">Nobody is free. You need a companion with a ${RIGS.hauler.name.toLowerCase()}.</p>`
+    :`<div class="row lab">${pick("to","Bring to",others.map(id=>[id,homeName(id)]),roadPick.to)}${pick("goods","What",[["","Everything"],...goods.map(([k,n])=>[k,ITEMS[k].name+" · "+n])],roadPick.goods)}${pick("who","Who goes",free.map(([c,i])=>[i,c.name+" · carries "+limitOf(c)]),roadPick.who)}</div><div class="row big"><button data-home="send">Send</button></div>`;
+  return form+(out.length?`<div class="list">${out.map(c=>`<div class="entry fitted"><span><b>${clean(c.name)}</b><small>${c.away.goods?ITEMS[c.away.goods].name:"Everything"}: ${clean(homeName(c.away.from))} to ${clean(homeName(c.away.to))} · ${c.away.moved} brought</small><small>${clean(roadWords(c))}, about ${Math.max(1,Math.ceil(c.away.left))} s</small></span><button data-home="stop" data-id="${game.crew.indexOf(c)}" ${c.away.after?"disabled":""}>Call back</button></div>`).join("")}</div>`:"");
 }
 function trackHome(f) {
   if (!markSpot(f.at.x,f.at.z)) return false;
@@ -46,6 +56,12 @@ function homePressed(button) {
   if (what==="name") { const name=el("homeTitle").value.trim().slice(0,24); if (name) game.homes[openHome].name=name; note=name?"Renamed":"Give it a name first"; }
   if (what==="land") { shownLand={id:openHome,left:14}; closeMenu(); return say("Its land ends at the orange line"); }
   if (what==="track") { const pin=trackHome(f); note=pin?"Follow the arrow on the map":"You have "+MAP_PINS+" pins already. Remove one on the map"; }
+  if (what==="send") {
+    for (const id of ["to","goods","who"]) roadPick[id]=el("road_"+id).value;
+    const c=game.crew[+roadPick.who];
+    note=sendGoods(c,openHome,roadPick.to,roadPick.goods)?c.name+" is on the way":whyNotSend(c,openHome,roadPick.to);
+  }
+  if (what==="stop") { const c=game.crew[+button.dataset.id]; if (c?.away?.road) { issueOrder(c,"Hold"); note=c.name+" is coming back"; } }
   if (what==="ask") askHome=openHome;
   if (what==="no") askHome=null;
   if (what==="go") { askHome=null; if (!moveBase(f.id?f.post:null)) note=whyNotMove(f.id?f.post:null); }

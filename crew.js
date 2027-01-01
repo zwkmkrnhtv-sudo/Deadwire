@@ -3,7 +3,7 @@
 function drawCrewChip() {
   const list=game.crew, chip=el("crew");
   chip.hidden=!list.length;
-  if (list.length) setText("crewText",list.map(c=>`${c.name} · ${c.away?"Scouting":taskOf(c)}`).slice(0,5).join("\n")+(list.length>5?`\nand ${list.length-5} more`:""));
+  if (list.length) setText("crewText",list.map(c=>`${c.name} · ${c.away?.road?roadWords(c):c.away?"Scouting":taskOf(c)}`).slice(0,5).join("\n")+(list.length>5?`\nand ${list.length-5} more`:""));
   const boss=bossNow(), on=!!boss && boss.does!=="sleep";
   el("boss").hidden=!on;
   if (on) { setText("bossName",SETTINGS.zombies[boss.kind].name+(BOSSES[boss.kind].hint(boss)?" · "+BOSSES[boss.kind].hint(boss):"")); setBar("bossBar",boss.hp/boss.maxHp); }

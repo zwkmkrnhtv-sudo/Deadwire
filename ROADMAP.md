@@ -39,8 +39,9 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.30 | 5: searched containers stand open, 27 items drawn anew, fuller trees | live |
 | 0.31 | 6: crops, evenings, small fixes, a little speed | live |
 | 0.32 | 7: line of sight in bunkers, rocks with edges and moss | live |
+| 0.33 | 8: goods between your places, animals with fur | live |
 | Next | A playtest on a real phone and computer, then what it shows | planned |
-| later | From PROPERTIES.md: more floors on top, companions that carry goods between places, several places at work at once | planned |
+| later | From PROPERTIES.md: more floors on top, several places at work at once | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
 | Later | **Priority 6:** more places, vehicles, several settlements, robots, desktop package | planned |
 

@@ -14,7 +14,8 @@
 - [x] PROPERTIES.md 4 (0.24): five settlement technologies, headquarters, radio and hordes follow them
 - [x] PROPERTIES.md 5 (0.24): the places menu, names, old saves. Every place has an id in `game.homes`
 - [x] DIRECTION.md Priority 5, first part (0.25): poles, cables, lights, crusher, recycler, fabricator, assembler, control masts
-- [ ] PROPERTIES.md later: settlement logistics (carriers between places), several places working at once, more floors
+- [x] PROPERTIES.md: settlement logistics, carriers between places
+- [ ] PROPERTIES.md later: several places working at once, more floors
 - [~] Priority 5: power, conveyors and a press exist. Missing: powered lights and research, more machines, larger groups
 - [ ] Priority 6: more places, vehicles, several settlements
 

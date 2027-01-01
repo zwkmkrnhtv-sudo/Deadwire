@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33: On the road (Jan 1)
+
+**New**
+- Settlement logistics, a new technology: a companion with a carrier harness brings goods from one of your places to another, back and forth, until nothing is left. Pick where, what and who under Your places, watch how much has arrived, and call it back at any time. Nothing gets lost on the way.
+- Deer, boars and rabbits have fur and calmer colors.
+
 ## 0.32: What the dark hides (Jan 1)
 
 **New**
