@@ -166,6 +166,7 @@ function spawnZombie(kind) {
 // controls: { moveX, moveZ, aimX, aimZ, shooting, sprint }
 let clearedFor = null;
 function updateGame(dt, controls) {
+  meetFolk();
   if (isOver()) return lieStill(dt); // only finish the death animation, not another moment of the world
   if (clearedFor !== game) { clearedFor = game; if (!game.hero.tower) stepClear(game.hero); for (const c of game.crew) if (!c.away) stepClear(c, .32); }        // an old save can put you inside something solid
   if (game.phase === "lost") return;

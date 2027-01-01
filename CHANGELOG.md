@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.62.1: A bandit pays once (Jan 1)
+
+- A beaten bandit counts as gone the moment it falls. Before, you could save or walk off while it lay there, and it stood in its camp again with full pockets and another good word for you.
+- A world you open no longer remembers bandits of the world you played before.
+
 ## 0.62: Water, and rooms people left behind (Jan 1)
 
 - **Water:** lakes and rivers have ripples that drift with the wind, light on the waves, clear brown edges and a dark middle, by day, at sunset and in the rain.

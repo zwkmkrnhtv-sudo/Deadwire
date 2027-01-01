@@ -101,6 +101,21 @@ function testFolk({test,expect,run,still,freshGame}) {
     live(30); expect(lint.gone===game.day && !lint.awake,"still lying there");
     game.day+=FOLK.away; game.folk.units.toll.truce=game.day; live(1); expect(!lint.gone && lint.awake,"never comes back");
   });
+  test("A beaten bandit pays once: not again after saving, walking away or a new day",()=>{
+    const beat=()=>{ at("toll",-15,-4); live(1.5); enrage("toll"); game.hero.safe=1e9; const lint=named("Lint"); hurtFolk(lint,500,"hero"); return lint; };
+    const bags=()=>game.drops.filter(d=>d.bag).length, fame=()=>game.folk.beaten;
+    // Saved while it lies there: after loading it isn't there, and its bag is there once.
+    beat(); let had=bags(), known=fame();
+    game=unpackGame(packGame()); growLand(); live(1);
+    let lint=named("Lint"); expect(!lint.awake && lint.gone===game.day,"stands there again after loading");
+    hurtFolk(lint,500,"hero"); expect(bags()===had && fame()===known,"paid twice after loading");
+    // Out of sight and back, as often as you like.
+    beat(); had=bags(); known=fame(); const {x,z}=game.hero;
+    for (let i=0;i<3;i++) { Object.assign(game.hero,{x:x-FOLK.far-60,z}); live(.8); Object.assign(game.hero,{x,z}); live(.8); hurtFolk(named("Lint"),500,"hero"); }
+    expect(!named("Lint").awake && fame()===known,"paid twice after walking away");
+    // While it lies there it can still be seen, then it crawls off.
+    lint=beat(); live(5); expect(lint.awake && lint.down>0,"vanishes at once"); live(25); expect(!lint.awake,"never leaves");
+  });
   test("With three of your own behind you nobody asks for a toll",()=>{
     at("toll",-15,-4);
     for (let i=0;i<3;i++) game.crew.push({name:"T"+i,kind:"walker",look:i,x:game.hero.x-1-i,z:game.hero.z,angle:0,condition:100,xp:0,wait:0,scan:0,modules:[],cargo:{},order:"Follow",special:true});
