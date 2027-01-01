@@ -206,13 +206,50 @@ const COVER={
 };
 const coverKinds=new Set(Object.keys(COVER)), CELL=16, coverCells=new Map();
 const ripeTint=new THREE.Color(), dryTint=new THREE.Color(0x857a58), greenTint=new THREE.Color(0x5d6442), darkTint=new THREE.Color(0x454d33);
+// A patch of sixteen by sixteen metres takes a while to grow, so it grows kind by kind: a little in each frame
+// while you are still on your way, and all at once only when you are already there.
 function coverCell(a,b) {
-  const key=a+","+b;
-  if(coverCells.has(key)) return coverCells.get(key);
+  const key=a+","+b, ready=coverCells.get(key);
+  if(ready) return ready;
+  const grower=coverGrowers.get(key)||growCover(a,b);
+  let step=grower.next();
+  while(!step.done) step=grower.next();
+  coverGrowers.delete(key);
+  coverCells.set(key,step.value);
+  return step.value;
+}
+const coverGrowers=new Map();
+// Plants of one kind, sorted into blocks of four by four metres, so whole blocks can be copied at once.
+// starts says where each of the sixteen blocks begins.
+function inBlocks(matrices,colors,left,top) {
+  const n=matrices.length/16, block=new Uint8Array(n), starts=new Uint32Array(17), sorted=new Float32Array(n*16), paint=new Float32Array(n*3);
+  for(let i=0;i<n;i++) { block[i]=Math.min(3,Math.floor((matrices[i*16+12]-left)/4))+4*Math.min(3,Math.floor((matrices[i*16+14]-top)/4)); starts[block[i]+1]++; }
+  for(let k=0;k<16;k++) starts[k+1]+=starts[k];
+  const next=starts.slice();
+  for(let i=0;i<n;i++) {
+    const at=next[block[i]]++;
+    for(let k=0;k<16;k++) sorted[at*16+k]=matrices[i*16+k];
+    for(let k=0;k<3;k++) paint[at*3+k]=colors[i*3+k];
+  }
+  return {matrices:sorted,colors:paint,starts};
+}
+function growAhead(hero) {
+  const reach=look.cover+2.5+CELL*.75, from=v=>Math.floor((v-reach)/CELL), to=v=>Math.floor((v+reach)/CELL);
+  for(let a=from(hero.x);a<=to(hero.x);a++) for(let b=from(hero.z);b<=to(hero.z);b++) {
+    const key=a+","+b;
+    if(coverCells.has(key)) continue;
+    if(!coverGrowers.has(key)) coverGrowers.set(key,growCover(a,b));
+    const step=coverGrowers.get(key).next();
+    if(step.done) { coverGrowers.delete(key); coverCells.set(key,step.value); }
+    return;
+  }
+}
+function* growCover(a,b) {
   const cell={}, r=landscapeSeed(1+Math.floor(hash(a*31+7,b*17+3)*2147483000));
   for(const [kind,{many,grow,size,flat}] of Object.entries(COVER)) {
     const tries=Math.floor(many*CELL*CELL*(many<.1?1:1.25)+r()), matrices=[],colors=[];
     for(let i=0;i<tries;i++) {
+      if(i%220===219) yield;
       const x=(a+r())*CELL,z=(b+r())*CELL,luck=r(),turn=r()*6.283,grown=size[0]+size[1]*r(),shade=r();
       if(Math.max(Math.abs(x),Math.abs(z))>WORLD_SIZE/2-3) continue;
       if(beside(x,z+2,3.25,5.3)<0 || (Math.abs(x)<1.5 && z>2.5 && z<5)) continue;
@@ -237,14 +274,14 @@ function coverCell(a,b) {
       else ripeTint.setScalar(.78+.42*shade);
       colors.push(ripeTint.r,ripeTint.g,ripeTint.b);
     }
-    cell[kind]={matrices:new Float32Array(matrices),colors:new Float32Array(colors)};
+    cell[kind]=inBlocks(matrices,colors,a*CELL,b*CELL);
   }
-  coverCells.set(key,cell);
   return cell;
 }
 const cover={x:1e9,z:0,game:null,built:-1};
 function updateCover(hero) {
   const built=game.builds, moved=Math.hypot(hero.x-cover.x,hero.z-cover.z);
+  if(!isUnder(game.hero.x)) growAhead(hero);
   if(moved<2.5 && cover.game===game && cover.built===built && Math.abs(cover.yaw-lens.yaw)<.5 && !cover.dirty) return;
   Object.assign(cover,{x:hero.x,z:hero.z,game,built,yaw:lens.yaw,dirty:false});
   const radius=look.cover, reach=radius+2.5, cx=hero.x-lens.toEyeX*2, cz=hero.z-lens.toEyeZ*2;
@@ -254,6 +291,8 @@ function updateCover(hero) {
   for(const p of game.pieces.values()) for(const [a,b] of SETTINGS.pieces[p.kind].size?cellsOf(p.kind,p.cx,p.cz,p.rotation):[[p.cx,p.cz]]) covered.add(a*4096+b);
   for(const h of HOUSES) if(h.plan.changed) for(const [i,j,c] of h.plan.floors[-h.plan.low].squares) if(c===NEW_ROOM) covered.add((h.ox/2+i)*4096+h.oz/2+j);
   for(const p of game.layers.values()) if(p.kind!=="roof") covered.add(p.cx*4096+p.cz);
+  const coveredBlocks=new Set();
+  for(const key of covered) { const b=(key%4096+6144)%4096-2048, a=Math.round((key-b)/4096); for(const x of [a*2-1,a*2+.9]) for(const z of [b*2-1,b*2+.9]) coveredBlocks.add(Math.floor(x/4)*4096+Math.floor(z/4)); }
   for(const kind of coverKinds) {
     const share=kind==="grass"?look.grass:look.plants, shape=kind!=="grass"?kind:look.level==="Low"?"grassLow":look.level==="Medium"?"grassMid":kind;
     const batch=batchFor(kind,kind==="grass"?look.grassRoom:700);
@@ -262,14 +301,22 @@ function updateCover(hero) {
     let count=0;
     const room=batch.instanceMatrix.count,to=batch.instanceMatrix.array,paint=batch.instanceColor.array;
     for(let a=Math.floor((cx-reach)/CELL);a<=Math.floor((cx+reach)/CELL);a++) for(let b=Math.floor((cz-reach)/CELL);b<=Math.floor((cz+reach)/CELL);b++) {
-      const {matrices,colors}=coverCell(a,b)[kind], total=Math.floor(matrices.length/16*share);
-      for(let i=0;i<total && count<room;i++) {
-        const x=matrices[i*16+12],z=matrices[i*16+14];
-        if((x-cx)**2+(z-cz)**2>reach*reach) continue;
-        if(covered.size && covered.has(toCell(x)*4096+toCell(z))) continue;
-        to.set(matrices.subarray(i*16,i*16+16),count*16);
-        paint.set(colors.subarray(i*3,i*3+3),count*3);
-        count++;
+      const {matrices,colors,starts}=coverCell(a,b)[kind];
+      for(let k=0;k<16;k++) {
+        const left=a*4+k%4, top=b*4+(k>>2), from=starts[k], n=Math.min(room-count,Math.floor((starts[k+1]-from)*share+(share<1?hash(left,top):0)));
+        if(n<=0 || (left*4+2-cx)**2+(top*4+2-cz)**2>(reach+1.5)**2) continue;
+        if(!coveredBlocks.has(left*4096+top)) {
+          to.set(matrices.subarray(from*16,(from+n)*16),count*16);
+          paint.set(colors.subarray(from*3,(from+n)*3),count*3);
+          count+=n;
+          continue;
+        }
+        for(let i=from;i<from+n;i++) {
+          if(covered.has(toCell(matrices[i*16+12])*4096+toCell(matrices[i*16+14]))) continue;
+          for(let q=0;q<16;q++) to[count*16+q]=matrices[i*16+q];
+          for(let q=0;q<3;q++) paint[count*3+q]=colors[i*3+q];
+          count++;
+        }
       }
     }
     batch.count=count;

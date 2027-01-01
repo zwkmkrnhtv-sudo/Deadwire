@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.34: Walking without a stutter (Jan 1)
+
+**Speed**
+- Grass and plants grow in small steps while you walk toward them. Before, a new patch stopped the game for up to 25 milliseconds.
+- The outside of buildings is made ready from far away, the inside only when you come close.
+
+**New**
+- Hollow Farm: plowed rows of dark earth, a haystack of loose straw, and bales you can tell from crates.
+- Mushrooms have caps, and grow in groups of different sizes.
+
 ## 0.33: On the road (Jan 1)
 
 **New**
