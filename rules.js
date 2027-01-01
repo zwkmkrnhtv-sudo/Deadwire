@@ -6,10 +6,12 @@
 
 let game;
 
-function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules = {} } = {}) {
+function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules = {}, mode = "Normal", penalty = "keep" } = {}) {
   seed = Math.abs(Math.floor(seed)) % 2147483647 || 1;
   game = {
     version: 7, name, difficulty,
+    mode, penalty, over: null,                    // what dying means here: death.js
+    stats: { hordes: 0, down: 0, deaths: 0, friends: 0 },
     rules: { ...DIFFICULTIES[difficulty], ...rules },
     phase: "day",            // "day", "night", "lost"
     day: 1, elapsed: 0, played: 0,
@@ -98,6 +100,7 @@ function tickTime(dt) {
 }
 function dawn() {
   if (hordeDay()) {
+    game.stats.hordes++;
     game.toSpawn = [];
     game.zombies = game.zombies.filter(z => z.roam);
   }
@@ -117,6 +120,7 @@ function recover() {
   game.zombies = []; game.toSpawn = []; game.bullets = [];
   patchBase();
   game.phase = "night";
+  if (hordeDay()) game.stats.hordes--;   // this one you didn't hold
   dawn();
 }
 
@@ -198,11 +202,8 @@ function survival(dt, controls) {
 
 function updateHero(dt, controls) {
   const hero = game.hero, spec = SETTINGS.hero;
-  if (hero.resting > 0) {                // knocked out: back by the house after a rest
-    hero.resting -= dt;
-    if (hero.resting <= 0) hero.hp = spec.hp;
-    return;
-  }
+  if (hero.dead) return lieStill(dt);
+  hero.safe = Math.max(0, (hero.safe || 0) - dt);
   hero.calm -= dt;                       // you heal quickly once nothing has hit you for a while
   hero.hp = Math.min(spec.hp, hero.hp + spec.heal * dt * (hero.calm > 0 ? .2 : 1) * (nursed() ? 4 : hasRoom("bathroom") ? 3 : byCabinet() ? 2 : 1) * (hero.hunger > 0 ? 1 : .2));
 
@@ -350,27 +351,20 @@ function hit(zombie, spec, target) {
   if (target === "house") {
     game.houseHp -= spec.breaks * SETTINGS.houseTough * game.rules.enemies;
     happened("house", zombie.x * .85, zombie.z * .85);
-  } else if (target === "hero") hurtHero(spec.damage * game.rules.enemies);
+  } else if (target === "hero") hurtHero(spec.damage * game.rules.enemies, zombie.kind);
   else {
     happened("thump", target.x, target.z);
     hurtPiece(target, spec.breaks * game.rules.enemies);
   }
 }
-function hurtHero(damage) {
+function hurtHero(damage, by = "") {
   const hero = game.hero;
+  if (hero.dead || hero.safe > 0) return;
   hero.hp -= damage * (1 - armor());
   hero.calm = 5;
   for (const s of Object.values(game.gear)) wearDown(s, damage / 6);
   happened("ouch", hero.x, hero.z);
-  if (hero.hp > 0) return;
-  hero.hp = 0;
-  hero.attack = null;
-  hero.tower = null;
-  hero.resting = SETTINGS.hero.restTime;
-  if (bunkerNow()) clearBunker(bunkerNow());
-  for (const [x, z] of [[0, 4], [0, -8], [4, 0], [-4, 0], [0, 2], [2, 0], [0, -2], [-2, 0]].map(([a, b]) => { const at = baseSpot(); return [at.x + a, at.z + b]; }))
-    if (!solidAt(x, z, 0.5)) { hero.x = x; hero.z = z; break; }
-  happened("down");
+  if (hero.hp <= 0) die(by);
 }
 
 // Zombies push each other apart, but never into a wall.

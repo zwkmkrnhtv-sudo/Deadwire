@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","places","scenery","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","places","scenery","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","combat","death","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -164,13 +164,67 @@ test("Zombies break walls, and are never inside one", () => {
   run(25, still, () => { for (const z of game.zombies) expect(!solidAt(z.x, z.z, 0.4), "one is in a wall"); });
   expect(game.pieces.size < before, "no wall broke");
 });
-test("A knocked-out hero comes back", () => {
+// Puts a few things in the pack, on the belt and on the body, and kills the hero.
+function dieWith(penalty, mode = "Normal") {
+  freshGame();
+  Object.assign(game, { penalty, mode });
+  game.slots = emptySlots(SETTINGS.belt + SETTINGS.pockets + 6);
+  game.slots[0] = newStack("axe"); game.slots[5] = newStack("berry", 4);
+  game.slots[7] = newStack("wood", 30); game.slots[35] = newStack("phaseCore", 3);
+  Object.assign(game.gear, { torso: newStack("jacket"), back: newStack("pack"), feet: newStack("boots") });
+  const before = { day: game.day, elapsed: game.elapsed, chest: JSON.stringify(game.chest), learned: game.learned.size };
+  hurtHero(9999, "walker");
+  return before;
+}
+const worn = () => Object.values(game.gear).filter(Boolean).length;
+test("You die, lie there, and come back at home with the clock running on", () => {
   oneZombie("big", 1, 6);
-  run(3);
-  expect(game.hero.resting > 0, "was never knocked out");
-  game.zombies = [];
-  run(SETTINGS.hero.restTime + 1);
-  expect(game.hero.hp > 0 && game.hero.resting <= 0, "still out");
+  run(3.5);
+  expect(game.hero.dead?.by === "big", "was never killed");
+  const clock = game.elapsed, day = game.day;
+  run(1, still); expect(game.hero.resting > 0 && game.hero.hp === 0, "up again by itself");
+  expect(game.elapsed > clock || game.day > day, "the clock stood still");
+  const at = game.elapsed;
+  expect(respawn(), "no way back");
+  expect(game.elapsed === at && game.hero.hp === 100 && !game.hero.dead && game.hero.resting === 0, "not back");
+  hurtHero(50); expect(game.hero.hp === 100, "hit in the first moment");
+  expect(fromBase(game.hero.x, game.hero.z) < 10 && game.stats.deaths === 1, "not at home");
+  expect(!respawn(), "twice");
+});
+test("Keep everything: nothing is lost", () => {
+  const was = dieWith("keep"); respawn();
+  expect(carried("axe") && carried("wood") === 30 && carried("berry") === 4 && worn() === 3, "something is gone");
+  expect(JSON.stringify(game.chest) === was.chest && game.day === was.day, "the world changed");
+});
+test("Lose your pack: belt and clothes stay", () => {
+  const was = dieWith("pack");
+  expect(game.hero.dead.lost.length === 1 && game.hero.dead.lost[0][0] === "wood" && game.hero.dead.lost[0][1] === 30, "the list of what is lost");
+  respawn();
+  expect(carried("axe") && carried("berry") === 4 && !carried("wood") && worn() === 3, "wrong things");
+  expect(carried("phaseCore") === 3 && JSON.stringify(game.chest) === was.chest, "research or storage lost");
+});
+test("Lose everything: only what no one can find twice stays, and the world is untouched", () => {
+  const was = dieWith("all"); respawn();
+  expect(!carried("axe") && !carried("berry") && !carried("wood") && !worn(), "something is left");
+  expect(carried("phaseCore") === 3 && game.slots.length === SETTINGS.belt + SETTINGS.pockets, "the pack");
+  expect(JSON.stringify(game.chest) === was.chest && game.elapsed === was.elapsed && game.learned.size === was.learned, "the world changed");
+  run(2, still); expect(game.hero.hp > 0, "died again");
+});
+test("Hardcore: one life, and the end is kept in the save", () => {
+  dieWith("all", "Hardcore");
+  expect(isOver() && carried("wood") === 30 && worn() === 3, "the penalty counts too");
+  expect(!respawn() && game.hero.dead, "came back");
+  const back = unpackGame(packGame());
+  expect(back.mode === "Hardcore" && back.over && back.hero.dead && worldStats(back).days === game.day, "not in the save");
+});
+test("Older saves come back with everything, and a broken setting does no harm", () => {
+  freshGame(); game.day = 8;
+  const old = JSON.parse(packGame(), unpackValue); old.version = 9; old.hero.resting = 2;
+  for (const key of ["mode", "penalty", "over", "stats"]) delete old[key];
+  const back = makeWhole(old);
+  expect(back.mode === "Normal" && back.penalty === "keep" && !back.over && back.stats.hordes === 2 && back.hero.resting === 0, "wrong");
+  const odd = JSON.parse(packGame(), unpackValue); Object.assign(odd, { mode: "x", penalty: 7, stats: { deaths: "no" } });
+  const fixed = makeWhole(odd); expect(fixed.mode === "Normal" && fixed.penalty === "keep" && fixed.stats.deaths === 0, "not mended");
 });
 test("Harvest requires proximity and pays once per node", () => {
   freshGame();
@@ -1288,14 +1342,14 @@ test("The Ram wakes, runs into a pillar, and you can beat it",()=>{
 test("A boss you leave sleeps again, and being knocked out takes you home",()=>{
   const b=goUnder(), s=bunkerState("nine"); s.power=s.lower=true;
   game.zombies=game.zombies.filter(z=>z.boss); Object.assign(game.hero,{x:b.x,z:b.z-10}); run(1,still);
-  expect(s.boss==="awake","asleep"); hurtHero(9999);
+  expect(s.boss==="awake","asleep"); hurtHero(9999); respawn();
   expect(s.boss==="asleep" && !isUnder(game.hero.x) && !bossNow() && !closedAt(b,"L"),"home");
 });
 test("Companions under the ground: the boss wears them down, and they never stay behind",()=>{
   const b=goUnder(), c=freeSeven(b.x,b.spots.E[0][1]-3); bunkerState("nine").power=true; game.zombies=[];
   standBy(b,"n",2); run(7,still); expect(gap(c,game.hero)<3,"it doesn't follow through the door");
   hurtCrew(c,50); expect(c.condition===70,"condition "+c.condition); c.modules.push("frame"); hurtCrew(c,50); expect(c.condition===55,"the frame");
-  issueOrder(c,"Hold"); hurtHero(9999); run(1,still); expect(!isUnder(c.x) && !isUnder(c.anchor.x),"left below");
+  issueOrder(c,"Hold"); hurtHero(9999); respawn(); run(1,still); expect(!isUnder(c.x) && !isUnder(c.anchor.x),"left below");
   for(const t of ["Control","Command","Augment"]) game.learned.add(t); expect(!crewFull(),"Seven takes a place"); for(let i=0;i<3;i++) game.crew.push({...c,special:false}); expect(crewFull(),"no limit");
 });
 test("The Ram's power runs through a whole group",()=>{
@@ -1366,7 +1420,7 @@ test("The Howler: a pillar saves you, cut cables make it weak",()=>{
 });
 test("Leave the Howler, and its cables are whole again",()=>{
   const {b,s}=studio(), [x,z]=b.spots.S[0]; Object.assign(game.hero,{x:x+1.8,z}); useBunker(localAction()); expect(s.cut.length===1,"cut");
-  hurtHero(9999); expect(s.boss==="asleep" && !s.cut.length,"still cut");
+  hurtHero(9999); respawn(); expect(s.boss==="asleep" && !s.cut.length,"still cut");
 });
 test("Guards: light blows lose half, heavy ones go through",()=>{
   const z=oneZombie("guard",0,20); hurtZombie(z,20); expect(z.hp===75,"light "+z.hp); hurtZombie(z,60); expect(z.hp===15,"heavy "+z.hp);

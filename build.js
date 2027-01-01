@@ -403,6 +403,7 @@ function fitRig(c,key) {
       }
     }
     game.crew.push(c);
+    game.stats.friends++;
     happened("friend",c.x,c.z,c.name);
   }
   return true;

@@ -81,7 +81,8 @@ function drawHome(inside,dt) {
   // Step inside and the roof goes away, with the walls that face the camera.
   const facing=(x,z)=>inside && towardEye(x,z)>.35;
   home.houseRoof.visible=!inside;
-  home.facade.visible=home.homeDoor.visible=!facing(0,1);
+  home.facade.visible=!facing(0,1);
+  if (inside) drawExit(HOUSE_LOOKS.cabin,0,HOME_FLOOR,2.88,"S",false,facing(0,1),game.doorOpen);
   home.houseBack.visible=!facing(0,-1);
   home.houseLeft.visible=!facing(-1,0);
   home.houseRight.visible=!facing(1,0);

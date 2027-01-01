@@ -35,7 +35,7 @@ const SETTINGS = {
   spawnRadius: 28, spawnMost: 56,        // how far out the horde appears: further when your base is big
   spawnGap: 0.85,
 
-  hero: { hp: 100, speed: 3.7, heal: 4, restTime: 4 },
+  hero: { hp: 100, speed: 3.7, heal: 4 },
   bulletSpeed: 40,
 
   belt: 6, pockets: 24,                  // equipment slots at the bottom of the screen, and backpack slots

@@ -1,7 +1,7 @@
 // The screens around the game: main menu, new game, saves, settings, credits, pause and the end.
 
-const GAME_VERSION="0.47.0";
-let screenName="title", screenBefore="title", newChoice={difficulty:"Survivor",rules:{}}, settingsTab="Graphics", waitingForKey="", sureOf="";
+const GAME_VERSION="0.48.0";
+let screenName="title", screenBefore="title", newChoice={difficulty:"Survivor",rules:{},mode:"Normal",penalty:"keep"}, settingsTab="Graphics", waitingForKey="", sureOf="";
 
 const timeText=s=>s<3600?Math.max(1,Math.round(s/60))+" min":(s/3600).toFixed(1)+" h";
 const dateText=d=>new Date(d).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
@@ -38,7 +38,8 @@ const SCREENS={
     const rules={...DIFFICULTIES[newChoice.difficulty],...newChoice.rules};
     return `<h2>New game</h2><p>You wake up in a small cabin. There's an axe on the table and a little food in the trunk. Everything else you find, make or learn.</p>
       <label class="line">Name of this game<input id="newName" maxlength="24" value="${clean(newChoice.name||"")}" placeholder="Homestead"></label>
-      <div class="cards">${Object.keys(DIFFICULTIES).map(d=>`<button data-difficulty="${d}" aria-pressed="${newChoice.difficulty===d}"><b>${d}</b><small>${about[d]}</small></button>`).join("")}</div>
+      <h3>Difficulty</h3><div class="cards">${Object.keys(DIFFICULTIES).map(d=>`<button data-difficulty="${d}" aria-pressed="${newChoice.difficulty===d}"><b>${d}</b><small>${about[d]}</small></button>`).join("")}</div>
+      ${modeCards(newChoice)}
       <details ${newChoice.open?"open":""}><summary>Change the rules</summary>${rulesHTML(rules)}</details>
       <div class="choices"><button class="main" data-do="begin">Start</button><button data-do="back">Back</button></div>`;
   },
@@ -47,11 +48,11 @@ const SCREENS={
     for (let n=1;n<=SLOTS;n++) {
       const all=inPlace(n);
       if (!all.length) continue;
-      const top=all.map(([,r])=>r).sort((a,b)=>b.date-a.date)[0];
+      const top=all.map(([,r])=>r).sort((a,b)=>b.date-a.date)[0], end=endOf(n);
       list+=`<article>${top.picture?`<img alt="" src="${top.picture}">`:`<img alt="" src="cover-192-v3.png">`}
-        <div><b>${clean(top.name||"Survivor")}</b><small>Day ${top.day} · ${top.difficulty||"Survivor"} · ${timeText(top.played||0)}${fromOldStart(top.state)?" · Older world, keeps its tools":""}</small>
-        ${all.map(([kind,r])=>`<button data-load="${n}/${kind}">${{manual:"Your save",auto:"Autosave",prev:"Older autosave"}[kind]}<small>Day ${r.day} · ${dateText(r.date)}</small></button>`).join("")}
-        <span class="tools"><button data-file="${n}/${all.sort((a,b)=>b[1].date-a[1].date)[0][0]}">Save to a file</button>
+        <div><b>${clean(top.name||"Survivor")}</b><small>${end?"<strong>Ended on day "+end[1].day+"</strong>":"Day "+top.day} · ${top.difficulty||"Survivor"}${top.mode==="Hardcore"?" · Hardcore":""} · ${timeText(top.played||0)}${fromOldStart(top.state)?" · Older world, keeps its tools":""}</small>
+        ${end?`<button data-load="${n}/${end[0]}">See how it ended<small>${dateText(end[1].date)}</small></button>`:all.map(([kind,r])=>`<button data-load="${n}/${kind}">${{manual:"Your save",auto:"Autosave",prev:"Older autosave"}[kind]}<small>Day ${r.day} · ${dateText(r.date)}</small></button>`).join("")}
+        <span class="tools"><button data-file="${n}/${end?end[0]:all.sort((a,b)=>b[1].date-a[1].date)[0][0]}">Save to a file</button>
         <button data-delete="${n}">${sureOf===String(n)?"Really delete?":"Delete"}</button></span></div></article>`;
     }
     return `<h2>Saves</h2><div class="saves">${list||"<p>No saves yet.</p>"}</div>
@@ -69,7 +70,7 @@ const SCREENS={
     <p>Lettering: Barlow Condensed by The Barlow Project Authors, SIL Open Font License.</p>
     <p>3D library: three.js, used under the MIT license. Copyright 2010 to 2026 three.js authors.</p>
     <div class="choices"><button data-do="back">Back</button></div>`,
-  pause:()=>`<h2>Paused</h2><p>Day ${game.day} · ${hordeDay()?"horde night":daysToHorde()+(daysToHorde()===1?" day":" days")+" to the horde"}</p>
+  pause:()=>`<h2>Paused</h2><p>Day ${game.day} · ${hordeDay()?"horde night":daysToHorde()+(daysToHorde()===1?" day":" days")+" to the horde"}</p><p class="fine">${modeText()}</p>
     <div class="choices"><button class="main" data-do="resume">Carry on</button><button data-do="save">Save game</button><button data-do="load">Load game</button>
     <button data-do="settings">Settings</button><button data-do="quit">Main menu</button></div>${helpHTML()}`,
   lost:()=>`<h2>${game.base?"Your base fell":"The house fell"}</h2><p>You held out until day ${game.day}. The horde has moved on, and what you built and stored is still here.</p>
@@ -99,7 +100,7 @@ function settingsHTML() {
   if (settingsTab==="Camera") return slide("zoom","Distance",ZOOM.least,ZOOM.most,.05)+slide("tilt","Angle",TILT.least,TILT.most,1)+slide("sensitivity","Follow speed",3,14,1)+
     pick("shake","Shake when the house is hit",[[true,"On"],[false,"Off"]])+`<p class="fine">Turn the camera with ${keyName(keyFor("lookLeft"))} and ${keyName(keyFor("lookRight"))}, the right mouse button, or two fingers.</p>`;
   if (settingsTab==="Sound") return slide("master","Everything",0,1,.05)+slide("effects","Effects",0,1,.05)+slide("ambience","Wind and nature",0,1,.05)+slide("music","Music",0,1,.05);
-  if (settingsTab==="Game") return rulesHTML(game.rules)+`<p class="fine">These change this game only.</p>`;
+  if (settingsTab==="Game") return `<p class="rule"><b>${modeText()}</b> This was set when the world was made.</p>`+rulesHTML(game.rules)+`<p class="fine">These change this game only.</p>`;
   return pick("touch","Controls",[["Auto","Automatic"],["Touch","Touch"],["Keyboard","Keyboard and mouse"]])+
     `<div class="binds">${Object.entries(ACTIONS).map(([key,[name]])=>`<button data-bind="${key}"><span>${name}</span><b>${waitingForKey===key?"Press a key":keyName(keyFor(key))}</b></button>`).join("")}</div>
     <button data-do="keysBack">Back to the normal keys</button>`;
@@ -126,8 +127,12 @@ function catchKey(e) {
 
 const DO={
   continue() { if (newest()) loadRecord(newest()[0]); },
-  new() { newChoice={difficulty:"Survivor",rules:{}}; showScreen("new"); },
-  begin() { beginNew({name:(el("newName").value||"Homestead").trim(),difficulty:newChoice.difficulty,rules:newChoice.rules}); },
+  new() { if (started) DO.quit(); newChoice={difficulty:"Survivor",rules:{},mode:"Normal",penalty:"keep"}; showScreen("new",""); },
+  begin() {
+    newChoice.name=(el("newName").value||"Homestead").trim();
+    if (!freePlace()) return statusSave("All six places are full. Delete one first.");
+    if (newChoice.mode==="Hardcore") showScreen("sure",""); else beginNew(newChoice);
+  },
   load:()=>showScreen("load",""), settings:()=>showScreen("settings",""), credits:()=>showScreen("credits",""),
   back() { showScreen(screenName==="settings"||screenName==="load"?screenBefore:"title",""); },
   resume() { hideScreen(); },
@@ -141,7 +146,8 @@ function setUpScreens() {
     const button=e.target.closest("button");
     if (!button) return;
     wakeSound(); playSound("click");
-    const {do:act,difficulty,load,file,delete:gone,settings,bind}=button.dataset;
+    const {do:act,difficulty,load,file,delete:gone,settings,bind,mode,penalty}=button.dataset;
+    if (mode||penalty) { newChoice={...newChoice,name:el("newName").value,...(mode?{mode}:{penalty})}; drawScreen(); }
     if (difficulty) { newChoice={...newChoice,name:el("newName").value,difficulty,rules:{}}; drawScreen(); }
     if (load) loadRecord(load);
     if (file) shareSave(file);

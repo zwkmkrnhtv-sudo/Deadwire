@@ -1,7 +1,7 @@
 // Turns the running game into one line of text and back, for saves and for save files you can share.
 // Old saves are brought up to date here, one version at a time, so they keep working.
 
-const STATE_VERSION = 9;
+const STATE_VERSION = 10;
 
 const typeOf = value => Object.prototype.toString.call(value).slice(8, -1);
 const packValue = (key, value) => typeOf(value) === "Map" ? { $map: [...value] } : typeOf(value) === "Set" ? { $set: [...value] } : value;
@@ -67,6 +67,11 @@ const UPGRADES = {
   // 0.13 has new goals between the old ones. Go past everything that is done already.
   5(old) { return { ...old, version: 6, goal: Math.min(old.goal || 0, 22), goalSkip: old.goalSkip || old.goal > 21 }; },
   // 0.19 puts the research site right after the first horde, and has the goals in a new order.
+  // 0.48 lets you choose what dying means. Older worlds go on as they were: you come back with everything.
+  9(old) {
+    const rules = old.rules || {}, hordes = hordesBefore(old.day || 1, rules.hordeEvery || SETTINGS.hordeInterval);
+    return { ...old, version: 10, mode: "Normal", penalty: "keep", over: null, stats: { hordes, down: 0, deaths: 0, friends: (old.crew || []).length }, hero: { ...old.hero, resting: 0 } };
+  },
   // 0.24 splits Settling into five. Whoever had it knows them all.
   8(old) { const known = [...(old.learned || [])]; return { ...old, version: 9, learned: new Set(known.includes("Settling") ? [...known, "Expansion", "Renovation", "Portable", "Relocation"] : known) }; },
   // 0.22 gives every building and piece of land you own an entry of its own.
@@ -93,6 +98,9 @@ function makeWhole(state) {
   whole.radio = { ...blank.radio, ...state.radio };
   whole.rules = { ...DIFFICULTIES.Survivor, ...state.rules };
   whole.difficulty = state.difficulty || "Survivor";
+  whole.mode = MODES[state.mode] ? state.mode : "Normal";
+  whole.penalty = PENALTIES[state.penalty] ? state.penalty : "keep";
+  whole.stats = Object.fromEntries(Object.keys(blank.stats).map(key => [key, Math.max(0, Math.floor(state.stats?.[key]) || 0)]));
   for (const key of ["x", "z", "hp", "hunger", "stamina"]) if (!Number.isFinite(whole.hero[key])) whole.hero[key] = blank.hero[key];
   for (const key of ["day", "elapsed", "houseHp", "seed"]) if (!Number.isFinite(whole[key])) whole[key] = blank[key];
   const known = slots => slots.map(s => s && ITEMS[s.key] && s.n > 0 ? s : null);

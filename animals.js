@@ -97,7 +97,7 @@ function charge(a,spec,dt) {
   if (far>1.25) { walk(a,Math.min(far-1.1,spec.speed*dt)); return; }
   if (a.wait>0) return;
   a.wait=1.2;
-  hurtHero(spec.damage);
+  hurtHero(spec.damage,a.kind);
 }
 function hurtAnimal(a,amount) {
   a.hp-=amount;

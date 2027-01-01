@@ -137,7 +137,7 @@ function updateBursts(dt) {
       if (foe.hp>0 && far<reach) strikeFoe(foe,SETTINGS.zombies[foe.kind]?.burst?999:foes*share(far),dx/(far||1),dz/(far||1),1.6,.8);
     }
     const h=game.hero, far=Math.hypot(h.x-x,h.z-z);
-    if (h.resting<=0 && !h.tower && far<reach && sameRoom({x,z},h)) hurtHero(hero*share(far)*game.rules.enemies);
+    if (h.resting<=0 && !h.tower && far<reach && sameRoom({x,z},h)) hurtHero(hero*share(far)*game.rules.enemies,"gas");
     for (const c of game.crew) { const d=Math.hypot(c.x-x,c.z-z); if (d<reach) hurtCrew(c,hero*share(d)); }
     if (Math.max(Math.abs(x)-3,Math.abs(z+2)-5)<reach) { game.houseHp-=house*SETTINGS.houseTough*game.rules.enemies; happened("house",x*.85,z*.85); }
   }

@@ -121,7 +121,7 @@ function leaveTower(piece=towerOf(game.hero)) {
 function towerFell(piece) {
   if (game.hero.tower!==piece.cx+","+piece.cz) return;
   game.hero.tower=null;
-  hurtHero(SETTINGS.pieces.tower.fall);
+  hurtHero(SETTINGS.pieces.tower.fall,"fall");
 }
 const heroReach=()=>towerOf(game.hero)?SETTINGS.pieces.tower.reach:1;
 

@@ -7,6 +7,7 @@ function moveCrew(c,x,z) { Object.assign(c,{x,z,path:[],dash:0}); }
 function freeSeven(x,z) {
   const seven={name:"Seven",special:true,kind:"walker",look:17647,condition:100,modules:["link"],cargo:{},role:"Escort",task:"Follow",order:"Follow",xp:10,x,z,angle:0,wait:0,scan:0,path:[]};
   game.crew.push(seven);
+  game.stats.friends++;
   happened("friend",x,z,"Seven");
   return seven;
 }
