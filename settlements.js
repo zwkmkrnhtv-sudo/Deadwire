@@ -4,18 +4,8 @@ const legs=(x,z,w,d,h,c=0x5b4734)=>sides.flatMap(a=>sides.map(b=>timber(c,.08,h,
 const tableAt=(x,z,w,d,h=.8,c=0x87755c)=>[timber(c,w,.07,d,x,h+.12,z),...legs(x,z,w-.16,d-.16,h)];
 const RED=0x8c3b2a, RED2=0x7a3226;
 
-// ---------- Cars ----------
+// ---------- Cars: the shape is in cars.js ----------
 
-const wheel=(x,z,flatTyre=0)=>[["tube",0x1e1d1b,[.68-flatTyre*.1,.24,.68],[x,.33-flatTyre*.06,z],[0,0,90],"plain"],["tube",0x7f8684,[.34,.26,.34],[x,.33-flatTyre*.06,z],[0,0,90],"metal"]];
-function carParts(c,{rust=.45,burnt=false,long=2.1,bus=false}={}) {
-  const paint=(p,n)=>{ const w=step01(.72-rust*.5,.95-rust*.45,noisy(p.x*.4,p.y*.5,p.z*.4,5)), low=step01(.5,.2,p.y); return blend(blend(shade(c,.85+.3*noisy(p.x,p.y,p.z,3)),shade(burnt?0x2a2522:0x5c3b28,.7+.6*noisy(p.x,p.y,p.z,9)),Math.max(w*.62,low*.55)),shade(0x1b1a19),burnt?.45:0); };
-  const row=(z,w,h,y)=>softBox(w,h,.13).map(([a,b])=>[a,b+y,z]), roof=(z,w,h,t)=>[[w,0],[w-.05,h*.5],[t,h],[-t,h],[-w+.05,h*.5],[-w,0]].map(([a,b])=>[a,b+.86,z]);
-  const L=long, out=[part(skin([row(-L,.7,.17,.62),row(-L+.12,.82,.26,.62),row(-L*.55,.86,.3,.62),row(L*.45,.86,.28,.6),row(L*.8,.84,.24,.56),row(L-.1,.8,.2,.52),row(L,.68,.13,.5)],{sharp:34,fine:1,grain:2,paint}),0xffffff,"metal"),
-    part(skin([roof(-L*.72,.74,.03,.66),roof(-L*.45,.78,.52,.6),roof(L*.08,.78,.55,.6),roof(L*.42,.76,.04,.68)],{sharp:20,fine:1,grain:2,paint:p=>p.y>1.36?paint(p):shade(burnt?0x141313:0x26302f,.8+.5*noisy(p.x,p.y,p.z,6))}),0xffffff,"metal"),
-    ...sides.flatMap(s=>[steel(burnt?0x2a2522:c,.05,.56,.07,s*.72,1.13,-L*.18,0,0,s*13),plainBox(burnt?0x1b1a19:0xd9d2b0,.26,.13,.05,s*.55,.62,L-.03),plainBox(burnt?0x1b1a19:0x7a1f1a,.24,.12,.05,s*.58,.68,-L+.01)]),
-    steel(0x59605f,1.5,.12,.12,0,.38,L+.02),steel(0x59605f,1.5,.12,.12,0,.4,-L-.02),...sides.flatMap(s=>[...wheel(s*.8,L*.6,s>0?1:0),...wheel(s*.8,-L*.58,0)])];
-  return out;
-}
 const sideways=parts=>parts.map(([a,c,s,[x,y,z],[rx,ry,rz]=[0,0,0],k])=>[a,c,s,[z,y,-x],[rx,ry,rz],k]);      // only for round things
 Object.assign(MODELS,{
   car:carParts(0x5f7f86), carBurnt:carParts(0x4a3a32,{burnt:true,rust:.8}), wreck:[...carParts(0x9a8a56,{rust:.7}),steel(0x6b4a34,1.3,.05,1.1,.1,1.05,1.75,-38,6,0),["tube",0x1e1d1b,[.62,.22,.62],[1.3,.12,1.1],[0,0,8],"plain"]],

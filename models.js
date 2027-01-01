@@ -93,7 +93,7 @@ function buildModel(parts,fine=false) {
     if(fine && !joined) [shape,size]=finer(shape,size);
     const source=SHAPES[shape].index?SHAPES[shape].toNonIndexed():SHAPES[shape];
     total+=source.attributes.position.count;
-    return {shape,hex,size,at,turn,source,joined,fate,made:SHAPES[shape].made,kind:surface==="print"?11:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
+    return {shape,hex,size,at,turn,source,joined,fate,made:SHAPES[shape].made,kind:surface==="print"?11:surface==="shingle"?12:surface==="glow"?8:SURFACES.indexOf(surface||guessSurface(hex))};
   });
   const positions=new Float32Array(total*3),normals=new Float32Array(total*3),colors=new Float32Array(total*3);
   const surf=new Float32Array(total*3),edge=new Float32Array(total*4).fill(9);
@@ -124,6 +124,7 @@ function buildModel(parts,fine=false) {
         surf[o*3]=spot[1]/tile+shiftU; surf[o*3+1]=(around+closed)*Math.max(1,Math.round(size[0]*3.14/tile))+shiftV;
         if(kind===6) { const t=surf[o*3]; surf[o*3]=surf[o*3+1]; surf[o*3+1]=t; }
       } else { surf[o*3]=spot[u]/tile+shiftU; surf[o*3+1]=spot[v]/tile+(kind===7?0:shiftV); }
+      if(kind===12) { const side=turn[2]!==0, way=side?-Math.sign(turn[2]):Math.sign(turn[0]); surf[o*3]=(side?spot[2]:spot[0])+shiftU; surf[o*3+1]=(side?spot[0]:spot[2])*way+20; }
       if(made?.label) { surf[o*3]=source.attributes.uv.getX(i); surf[o*3+1]=source.attributes.uv.getY(i); }
       surf[o*3+2]=kind;
       if(shape==="box" && joined==="ends") {        // a board that goes on in the next square

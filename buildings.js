@@ -231,8 +231,11 @@ function roofOver(layout,look,floor,high,out,shade) {
       const drop=y=>tall+rise*(1-y);
       put(plainBox,0x26211c,long+.1,.05,slope-.1,0,tall+rise/2-.05,s*reach/2,s*lean);
       if (t.tin) { const n=Math.ceil((long+.7)/1.08); for (let i=0;i<n;i++) { const k=(i*5+(s>0?1:2))%7===0?2:i%2; put(tin,[c,c+0x0a0908,0x74503c][k],1.12,.05,slope,(i-(n-1)/2)*1.05,tall+rise/2+.05+(i%2)*.02,s*reach/2,s*lean,wobble(i,.7)); } }
-      else { const rows=Math.round(slope/.42), n=Math.ceil((long+.8)/1.7);
-        for (let i=0;i<rows;i++) for (let k=0;k<n;k++) { if (!look.home && (i*7+k*3+(s>0?1:0))%37===0) continue; const f=(i+.5)/rows; const w=(long+.8)/n, edge=i%2&&k===0; put(timber,mixColor(shade(c,i*3+k*5+(i>>1)),c,.3),edge?w*.52:w*1.02,.06,slope/rows+.13,edge?-(long+.8)/2+w*.25:(k-(n-1)/2)*w-(i%2)*w*.5,drop(f)+.07+.012*(k%2),s*reach*f,s*lean+3,wobble(i+k,.8)); if (i%2 && k===n-1) put(timber,c,w*.52,.06,slope/rows+.13,(long+.8)/2-w*.25,drop(f)+.07,s*reach*f,s*lean+3); } }
+      else {
+        put((c,w,h,d,x,y,z,rx,ry,rz)=>["box",c,[w,h,d],[x,y,z],[rx,ry,rz],"shingle","whole"],c,long+.8,.07,slope+.12,0,tall+rise/2+.045,s*(reach/2+.03),s*lean);
+        // A few have slid down and stick out.
+        for (let i=0;i<Math.round(long*.9);i++) { const f=.08+.86*houseRoll(i,s+5,L+61), at=(houseRoll(i,s+8,L+62)-.5)*long; put(timber,mixColor(c,0x2a2723,.35*houseRoll(i,s,L+63)),.3,.022,.2,at,drop(f)+.10,s*reach*f,s*lean+wobble(i,9),wobble(i+3,16)); }
+      }
       put(timber,look.trim,long+.86,.16,.12,0,tall-.05,s*(reach+.01));
       put(steel,0x59605f,long+.8,.1,.14,0,tall-.0,s*(reach+.1));
     }
