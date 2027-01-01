@@ -4,15 +4,15 @@
 // ---------- How many ----------
 
 // It grows with what you learn. The first one is alone for a while.
-const LEAD={ Control:1, Command:1, Augment:1, Teams:2 };
+const LEAD={ Control:1, Command:1, Augment:1, Teams:2, Resonance:3 };
 const MAST={ each:3, most:8 };           // masts with power carry your orders further
 const mastsUp=()=>{ let n=0; for (const p of game.pieces.values()) if (p.kind==="controlMast" && p.powered) n++; return Math.min(MAST.most,n); };
 const crewLimit=()=>Object.entries(LEAD).reduce((n,[tech,more])=>n+(knows(tech)?more:0),0)+mastsUp()*MAST.each;
-const LEAD_ALWAYS=Object.values(LEAD).reduce((a,b)=>a+b);      // these need no mast
+const LEAD_ALWAYS=LEAD.Control+LEAD.Command+LEAD.Augment+LEAD.Teams;      // these need no mast
 // Whoever is over the limit, because a mast has no power, stands still until the signal is back (updateCrew).
 const crewCount=()=>game.crew.filter(c=>!c.special).length;         // Seven is extra
 const crewFull=()=>crewCount()>=crewLimit();
-const nextLead=()=>Object.keys(LEAD).find(tech=>!knows(tech));
+const nextLead=()=>Object.keys(LEAD).find(tech=>!knows(tech) && (!TECHS[tech].find || found(TECHS[tech].find)));
 
 const TEAMS=[1,2,3];
 const inTeam=n=>game.crew.filter(c=>!n || (c.team||0)===n);

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.51: Reasons to travel (Jan 1)
+
+**New**
+- Nine finds, one in each region, and nowhere else. Each is something people wrote down, and each unlocks a technology:
+  - Courier's logbook (Sorrel Downs): running takes a third less stamina.
+  - Smith's pattern book (Sillmoor): tools, weapons and armor wear out 40% slower.
+  - Boatbuilder's plans (Arden Lakeland): new palisades, gates and wooden house walls get half as much health again.
+  - Field surgeon's manual (Kesterfield): bandages and kits heal half as much again.
+  - Seed ledger (Barrow Fields): every crop gives half as much food again.
+  - Feller's handbook (Tallpine Forest): every tree gives a third more wood.
+  - Hunter's journal (Broadwood): while you sneak, they have to be a third closer to notice you.
+  - Machine drawings (Graywater): every machine works a third faster.
+  - Halden protocols (Halden Heights): lead three more companions without a mast.
+- Nine radio signals. Once the radio has its amplifier and the first horde is behind you, the regions call, at most two at a time.
+- Nine letters in lonely houses. Each tells a bit of what happened there, and puts the same lead on your map without the radio.
+- "Papers you found", on the map and at the radio, keeps every letter and log.
+- None of this is needed for the basics. The story finds and bunkers work as before.
+
+**Looked at for the bigger world**
+- Across the country from the cabin is about three minutes on foot, or 15 of your 100 hunger there and back. A horde comes every three days, so even the farthest trip fits in between. Nothing changed there.
+
+**Tests**
+- Every find and letter can be reached and lies in its region, every technology does what it says, and finding, reading and learning works with keys and on a phone size. Older worlds get the finds too.
+
 ## 0.50: The infected, and a land with colors of its own (Jan 1)
 
 **Looks**

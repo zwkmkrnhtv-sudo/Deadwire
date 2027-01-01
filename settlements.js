@@ -92,6 +92,13 @@ Object.assign(MODELS,{
   friedegg:[["tube",0x2f3435,[2,.16,2],[0,.1,0],[0,0,0],"metal"],pipe(0x3a3f40,.2,1.4,1.6,.16,.4,90,68,0),...[[-.3,.1],[.35,-.25]].flatMap(([x,z],i)=>[["ball",0xf0ebdc,[1.0,.16,.9],[x,.2,z],[0,i*50,0],"plain"],["ball",0xe09a2a,[.4,.26,.4],[x,.28,z],[0,0,0],"plain"]])],
 });
 MODELS.roadmap=[canvas(0xb8ab8c,.62,.012,.44,0,.06,0,0,8),canvas(0xa89a78,.02,.02,.44,0,.07,0,0,8),canvas(0x6f8a96,.16,.004,.14,.16,.072,-.06,0,20),...[[-.12,.02,62],[.06,.08,-30],[.14,-.02,12]].map(([x,z,a])=>plainBox(0x8a3428,.26,.004,.014,x,.074,z,0,a)),canvas(0x7a9060,.14,.004,.12,-.18,.072,-.1,0,40)];
+// Books, rolled-up plans and letters (trails.js).
+const bookOf=(cover,band)=>[plainBox(cover,.46,.035,.6,0,.05,0),canvas(0xcfc4a4,.42,.075,.56,.012,.1,0),plainBox(cover,.46,.03,.6,0,.155,0),plainBox(cover,.03,.13,.6,-.225,.1,0),plainBox(band,.3,.006,.09,.02,.173,-.1),plainBox(band,.2,.006,.03,.02,.173,.06),canvas(0x8a3428,.025,.005,.24,.1,.1,.38)];
+Object.assign(MODELS,{
+  bookRed:bookOf(0x6e2c22,0xb9a36a), bookBlue:bookOf(0x2c4256,0xb8b6a6), bookGreen:bookOf(0x3a4c36,0xb9a36a), bookBrown:bookOf(0x5a4128,0x9c8450),
+  planRoll:[...[[-.13,.1,4],[.1,.1,-7],[-.01,.27,-2]].map(([x,y,a],i)=>["tube",[0xc4b993,0x8fa3ad,0xbdb08a][i],[.17,.95,.17],[x,y,0],[90,0,a],"cloth"]),...[-.2,.22].map(z=>plainBox(0x6b3a2a,.46,.02,.045,-.01,.36,z))],
+  letter:[canvas(0xd2c8ac,.42,.008,.56,0,.05,0,0,9),canvas(0xc4b995,.42,.008,.3,.01,.062,-.1,8,6),...[0,1,2,3,4].map(i=>plainBox(0x4a4640,.3-.05*(i%3),.003,.012,-.02,.06,.2-i*.035+.02,9)),plainBox(0x7a2c22,.06,.012,.06,.1,.075,-.02,20)],
+});
 FINDS.roadmap.model="roadmap";
 FINDS.battery.model="battery"; FINDS.wire.model="wireRoll"; FINDS.hens.model="henCrate"; FINDS.amp.model="amp"; FINDS.board.model="board";
 
@@ -148,7 +155,7 @@ function drawPlaces(hero,far,dt,time) {
     const f=FINDS[key];
     if (found(key) || f.quiet || f.when && !f.when() || Math.hypot(flatX(f.x)-hero.x,f.z-hero.z)>30 || !inView(f.x,f.z)) continue;
     const y=elevation(f.x,f.z);
-    instance(f.model,f.x,y,f.z,.35,1.15);
+    instance(f.model,f.x,y,f.z,.35,isLetter(key)?1.5:1.15);
     if (key==="hens") for (let i=0;i<3;i++) instance("hen",f.x+i*.36-.36,y+.06,f.z+.1*(i-1),.8+i*1.9+.4*Math.sin(time*1.3+i),1.05,.1*Math.max(0,Math.sin(time*2.7+i*2)));
     // A soft light, so you notice it when you are close.
     const near=clamp01((26-Math.hypot(flatX(f.x)-hero.x,f.z-hero.z))/10);

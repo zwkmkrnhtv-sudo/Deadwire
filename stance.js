@@ -5,7 +5,7 @@ const STANCE={ run:2.05, sneak:.5, loud:1.45, quiet:.4, ambush:3, travel:5.6 }; 
 const sneaking=()=>!!game.hero.sneaking;
 const paceNow=()=>game.hero.running?STANCE.run:sneaking()?STANCE.sneak:1;
 // 1 is walking. Everything that looks for you multiplies its range by this.
-const noticeNow=()=>game.hero.running?STANCE.loud:sneaking()?STANCE.quiet:1;
+const noticeNow=()=>game.hero.running?STANCE.loud:sneaking()?STANCE.quiet*(knows("Tracking")?BONUS.tracking:1):1;
 function updateStance(controls) {
   const hero=game.hero, moving=controls.moveX || controls.moveZ;
   hero.running=!!(controls.sprint && moving && hero.stamina>0 && !hero.exhausted && !game.swing && hero.resting<=0);

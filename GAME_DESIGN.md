@@ -68,6 +68,10 @@ A private research group tried to restore damaged nerves with a signal. It faile
 3. **Late:** machines, belts, workers and robots, vehicles, a second settlement.
 4. **After that:** bigger hordes, rare places, large automated settlements. No ending.
 
+## Finds only one region has (0.51)
+
+`trails.js` lists one find per region with its building, technology, radio signal and letter. To add one: a line there, a technology in `techs.js` with `find:`, its number in `BONUS`, and the place in the rules that uses it. Tests check that it can be reached and that it works. The basics never depend on these.
+
 ## How the land and the infected look (0.50)
 
 Each region in `atlas.js` has its own `grass` and `flowers`. Barrow Fields is cut into fields by `parcelAt`. The infected get blotchy skin, patchy hair, mud and stains in the shader (`FILTH` in `body.js`); `filth` is a number per person, 0 means clean. Companions and the player stay clean. Stains are dark brown and never graphic.
