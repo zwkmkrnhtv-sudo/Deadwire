@@ -83,7 +83,7 @@ function scanFolk() {
 }
 function wakeFolk(p,at) {
   Object.assign(p,{awake:true,x:at.x,z:at.z,angle:Math.atan2(at.lookX-at.x,at.lookZ-at.z),act:at.act,path:[],plan:null,down:0,blow:0,aiming:false,flinch:0,mind:0});
-  if (!crewClear(p.x,p.z)) stepClear(p,.32);
+  if (p.act!=="sit" && !crewClear(p.x,p.z)) stepClear(p,.32);
 }
 function stepFolk(p,dt) {
   p.wait=Math.max(0,p.wait-dt); p.scan-=dt; p.flinch=Math.max(0,(p.flinch||0)-dt);

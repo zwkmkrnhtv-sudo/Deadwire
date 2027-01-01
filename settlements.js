@@ -114,6 +114,7 @@ Object.assign(MODELS,{
 const PROP_SHADOW={car:[1.1,2.3],carBurnt:[1.1,2.3],bus:[4.7,1.5],tractor:[1.2,1.8],silo:[2.3,2.3],haystack:[1.7,1.3],waterTower:[2.2,2.2],phoneBox:[.7,.7],barricade:[3.3,.6],hydrant:[.35,.35]};
 // What stands in the places, sorted by blocks of 32 metres.
 const propsBy=new Map(), BIG_PROPS=new Set(["chimney","gantry","steelFrame","crane","canopy","dome","jetty","containerA","containerB","containerC","waterTower"]);
+const LIFTS={stallFish:7.5,stallTools:7.5,stallGreens:7.5,awningBig:6.5};      // roofs that lift off when you are this close
 function sortProps() {
   for (const place of PLACE_LIST) for (const prop of place.props) { const key=Math.floor(prop[1]/32)+","+Math.floor(prop[2]/32); if (!propsBy.has(key)) propsBy.set(key,[]); propsBy.get(key).push(prop); }
 }
@@ -136,6 +137,7 @@ function drawPlaces(hero,far,dt,time) {
       if (Math.abs(x-hero.x)>far+4 || Math.abs(z-hero.z)>far+4 || Math.hypot(x-hero.x,z-hero.z)>far+4) continue;
       const y=elevation(x,z)+lift;
       if (BIG_PROPS.has(kind)) setDown(kind,x,y,z,yaw); else instance(kind,x,y,z,yaw);
+      if (LIFTS[kind] && Math.hypot(x-hero.x,z-hero.z)>LIFTS[kind]) instance(kind+"Roof",x,y,z,yaw);
       if (PROP_SHADOW[kind]) addMatrix("contactBox",flatMatrix(x,z,yaw,PROP_SHADOW[kind][0]*1.25,PROP_SHADOW[kind][1]*1.25,.09));
       if (kind==="windpump") instance("windWheel",x+.55*Math.sin(yaw),y+7.3,z+.55*Math.cos(yaw),yaw,1,0,time*.7*(1+.5*Math.sin(time*.23)));
       if (kind==="streetLamp" && night>.1 && Math.floor(x)%4<2 && Math.sin(time*31+x)+Math.sin(time*7.3+x)>-1.2) { glowAt(x+1.6*Math.sin(yaw),y+5.4,z+1.6*Math.cos(yaw),1.1); poolAt(x+1.8*Math.sin(yaw),z+1.8*Math.cos(yaw),7); }

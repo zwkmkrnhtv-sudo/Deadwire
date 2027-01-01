@@ -1089,7 +1089,7 @@ test("Turrets need research in the ruins first",()=>{
 });
 test("A new player with a spear, a few walls and spikes gets through the first horde",()=>{
   let held=0;
-  for (const seed of [11,22,33,44,55,66,77,88,99,110,121,132]) {                 // twelve nights, so luck evens out
+  for (let seed=11;seed<=528;seed+=11) {          // 48 nights. Twelve were mostly luck: the same game held 7 of them or 10
     newGame(seed); game.animals=[]; game.day=3; game.elapsed=SETTINGS.daySeconds-1;
     Object.assign(game.hero,{x:0,z:6}); game.slots[0]=newStack("spear"); receive({wood:200,stone:60});
     for (const [x,z] of [[4,0],[-4,0],[0,6],[3,5],[-3,5]]) placePiece("spikes",x,z);
@@ -1097,7 +1097,7 @@ test("A new player with a spear, a few walls and spikes gets through the first h
     for (let i=0;i<61*60 && game.phase!=="lost";i++) updateGame(1/60,fighter());
     if (game.phase!=="lost" && game.houseHp>0) held++;
   }
-  expect(held>=8,"only "+held+" of 12");
+  expect(held>=28,"only "+held+" of 48");
 });
 test("A 0.6 save opens: the blaster became a bow with arrows",()=>{
   const old=unpackValueDeep(packGame(game));

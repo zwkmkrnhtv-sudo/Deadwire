@@ -28,14 +28,14 @@ function drawCampLights(here,far,dt,time,lights) {
   const burn=(x,z,size,cook=1)=>{
     const y=elevation(x,z);
     drawFire(x,y+.08,z,CAMP_FIRE,size*(night>.1?1:.62)*cook,dt,time);
-    if (night>.1) { glowAt(x,y+.7,z,1.5*size); shine(x,y+1.25,z,0xff9a4a,night*(44+5*Math.sin(time*9)+4*Math.sin(time*23))*size); }
+    if (night>.1) { glowAt(x,y+.7,z,1.5*size); shine(x,y+2.3,z,0xffb880,night*(20+2*Math.sin(time*9)+1.5*Math.sin(time*23))*size); }
   };
   for (const camp of campsBy) {
     if (Math.hypot(camp.x-here.x,camp.z-here.z)>far+20) continue;
     for (const [x,z,size] of camp.fires) burn(x,z,size);
     if (night<.1) continue;
     const near=camp.lamps.map(([x,z])=>[x,z,Math.hypot(x-here.x,z-here.z)]).sort((a,b)=>a[2]-b[2]);
-    for (const [x,z] of near) { const y=elevation(x,z); glowAt(x,y+1.84,z+.3,.95); poolAt(x,z+.3,4.6); shine(x,y+1.8,z+.5,0xffc27a,night*22); }
+    for (const [x,z] of near) { const y=elevation(x,z); glowAt(x,y+1.84,z+.3,.95); poolAt(x,z+.3,4.6); shine(x,y+2.1,z+.5,0xffcf9a,night*14); }
   }
   // Whoever is on the road at night sits around a fire next to it.
   if (night>.5) for (const key in BANDS) {
