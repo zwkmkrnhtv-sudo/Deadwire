@@ -83,7 +83,7 @@ function homeCoop() {
   if ([...game.pieces.values()].some(p => p.kind === "coop")) return;
   for (const [cx, cz] of COOP_SPOTS) {
     if (topPiece(cx, cz) || SIDE_CELLS.some(([a, b]) => pieceAt(cx + a, cz + b)?.kind === "coop") || Math.hypot(game.hero.x - cx * 2, game.hero.z - cz * 2) < 1.8) continue;
-    game.nodes.delete(cx + "," + cz);
+    dropNode(game.nodes.get(cx + "," + cz));
     game.pieces.set(cx + "," + cz, { kind: "coop", cx, cz, x: cx * 2, z: cz * 2, angle: 0, wait: 0, rotation: 0, hp: healthOf("coop"), maxHp: healthOf("coop") });
     game.builds++;
     return;

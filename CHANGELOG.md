@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.36: Signs and street lights (Jan 1)
+
+**New**
+- Companions that gather wood or stone keep working at your other places while you are far away. Before, they waited until you came back.
+- The signs in town have real letters cut from sheet metal, some with a loose screw, instead of blocks.
+- Lamps, street lights and campfires light up the ground around them at night.
+
+**Fixed**
+- Bushes no longer reach into campfires, workbenches and other things you built.
+- Flat roofs carry fewer air conditioners.
+
 ## 0.35: One floor up (Jan 1)
 
 **New**

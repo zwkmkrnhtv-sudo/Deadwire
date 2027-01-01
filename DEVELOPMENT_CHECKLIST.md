@@ -16,7 +16,8 @@
 - [x] DIRECTION.md Priority 5, first part (0.25): poles, cables, lights, crusher, recycler, fabricator, assembler, control masts
 - [x] PROPERTIES.md: settlement logistics, carriers between places
 - [x] More floors on top of your own buildings (0.35). Small cabins and garages only once you cleared some room for the stairs
-- [ ] PROPERTIES.md later: several places working at once
+- [x] PROPERTIES.md: several places working at once (0.33 goods, 0.36 gathering; fields and machines already did)
+- [ ] PROPERTIES.md later: opening the outer walls of the starter cabin
 - [~] Priority 5: power, conveyors and a press exist. Missing: powered lights and research, more machines, larger groups
 - [ ] Priority 6: more places, vehicles, several settlements
 

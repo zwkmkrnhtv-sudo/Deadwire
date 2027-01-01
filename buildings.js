@@ -29,9 +29,36 @@ HOUSE_LOOKS.barnhall={ door:0x9a9684, wall:timber, c:0x74382b, trim:0x9a9684, in
 
 // Letters for the signs, five dots high.
 const LETTERS={ A:"25755", B:"65656", C:"34443", D:"65556", E:"74647", F:"74644", G:"34553", H:"55755", I:"72227", K:"55655", L:"44447", M:"57755", N:"65555", O:"25552", P:"65644", R:"65655", S:"34216", T:"72222", U:"55557", 1:"26227", 2:"61247", 9:"75711", " ":"00000" };
-function writing(text,c,size,put) {
-  const wide=text.length*4-1;
-  [...text].forEach((l,n)=>[...(LETTERS[l]||"00000")].forEach((row,r)=>{ for (let k=0;k<3;k++) if (+row>>(2-k)&1) put(c,(n*4+k-(wide-1)/2)*size,(2-r)*size,size*.98,size*.98); }));
+// The signs themselves are cut from sheet metal: every letter is a few strokes with cut corners. x and y go from 0 to 1.
+const letterO=[[.28,0],[.72,0],[1,.16],[1,.84],[.72,1],[.28,1],[0,.84],[0,.16],[.28,0]];
+const SIGN_STROKES={ A:[[[0,0],[0,.8],[.3,1],[.7,1],[1,.8],[1,0]],[[0,.42],[1,.42]]], B:[[[0,0],[0,1],[.72,1],[.94,.86],[.94,.66],[.74,.53],[0,.53]],[[.7,.53],[1,.4],[1,.15],[.74,0],[0,0]]],
+  C:[[[1,.3],[1,.16],[.72,0],[.28,0],[0,.16],[0,.84],[.28,1],[.72,1],[1,.84],[1,.7]]], D:[[[0,0],[0,1],[.68,1],[1,.8],[1,.2],[.68,0],[0,0]]], E:[[[1,0],[0,0],[0,1],[1,1]],[[0,.52],[.8,.52]]], F:[[[0,0],[0,1],[1,1]],[[0,.5],[.8,.5]]],
+  G:[[[1,.7],[1,.84],[.72,1],[.28,1],[0,.84],[0,.16],[.28,0],[.72,0],[1,.16],[1,.46],[.52,.46]]], H:[[[0,0],[0,1]],[[1,0],[1,1]],[[0,.5],[1,.5]]], I:[[[.5,0],[.5,1]]], K:[[[0,0],[0,1]],[[1,1],[.14,.46]],[[.34,.58],[1,0]]], L:[[[0,1],[0,0],[1,0]]],
+  M:[[[0,0],[0,1],[.5,.42],[1,1],[1,0]]], N:[[[0,0],[0,1],[1,0],[1,1]]], O:[letterO], P:[[[0,0],[0,1],[.72,1],[1,.85],[1,.58],[.72,.43],[0,.43]]], R:[[[0,0],[0,1],[.72,1],[1,.85],[1,.6],[.72,.46],[0,.46]],[[.55,.46],[1,0]]],
+  S:[[[1,.74],[1,.84],[.72,1],[.28,1],[0,.84],[0,.66],[.24,.54],[.76,.46],[1,.34],[1,.16],[.72,0],[.28,0],[0,.16],[0,.26]]], T:[[[0,1],[1,1]],[[.5,1],[.5,0]]], U:[[[0,1],[0,.16],[.28,0],[.72,0],[1,.16],[1,1]]],
+  1:[[[.1,.78],[.5,1],[.5,0]]], 2:[[[0,.76],[0,.84],[.28,1],[.72,1],[1,.84],[1,.64],[0,.12],[0,0],[1,0]]], 9:[[[0,.2],[.1,0],[.72,0],[1,.18],[1,.84],[.72,1],[.28,1],[0,.84],[0,.58],[.28,.44],[1,.44]]] };
+function lettering(text,size) {
+  const name="text:"+text+":"+size; if (SHAPES[name]) return name;
+  const spots=[], normals=[], T=.46*size, deep=.025, add=(list,normal)=>{ for (const p of list) { spots.push(...p); normals.push(...normal); } };
+  [...text].forEach((letter,n)=>{
+    const loose=luckOf(n*71+text.length*13)<.09?(n%2?.2:-.16):0, sink=Math.abs(loose)*size*1.6;      // one that lost a screw
+    for (const line of SIGN_STROKES[letter]||[]) {
+      const at=line.map(([x,y])=>[(x-.5)*2.05*size,(y-.5)*4.1*size]), closed=line.length>2 && line[0].join()===line.at(-1).join(), m=at.length;
+      const way=i=>{ const [p,q]=[at[i],at[i+1]], l=Math.hypot(q[0]-p[0],q[1]-p[1]); return [(q[0]-p[0])/l,(q[1]-p[1])/l]; };
+      const rims=at.map((p,i)=>{      // the corners are cut so both strokes meet
+        const d0=i?way(i-1):closed?way(m-2):way(0), d1=i<m-1?way(i):closed?way(0):way(m-2), nx=-(d0[1]+d1[1]), ny=d0[0]+d1[0], k=T/Math.max(.45,(nx*nx+ny*ny)/2);
+        const turn=([x,y])=>[(n-(text.length-1)/2)*4*size+x*Math.cos(loose)-y*Math.sin(loose),x*Math.sin(loose)+y*Math.cos(loose)-sink];
+        return [turn([p[0]+nx*k,p[1]+ny*k]),turn([p[0]-nx*k,p[1]-ny*k])];
+      });
+      for (let i=0;i<m-1;i++) {
+        const [[a,b],[c,d]]=[rims[i],rims[i+1]], f=(p,z)=>[p[0],p[1],z], side=(p,q)=>{ const x=q[1]-p[1], y=p[0]-q[0], l=Math.hypot(x,y)||1; add([f(p,0),f(q,0),f(q,deep),f(p,0),f(q,deep),f(p,deep)],[x/l,y/l,0]); };
+        add([f(a,deep),f(b,deep),f(d,deep),f(a,deep),f(d,deep),f(c,deep)],[0,0,1]); side(b,d); side(c,a);
+      }
+    }
+  });
+  const shape=SHAPES[name]=new THREE.BufferGeometry();
+  shape.setAttribute("position",new THREE.Float32BufferAttribute(spots,3)); shape.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
+  return name;
 }
 
 // ---------- From the plan to parts ----------
@@ -189,8 +216,8 @@ function roofOver(layout,look,floor,high,out,shade) {
     if (houseRoll(i,j,81)>.7) for (let k=0;k<6;k++) out.push(["rockS",[0x7b786f,0x65635b][k%2],[.09,.05,.08],[x+(houseRoll(k,i,82)-.5)*1.7,high+.13,z+(houseRoll(k,j,83)-.5)*1.7],[0,k*50,0],"stone"]);
     for (const side of "NESW") { const [a,b]=SIDE_WAY[side]; if (floor.room(i+a,j+b)) continue;
       const own=floor.room(i,j)===NEW_ROOM && !L; out.push(own?timber(shade(SKINS.plank[1],i+j),a?.24:2.26,.5,b?.24:2.26,x+a,high+.33,z+b):look.wall===timber?timber(look.c,a?.24:2.26,.5,b?.24:2.26,x+a,high+.33,z+b):look.wall(look.c,a?.26:2.26,.5,b?.26:2.26,x+a,high+.33,z+b),cement(STONE,a?.38:2.36,.1,b?.38:2.36,x+a,high+.62,z+b)); }
-    if (roll<.1) out.push(steel(0x7d837d,1.2,.75,.95,x,high+.5,z),["tube",0x33393a,[.74,.06,.74],[x,high+.89,z],[0,0,0],"metal"],steel(0x59605f,.3,.24,1.1,x+.7,high+.24,z+.1));
-    else if (roll<.2) out.push(pipe(0x6a706e,.2,.95,x+.3,high+.55,z-.3),["cone",0x59605f,[.42,.2,.42],[x+.3,high+1.08,z-.3],[0,0,0],"metal"]);
+    if (roll<.1 && luckOf(i*31+j*17+L)>.5) out.push(steel(0x7d837d,1.2,.75,.95,x,high+.5,z),["tube",0x33393a,[.74,.06,.74],[x,high+.89,z],[0,0,0],"metal"],steel(0x59605f,.3,.24,1.1,x+.7,high+.24,z+.1));
+    else if (roll>.1 && roll<.2) out.push(pipe(0x6a706e,.2,.95,x+.3,high+.55,z-.3),["cone",0x59605f,[.42,.2,.42],[x+.3,high+1.08,z-.3],[0,0,0],"metal"]);
     else if (roll<.245) out.push(steel(0x59605f,1.5,.3,1.2,x,high+.22,z),...repeat(3,k=>plainBox(k===1?0x1d2424:0x39494a,.44,.05,1.06,x+k*.48-.48,high+.4,z,k===1?0:5)),...repeat(2,k=>steel(0x6a706e,.05,.07,1.2,x+k*.48-.24,high+.41,z)));
     else if (roll<.33 && roll>.28) out.push(steel(0x757c78,.6,.42,2.02,x,high+.42,z),steel(0x59605f,.66,.05,.1,x,high+.65,z-.6),steel(0x59605f,.66,.05,.1,x,high+.65,z+.6),...sides.map(s=>steel(0x4b504d,.08,.2,.08,x+s*.2,high+.16,z)));
     else if (roll<.28) out.push(canvas(0x5f6a5e,1.6,.05,1.3,x,high+.13,z,0,roll*200),...sides.map(s=>timber(0x6d5a48,.1,.08,1.3,x+s*.6,high+.18,z,0,roll*200)));
@@ -224,7 +251,7 @@ function dress(layout,look,high,shellOf) {
   if (look.sign) {
     const [text,back,ink]=look.sign, size=look.balconies?.075:.135, wide=text.length*4*size+.5, flat=!(look.tops||[]).some(t=>t.level===0), y=look.balconies?2.82:flat?high+.42:high-.35;
     put(steel,0x3a3f40,0,y,wide+.12,5*size+.42,.08,.2); put(plainBox,back,0,y,wide,5*size+.3,.1,.21);
-    writing(text,ink,size,(c,u,v,w,h)=>put(plainBox,c,u,y+v,w,h,.03,.275));
+    out.push([lettering(text,size),ink,[1,1,1],[main.x+.262*a,y,main.z+.262*b],[0,b>0?0:b<0?180:a*90,0],"metal"]);
   }
   if (look.awning) { const n=9; for (let i=0;i<n;i++) { const c=i%2?0x9a937e:look.awning, u=(i-4)*.86; put(canvas,c,u,2.72+wobble(i,.02),.86,.05,1.3,.75,20); put(canvas,c,u,2.42,.86,.22-.05*(i%3),.04,1.36); } for (const s of sides) put(steel,0x59605f,s*3.8,2.5,.05,.05,1.2,.7,-18); }
   if (look.balconies) for (const L of [1,2]) for (const u of [-3,3]) {

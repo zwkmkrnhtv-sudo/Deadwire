@@ -42,8 +42,9 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.33 | 8: goods between your places, animals with fur | live |
 | 0.34 | 9: no more stutter from growing plants, farm fields and straw | live |
 | 0.35 | PROPERTIES.md: another floor on top of a building of yours | live |
+| 0.36 | PROPERTIES.md: gathering goes on at places far from you; signs with real letters, light under lamps | live |
 | Next | A playtest on a real phone and computer, then what it shows | planned |
-| later | From PROPERTIES.md: several places at work at once | planned |
+| later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
 | Later | **Priority 6:** more places, vehicles, several settlements, robots, desktop package | planned |
 

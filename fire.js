@@ -41,13 +41,15 @@ MATERIALS.flame=()=>new THREE.ShaderMaterial({ transparent:true, depthWrite:fals
       #include <colorspace_fragment>
     }` });
 // The warm light a fire throws on the ground around it.
+// The circle of light under a lamp. It makes the ground brighter and leaves its texture alone.
+MATERIALS.lightPool=()=>new THREE.MeshBasicMaterial({color:0xffd9a0,map:roundPicture(false),opacity:0,transparent:true,premultipliedAlpha:true,depthWrite:false,fog:false,toneMapped:false,blending:THREE.CustomBlending,blendSrc:THREE.DstColorFactor,blendDst:THREE.OneFactor});
 MATERIALS.warmth=()=>new THREE.MeshBasicMaterial({color:0xff9a48,map:roundPicture(false),opacity:.14,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
 
 // A fire of any size. spots: where each flame stands, how wide, how tall.
 function drawFire(x,y,z,spots,strong,dt,time,smoke=1) {
   spots.forEach(([sx,sz,wide,tall],i)=>instance("flame",x+sx,y,z+sz,i*1.7,wide*(.6+.4*strong),0,0,tall/wide*strong*(1+.1*Math.sin(time*(5+i)+i*2))));
   const reach=1.5+spots.length*.22+.12*Math.sin(time*11)+.08*Math.sin(time*17.3);
-  if (smoke) addMatrix("warmth",flatMatrix(x,z,0,reach*strong,reach*strong,.06));
+  if (smoke) { addMatrix("warmth",flatMatrix(x,z,0,reach*strong*.8,reach*strong*.8,.06)); poolAt(x,z,reach*strong*1.9); }
   const near=Math.hypot(x-game.hero.x,z-game.hero.z)<26;
   if (!near) return;
   const high=spots.reduce((v,s)=>Math.max(v,s[3]),0);

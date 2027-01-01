@@ -8,7 +8,7 @@ let night = 0;                           // 0 is day, 1 is night, and it fades b
 let flat = false;                        // true when only the menus are being checked, without 3D
 
 const geometries = {};                   // name -> shape, built once and used by everything
-const soft = { contact:1, contactBox:1, halo:1, flash:1, flame:1, warmth:1 };
+const soft = { contact:1, contactBox:1, halo:1, flash:1, flame:1, warmth:1, lightPool:1 };
 
 function geometryOf(name) {
   if (soft[name]) return (geometries[name] ||= ["halo","flash","flame"].includes(name) ? new THREE.PlaneGeometry(2,2) : new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2));
@@ -216,11 +216,11 @@ function drawGame(dt, time, input) {
     }
     if (piece.kind==="gridLight" && piece.powered) {
       const turn=piece.rotation, lx=piece.x+Math.sin(turn)*.3, lz=piece.z+Math.cos(turn)*.3;
-      glowAt(lx,base+2.25,lz,.8);
+      glowAt(lx,base+2.25,lz,.7); if (!indoors) poolAt(lx,lz,5.5);
       if (lights<lampPool.length && Math.hypot(piece.x-hero.x,piece.z-hero.z)<18) { const lamp=lampPool[lights++]; lamp.position.set(flatX(lx)+Math.sin(turn)*.6,base+2.5,lz+Math.cos(turn)*.6); lamp.color.setHex(0xffe0b0); lamp.intensity=4+night*16; }
     }
     if (piece.kind==="lamp") {
-      if (night>.1) { instance("lampGlow",piece.x,base,piece.z,piece.rotation); glowAt(piece.x,base+3,piece.z,1.5); }
+      if (night>.1) { instance("lampGlow",piece.x,base,piece.z,piece.rotation); glowAt(piece.x,base+3,piece.z,1.1); poolAt(piece.x+Math.sin(piece.rotation)*1.1,piece.z+Math.cos(piece.rotation)*1.1,6); }
       if (lights<lampPool.length && Math.hypot(piece.x-hero.x,piece.z-hero.z)<18) {
         const lamp=lampPool[lights++];
         lamp.position.set(piece.x+Math.sin(piece.rotation)*1.2,base+3,piece.z+Math.cos(piece.rotation)*1.2);

@@ -141,14 +141,17 @@ function drawLight(dt, time) {
   houseGlow.intensity=night*(alert?34:26)*flame*(game.houseHp>0?1:0);
   materialOf("halo").opacity=night*.34*flame;
   materialOf("warmth").opacity=.13+night*.2;
+  materialOf("lightPool").opacity=night*.95;
   materialOf("glow").color.setScalar(.75+.5*night);
-  if(isUnder(game.hero.x)) underLight(); else materialOf("halo").color.setHex(0xffa551);
+  if(isUnder(game.hero.x)) underLight(); else materialOf("halo").color.setHex(0xffb669);
   updateDust(time); if(cellar) dust.visible=false;
   drawRain();
 }
 
 // A glow that always faces the camera.
 function glowAt(x,y,z,size) { instance("halo",x,y,z,lens.yaw,size,-lens.tilt); }
+// Light on the ground below a lamp.
+function poolAt(x,z,size) { if (night>.1 && look.level!=="Low") for (const part of [1,.9,.55]) addMatrix("lightPool",flatMatrix(x,z,0,size*part,size*part,.4)); }
 let homeSpot=null;
 function homeShadow() {
   if(!homeSpot) { transform.position.set(0,.03,-2); transform.rotation.set(0,0,0); transform.scale.set(4.6,1,6.9); transform.updateMatrix(); homeSpot=transform.matrix.clone(); }

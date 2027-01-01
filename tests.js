@@ -1651,6 +1651,23 @@ test("A full map can reuse a removed pin number",()=>{
   expect(markSpot(-44,13) && game.tracking===2,"reuse");
 });
 
+test("Workers keep gathering at another place while you are far away, also after loading",()=>{
+  testLab(); game.zombies=[]; game.animals=[];
+  Object.assign(game.hero,{x:-110,z:-40}); growLand();
+  const tree=[...game.nodes.values()].filter(n=>n.kind==="tree" && !n.returnDay).sort((a,b)=>gap(a,game.hero)-gap(b,game.hero))[0], spot=[[2,0],[0,2],[-2,0],[0,-2],[2,2],[-2,-2]].map(([a,b])=>[tree.cx+a,tree.cz+b]).find(([a,b])=>!game.nodes.has(a+","+b) && crewClear(a*2,b*2));
+  Object.assign(game.hero,{x:spot[0]*2+1.9,z:spot[1]*2+1.9});
+  const key=spot.join(), box={...JSON.parse(JSON.stringify(pieceAt(0,4))),cx:spot[0],cz:spot[1],x:spot[0]*2,z:spot[1]*2}; box.slots=box.slots.map(()=>null); game.pieces.set(key,box);
+  const c=freeSeven(game.hero.x,game.hero.z); c.modules.push("worker"); expect(issueOrder(c,"Gather","tree",key),"order");
+  Object.assign(game.hero,{x:200,z:-60}); growLand();
+  expect(land.blocks.size<700 && game.nodes.has(tree.cx+","+tree.cz),"the trees there are gone");
+  for(let i=0;i<1200;i++) { growLand(); updateCrew(.05); }
+  const first=countBox(game.pieces.get(key).slots,"wood"); expect(first>0,"no wood: "+c.task);
+  game=unpackGame(packGame()); Object.assign(game.hero,{x:200,z:-60}); growLand();
+  for(let i=0;i<1600;i++) { growLand(); updateCrew(.05); }
+  const more=countBox(game.pieces.get(key).slots,"wood"), one=game.crew.find(f=>f.special); expect(more>first,"stopped after loading: "+one.task);
+  issueOrder(one,"Hold"); growLand(); expect(!game.nodes.has(tree.cx+","+tree.cz),"kept for nobody");
+});
+
 test("Farm workers wait for seeds, resume after loading and deliver meals",()=>{
   testLab();
   const c=freeSeven(0,5); c.modules.push("worker");
