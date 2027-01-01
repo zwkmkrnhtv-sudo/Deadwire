@@ -9,7 +9,7 @@ const SEA_GOODS=[["jug","oil",0x3a4a40],["can","coffee",0xffffff],["sack","feed"
 // Loose things: a paint tin with a run down its side, a coil of rope, a hammer and a saw on their hooks.
 const PAINT=[0x9c3f2c,0x3f5f78,0xc9a548,0x5d7a5c,0xd6d0bd,0x6b4a6a];
 const paintTin=(i,x,y,z,s=1)=>[tube(0xa4a7a2,.15*s,.16*s,.15*s,x,y+.08*s,z,"metal"),tube(PAINT[i%6],.154*s,.085*s,.154*s,x,y+.075*s,z,"plain"),tube(0x8b8e88,.158*s,.012*s,.158*s,x,y+.163*s,z,"metal"),steel(PAINT[i%6],.03*s,.05*s,.01,x+.02,y+.13*s,z+.076*s)];
-const ropeCoil=(c,x,y,z,r=.13,flat=90)=>repeat(3,k=>part(sweep(repeat(15,i=>{ const a=i/14*6.2832; return [Math.sin(a)*(r-k*.014),k*.026,Math.cos(a)*(r-k*.014)]; }),()=>circle(6,.014),{steps:22,side:[0,1,0]}),c,"cloth",[x,y+.014,z],[flat===90?0:90,0,0]));
+const ropeCoil=(c,x,y,z,r=.13,flat=90)=>repeat(2,k=>part(sweep(repeat(11,i=>{ const a=i/10*6.2832; return [Math.sin(a)*(r-k*.016),k*.034,Math.cos(a)*(r-k*.016)]; }),()=>circle(5,.019),{steps:12,side:[0,1,0]}),c,"cloth",[x,y+.014,z],[flat===90?0:90,0,0]));
 const hammer=(x,y,z,turn=0)=>[pipe(0xa5824f,.03,.34,x,y-.15,z,0,0,turn,"wood"),steel(0x5f6664,.13,.045,.04,x,y+.02,z,0,0,turn)];
 const handsaw=(x,y,z,turn=0)=>[steel(0x9aa09c,.42,.11,.008,x,y,z,0,0,turn),timber(0x8a5630,.11,.13,.03,x-.25,y,z,0,0,turn)];
 const spade=(x,y,z,turn=0)=>[pipe(0xa5824f,.035,1.0,x,y+.1,z,4,0,turn,"wood"),steel(0x6b7370,.2,.28,.02,x,y-.5,z+.03,8,0,turn),timber(0x8a5630,.13,.035,.035,x,y+.61,z-.03,0,0,turn)];
@@ -51,7 +51,7 @@ Object.assign(MODELS,{
 });
 // The second thing in a part is its color. Everything else is a list of parts.
 const flatParts=list=>list.flatMap(p=>typeof p[1]==="number"?[p]:flatParts(p));
-for (const name of Object.keys(MODELS)) if (/^(aisle|gondola|wall)(Tools|Books|Care|Sea|Radio)$/.test(name)) { MODELS[name]=flatParts(MODELS[name]); FINE_HOME.add(name); }
+for (const name of Object.keys(MODELS)) if (/^(aisle|gondola|wall)(Tools|Books|Care|Sea|Radio)$/.test(name)) { MODELS[name]=flatParts(MODELS[name]); if (!/^aisle|Books$/.test(name)) FINE_HOME.add(name); }   // no beveled edges on two hundred books
 }
 // What a shop sold: by the list its boxes are filled from.
 const SHOP_STOCK={
