@@ -49,6 +49,7 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.40 | 11: infected easy to spot at night | live |
 | 0.41 | 2 to 16, second look: cabin, people, trees, ground, nights, Site Nine, speed | live |
 | 0.42 | 8 to 16: large things in large rooms, camps, town trees, night colors | live |
+| 0.43 | 7 and 27: steps, carrying tools, lighter horde nights | live |
 | Next | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
