@@ -153,6 +153,7 @@ function buildModel(parts,fine=false) {
 
 // A lighter shape of the same thing: corners that lie close together become one, and triangles that vanish are left out.
 const cornersOf=shape=>shape.index?shape.index.count:shape.attributes.position.count;
+const longestSide=shape=>{ if (!shape.boundingBox) shape.computeBoundingBox(); const s=shape.boundingBox.getSize(new THREE.Vector3()); return Math.max(s.x,s.y,s.z); };
 function leaner(shape,keep=.38) {
   const full=shape.index?shape.toNonIndexed():shape, at=full.attributes.position.array, count=at.length/3;
   full.computeBoundingBox();

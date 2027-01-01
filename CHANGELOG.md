@@ -7,7 +7,7 @@ Fourth and last stage of "Impact & immersion" (`IMPACT.md`): speed, measured in 
 **Less to draw, same picture**
 - Things with very many corners (ore, crates, slabs, mushrooms, companions' gear) have a light shape when they stand further away. It is made by the game itself (`leaner` in `models.js`).
 - Somebody close to you throws the shadow of the light body. You can't see the difference from above.
-- A horde of 60 with 24 companions: 1.12 to 0.87 million triangles on Medium, 2.23 to 1.69 million on High.
+- A horde of 60 with 24 companions: 1.24 to 0.95 million triangles a picture on Medium, 1.79 to 1.50 million on High.
 
 **No stutter at first sight**
 - Every drawing program is built in the menu, or when you change a setting. Before, the first headlamp, the first glowing window and the first street were built while you played.
@@ -15,7 +15,7 @@ Fourth and last stage of "Impact & immersion" (`IMPACT.md`): speed, measured in 
 **Bosses**
 - The Ram and the Howler walk with planted feet too.
 
-**Measured on the test computer** (script time per picture, no graphics card): horde of 60 on Medium 6.5 ms, Millbrook with 64 infected on High 7.5 ms. For 60 pictures a second there are 16.7 ms. Along the roads the median is 3 to 4 ms, and memory stays level. The drawing itself has not been measured on a real phone or graphics card; the display in the settings shows honest numbers there.
+**Measured on the test computer** (script time per picture, no graphics card): horde of 60 on Medium about 7 ms, as before, Millbrook with 64 infected on High 7.5 ms. For 60 pictures a second there are 16.7 ms. Along the roads the median is 3 to 4 ms, and memory stays level. The drawing itself has not been measured on a real phone or graphics card; the display in the settings shows honest numbers there.
 
 ## 0.56: Light and cloth (Jan 1)
 
