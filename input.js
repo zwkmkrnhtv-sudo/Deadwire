@@ -102,6 +102,7 @@ function setUpInput(canvas) {
   };
   canvas.addEventListener("pointerup",up);
   canvas.addEventListener("pointercancel",up);
+  canvas.addEventListener("lostpointercapture",up);
   canvas.addEventListener("pointerleave",()=>{ if (!input.using) input.pointing=false; });
   canvas.addEventListener("contextmenu",e=>e.preventDefault());
   canvas.addEventListener("wheel",e=>{
@@ -121,7 +122,7 @@ function setUpInput(canvas) {
   };
   pad.addEventListener("pointerdown",e=>{ stick.id=e.pointerId; pad.setPointerCapture?.(e.pointerId); slide(e); });
   pad.addEventListener("pointermove",slide);
-  for (const end of ["pointerup","pointercancel"]) pad.addEventListener(end,e=>{
+  for (const end of ["pointerup","pointercancel","lostpointercapture"]) pad.addEventListener(end,e=>{
     if (e.pointerId!==stick.id) return;
     stick.id=null;
     stick.x=stick.z=0;
