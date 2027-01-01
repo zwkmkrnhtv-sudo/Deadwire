@@ -51,8 +51,8 @@ const DOOR_OPENS=.62, DOOR_CLOSES=.5, DOOR_ANGLE=1.66;
 const swings=new Map();                  // by door: how far, which way, and how hard someone beats on it
 function swingOf(key,open,way,dt) {
   let s=swings.get(key);
-  if (!s) { if (swings.size>400) swings.clear(); swings.set(key,s={t:open?1:0,open,way:way||1,beat:0}); }
-  if (open!==s.open) { s.open=open; if (open && s.t<.05) s.way=way||1; }
+  if (!s) { if (swings.size>400) swings.clear(); swings.set(key,s={t:open?1:0,open,way:way(),beat:0}); }
+  if (open!==s.open) { s.open=open; if (open && s.t<.05) s.way=way(); }
   s.t=Math.max(0,Math.min(1,s.t+(open?dt/DOOR_OPENS:-dt/DOOR_CLOSES)));
   s.beat=Math.max(0,s.beat-dt*2.4);
   const t=s.t, eased=open?t*t*(3-2*t)*(1-.3*t)+.3*t*t:t*t*(3-2*t), settle=open && t>.8?Math.sin((t-.8)*15.7)*.035:0;
@@ -72,7 +72,7 @@ function drawDoor(house,door,y,dt) {
     const to=open?1:0, now=gateUp.get(key)??to, next=now+Math.max(-dt/.9,Math.min(dt/.9,to-now)); gateUp.set(key,next);
     return instance("leafGate",cx-Math.cos(yaw)*.93,y+2.1*smoother(next),cz+Math.sin(yaw)*.93,yaw,1,0,0,1-.9*smoother(next));
   }
-  const turn=swingOf(key,open,pushWay(cx,cz,a,b),dt), name=door.leaf?"door_"+door.leaf:door.own && door.outer?"door_plank":door.outer?leafOf(HOUSE_LOOKS[house.plan.plan.look]):"door_"+doorStyle(house,door);
+  const turn=swingOf(key,open,()=>pushWay(cx,cz,a,b),dt), name=door.leaf?"door_"+door.leaf:door.own && door.outer?"door_plank":door.outer?leafOf(HOUSE_LOOKS[house.plan.plan.look]):"door_"+doorStyle(house,door);
   instance(name,cx-Math.cos(yaw)*HALF_W,y+.01,cz+Math.sin(yaw)*HALF_W,yaw+turn);
 }
 // Somebody beats on it from the other side: it jumps in its frame.

@@ -39,6 +39,14 @@ function applyLook() {
   readPictures();
   dressCrowds();
   resizeView();
+  buildPrograms();
+}
+// Builds every drawing program now, in the menu, and not in the middle of a fight. Drawing into a picture first needs other programs.
+function buildPrograms() {
+  if(!viewReady) return;
+  if(look.depth) renderer.setRenderTarget(deep.picture);
+  renderer.compile(scene,camera);
+  renderer.setRenderTarget(null);
 }
 // Slow for a few seconds: give up a little beauty at a time, so the game stays smooth.
 function drawLess() {

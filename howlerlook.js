@@ -65,7 +65,7 @@ const howlLook={ dyes:hue(0x7e8478,0x4a5038,0x35382c,0x1d1b19,0x1c1a18,0x3a4a50)
   sizes:{[B.chest]:[1.22,1.04,1.18],[B.hips]:[1.12,1,1.12],[B.head]:[1,1,1],[B.armL]:[1.25,1.05,1.25],[B.armR]:[1.25,1.05,1.25],[B.foreL]:[1.35,1.06,1.35],[B.foreR]:[1.35,1.06,1.35],[B.thighL]:[1.15,1,1.15],[B.thighR]:[1.15,1,1.15]} };
 function animateHowler(z,dt,time,falling=0) {
   const pose=poseOf(z), size=SETTINGS.zombies.howler.size, does=falling?"dead":z.does, u=z.whole?clamp01(1-z.t/z.whole):0, b=falling?null:bunkerNow(), fed=b?speakersLeft(b)>0:false;
-  follow(pose,z,dt,does==="fly"?26:10);
+  follow(pose,z,dt,does==="fly"?26:10,falling||does==="fly"||does==="leap"?0:FIGURE_SCALE*size);
   const go=(name,to,quick=9)=>pose[name]=(pose[name]??to)+(to-(pose[name]??to))*(1-Math.exp(-dt*quick));
   const breath=Math.sin(time*1.9), shake=Math.sin(time*37), sway=Math.sin(pose.phase), just=does==="rest" && z.t>z.whole-.4;
   // stoop, arms at the shoulder, arms out, crouch, head, elbows
@@ -81,7 +81,9 @@ function animateHowler(z,dt,time,falling=0) {
   for (const s of sides) { const side=s>0?"L":"R", hit=does==="walk"?-.45*s*sway:0;
     bend(B["arm"+side],arm+hit+.06*breath,0,s*out); bend(B["fore"+side],elbow+.08*Math.sin(time*2.3+s),0,does==="stunned"?-s*.5:0); }
   const hop=does==="fly"?Math.sin(u*Math.PI)*1.5:0;
-  placeBones(bends,howlLook.sizes,hipMove.set(0,lift,0));
+  hipMove.set(0,lift,0);
+  if (pose.feet) plantLegs(pose,howlLook.sizes,hipMove);
+  placeBones(bends,howlLook.sizes,hipMove);
   const root=falling?rootAt(z,pose.yaw,FIGURE_SCALE*size,.24*Math.min(1,falling*2)*size,-1.4*smoother(clamp01(falling*1.2))):rootAt(z,pose.yaw,FIGURE_SCALE*size,hop), fade=falling?clamp01((falling-2.2)/1.4):0;
   if (fade>=1) return;
   drawFigure("dead1",root,{dyes:howlLook.dyes,parts:0,flash:(z.flinch||0)*(fed?.4:1.6),fade});

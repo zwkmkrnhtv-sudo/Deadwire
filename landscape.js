@@ -129,12 +129,14 @@ const NO_SHADOW=new Set(["redBerries","mushrooms","rig","frameRig","rockWeeds","
 function batchFor(kind,room=128) {
   let batch=batches.get(kind);
   if(!batch) {
-    batch=new THREE.InstancedMesh(geometryOf(kind),materialOf(paintFor(kind)),room);
-    batch.paintName=paintFor(kind);
-    batch.castShadow=!NO_SHADOW.has(kind);
+    const base=kind.replace("~","");
+    batch=new THREE.InstancedMesh(geometryOf(kind),materialOf(paintFor(base)),room);
+    batch.paintName=paintFor(base);
+    batch.castShadow=!NO_SHADOW.has(base);
     batch.receiveShadow=!["halo","flash","flame","warmth","lightPool","bullet","contact","contactBox","lampGlow"].includes(kind);
     batch.frustumCulled=false;
     batch.count=0;
+    batch.heavy=!kind.endsWith("~") && batch.paintName==="paint" && cornersOf(batch.geometry)>2100 && longestSide(batch.geometry)<3.2;      // never a house: its windows would melt
     batch.renderOrder=kind==="pitMouth"?-1:kind.startsWith("contact")?1:kind==="warmth"||kind==="lightPool"?2:kind==="halo"||kind==="flash"||kind==="flame"?3:0;
     batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     batches.set(kind,batch);
@@ -142,8 +144,19 @@ function batchFor(kind,room=128) {
   }
   return batch;
 }
+// Things with very many corners have a light shape for when they stand further away.
+let leanMade=-1;
+const leanFrom={Low:5,Medium:9,High:16,Ultra:30};
 function addMatrix(kind,matrix) {
-  const batch=batchFor(kind);
+  let batch=batchFor(kind);
+  if (batch.heavy) {
+    const e=matrix.elements, far=leanFrom[look.level];
+    if ((e[12]-shared.hero.value.x)**2+(e[14]-shared.hero.value.z)**2>far*far) {
+      const light=batches.get(kind+"~");
+      if (light) batch=light;
+      else if (leanMade!==shared.clock.value) { leanMade=shared.clock.value; batch=batchFor(kind+"~"); }      // one new shape in a picture, the others wait
+    }
+  }
   if(batch.count>=batch.instanceMatrix.count) {            // full: make room for twice as many
     const bigger=new THREE.InstancedBufferAttribute(new Float32Array(batch.instanceMatrix.array.length*2),16);
     bigger.array.set(batch.instanceMatrix.array);
