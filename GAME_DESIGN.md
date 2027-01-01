@@ -12,7 +12,9 @@
 - Later the headquarters can move, and the radio with it. Hordes go to the active headquarters. The old place stays.
 - Ordinary supplies matter (nails, tape, bulbs, tools). What you find depends on the place.
 - Technology is industrial machines and mechanical frames. Blueprints and finds unlock it, not only heaps of scrap.
-- The game has no end.
+- The game has no end, except in Hardcore.
+- Dying (Jan 1, WORLD.md): the world's mode says whether you come back (Normal, Hardcore), its penalty what you lose (nothing, the backpack, everything you carry and wear). Both are set when the world is made and have nothing to do with difficulty. The world itself never pays for a death.
+- The world becomes kilometers wide, with regions that each look different and give you a reason to go.
 
 **Changed by this:** zombie control comes after the first horde (before 0.19 it needed the town's amplifier first).
 

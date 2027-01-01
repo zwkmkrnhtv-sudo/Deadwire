@@ -307,7 +307,8 @@ function tellPlayer(event) {
   if (type==="warning") say("Horde in "+SETTINGS.warningSeconds+" seconds"+(newTonight().length?" · New: "+newTonight().map(k=>KIND_NAMES[k]).join(", "):""));
   if (type==="night") say(hordeDay()?"The horde is here":"Nightfall");
   if (type==="dawn") { if (!hordeReport()) say("Day "+game.day); writeSave(); }
-  if (type==="down") say("Knocked out");
+  if (type==="down") { letGo(); closeMenu(); writeSave(); }
+  if (type==="dead") showDeath();
   if (type==="lost") { letGo(); closeMenu(); showScreen("lost",""); }
 }
 
@@ -339,7 +340,7 @@ function drawBars(dt) {
   el("hordeBox").classList.toggle("near",hordeDay());
   const home=baseSpot(), far=farTo(home.x,home.z);
   drawCrewChip();
-  setText("way",far>14?`Home ${arrowTo(home.x,home.z)} ${Math.round(far)} m · ${walkText(far)}`:"");
+  setText("way",exitText()||far>14?exitText()||`Home ${arrowTo(home.x,home.z)} ${Math.round(far)} m · ${walkText(far)}`:"");
   const item=localAction(), inHand=ITEMS[input.tool];
   setText("task",game.swing?"":game.jobs[0]?itemName(game.jobs[0].key)+" · "+Math.ceil(game.jobs[0].left)+" s":item?.planted?"Crop "+Math.floor(item.growth*100)+"%":"");
   setBar("swingBar",game.swing?1-game.swing/swingTime():0);

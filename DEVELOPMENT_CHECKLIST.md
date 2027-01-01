@@ -21,6 +21,15 @@
 - [x] Priority 5: power, conveyors, machines, powered lights, larger groups through control masts, companions that repair (0.37)
 - [ ] Priority 6: more places, vehicles, several settlements
 
+## The bigger world (WORLD.md)
+
+- [x] Death settings, Normal and Hardcore, the death screen, old saves (0.48)
+- [x] Front doors seen from inside, in every kind of building (0.48)
+- [ ] The world in kilometers: loading, regions, roads, towns, places to settle
+- [ ] The map: zoom, names, fog, distances
+- [ ] Long trips, hordes and companions across it, speed
+- [ ] Graphics, second look
+
 ## The overnight overhaul (OVERNIGHT.md, 0.26 to 0.47)
 
 - [x] Graphics: light, materials, interiors, player, infected, companions' gear, outdoors, buildings, camera

@@ -1,6 +1,6 @@
 # DEADWIRE: HORDE PROTOCOL: rules for the AI
 
-Read this whole file before you change anything. Then read `DIRECTION.md` and `PROPERTIES.md`: the owner's own words, and the source of truth for what the game becomes.
+Read this whole file before you change anything. Then read `DIRECTION.md`, `PROPERTIES.md` and `WORLD.md`: the owner's own words, and the source of truth for what the game becomes.
 
 ## The game
 A 3D browser survival game. Gather wood, stone and scrap to fortify and repair your house.
@@ -38,6 +38,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `world.js` | The land: hills, roads, old places, what grows where, walls you bump into |
 | `inventory.js` | Backpack, clothes, storage, wear |
 | `rules.js` | The day, the hordes, the hero, the zombies |
+| `death.js`, `endscreen.js` | Dying: modes, penalties, coming back, statistics. Their screens, and the cards on New game |
+| `exits.js` | How front doors look from inside, and the line that shows the way out |
 | `walls.js` | Palisades that join up, house walls on edges, upgrades of the house |
 | `places.js` | The farm, the town, the radio and its signals, things there is only one of, the way home |
 | `blueprints.js` | Floor plans of all buildings as text: rooms, doors, stairs, things to search, furniture |

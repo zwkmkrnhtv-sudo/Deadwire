@@ -78,7 +78,7 @@ function updateRam(z,dt,{b,hero,dx,dz,far,turn,inRoom,angry}) {
 }
 function bossHits(z,damage,push) {
   const hero=game.hero, b=bunkerNow(), dx=hero.x-z.x, dz=hero.z-z.z, far=Math.hypot(dx,dz)||1;
-  hurtHero(damage*game.rules.enemies);
+  hurtHero(damage*game.rules.enemies,z?.kind);
   if (hero.resting>0 || !b) return;
   for (let i=0;i<8;i++) {                // thrown back, but never into a wall
     const x=hero.x+dx/far*push/8, nz=hero.z+dz/far*push/8;

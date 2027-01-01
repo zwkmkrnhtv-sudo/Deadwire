@@ -18,8 +18,10 @@ function statusSave(text) {
   el("saveStatus").textContent=text;
   if (playing && !panel) say(text);
 }
-const newest=()=>Object.entries(records).filter(([,r])=>r.state).sort((a,b)=>b[1].date-a[1].date)[0];
+const newest=()=>Object.entries(records).filter(([key,r])=>r.state && !endOf(key[0])).sort((a,b)=>b[1].date-a[1].date)[0];
 const inPlace=n=>["manual","auto","prev"].map(kind=>[kind,records[n+"/"+kind]]).filter(([,r])=>r);
+// A Hardcore world that has ended: its last record. The others of that world can't be played any more.
+const endOf=n=>inPlace(n).find(([,r])=>r.over);
 const freePlace=()=>{ for (let n=1;n<=SLOTS;n++) if (!inPlace(n).length) return n; return 0; };
 
 function initSaves(done) {
@@ -79,11 +81,11 @@ function store(entries,then,fail) {
   } catch (error) { console.error(error); fail?.(error); }
 }
 function recordOf(state=game,date=Date.now(),picture="") {
-  return { version:STATE_VERSION, date, picture, name:state.name||"", day:state.day, difficulty:state.difficulty,
+  return { version:STATE_VERSION, date, picture, name:state.name||"", day:state.day, difficulty:state.difficulty, mode:state.mode, over:!!state.over,
     played:Math.round(state.played||0), state:packGame(state) };
 }
 function writeSave(kind="auto") {
-  if (!db || !started || game.phase==="lost") return;
+  if (!db || !started || game.phase==="lost" || game.over && endOf(place)) return;
   saveClock=0;
   const key=place+"/"+kind, last=records[key], record=recordOf(game,Date.now(),kind==="manual"?snapshot():last?.picture||snapshot());
   const put={[key]:record}, older=records[place+"/prev"];
@@ -107,6 +109,8 @@ function snapshot() {
 }
 
 function loadRecord(key) {
+  const end=endOf(key[0]);
+  if (end) key=key[0]+"/"+end[0];
   const record=records[key];
   if (!record) return false;
   let state;
@@ -122,7 +126,7 @@ function loadRecord(key) {
   game=state;
   growLand();
   enterGame();
-  say("Day "+game.day);
+  if (game.hero.dead) showDeath(); else say("Day "+game.day);
   return true;
 }
 function beginNew(settings) {

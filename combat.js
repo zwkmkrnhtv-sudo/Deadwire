@@ -118,6 +118,7 @@ function hurtZombie(zombie,amount) {
   amount=zombie.boss?amount*bossTakes(zombie):throughArmor(zombie,amount);
   zombie.hp-=amount;
   if (zombie.hp>0) return happened("hit",zombie.x,zombie.z);
+  game.stats.down++;
   if(zombie.warden) game.wardenDown=true;
   if (zombie.boss) return bossBeaten(zombie);
   goesOff(zombie);

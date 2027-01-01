@@ -357,6 +357,7 @@ function drawHouse(house,hero,dt) {
   for (let l=0;l<level;l++) { show(l,"shell"); if (l===0) doorsOf(0); }
   if (level>0) { show(level-1,"floor"); show(level-1,"low"); }
   show(level,"floor"); show(level,"low"); doorsOf(level,false);
+  if (!level && plan.plan.look!=="cabin0") drawExits(house,base,seen);
   darkenHouse(house,level,base+level*STOREY);
   for (const side of "NESW") { const [a,b]=SIDE_WAY[side]; if (!(towardEye(a,b)>.35)) show(level,side); }
   const lx=at-ox, lz=hero.z-oz;

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.48: What dying means, and the way out (Jan 1)
+
+**New**
+- When you start a world you choose what dying costs: keep everything, lose your inventory only, or lose everything. The screen says what each one does.
+- Game mode: Normal or Hardcore. In Hardcore you have one life. It asks once more before it starts, and when it ends you see what you did. The world stays under Saves, marked as ended.
+- A new screen when you die: who got you, days, major hordes, places, companions, and what you keep and lose. Respawn brings you back at your headquarters. Until you press it, everything waits.
+- Dying never touches buildings, storage, research, companions, machines, the clock or the next horde. Phase cores are never lost, since they can't be found twice.
+- From inside, every front door is easy to find: it keeps its frame when the wall is cut away, a mat lies in front of it, shops and halls have a green exit sign, and a small arrow hangs over a closed one. In a room without a way out, the line at the top says where it is.
+
+**Changed**
+- Being knocked out used to last four seconds and cost nothing. Older worlds still lose nothing when you die.
+
+**Tests**
+- Both modes and all three penalties, loading while you lie there, a world from 0.47, and going in and out of all 25 buildings with the camera on each side.
+
 ## 0.47: The same night for everyone (Jan 1)
 
 **Fixed**
