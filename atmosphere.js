@@ -72,7 +72,7 @@ const HOURS={
   day:    {sun:0xffedd0, power:5.0, sky:0xb6cbe2, ground:0x8c7c60, fill:2.35, air:0xa3b0b4, mist:.08, wind:1.1},
   dawn:   {sun:0xffcf9e, power:4.8, sky:0xbcc0cf, ground:0x867459, fill:2.7,  air:0xb8a892, mist:.32, wind:.7},
   sunset: {sun:0xffb47c, power:5.8, sky:0xb9b2be, ground:0x86705a, fill:2.6,  air:0xb8987a, mist:.14, wind:1.1},
-  night:  {sun:0x7aaeff, power:4.2, sky:0x3f78d8, ground:0x2a5078, fill:4.1,  air:0x12243f, mist:.15, wind:.8},
+  night:  {sun:0x7aaeff, power:3.7, sky:0x4a7cd0, ground:0x2a4a6c, fill:2.9,  air:0x12243f, mist:.15, wind:.8},
 };
 for(const hour of Object.values(HOURS)) for(const key of ["sun","sky","ground","air"]) hour[key]=new THREE.Color(hour[key]);
 const air={sun:new THREE.Color(),sky:new THREE.Color(),ground:new THREE.Color(),air:new THREE.Color(),power:0,fill:0,mist:0,wind:0};

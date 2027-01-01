@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40: Seeing them come (Jan 1)
+
+**Fixed**
+- At night the infected, your companions and you stand out clearly from the ground again, and the ground itself is a little darker.
+
 ## 0.39: Moonlight (Jan 1)
 
 **New**
