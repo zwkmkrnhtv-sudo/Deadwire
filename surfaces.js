@@ -215,7 +215,10 @@ const HAZE=`#include <opaque_fragment>
   float lit=dot(gl_FragColor.rgb,vec3(.3,.55,.15));
   gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(lit)*vec3(.76,.97,1.34),dark*.6*(1.-smoothstep(.06,.5,lit)));
   float hazeDepth=smoothstep(hazeSpan.x,hazeSpan.y,length(vViewPosition));
-  float low=mist.a*exp(-max(0.,vWorld.y+1.6)*.42)*smoothstep(7.,34.,length(vWorld.xz-hero.xz));
+  // Mist lies on the ground in banks that drift, about as high as a man. Roofs and treetops look out of it.
+  vec2 bank=vWorld.xz*.062+clouds.xy*2.6;
+  float banks=.5+.5*sin(bank.x+1.9*sin(bank.y*.8))*sin(bank.y*1.2+1.5*sin(bank.x*.9))+.22*sin(bank.x*3.1+bank.y*2.3+1.8*sin(bank.y*1.7));
+  float low=min(.93,mist.a*1.25)*exp(-max(0.,vWorld.y-hero.y+.7)*.5)*smoothstep(1.5,19.,length(vWorld.xz-hero.xz))*(.34+.8*clamp(banks,0.,1.));
   gl_FragColor.rgb=mix(gl_FragColor.rgb,mist.rgb,1.-(1.-low)*(1.-hazeDepth*hazeDepth*.94));`;
 
 function patch(material,key,change) {
