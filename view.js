@@ -59,7 +59,7 @@ function setUpView(canvas) {
     lampPool.push(lamp);
     scene.add(lamp);
   }
-  houseGlow = new THREE.PointLight(0xffc078, 0, 17, 1.5);
+  houseGlow = new THREE.PointLight(0xffc078, 0, 21, 1.5);
   houseGlow.position.set(0,2.5,4.2);
   scene.add(houseGlow);
   setUpDust();
@@ -145,7 +145,7 @@ function drawGame(dt, time, input) {
   if (flat) return;
   moveCamera(dt);
   const inside=homeInterior(flatX(hero.x),hero.z), here={x:flatX(hero.x),z:hero.z}, below=levelOf(hero.x)<0;      // here: where you see yourself
-  houseGlow.position.z=inside?-2:3.5;
+  houseGlow.position.z=inside?-2:4.2; houseGlow.position.y=inside?2.5:2.7;
   recoil=Math.max(0,recoil-dt);
   clearCrowds();
   countCloseUp();
