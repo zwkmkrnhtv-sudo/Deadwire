@@ -15,7 +15,7 @@ function makeFolk(saved={}) {
   const people=[], known=saved.people||{}, number=(v,or)=>Number.isFinite(v)?v:or;
   const add=(id,group,name,model,role,weapon,more)=>{
     const s=known[id]||{}, maxHp=role==="boss"?130:role==="raider"?85:role==="guard"?130:100;
-    people.push({id,group,name,model,role,weapon,maxHp,hp:Math.min(maxHp,number(s.hp,maxHp)),gone:number(s.gone,0),met:number(s.met,0),asked:number(s.asked,0),fed:number(s.fed,0),look:folkNumber(id)%99991,x:0,z:0,angle:0,act:"stand",awake:false,wait:0,mind:0,scan:0,path:[],...more});
+    people.push({id,group,name,model,role,weapon,maxHp,hp:Math.min(maxHp,number(s.hp,maxHp)),gone:number(s.gone,0),down:Math.max(0,Math.min(FOLK.down,number(s.down,0))),met:number(s.met,0),asked:number(s.asked,0),fed:number(s.fed,0),look:folkNumber(id)%99991,x:0,z:0,angle:0,act:"stand",awake:false,wait:0,mind:0,scan:0,path:[],...more});
   };
   for (const camp in LIVES) for (const [name,model,role,weapon,days,night] of LIVES[camp]) add(camp+":"+name,camp,name,model,role,weapon,{camp,days,night});
   for (const band in BANDS) BANDS[band].people.forEach(([name,model,role,weapon],slot)=>add(band+":"+name,BANDS[band].group,name,model,role,weapon,{band,slot}));
@@ -29,7 +29,7 @@ const readStalls=all=>Object.fromEntries(Object.entries(all||{}).filter(([,v])=>
 function packFolk(f) {
   if (!f) return undefined;
   const keep=(all,keys)=>Object.fromEntries(Object.entries(all).map(([k,v])=>[k,Object.fromEntries(keys.filter(q=>v[q]).map(q=>[q,typeof v[q]==="number"?Math.round(v[q]*10)/10:v[q]]))]).filter(([,v])=>Object.keys(v).length));
-  return {people:keep(Object.fromEntries(f.people.map(p=>[p.id,{...p,hp:p.hp<p.maxHp?Math.max(1,p.hp):0}])),["hp","gone","met","asked","fed"]),bands:keep(f.bands,["at","way"]),groups:keep(f.groups,["standing","met","day","today","healed"]),units:keep(f.units,["truce","grudge","spared"]),beaten:f.beaten,deals:f.deals,saved:f.saved,tales:f.tales,stalls:f.stalls,rumors:f.rumors};
+  return {people:keep(Object.fromEntries(f.people.map(p=>[p.id,{...p,hp:p.hp<p.maxHp?Math.max(1,p.hp):0}])),["hp","gone","down","met","asked","fed"]),bands:keep(f.bands,["at","way"]),groups:keep(f.groups,["standing","met","day","today","healed"]),units:keep(f.units,["truce","grudge","spared"]),beaten:f.beaten,deals:f.deals,saved:f.saved,tales:f.tales,stalls:f.stalls,rumors:f.rumors};
 }
 
 // ---------- Where somebody belongs at this hour ----------
@@ -85,7 +85,7 @@ function scanFolk() {
   raidersNear=folkNear.filter(p=>isRaider(p.group) && standingFolk(p) && f.units[unitOf(p)].angry);
 }
 function wakeFolk(p,at) {
-  Object.assign(p,{awake:true,x:at.x,z:at.z,angle:Math.atan2(at.lookX-at.x,at.lookZ-at.z),act:at.act,path:[],plan:null,down:0,blow:0,aiming:false,flinch:0,mind:0});
+  Object.assign(p,{awake:true,x:at.x,z:at.z,angle:Math.atan2(at.lookX-at.x,at.lookZ-at.z),act:at.act,path:[],plan:null,down:p.down>0?p.down:0,blow:0,aiming:false,flinch:0,mind:0});
   if (p.act!=="sit" && !crewClear(p.x,p.z)) stepClear(p,.32);
 }
 function stepFolk(p,dt) {
@@ -99,7 +99,7 @@ function stepFolk(p,dt) {
   }
   if (p.stun>0) { p.stun-=dt; p.blow=0; p.draw=0; p.aiming=false; p.act="guard"; return; }        // a good hit stops them for a moment
   if (p.blow>0) { const was=p.blow; p.blow=Math.max(0,p.blow-dt/.62); if (was>.5 && p.blow<=.5) landFolkBlow(p); }
-  if ((p.mind-=dt)<=0) { p.mind=FOLK.think*(.85+.3*(p.look%7)/7); p.plan=decide(p); }
+  if ((p.mind-=dt)<=0 || !p.plan) { p.mind=FOLK.think*(.85+.3*(p.look%7)/7); p.plan=decide(p); }
   const plan=p.plan;
   p.aiming=false;
   if (p.band && plan.what!=="home") game.folk.bands[p.band].held=.6;      // nobody is left behind
@@ -379,7 +379,7 @@ function giveFood(p) {
   return earn(p.group,PEOPLES[p.group].kind==="shy"?9:6)||.5*(g.standing<100);
 }
 // A doctor sees you once a day, for nothing.
-const canHeal=p=>p.role==="medic" && game.folk.groups[p.group].healed!==game.day && game.hero.hp<SETTINGS.hero.hp-1;
+const canHeal=p=>p.role==="medic" && standingFolk(p) && p.hp>p.maxHp*.3 && game.folk.groups[p.group].healed!==game.day && game.hero.hp<SETTINGS.hero.hp-1;
 function healAt(p) {
   if (!canHeal(p)) return false;
   game.folk.groups[p.group].healed=game.day; game.hero.hp=SETTINGS.hero.hp; happened("eat",game.hero.x,game.hero.z);

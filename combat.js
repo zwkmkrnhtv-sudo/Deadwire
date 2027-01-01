@@ -110,7 +110,8 @@ function stopsArrow(x,z,high=0) {
   if (node && (node.kind==="tree" || high<.6)) return node;
   if (siteWall(x,z) && !(high>1 && blocksNear(x,z).some(([a,b,w,d])=>Math.min(w,d)<.3 && Math.abs(x-a)<w && Math.abs(z-b)<d))) return "site";       // over a fence, not through it
   const piece=high>1?null:solidAt(x,z,.03);
-  return piece && piece!=="house" && STOPS.has(piece.kind)?piece:null;
+  if (piece==="house") return homeWall(x,z,0) && (!homeFurniture(x,z,0) || Math.abs(x)>2.6 || z>2.6 || z< -6.6)?piece:null;      // the cabin's own walls and its door, not the table
+  return piece && STOPS.has(piece.kind)?piece:null;
 }
 const heightOf=bullet=>bullet.up?bullet.up*Math.max(0,bullet.left)/bullet.whole:0;
 // The first spot on the way where it sticks, or nothing.

@@ -66,6 +66,31 @@ function testFound({test,expect,run,still,freshGame,oneZombie}) {
       expect(game.drops.length<=drops && JSON.stringify(game.folk.groups)===standing,back+": it paid twice");
     }
   });
+  // ---------- From 0.64 ----------
+  test("A nearly broken hammer wears out with its last blow, wherever you put it meanwhile",()=>{
+    const swing=more=>{ field(); game.slots[0]={...newStack("hammer"),life:.4}; const z=stand(0,9.4,"big"); updateAttack(1/60,aim({shooting:true})); more(); for (let i=0;i<80;i++) updateAttack(1/60,aim()); return [999-z.hp,[...game.slots,...game.chest.slots,...game.drops.flatMap(d=>d.slots)].filter(s=>s?.key==="hammer")]; };
+    for (const [what,more] of Object.entries({ "left alone":()=>{}, moved:()=>moveStack(0,9), sorted:()=>{ moveStack(0,20); sortSlots(game.slots,SETTINGS.belt); }, stored:()=>sendStack(0,game.slots,game.chest.slots), "dropped and picked up":()=>{ dropStack(0); takeDrop(game.drops.at(-1)); } })) {
+      const [harm,all]=swing(more); expect(harm>0,what+": the blow never landed"); expect(all.length===1 && all[0].life===0,what+": it still has "+all[0]?.life);
+    }
+  });
+  test("The cabin's own walls and its closed door stop arrows, and nothing aims through them",()=>{
+    const shot=(x,z,tx,tz)=>{ game.zombies=[]; game.bullets=[]; const foe=stand(tx,tz); shoot(x,z,Math.atan2(tx-x,tz-z),20,16,0,"arrow"); for (let i=0;i<60;i++) updateBullets(1/60); return foe.hp<999; };
+    for (const gun of ["bow","pistol"]) {
+      field(0,1); game.slots[0]=newStack(gun); game.doorOpen=false; expect(!shot(0,1,0,7),"through the closed door"); expect(!nearestFoe(12),gun+" aims through the closed door");
+      game.doorOpen=true; expect(shot(0,1,0,7),"the open door stops it"); expect(nearestFoe(12),gun+" doesn't aim through the open door");
+      expect(!shot(0,0,8,0),"through the side wall"); expect(!nearestFoe(12),gun+" aims through the side wall"); game.hero.x=8; game.hero.z=0; expect(!shot(8,0,0,0),"from outside through the side wall");
+    }
+  });
+  test("A medic who was beaten down gets up again, and heals nobody before that",()=>{
+    field(); const medics=game.folk.people.filter(p=>p.role==="medic"); expect(medics.length,"there are no medics");
+    for (const p of medics) for (const how of ["now","after a save"]) {
+      freshGame(); let q=game.folk.people.find(o=>o.id===p.id); game.phase="day"; game.elapsed=60; const at=belongs(q); Object.assign(game.hero,{x:at.x+2,z:at.z,hp:50,safe:1e9}); growLand(); updateFolk(.02); expect(q.awake,q.name+" is not there");
+      hurtFolk(q,999,"test"); expect(q.down>0,q.name+" stands"); expect(!canHeal(q),q.name+" heals lying down"); expect(folkInReach()?.who!==q,"you can talk to "+q.name+" lying down");
+      if (how!=="now") { game=unpackGame(packGame()); q=game.folk.people.find(o=>o.id===p.id); updateFolk(.02); expect(q.down>20 && !canHeal(q) && !healAt(q),q.name+" stands up because of a save, hp "+q.hp+", down "+q.down); }
+      for (let i=0;i<60*50 && q.down>0;i++) updateFolk(1/60);
+      expect(!(q.down>0) && q.hp>=q.maxHp*.5,q.name+" never gets up"); game.hero.hp=50; expect(canHeal(q),q.name+" does not heal any more");
+    }
+  });
 }
 // Onyx's list of January 1, second half: menus, plans and what stays on the screen.
 function testFoundMore({test,expect,freshGame}) {

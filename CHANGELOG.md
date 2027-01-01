@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.65.1: Four more from Onyx (Jan 1)
+
+Each was tried out first with a test that failed, then fixed.
+- A nearly broken hammer wears out with its last blow, also when you move, sort, store or drop it in the middle of the swing.
+- The cabin's own walls and its closed front door stop arrows and rounds, and your bow no longer turns to somebody behind them.
+- A medic who was beaten down gets up again without errors.
+- A medic who lies on the ground heals nobody, and stays down for as long as before when you load a save.
+
 ## 0.65.0: Guns you make your own (Jan 1)
 
 Stage 1 of Arsenal and industry (ARSENAL.md). You still start with nothing but the axe in the cabin.
