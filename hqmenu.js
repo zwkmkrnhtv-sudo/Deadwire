@@ -29,7 +29,7 @@ function claimHTML() {
   const facts=[["Type",a.kind],["Where",a.region.name+", "+a.region.type.toLowerCase()],["Floors",a.floors-(a.cellar?1:0)+(a.cellar?" and a cellar":"")],["Rooms",a.rooms.map(([n,k])=>k>1?k+" × "+n.toLowerCase():n.toLowerCase()).join(", ")],["Condition",a.condition+"%"],["Land",`${Math.round(land.x1-land.x0)} by ${Math.round(land.z1-land.z0)} m`]];
   return `<div class="property ${mine?"mine":""}"><h3>${clean(a.name)}<em>${mine?"Yours":"Nobody's"}</em></h3><dl>${facts.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><p class="facts">${a.region.good}</p>
     ${mine?"":`<p class="needs">${a.needs.map(([text,done])=>`<span class="${done?"done":""}">${done?"✓":"○"} ${text}</span>`).join("")}</p><small>${needsHTML(claimCost())} · With ${toolsHTML(CLAIM.tools)}</small>${no==="Need more"?lookFor(claimCost()):""}`}
-    ${mine?moreLandHTML(house.name):""}
+    ${mine?moreLandHTML(house.name)+storyHTML(house):""}
     <div class="row big">${mine?"":`<button data-act="claim" ${no?"disabled":""}>${no && no!=="Need more"?no:"Claim it"}</button>`}<button data-act="land">Show its land</button></div></div>`;
 }
 // Open land you marked with a post.
@@ -45,6 +45,12 @@ function moreLandHTML(id) {
   if (!cost) return `<p class="facts">Its land is as big as it gets.</p>`;
   const l=landOf(id,game.homes[id].reach+1);
   return `<button class="entry" data-act="moreLand" ${no?"disabled":""}><span><b>More land: ${Math.round(l.x1-l.x0)} by ${Math.round(l.z1-l.z0)} m</b><small>${no && no!=="Need more"?no:needsHTML(cost)}</small></span></button>`;
+}
+// Another floor on top.
+function storyHTML(house) {
+  if (house.home || !canGrowUp(house)) return "";
+  const no=whyNotRaise(house), things=no && no!=="Need more"?[]:stairSpot(house).things, names=things.map(t=>partInfo({type:"stuff",item:t.item}).name.toLowerCase());
+  return `<button class="entry" data-act="raise" ${no?"disabled":""}><span><b>Another floor on top</b><small>${no && no!=="Need more"?no:needsHTML(storyCost(house))}</small>${names.length?`<small>Makes way for the stairs: ${names.join(", ")}</small>`:""}</span></button>`;
 }
 // What a finished room needs, and what it gives. Shown above the furniture in the build menu.
 function roomsHTML() {

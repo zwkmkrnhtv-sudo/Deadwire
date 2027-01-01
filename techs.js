@@ -21,6 +21,7 @@ const TECHS = {
   Portable:{ name:"Portable communications", branch:"Settlement", about:"Build a radio station on your own land. It works like the radio in your cabin.", cost:{cable:4,circuit:1,papers:1}, needs:["Settling"] },
   Relocation:{ name:"Settlement relocation", branch:"Settlement", about:"Make another property your headquarters. The hordes follow you there.", cost:{plank:20,cable:2,papers:2}, needs:["Portable","Control"] },
   Traps:{ name:"Trap making", branch:"Construction", about:"Jaw traps, swinging logs and fire trenches.", cost:{wood:25,scrap:10}, needs:["Survival"] },
+  Storeys:{ name:"Advanced construction", branch:"Settlement", about:"Put another floor on top of a building that is yours, with stairs up to it.", cost:{plank:30,nails:40,steel:8,manual:1}, needs:["Expansion","Renovation"] },
   Logistics:{ name:"Settlement logistics", branch:"Settlement", about:"Companions with a carrier harness bring goods from one of your places to another.", cost:{plank:20,rope:4,papers:2}, needs:["Settling","Worker"] },
   Grid:{name:"Settlement power",branch:"Electricity",about:"Solar racks, wood generators and battery banks. Power links automatically within ten metres.",cost:{scrap:18,circuit:1,manual:1},needs:["Machines"]},
   Recycling:{name:"Stone and scrap works",branch:"Manufacturing",about:"A stone crusher and a recycling machine.",cost:{steel:4,bearing:2,manual:1},needs:["Grid"]},

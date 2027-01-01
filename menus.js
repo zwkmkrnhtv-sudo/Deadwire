@@ -268,6 +268,7 @@ const ACT={
   takeAll:()=>{ openBox.slots.forEach((_,i)=>sendStack(i,openBox.slots,game.slots)); chosen=null; },
   feed:()=>{ const wants=SETTINGS.pieces[openBox.kind].makes.flatMap(m=>Object.keys(m.needs)); let any=false; game.slots.forEach((s,i)=>{ if (s && wants.includes(s.key)) any=sendStack(i,game.slots,openBox.slots)||any; }); if (!any) note="You have nothing it can use."; chosen=null; },
   claim:()=>{ const house=buildingHere(), no=whyNotClaim(house); if (no) note=no; else if (claimHouse()) shownLand={id:house.name,left:14}; },
+  raise:()=>{ const house=buildingHere(); if (house && raiseHouse(house)) { closeMenu(); say("There are stairs up to a new floor"); } },
   moreLand:()=>{ const id=buildingHere()?.name||ownLandAt(game.hero.x,game.hero.z); if (growProperty(id)) shownLand={id,left:14}; },
   land:()=>{ const house=buildingHere()||{name:ownLandAt(game.hero.x,game.hero.z)}; if (house.name) { shownLand={id:house.name,left:14}; closeMenu(); say("Its land ends at the orange line"); } },
   cabin:()=>{ const no=whyNotHouse(); if (no) note=no; else if (upgradeHouse()) { closeMenu(); say(HOUSE_LEVELS[game.houseLevel].name+". "+HOUSE_LEVELS[game.houseLevel].gives); } },

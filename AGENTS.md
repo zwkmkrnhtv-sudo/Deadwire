@@ -58,6 +58,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `stance.js` | Walking, running, sneaking and how far you are noticed (`noticeNow`) |
 | `headquarters.js` | Where you live: `baseSpot()`, moving it (`moveBase`), and claiming buildings. Never write 0,0 for home, use `baseSpot()` or `HOME` |
 | `properties.js` | Land: regions, how far a property reaches (`landOf`), where you may build (`whyNotLand`), facts about a building (`aboutHouse`) |
+| `storeys.js` | Another floor on top of a claimed building, and where its stairs go (`stairSpot`, `raiseHouse`) |
 | `renovate.js` | Changing a claimed building: `partAt`, `partOptions`, `changePart`, and the plan made from it (`ownPlan`). A new wall, window, door or floor is one line in the lists at its top |
 | `renovatemenu.js`, `landlook.js` | The renovate panel, and the line where your land ends |
 | `homesmenu.js` | The menu of your places (`homeFacts`) and moving from there |

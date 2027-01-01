@@ -47,9 +47,9 @@ const NEW_ROOM="+";                      // the letter of squares you added
 const isChanged=(house,home)=>!!home && (!house.home || ["walls","floors","gone"].some(k=>home[k] && Object.keys(home[k]).length>0));
 let planCount=0;
 function ownPlan(house,home) {
-  const base=house.basePlan||house.plan, edgeKey=(i,j,side)=>side==="N"?i+","+(j-1)+",S":side==="W"?(i-1)+","+j+",E":i+","+j+","+side;
+  const base=raisedPlan(house.basePlan||house.plan,home.stories), edgeKey=(i,j,side)=>side==="N"?i+","+(j-1)+",S":side==="W"?(i-1)+","+j+",E":i+","+j+","+side;
   const doors=base.doors.map(d=>({...d})), plan={...base,doors,changed:true,front:base.doors.find(d=>d.type!=="door")};
-  plan.floors=base.floors.map(f=>({...f,edges:new Map([...f.edges].map(([k,e])=>[k,{...e}])),clutter:undefined,covers:new Map(),plan:{...f.plan,
+  plan.floors=base.floors.map(f=>({...f,edges:new Map([...f.edges].map(([k,e])=>[k,{...e}])),clutter:undefined,tight:undefined,covers:new Map(),plan:{...f.plan,
     stuff:f.plan.stuff.map((s,n)=>Object.assign([...s],{id:partId(f.level,"s"+n),auto:s.auto})).filter(s=>!home.gone?.[s.id] && (!s.auto || home.dressed)),loot:f.plan.loot.map((s,n)=>Object.assign([...s],{id:partId(f.level,"l"+n)})).filter(s=>!home.gone?.[s.id])}}));
   const more=Object.keys(home.added||{}).map(id=>id.slice(id.indexOf(":")+1).split(",").map(Number));
   if (more.length) {
