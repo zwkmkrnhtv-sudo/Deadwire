@@ -11,6 +11,8 @@ Stage 3 of Arsenal and industry (ARSENAL.md). You still start with nothing but t
 - **A new production page:** the power of each grid as a bar, every machine with what it is doing, what goes in and what comes out as pictures, and in plain words what it waits for. The same when you open a machine.
 - **Six technologies.** Deep drilling needs a survey from the hills of Halden, the storage network a folder from Kesterfield. A radio signal and a letter lead to each.
 - **One new part, the control unit,** for the big machines.
+- Fixed: a gun or a tool that you left in a machine came back new, without its parts, when a companion or a depot cleared the machine. It stays in there now until you take it.
+- **New tests:** eight thousand random moves with packs, stores, machines, belts, guns and saves, where nothing may vanish or double.
 - Fixed: your belts were drawn with the long assembly line from the factory in town, which stuck out on both sides.
 
 ## 0.66.0: Looking after yourself (Jan 1)
