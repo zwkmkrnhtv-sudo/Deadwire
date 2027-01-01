@@ -44,7 +44,8 @@ function talkHTML() {
 let pageShown=null;
 function openPage(tale) {
   const r=readPage();
-  pageShown={tale,lead:r?.name||pageShown?.tale===tale && pageShown.lead||""};
+  const same=pageShown?.game===game && pageShown.meet===game.meet && pageShown.tale===tale;      // another world has another way in its sketch
+  pageShown={tale,game,meet:game.meet,lead:r?.name||same && pageShown.lead||""};
   openMenu("Page");
   playSound("rustle");
 }

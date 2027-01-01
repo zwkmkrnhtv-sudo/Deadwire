@@ -1,6 +1,6 @@
 # Reads the MakeHuman data (CC0) and builds people from it.
 import gzip,struct,json,numpy as np
-A='/root/work/src/ara/package/assets/'
+import os; A=os.environ.get('MAKEHUMAN','./assets/')      # the MakeHuman data, see CREDITS.md
 def pack(f):
     d=gzip.decompress(open(A+f,'rb').read()); m=struct.unpack('<I',d[4:8])[0]; j=json.loads(d[8:8+m]); o=8+m; o+=(-o)%4
     T={'Uint32Array':'<u4','Float32Array':'<f4','Uint8Array':'u1','Uint16Array':'<u2'}

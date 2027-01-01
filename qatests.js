@@ -67,3 +67,33 @@ function testFound({test,expect,run,still,freshGame,oneZombie}) {
     }
   });
 }
+// Onyx's list of January 1, second half: menus, plans and what stays on the screen.
+function testFoundMore({test,expect,freshGame}) {
+  test("QA: plans count a toolbox that lies at headquarters",()=>{
+    freshGame();
+    const plan={kind:"cabin",key:"cabin"}, tools=planTools(plan), kind=tools.length?plan:{kind:"piece",key:Object.keys(SETTINGS.pieces).find(k=>SETTINGS.pieces[k].tools?.some(t=>IN_TOOLBOX.includes(t)))};
+    game.slots=emptySlots(30);
+    game.chest.slots[0]=newStack("toolbox");
+    Object.assign(game.hero,{x:300,z:300});
+    expect(planNeeds(kind).filter(n=>n.tool && IN_TOOLBOX.includes(n.key)).every(n=>n.own===1),"the toolbox has them all");
+  });
+  test("QA: Show me keeps the name you gave a pin",()=>{
+    freshGame(); game.pins=[]; game.tracking=0;
+    expect(markSpot(40,40) && trackedPin().name==="Pin 1","a pin"); changePin(1,"name","Our lake");
+    expect(markSpot(40.5,40,"Old Mill") && trackedPin().name==="Our lake","the same spot: "+trackedPin().name);
+    expect(markSpot(90,40,"Old Mill") && trackedPin().name==="Old Mill","a new one takes the name");
+  });
+  test("QA: everything in a room can be chosen where it is drawn",()=>{
+    freshGame(); let all=0, missed=[];
+    for (const h of HOUSES) for (const f of h.plan.floors) {
+      const floor=floorOf(h,f.level);
+      for (const item of floor.plan.stuff) {
+        const b=partBox(item); all++;
+        let hit=false;
+        for (const u of [0,-.85,.85,-.5,.5]) for (const v of [0,-.85,.85,-.5,.5]) hit||=partAt(h,h.ox+b.x+u*b.w+f.level*PAGE,h.oz+b.z+v*b.d)?.item===item;
+        if (!hit) missed.push(h.name+" "+item[0]);
+      }
+    }
+    expect(all>1500 && missed.length<all*.01,missed.length+" of "+all+": "+missed.slice(0,8).join(", "));
+  });
+}

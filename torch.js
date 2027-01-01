@@ -27,13 +27,14 @@ const torchWay=new THREE.Vector3();
 function drawTorch(hero,below,dt) {
   const worn=ITEMS[game.gear.extra?.key]?.light && !(hero.resting>0) && !hero.dead, want=worn?below?1:clamp01(night*1.3-.15):0;
   torchNow.on+=(want-torchNow.on)*(1-Math.exp(-dt*9));
-  const on=torchNow.on<.01?0:torchNow.on, yaw=poseOf(hero).yaw, x=flatX(hero.x), y=floorAt(hero.x,hero.z), sneaks=.35*(poseOf(hero).sneak||0);
+  const on=torchNow.on<.01?0:torchNow.on, yaw=poseOf(hero).yaw, x=flatX(hero.x), y=floorAt(hero.x,hero.z)+(towerOf(hero)?TOWER_UP:0), sneaks=.35*(poseOf(hero).sneak||0);
   torch.intensity=on*125;
   torch.shadow.needsUpdate=torch.castShadow && on>0;
   torchBeam.visible=on>0;
   if (!on) return;
   torch.position.set(x+Math.sin(yaw)*.3,y+1.9-sneaks,hero.z+Math.cos(yaw)*.3);
-  torch.target.position.set(x+Math.sin(yaw)*7,y+.35,hero.z+Math.cos(yaw)*7);
+  const far=towerOf(hero)?10:7;              // from a watchtower you light up the ground further away
+  torch.target.position.set(x+Math.sin(yaw)*far,y+.35-(towerOf(hero)?TOWER_UP:0),hero.z+Math.cos(yaw)*far);
   torchBeam.position.copy(torch.position);
   torchBeam.lookAt(torch.target.position);
   const thick=typeof weather==="undefined"?0:weather.fog+.5*weather.rain;

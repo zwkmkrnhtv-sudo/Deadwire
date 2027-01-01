@@ -7,11 +7,12 @@ const HERO_LOOKS={
   skin:hue(0xc99a76,0x8a5a3c,0xe0b594,0xa9744f,0x5f3d2a), hair:hue(0x3a2a1e,0x16120f,0x8a5a2c,0xb99a5e,0x6e6a63),
   coat:hue(0x5b5a40,0x6b5238,0x45525c,0x703f2e,0x484b48), trim:hue(0x7d4a30,0x94804e,0x4b7480,0x84847a,0x6e3026), legs:hue(0x545a60,0x6d6149,0x5c4d3a,0x34383a),
 };
+for (const key of ["coat","trim","legs"]) for (const c of HERO_LOOKS[key]) c.multiplyScalar(key==="trim"?.66:.8);      // worn for months
 const DEAD={
   skin:hue(0x988673,0x7f7668,0x9c9282,0x6f6052,0x8a7e74,0x8b8a74), hair:hue(0x2d2620,0x4a3a28,0x6b675e,0x1c1a18,0x7a5a38),
   coat:hue(0x5d6a72,0x7a4636,0x474c4b,0x8a8068,0x55613f,0x6a5648,0x9a9484,0x3f4a58,0x7c6a3c,0x5a3c40,0x4c5c58), legs:hue(0x3f4a58,0x5a4c3a,0x33363a,0x6b624c,0x4a4a40), boots:hue(0x2c2622,0x3d3228,0x1d1d1e),
 };
-for (const [list,much] of [[DEAD.skin,.56],[DEAD.coat,.58],[DEAD.legs,.72]]) for (const c of list) c.multiplyScalar(much);   // unwashed for months
+for (const [list,much] of [[DEAD.skin,.56],[DEAD.coat,.72],[DEAD.legs,.82]]) for (const c of list) c.multiplyScalar(much);   // unwashed for months
 let recoil=0;
 
 // ---------- Small tools for poses ----------
@@ -157,7 +158,7 @@ function holdTool(kind,[x,y,z,rx,ry,rz],oneHand,pose) {
 
 // ---------- The hero ----------
 
-const heroDyes=[], HERO_SIZE={[B.head]:[1.04,1.02,1.04],[B.chest]:[1.07,1,1.06],[B.footL]:[1.16,1.08,1.06],[B.footR]:[1.16,1.08,1.06]};
+const heroDyes=[], HERO_SIZE={[B.head]:[1.03,1.02,1.03]};
 const nothing=new THREE.Color(1,1,1);
 function heroLook(who=game.hero) {
   const l=who.style||{}, pick=(list,i=0)=>list[i%list.length];
@@ -294,18 +295,18 @@ function countCloseUp() {                // once a frame
   closeUp.count=0;
 }
 const zombieLooks=new WeakMap(), GUARD_CLOTH=hue(0x4d5640,0x575c46,0x434836), CLIMB_CLOTH=hue(0x3a4146,0x4a443c,0x2f3133), GAS_CLOTH=hue(0x6b5a38,0x4a4438);
+const DEAD_TALL={dead3:.955,dead7:.935,dead9:.965};      // the models are all built equally tall
 const DEAD_MODELS=["dead1","dead7","dead2","dead8","dead3","dead10","dead4","dead9","dead5","dead6"], HARD_HATS=hue(0xa8873a,0x8d8d84,0x5a6c78,0x7a3f30,0x4a5240,0x3c4048);
 function lookOf(actor) {
   let l=zombieLooks.get(actor);
   if (l) return l;
   const n=actor.look||1, pick=(list,k)=>list[Math.floor(n/k)%list.length];
-  const model=actor.kind==="big"?"brute":actor.kind==="runner"||actor.kind==="climber"?"runner":actor.kind==="gas"?["dead5","dead1"][n%2]:actor.kind==="guard"?["dead1","dead10","dead5"][n%3]:DEAD_MODELS[n%10];
-  const size=SETTINGS.zombies[actor.kind].size, bulk=.9+(n*5%13)/13*.27, tall=.9+(n%17)/17*.2;      // thin and heavy, short and tall
-  let sizes=null;
-  if (actor.kind==="big") sizes={[B.chest]:[1.16,1.02,1.16],[B.hips]:[1.08,1,1.08],[B.armL]:[1.2,1.03,1.2],[B.armR]:[1.2,1.03,1.2],[B.foreL]:[1.28,1.03,1.28],[B.foreR]:[1.28,1.03,1.28],[B.thighL]:[1.12,1,1.12],[B.thighR]:[1.12,1,1.12]};
-  else { const limb=1+(bulk-1)*.75; sizes={[B.chest]:[bulk*1.03,1,bulk*1.06],[B.hips]:[bulk*1.02,1,bulk*1.04],[B.armL]:[limb,1,limb],[B.armR]:[limb,1,limb],[B.thighL]:[limb,1,limb],[B.thighR]:[limb,1,limb]}; }
-  // Heads, arms and boots a little heavier than in life, so you can read them from above.
-  for (const [bone,size] of actor.kind==="big"?[[B.head,[1.1,1.06,1.1]]]:[[B.head,[1.09,1.05,1.09]],[B.foreL,[1.14,1,1.14]],[B.foreR,[1.14,1,1.14]],[B.footL,[1.3,1.15,1.12]],[B.footR,[1.3,1.15,1.12]]]) sizes[bone]=size;
+  const model=actor.kind==="big"?"brute":actor.kind==="runner"||actor.kind==="climber"?"runner":actor.kind==="gas"?["dead5","dead1"][n%2]:actor.kind==="guard"?"deadguard":DEAD_MODELS[n%10];
+  const size=SETTINGS.zombies[actor.kind].size, bulk=.95+(n*5%13)/13*.13, tall=(.93+(n%17)/17*.13)*(DEAD_TALL[model]||1);
+  // Thin and heavy comes from the body itself; this only adds a little, so no two of a kind are the same.
+  let sizes;
+  if (actor.kind==="big") sizes={[B.chest]:[1.06,1,1.06],[B.armL]:[1.06,1.03,1.06],[B.armR]:[1.06,1.03,1.06],[B.foreL]:[1.12,1.03,1.12],[B.foreR]:[1.12,1.03,1.12]};
+  else { const limb=1+(bulk-1)*.6; sizes={[B.chest]:[bulk,1,bulk],[B.hips]:[bulk,1,bulk],[B.armL]:[limb,1,limb],[B.armR]:[limb,1,limb],[B.thighL]:[limb,1,limb],[B.thighR]:[limb,1,limb],[B.head]:[1.03,1.02,1.03]}; }
   l={ parts:actor.kind==="walker" && n%5>1?0:2**PARTS.cap, model, sizes, scale:FIGURE_SCALE*size*(actor.kind==="walker"?tall:1), n,
     dyes:[pick(DEAD.skin,1),pick(DEAD.coat,3),pick(DEAD.legs,5),pick(DEAD.boots,2),pick(DEAD.hair,11),pick(HARD_HATS,5)],
     limp:actor.kind==="walker" && n%3===0?.55:0, arms:actor.kind==="runner"?"back":actor.kind==="big"?"heavy":["reach","hang","one","reach"][n%4], tilt:((n%9)-4)*.07 };

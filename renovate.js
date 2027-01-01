@@ -125,6 +125,16 @@ function touchesStairs(house,level,i,j) {
   return on(f?.hole) || !!f?.plan.stairs && on(house.plan.stairs.find(s=>s.level===level));
 }
 // The part closest to where you point: furniture, then a wall or the line between two squares, then the floor.
+// What lies flat or hangs on the wall has no size of its own to walk around, but you can still point at it: where each one is
+// really drawn, seen from its own spot. left, right, back, front.
+const LIES={ curtain:[-.09,.04,-.9,.9], bars:[-.95,.95,-.08,.08], stools:[-1.39,1.39,-.25,.25], rug:[-1.25,1.25,-.88,.88], braidedRug:[-1.1,1.1,-1.1,1.1], cartDown:[-.44,.55,-.54,.5], radiator:[-.53,.71,-.58,-.37],
+  shoePile:[-.55,.59,-.58,-.22], bagsLeft:[-.51,.55,-.58,-.12], paperDrift:[-.69,.7,-.73,.02], wallPipes:[-.45,.42,-.6,-.36], runner:[-.48,.48,-1.29,1.32], plasterFall:[-.59,.8,-.47,.52] };
+function partBox(item) {                 // the middle and half the size of a thing, inside its building
+  const s=standAt(...item), lies=LIES[item[0]];
+  if (!lies) return {x:s.x,z:s.z,w:Math.max(.35,s.wide),d:Math.max(.35,s.deep)};
+  const [a,b,c,e]=lies, mx=(a+b)/2, mz=(c+e)/2, cos=Math.round(Math.cos(s.yaw)), sin=Math.round(Math.sin(s.yaw));
+  return {x:s.x+mx*cos+mz*sin,z:s.z-mx*sin+mz*cos,w:cos?(b-a)/2:(e-c)/2,d:cos?(e-c)/2:(b-a)/2,flat:true};
+}
 function partAt(house,x,z) {
   const level=levelOf(x), f=floorOf(house,level), lx=flatX(x)-house.ox, lz=z-house.oz, i=Math.round(lx/2), j=Math.round(lz/2);
   if (!f) return null;
@@ -135,13 +145,21 @@ function partAt(house,x,z) {
     if ((f.room(i,j) || f.room(i+a,j+b)) && edge?.type!=="rail" && (edge || f.room(i,j) && f.room(i+a,j+b))) return {type:"edge",house,level,id:partId(level,key),key,edge,i,j,side,x:house.ox+i*2+a+level*PAGE,z:house.oz+j*2+b};
     return null;
   };
-  // Right on the line it's the wall, even with a cupboard in front of it.
-  const wall=off>.72 && edgeHere();
+  // The smallest thing under the finger counts, so the table comes before the rug it stands on.
+  const thingHere=(room,only)=>{
+    let best=null, size=1e9;
+    for (const [item,n] of things) {
+      const b=partBox(item), big=b.w*b.d;
+      if (only && !b.flat || Math.abs(lx-b.x)>=b.w+room || Math.abs(lz-b.z)>=b.d+room || big>=size) continue;
+      size=big; best={type:"stuff",house,level,id:item.id||partId(level,n),item,x:house.ox+b.x+level*PAGE,z:house.oz+b.z,w:b.w,d:b.d};
+    }
+    return best;
+  };
+  // Right on the line it's the wall, even with a cupboard in front of it. Only what hangs on the wall itself comes first.
+  const wall=off>.72 && (thingHere(.03,true) || edgeHere());
   if (wall) return wall;
-  for (const [item,n] of things) {
-    const s=standAt(...item), w=Math.max(.35,s.wide)+.1, d=Math.max(.35,s.deep)+.1;
-    if (Math.abs(lx-s.x)<w && Math.abs(lz-s.z)<d) return {type:"stuff",house,level,id:item.id||partId(level,n),item,x:house.ox+s.x+level*PAGE,z:house.oz+s.z,w:s.wide||.4,d:s.deep||.4};
-  }
+  const thing=thingHere(.1);
+  if (thing) return thing;
   const line=off>.52 && edgeHere();
   if (line) return line;
   if (!level && !house.home && !f.room(i,j) && Object.values(SIDE_WAY).some(([a,b])=>f.room(i+a,j+b))) return {type:"lot",house,level,id:partId(0,i+","+j),i,j,x:house.ox+i*2,z:house.oz+j*2};

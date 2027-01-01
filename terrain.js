@@ -159,6 +159,18 @@ function waterOf(a,b,high,cut) {
   mesh.renderOrder=1;
   return mesh;
 }
+// Roads and water come up only once you walk there. One tiny piece of each, never shown, so that their drawing programs
+// are ready in the menu with all the others.
+function samplesOfLand() {
+  const size={position:3,normal:3,color:3,surf:3,edge:4,deep:1};
+  for(const [paint,names] of [["asphalt",["position","normal","color","surf","edge"]],["water",["position","normal","deep"]]]) {
+    const g=new THREE.BufferGeometry();
+    for(const name of names) g.setAttribute(name,new THREE.BufferAttribute(new Float32Array(3*size[name]),size[name]));
+    const mesh=new THREE.Mesh(g,materialOf(paint));
+    mesh.paintName=paint; mesh.receiveShadow=paint==="asphalt"; mesh.visible=false;
+    scene.add(mesh);
+  }
+}
 // Slow water: brown and clear at the edge, dark green further out. Small waves carry the sky and a broken streak of sun,
 // gusts draw lighter and darker fields across it, and a little foam gathers where it meets the land.
 function waterMaterial(level) {

@@ -22,7 +22,7 @@ const TALES=[
 // What stands in such a camp: model, where, which way, how much room it takes. And where the bag and the page lie.
 const LAYS=[
   { props:[["tentA",-3.4,-1.6,.5,1.2,1.4],["tentB",3.2,-2.2,-.45,1.3,1.3],["fireRing",0,1.2,0,.4,.4],["logSeat",-1.9,1.6,1.4,.3,.8],["crateStack",1.4,3.4,.4,.8,.6]], bag:[3.4,1.2], page:[-.9,2.9] },
-  { props:[["tentB",-2.6,-2.4,.2,1.3,1.4],["tarpShelter",3.4,-1.4,-.6,1.3,1.5],["fireRing",.4,1.2,1,.4,.4],["waterButt",-3.6,1.6,0,.4,.4],["laundry",.6,4.2,.1,0,0]], bag:[2.2,2.2], page:[-1.2,1.9] },
+  { props:[["tentB",-2.6,-2.4,.2,1.3,1.4],["tarpShelter",3.4,-1.4,-.6,1.3,1.5],["fireRing",.4,1.2,1,.4,.4],["waterButt",-3.6,1.6,0,.4,.4],["clothesline",.6,4.2,.1,0,0]], bag:[2.2,2.2], page:[-1.2,1.9] },
   { props:[["tarpShelter",-3,-1.4,.5,1.3,1.5],["cartOld",3.2,-.8,-.5,1.2,.9],["fireRing",0,1.4,2,.4,.4],["logSeat",1.9,2,1.7,.3,.8],["crateStack",-2.2,2.9,-.3,.8,.6]], bag:[-.6,-1.6], page:[1,3.4] },
 ];
 
@@ -86,7 +86,7 @@ function startMeet(kind,at,more={}) {
   if (kind==="call") m.people=guests(kind,group,pickSome(WANDERERS[group].filter(w=>w[2]!=="guard"),1),m.x,m.z,.1);
   if (kind==="walk") { m.people=guests(kind,group,pickSome(WANDERERS[group],2+Math.floor(random()*2)),m.x,m.z,1); m.way=m.angle; }
   if (kind==="trap") {
-    m.group="nest"; m.people=guests(kind,"nest",[["Jay","raider1","raider","club"],["Starling","raider2","boss","bat"],["Magpie Two","raider1","raider","bow"]],m.x,m.z,11);
+    m.group="nest"; m.people=guests(kind,"nest",[["Jay","raider3","raider","club"],["Starling","raider4","boss","bat"],["Magpie Two","raider3","raider","bow"]],m.x,m.z,11);
     for (const p of m.people) p.hiding=true;
     Object.assign(m.people[0],{bait:true,spot:[m.x,m.z,m.x,m.z+4,"cower"],x:m.x,z:m.z});
   }

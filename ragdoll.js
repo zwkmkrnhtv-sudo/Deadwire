@@ -15,6 +15,12 @@ const RAG_MOST={Low:3,Medium:6,High:12,Ultra:18}, RAG_LYING={Low:10,Medium:18,Hi
 
 const ragged=[];                         // the dead. Those who get up again are kept with their owner
 const downBodies=new WeakMap();
+let ragWorld=null;
+// An older save knows nothing of who fell after it.
+function tidyBodies() {
+  if (ragWorld===game) return;
+  ragWorld=game; ragged.length=0; fallen.length=0;
+}
 const ragLive=()=>ragged.reduce((n,b)=>n+!b.still,0);
 
 // ---------- Making one ----------

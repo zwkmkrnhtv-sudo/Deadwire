@@ -16,16 +16,16 @@ Onyx (ChatGPT) tested version 0.62 and wrote down 22 bugs on January 1. Each one
 ## Menus, backpack and progress
 - [x] The backpack can't be put on Ctrl (0.63)
 - [x] Crafting two planks says one (0.63)
-- [ ] Plans don't count a toolbox that lies at the headquarters
-- [ ] "Show me" in the plans overwrites the name of your own waypoint
-- [ ] A camp note read after changing worlds can show the wrong place
-- [ ] Some radiators can't be picked in Renovate, and rugs have a wrong area
+- [x] Plans don't count a toolbox that lies at the headquarters (0.64)
+- [x] "Show me" in the plans overwrites the name of your own waypoint (0.64)
+- [x] A camp note read after changing worlds can show the wrong place (0.64)
+- [x] Some radiators can't be picked in Renovate, and rugs have a wrong area (0.64)
 
 ## Graphics and speed
-- [ ] Bodies from after the save are still there when you load it
-- [ ] So are footprints
-- [ ] The headlamp shines below you on a watchtower
-- [ ] Flat tar roofs can have see-through patches
-- [ ] Low graphics keeps drawing too many footprints
-- [ ] Some shader programs are still built while you play
-- [ ] The speed display ignores stops longer than two seconds
+- [x] Bodies from after the save are still there when you load it (0.64)
+- [x] So are footprints (0.64)
+- [x] The headlamp shines below you on a watchtower (0.64)
+- [x] Flat tar roofs can have see-through patches (0.64)
+- [x] Low graphics keeps drawing too many footprints (0.64)
+- [x] Some shader programs are still built while you play (0.64)
+- [x] The speed display ignores stops longer than two seconds (0.64)

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.64.0: Everybody new (Jan 1)
+
+Every person, every infected and every companion is made anew, all in the same way: a real body, and clothes that are cut for it in Blender, hung on it and left to fall, so that every fold lies where it would.
+- **Bandits:** toll takers wear hoodies and cut-off denim with road signs and tires for armor, the heavy ones a work coat and a welding mask, the Crows torn cloaks and gas masks, and whoever leads them a long leather coat and a wide hat. Nobody wears exactly what the next one wears.
+- **Survivors:** a worker in bib trousers with a tool belt, a guard with a chest rig, an old trader under a pack as big as they are, a cook in an apron and a straw hat, a doctor in a coat that was white once.
+- **Your companions** wear a control collar and a harness, and each module and each job shows: leg braces with springs, plates from old doors, a gripping hook, an apron with tools, a crate and a can on a frame, a scope over one eye, a short cape with an aerial, a helmet with a cage for guards. A small light on the collar is green, or red when they are worn out.
+- **Seven** has white hair, the washed-out uniform of Site Twelve with a number on it, and a leather muzzle.
+- **The infected** have faces, hollow eyes and torn clothes: ten walkers, a runner, a brute and the armored guards.
+- **You** have a new body too, and everything you put on is part of it: shirt, field jacket, plate vest, helmet, headlamp, packs, knee and shin plates, gaiters.
+- **Moving:** people who stand around put their hands on their hips, cross their arms, hold a strap or scratch their chin, and talk with their hands. They ease into it instead of snapping.
+- **Speed:** a horde night with 24 companions and 60 infected draws 19% fewer triangles than 0.62, a street in Millbrook 24% fewer. Measured on a test computer without a graphics card.
+
+Two mix-ups found on the way: a pile of huge logs from the logging camp lay right through your cabin instead of a small stack of firewood, and bedrooms had a whole clothesline where a pile of laundry belongs.
+
+Onyx's other findings from 0.62 (QA.md):
+- Loading a save clears bodies and footprints from after it.
+- The headlamp shines from where you stand on a watchtower.
+- Flat tar roofs have no see-through patches, and Low graphics draws fewer footprints at once.
+- All graphics programs are built before you play. The speed display counts every stop.
+- Plans count a toolbox at your headquarters. "Show me" keeps the name of your own waypoint. A camp note never points into another world.
+- In Renovate you can pick every radiator and rug without moving other furniture first.
+
 ## 0.63.0: What Onyx found (Jan 1)
 
 Onyx tested 0.62 and wrote down 22 bugs. These are the worst nine, each tried out first and then fixed, with a test so it stays fixed (qatests.js).

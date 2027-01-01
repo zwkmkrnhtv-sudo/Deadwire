@@ -121,7 +121,7 @@ class Settlement {
     for (const k of [0,1,2]) { const pz=front+toward*(1+k*1.5); if ((edge-pz)*toward>0) this.soft("pathStone",door,pz); }
     for (let i=-w-2;i<=w+1;i+=2) if (Math.abs(x+i+1-door)>1.6) { const down=L(i+40)>.82; if (L(3)>.25) this.soft(down?"picketDown":"picket",x+i+1,edge,0,down?0:1,down?0:.08); }
     this.soft("mailbox",door+1.8,edge+toward*.5,toward>0?0:3.14);
-    const things=[["gardenBed",0,0],["swing",1.5,.5],["laundry",0,0],["grill",.4,.4],["picnic",1.1,.8],["shedOld",1.4,1.1],["woodpile",1.2,.5],["bikeDown",0,0],["fruitTree",.35,.35],["bike",0,0]], yard=z-toward*(d+3.2);
+    const things=[["gardenBed",0,0],["swing",1.5,.5],["clothesline",0,0],["grill",.4,.4],["picnic",1.1,.8],["shedOld",1.4,1.1],["woodpile",1.2,.5],["bikeDown",0,0],["fruitTree",.35,.35],["bike",0,0]], yard=z-toward*(d+3.2);
     for (let i=0;i<3;i++) { const [kind,a,b]=things[Math.floor(L(i+10)*things.length)]; this.soft(kind,x+(i-1)*(w*.8)+L(i+20)*1.4,yard-toward*L(i+30)*1.6,(L(i+50)-.5)*.5,a,b); }
     this.soft("streetTree",x-w-1.4,front+toward*3.2,L(6)*6,.3,.3);
     if (L(7)>.45) this.soft(["carB","carC","car","van"][Math.floor(L(8)*4)],x+w+3.6,z+toward*(d-1),L(9)*.2-.1,1.15,2.5);

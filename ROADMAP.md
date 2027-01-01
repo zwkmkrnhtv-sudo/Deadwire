@@ -70,10 +70,18 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.61 | Graphics: real foliage, every shop with its own goods, a weathered survivor, softer peeling walls | done |
 | 0.62 | Graphics: moving water, halls and corners with what people left, a smaller window behind buildings | done |
 | 0.63 | What Onyx found: the nine worst bugs, each with a test | live |
-| 0.64 | New bandits and survivors, then companions, then one look (CHARACTERS.md) | next |
+| 0.64 | Everybody new: bandits, survivors, companions, infected and you, made the same way (CHARACTERS.md); Onyx's other 13 findings | live |
+| next | **Arsenal and industry** (ARSENAL.md) 1: guns with attachments you can see, condition, ammunition, a longer view through a scope | next |
+| then | 2: crafting and research: medicine, clothing, farming, electronics, rare blueprints | planned |
+| then | 3: from hand work to production lines that companions supply | planned |
+| then | 4: clearer crafting and backpack menus, nothing lost or doubled | planned |
 | Later | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
+| Later | Five to ten bosses in laboratories, military sites and bunkers, each with two or three attacks you read from how they move | planned |
+| Later | About five towns of their own kind, one or two military bases, dark bunkers, night vision | planned |
+| Later | Vehicles: repair, build, storage, armor, garages, fuel, companions riding along | planned |
+| Later | One main headquarters with a few outposts for mining, farming and making things; bunkers you dig yourself, which can be broken into | planned |
 | Later | **Priority 6:** more places, vehicles, several settlements, robots, desktop package | planned |
 
 The order comes from section 30 of DIRECTION.md (Dec 31). It replaces every earlier order.

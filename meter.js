@@ -6,10 +6,14 @@ const meter={at:0, gaps:[], work:0, worst:0, since:0, fps:0, calls:0, triangles:
 function meterFrame(now) {
   const gap=now-meter.at;
   meter.at=now;
-  if (gap<=0 || gap>2000 || document.hidden) { meterReset(); return; }      // the page was away
+  const away=meter.away || gap>60000;                                       // another tab, another app, or the lid was closed
+  meter.away=false;
+  if (gap<=0 || away || document.hidden) { meterReset(); return; }          // a freeze with the page in front counts, however long
+
   meter.gaps.push(gap);
   meter.since+=gap;
 }
+if (typeof document!=="undefined") document.addEventListener?.("visibilitychange",()=>{ meter.away=true; });
 function meterReset() { meter.gaps.length=0; meter.since=meter.work=0; }
 // Everything that was drawn for one picture, shadows and every pass included.
 function meterDraws() {

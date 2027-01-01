@@ -34,7 +34,7 @@ const inStores=(boxes,key)=>boxes.reduce((sum,slots)=>sum+countIn(slots,key),0);
 function planNeeds(p) {
   const boxes=[game.slots,...storesAt(game.base||"")];
   const list=Object.entries(planCost(p)).map(([key,need])=>({key,need,own:inStores(boxes,key)}));
-  for (const key of planTools(p)) if (!list.some(n=>n.key===key)) list.push({key,need:1,own:toolFor(key) || inStores(boxes,key)?1:0,tool:true});
+  for (const key of planTools(p)) if (!list.some(n=>n.key===key)) list.push({key,need:1,own:toolFor(key) || inStores(boxes,key) || IN_TOOLBOX.includes(key) && inStores(boxes,"toolbox")?1:0,tool:true});
   return list;
 }
 const planLacks=p=>planNeeds(p).filter(n=>n.own<n.need);

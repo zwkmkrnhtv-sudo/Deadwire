@@ -1,6 +1,6 @@
 # DEADWIRE: HORDE PROTOCOL: rules for the AI
 
-Read this whole file before you change anything. Then read `DIRECTION.md`, `PROPERTIES.md`, `WORLD.md`, `PEOPLE.md` and `IMPACT.md` (the newest, it comes first): the owner's own words, and the source of truth for what the game becomes.
+Read this whole file before you change anything. Then read `DIRECTION.md`, `PROPERTIES.md`, `WORLD.md`, `PEOPLE.md`, `IMPACT.md`, `CHARACTERS.md` and `ARSENAL.md` (the newest, it comes first): the owner's own words, and the source of truth for what the game becomes.
 
 ## The game
 A 3D browser survival game. Gather wood, stone and scrap to fortify and repair your house.
@@ -73,7 +73,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `rooms.js` | What each letter on a floor plan is (`ROOM_PLANS`), its name, door and loot (`ROOMS`). A new building needs a line here |
 | `doorlook.js` | Door designs (`DOOR_STYLES`) and how doors swing (`swingOf`) |
 | `furnishings.js`, `homelook.js` | Furniture you build, what a finished room gives (`ROOM_SETS`), and how it looks |
-| `crewgear.js` | What each module looks like on a body (`CREW_GEAR`) and the photos for the menu. A new module needs a line in `RIGS` and one here |
+| `crewgear.js` | Which pieces of the companions' gear show for which module and job (`KIT`), and the photos for the menu. A new module needs a line in `RIGS`, one here and its piece in `tools/people/dead_ones.py` |
 | `teammenu.js` | The companions menu and what its buttons do |
 | `traps.js` | What each trap does |
 | `combat.js` | Blows, arrows, thrown things, what a hit does |
@@ -109,8 +109,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `pit.js` | The leaf trap: a real hole in the ground, and who is in it |
 | `gear.js` | Food, small finds, the campfire and the crows |
 | `pictures.js` | Packed pictures of ground, wood, rust, stone, brick. Made by `tools/people/pictures.py`; never edit by hand |
-| `people.js` | Packed shapes and pictures of the survivor and the infected. Made by `tools/people`; never edit by hand |
-| `livingpeople.js` | The same for people who are still alive. Loads last, after the title is up; never edit by hand |
+| `people.js` | Packed shapes and pictures of the survivor and the infected. Made by `tools/people` (read its README.md); never edit by hand |
+| `livingpeople.js` | The same for people who are still alive, Seven, and the gear companions wear. Loads last, after the title is up; never edit by hand |
 | `surfaces.js` | Unpacks the pictures, and the materials that use them (wear, grime, mud) |
 | `flora.js` | Trees, bushes, grass and rocks, with the leaf pictures |
 | `landscape.js` | The ground, paths and small plants, and drawing many of one thing at once |

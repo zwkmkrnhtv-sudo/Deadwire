@@ -45,9 +45,7 @@ function roadHTML(all) {
   return form+(out.length?`<div class="list">${out.map(c=>`<div class="entry fitted"><span><b>${clean(c.name)}</b><small>${c.away.goods?ITEMS[c.away.goods].name:"Everything"}: ${clean(homeName(c.away.from))} to ${clean(homeName(c.away.to))} · ${c.away.moved} brought</small><small>${clean(roadWords(c))}, about ${Math.max(1,Math.ceil(c.away.left))} s</small></span><button data-home="stop" data-id="${game.crew.indexOf(c)}" ${c.away.after?"disabled":""}>Call back</button></div>`).join("")}</div>`:"");
 }
 function trackHome(f) {
-  if (!markSpot(f.at.x,f.at.z)) return false;
-  trackedPin().name=f.name.slice(0,20);
-  return true;
+  return markSpot(f.at.x,f.at.z,f.name);
 }
 function homePressed(button) {
   const what=button.dataset.home, f=what==="open"?null:homeFacts(openHome);

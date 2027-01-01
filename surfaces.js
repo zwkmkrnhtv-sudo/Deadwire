@@ -265,7 +265,7 @@ function surfaceMaterial(level,tall,road="") {
         layer==2.||layer==6.?mix(base*.6,mix(vec3(.150,.066,.034),vec3(.048,.027,.021),smoothstep(.45,.95,rubbed+(grain.r-.5)*.7))*(.5+grain.r*1.1),smoothstep(.12,.5,rubbed)):      // a dull halo where the paint lifts, brown rust, and nearly black in the middle
         layer==3.?mix(base,vec3(.075,.095,.035)*(.5+grain.r),.7):
         layer==4.?base*vec3(.62,.6,.52):layer==7.?vec3(grey)*vec3(.8,.72,.62):base*.82;
-      if(layer>10.5) { vec4 ink=texture2D(labelMap,vSurf.xy); if(ink.a<.3) discard; base=ink.rgb*diffuseColor.rgb; }
+      if(layer>10.5 && layer<11.5) { vec4 ink=texture2D(labelMap,vSurf.xy); if(ink.a<.3) discard; base=ink.rgb*diffuseColor.rgb; }
       rubbed*=1.-studio*(layer==2.?.6:.3);      // the backpack shows a thing at its best
       if(layer<7.5) base=mix(base,aged,rubbed*(layer==1.?.62:layer==3.?.55:.8));
       // Seams between planks and blocks are dark. The rims of metal are rubbed bright.

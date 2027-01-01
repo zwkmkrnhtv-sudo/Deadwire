@@ -55,6 +55,13 @@ function readGround(x,z,who) {
   printHere.dark=.16+.7*soft+.2*wet*(1-s.gravel);
   if (soft>.3 || wet>.4) tracks.carried.set(who,Math.min(9,carried+3));
 }
+// Another world, or an older save: nobody has walked there yet. With less detail chosen, the prints over the limit go at once.
+function tidyTracks() {
+  if (!tracks) return;
+  const most=TRACKS.most[look.level]||110;
+  if (tracks.game!==game) { tracks.game=game; tracks.count=tracks.at=0; tracks.carried=new WeakMap(); }
+  if (tracks.count>most) { tracks.count=most; tracks.at%=most; }
+}
 const trackTurn=new THREE.Quaternion(), trackLean=new THREE.Quaternion();
 function leavePrint(who,foot,size,dragged) {
   if (!tracks || flat || levelOf(who.x) || isUnder(who.x) || homeInterior(foot.x,foot.z)) return;

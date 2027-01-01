@@ -12,3 +12,7 @@ The owner's words from January 1, 2027. They lead the work on people until they 
 Before it is finished: pictures from the game, before and after, of the player, a group of bandits, a group of upgraded companions, ordinary infected, and all of them together in a horde.
 
 "I would rather have fewer incredible-looking character models than dozens of unfinished ones. Take your time, make the improvements substantial, and do not call it finished just because the code runs."
+
+## Where it stands (0.64)
+Done: everybody in `people.js` and `livingpeople.js` comes from `tools/people` (see its README): one body shape per person at 1.80 m, clothes hung on it in Blender, gear that takes its bones from the cloth below it. Sizes differ in the game only.
+Open: faces barely move, hair is one solid shape, hands hold things but fingers do not move one by one.
