@@ -11,6 +11,8 @@ Stage 1 of Arsenal and industry (ARSENAL.md). You still start with nothing but t
 - **Noise:** the infected hear a shot and come to look, unless there is a suppressor on it.
 - **Where they come from:** police stations, rangers, farms and military places, traders who know you, or the new gunsmith's bench once you have found its two finds.
 
+Speed: unchanged. A horde night takes 12.1 ms of work a frame (12.2 before), measured on a test computer without a graphics card.
+
 Fixed on the way: a thin black ring on the ground at the end of the headlamp's beam.
 
 ## 0.64.0: Everybody new (Jan 1)
