@@ -77,6 +77,7 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.68 | Arsenal and industry 4: crafting and building as pictures with what is missing, search, all your goods on one page, tests that nothing is lost or doubled | live |
 | Later | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
+| 0.69 | The two bosses show their attacks with body, sound and room; the Ram throws pieces of the floor | done |
 | Later | Five to ten bosses in laboratories, military sites and bunkers, each with two or three attacks you read from how they move | planned |
 | Later | About five towns of their own kind, one or two military bases, dark bunkers, night vision | planned |
 | Later | Vehicles: repair, build, storage, armor, garages, fuel, companions riding along | planned |

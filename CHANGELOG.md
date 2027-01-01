@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.69.0: Bosses you read (Jan 2)
+
+From DIRECTION.md and ARSENAL.md: "recognizable body movements, sounds and attack animations" in place of red attack marks.
+- **No more red on the floor.** The Ram and the Howler show what comes with their bodies, the room around them, and a sound for every moment.
+- **The Ram before it runs:** the coils on its back heat up and flicker, it scrapes the floor three times, steam rises, and the lamp on its head lights the way it will take. When the lamp stops following you, a clank tells you: now step aside.
+- **The Ram before it slams:** both fists up, its shadow spreads over the floor as far as the blow will reach, grit falls from the ceiling.
+- **New, its third attack:** stay far away for long, and it tears a piece out of the floor, lifts it over its head and throws it at where you stand. A pillar stops it.
+- **New: you can't stay under its fists forever.** After two slams in a row it runs you over.
+- **The Howler before it shouts:** air, dust and paper rush toward its mouth from as far away as the shout will reach. Behind a pillar the air is still, and that is where you are safe. A rising whine in its loudspeakers tells you how much time is left.
+- **The Howler before it jumps or swipes:** its claws scratch the floor, it snarls, and its shadow grows where it will land.
+- **The camera helps:** in a boss fight it steps back and keeps the boss in the picture, also when you run to the other side of the room.
+- The name of the boss carries a word about each move, the first two times you see it.
+- **If you liked the marks,** turn them on again under Settings, Camera.
+- The coils are copper with a dull red glow at rest, and no longer plain yellow.
+- On the crafting page it now says "Or find it in" for a thing you could also find.
+
 ## 0.68.0: Menus that tell you what you need (Jan 2)
 
 Stage 4 of Arsenal and industry (ARSENAL.md).

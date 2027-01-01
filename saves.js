@@ -8,7 +8,7 @@
 const options={
   quality:"Medium", auto:true, shadows:"Medium", brightness:1, distance:44, sharpness:1, plants:1, frames:0,
   master:.75, effects:.8, ambience:.7, music:.5,
-  sensitivity:7, zoom:1, tilt:51, touch:"Auto", keys:{}, shake:true,
+  sensitivity:7, zoom:1, tilt:51, touch:"Auto", keys:{}, shake:true, marks:false,
 };
 const SLOTS=6, PREV_AFTER=240000;       // the older autosave is at least four minutes older
 let db=null, saveClock=0, started=false, loading=true;

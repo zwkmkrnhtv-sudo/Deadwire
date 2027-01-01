@@ -10,6 +10,7 @@ const lens={
   tilt:.88,
   leadX:0, leadZ:0,                      // it looks a little ahead of where you go
   sightX:0, sightZ:0, sight:0,           // and further out the way you aim. A scope takes it further still
+  bossX:0, bossZ:0, boss:0,               // in a boss fight it keeps the boss in the picture too
   zoom:0, close:.93,                     // eased, so nothing jumps. close: nearer in small rooms
 };
 const LENS=29;                           // a long lens from far away: buildings stand straight, and the world reads like a map
@@ -21,7 +22,13 @@ const turnCamera=by=>{ lens.yawGoal+=by; };
 function resetCamera() {
   const who=game.hero;
   lens.x=flatX(who.x); lens.z=who.z; lens.up=stepUp(who.x,who.z)+(towerOf(who)?TOWER_UP:0);
-  lens.shake=lens.leadX=lens.leadZ=0;
+  lens.shake=lens.leadX=lens.leadZ=lens.bossX=lens.bossZ=lens.boss=0;
+}
+// The boss that is up and fighting you in this room, if there is one.
+const BOSS_VIEW={ share:.42, most:5, back:.2 };      // how far the picture moves toward it, and how far it steps back
+function bossInPicture(who) {
+  const b=isUnder(who.x)?bunkerNow():null, z=b && bossNow();
+  return z && z.does!=="sleep" && bunkerState(b.key).boss==="awake" && Math.hypot(z.x-who.x,z.z-who.z)<24 ? z : null;
 }
 function moveCamera(dt) {
   const who=game.hero, follow=1-Math.exp(-dt*options.sensitivity);
@@ -39,8 +46,10 @@ function moveCamera(dt) {
     out=Math.min(out,.8*half*camera.aspect/Math.max(.01,side),(deep>0?.72:.56)*half/Math.sin(lens.tilt)/Math.max(.01,Math.abs(deep)));
   }
   lens.sightX+=(Math.sin(who.angle)*out-lens.sightX)*calmly; lens.sightZ+=(Math.cos(who.angle)*out-lens.sightZ)*calmly; lens.sight+=(out-lens.sight)*calmly;
-  lens.x+=(at+lens.leadX+lens.sightX-lens.x)*follow;
-  lens.z+=(who.z+lens.leadZ+lens.sightZ-lens.z)*follow;
+  const foe=bossInPicture(who), toX=foe?foe.x-who.x:0, toZ=foe?foe.z-who.z:0, apart=Math.hypot(toX,toZ), shift=foe?Math.min(BOSS_VIEW.most*(camera.aspect<1?.7:1),apart*BOSS_VIEW.share)/Math.max(.01,apart):0, slowly=1-Math.exp(-dt*2.4);
+  lens.bossX+=(toX*shift-lens.bossX)*slowly; lens.bossZ+=(toZ*shift-lens.bossZ)*slowly; lens.boss+=((foe?Math.min(1,apart/12):0)-lens.boss)*slowly;
+  lens.x+=(at+lens.leadX+lens.sightX+lens.bossX-lens.x)*follow;
+  lens.z+=(who.z+lens.leadZ+lens.sightZ+lens.bossZ-lens.z)*follow;
   lens.yaw+=(lens.yawGoal-lens.yaw)*(1-Math.exp(-dt*9));
   if (Math.abs(lens.yawGoal-lens.yaw)<1e-4) lens.yaw=lens.yawGoal;
   lens.shake=Math.max(0,lens.shake-dt);
@@ -50,7 +59,7 @@ function moveCamera(dt) {
   // A cottage is seen from closer than a factory hall.
   if (housed) { const b=housed.box, big=b?Math.max(b.x1-b.x0,b.z1-b.z0):10; lens.close+=(.8+.13*Math.max(0,Math.min(1,(big-9)/13))-lens.close)*(1-Math.exp(-dt*4)); }
   lens.zoom=lens.zoom && dt?lens.zoom+(options.zoom-lens.zoom)*(1-Math.exp(-dt*12)):options.zoom;
-  const far=29.5*(1-(1-lens.close)*indoors)*(1+.3*lens.high+.02*lens.sight)*lens.zoom*(camera.aspect<1?1.26:1);        // stand back on a tall phone screen
+  const far=29.5*(1-(1-lens.close)*indoors)*(1+.3*lens.high+.02*lens.sight+BOSS_VIEW.back*lens.boss)*lens.zoom*(camera.aspect<1?1.26:1);        // stand back on a tall phone screen
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
   const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=isUnder(who.x)?0:landHeight(lens.x,lens.z)+lens.up;
   const low=camera.aspect<1?1.9:0;        // on an upright phone your thumbs cover the lower part, so you stand a little higher

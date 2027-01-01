@@ -2,15 +2,15 @@
 // stand behind a pillar when it comes. Four loudspeakers feed it, and as long as they hum it hardly feels a blow.
 
 SETTINGS.zombies.howler={ hp:1500, speed:3.2, damage:15, breaks:0, size:1.62, boss:true, name:"The Howler" };
-const HOWL={ warn:1.9, reach:18, damage:20, between:6.8, freeBetween:9, swipe:.65, swipeReach:3.1, swipeArc:1.15,
-  leap:1.05, fly:.34, land:2.6, landDamage:20, leapBetween:5, rest:1.05, choke:120, choked:3.2, freed:3.6, fed:.12, open:1.35, weak:2, most:5 };
+const HOWL={ warn:1.9, reach:18, damage:20, between:6.8, freeBetween:9, swipe:.72, swipeReach:3.1, swipeArc:1.15,
+  leap:1.15, fly:.34, land:2.6, landDamage:20, leapBetween:5, rest:1.05, choke:120, choked:3.2, freed:3.6, fed:.12, open:1.35, weak:2, most:5 };
 const ECHO={ every:13, reach:8.5, least:2, stun:2.8 };                  // the same thing, in a companion
 
 const speakersLeft=b=>b.spots.S.filter(([,,i,j])=>!cutAt(bunkerState(b.key),i,j)).length;
 BOSSES.howler={
   does:updateHowler, first:3.4,
   takes:z=>z.does==="stunned"?HOWL.weak:z.does==="sleep"||z.does==="roar"?.1:speakersLeft(bunkerAt(z.x))?HOWL.fed:z.does==="rest"?HOWL.open:1,
-  hint:z=>{ const n=speakersLeft(bunkerAt(z.x)); return z.does==="shout"?"Get behind a pillar":n?`Cut the loudspeakers · ${n} left`:z.does==="stunned"?"Hit it now":""; },
+  hint:z=>{ const n=speakersLeft(bunkerAt(z.x)); return z.does==="shout"?"Get behind a pillar":teach(z,{leap:"It is about to jump",swipe:"Step back"})||(n?`Cut the loudspeakers · ${n} left`:z.does==="stunned"?"Hit it now":""); },
 };
 // Out of its reach, or something solid in between.
 const safeFrom=(b,z,who)=>Math.hypot(who.x-z.x,who.z-z.z)>HOWL.reach || !clearLine(b,z.x,z.z,who.x,who.z,.1);
@@ -33,7 +33,7 @@ function updateHowler(z,dt,{b,s,hero,dx,dz,far,turn,inRoom,angry}) {
   const fed=speakersLeft(b)>0, spec=SETTINGS.zombies.howler;
   z.leapNext=(z.leapNext??2)-dt; z.swipeNext=(z.swipeNext??0)-dt;
   if (z.does==="rest" || z.does==="stunned") { if (z.t<=0) bossDo(z,"walk",0); return; }
-  if (z.does==="shout") {                // it breathes in, and the floor turns red wherever the shout will reach
+  if (z.does==="shout") {                // it breathes in: dust and paper are drawn toward it from as far as the shout will reach
     turn(2);
     if (!fed && z.mark-z.hp>HOWL.choke) { happened("choked",z.x,z.z); z.next=HOWL.freeBetween; return bossDo(z,"stunned",HOWL.choked); }
     if (z.t>0) return;
@@ -56,7 +56,7 @@ function updateHowler(z,dt,{b,s,hero,dx,dz,far,turn,inRoom,angry}) {
     z.swipeNext=1;
     return bossDo(z,"rest",.45);
   }
-  if (z.does==="leap") {                 // it crouches; the ring stays where you were
+  if (z.does==="leap") {                 // it crouches and looks at the spot where you were
     if (z.t>z.whole*.45) { z.toX=hero.x; z.toZ=hero.z; turn(9); }
     if (z.t<=0) { z.fromX=z.x; z.fromZ=z.z; bossDo(z,"fly",HOWL.fly); happened("leap",z.x,z.z); }
     return;
