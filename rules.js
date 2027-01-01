@@ -31,7 +31,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     decoded:false, wardenDown:false, crew:[],
     pins:[], tracking:0,
     found: new Set(), radio: { fixed: false, amp: false, heard: [] }, places: {}, supply: null, seen: new Set(), openDoors: new Set(),
-    bunkers: {}, cages: [], trapped: 0,
+    bunkers: {}, cages: [], trapped: 0, poundings: new Map(),
     swing: 0, target: null,
     zombies: [], animals: [], bullets: [], lures: [], goal: 0, toSpawn: [], spawnWait: 0,
     events: [],              // what just happened, for sounds and effects

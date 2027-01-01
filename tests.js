@@ -678,7 +678,7 @@ test("They beat on the door only when they know you are there, and it takes them
   const house=HOUSES.find(h=>h.name==="Blue house"), d=house.plan.doors.find(d=>d.type==="main"), [a,b]=SIDE_WAY[d.side]; game.animals=[]; game.nodes.clear(); game.openDoors.clear(); game.elapsed=5; roomFor=()=>null;
   const heard=[], old=happened; happened=(t,...r)=>{ heard.push(t); old(t,...r); };
   try {
-    const put=more=>{ game.zombies=[]; heard.length=0; game.openDoors.clear(); poundings.clear(); const z=addZombie("walker",house.ox+d.x+a*1.2,house.oz+d.z+b*1.2,{rising:0,roam:true,originX:house.ox+d.x+a*3,originZ:house.oz+d.z+b*3,idle:9,...more}); Object.assign(game.hero,{x:house.ox+d.x-a*2,z:house.oz+d.z-b*2,hp:100}); return z; };
+    const put=more=>{ game.zombies=[]; heard.length=0; game.openDoors.clear(); game.poundings.clear(); const z=addZombie("walker",house.ox+d.x+a*1.2,house.oz+d.z+b*1.2,{rising:0,roam:true,originX:house.ox+d.x+a*3,originZ:house.oz+d.z+b*3,idle:9,...more}); Object.assign(game.hero,{x:house.ox+d.x-a*2,z:house.oz+d.z-b*2,hp:100}); return z; };
     const quiet={...still,sneak:true}; put({}); for(let i=0;i<360;i++) updateGame(1/60,quiet); expect(!heard.includes("pound"),"it doesn't know, but beats on the door");
     put({after:4}); run(6); const blows=heard.filter(t=>t==="pound").length; expect(blows>=4 && blows<=7,"blows: "+blows); expect(!doorOpenAt(house,d.n),"open too soon"); run(7); expect(heard.includes("doorbreak") && doorOpenAt(house,d.n),"it never gives way: "+heard.filter(t=>t==="pound").length);
     put({after:4}); Object.assign(game.hero,{x:house.ox+2,z:house.oz}); for(let i=0;i<900;i++) updateGame(1/60,quiet); expect(!heard.includes("doorbreak"),"it never loses interest");
@@ -1225,6 +1225,18 @@ test("Buildings: closed doors, stairs, and walls nothing goes through",()=>{
   run(3,still,()=>{ z1.mad=9; if (siteInside(z1.x,z1.z)) inside++; }); expect(!inside && game.hero.hp===100,"walked through the wall");
   run(14,still,()=>{ z1.mad=9; }); expect(doorOpenAt(house,door.n),"never beats the door down");
   game=unpackGame(packGame(game)); expect(doorOpenAt(house,door.n),"door forgotten in the save");
+});
+test("Saving mid-horde preserves blows already dealt to a closed door",()=>{
+  const house=HOUSES.find(h=>h.name==="Grocer"), door=house.plan.doors.find(d=>d.outer && d.level===0);
+  const x=house.ox+door.x, z=house.oz+door.z;
+  const foe={kind:"walker",x,z,wait:0};
+  game.day=3; game.phase="night";
+  const blows=door.blows||DOOR_BLOWS.outer;
+  for(let i=0;i<blows-1;i++) { foe.wait=0; expect(beatDoor(foe),"cannot pound the door"); }
+  expect(!doorOpenAt(house,door.n),"door opened too early");
+  game=unpackGame(packGame());
+  growLand(); foe.wait=0;
+  expect(beatDoor(foe) && doorOpenAt(house,door.n),"door regained all its resistance after loading");
 });
 test("The infected follow you over stairs, up and down",()=>{
   for (const [name,level] of [["Elm Court",2],["Police station",-1],["Freight Depot",1]]) {
