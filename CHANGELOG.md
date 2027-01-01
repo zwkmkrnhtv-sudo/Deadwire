@@ -10,6 +10,7 @@ Every person, every infected and every companion is made anew, all in the same w
 - **The infected** have faces, hollow eyes and torn clothes: ten walkers, a runner, a brute and the armored guards.
 - **You** have a new body too, and everything you put on is part of it: shirt, field jacket, plate vest, helmet, headlamp, packs, knee and shin plates, gaiters.
 - **Moving:** people who stand around put their hands on their hips, cross their arms, hold a strap or scratch their chin, and talk with their hands. They ease into it instead of snapping.
+- **Speed:** a horde night with 24 companions and 60 infected draws 19% fewer triangles than 0.62, a street in Millbrook 24% fewer. Measured on a test computer without a graphics card.
 
 Two mix-ups found on the way: a pile of huge logs from the logging camp lay right through your cabin instead of a small stack of firewood, and bedrooms had a whole clothesline where a pile of laundry belongs.
 
