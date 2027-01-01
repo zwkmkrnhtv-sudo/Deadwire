@@ -31,6 +31,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `index.html`, `style.css` | The page, and how its bars, buttons and menus look |
 | `settings.js` | Numbers: health, speeds, days and hordes, difficulty |
 | `items.js` | Everything you can carry, and every recipe |
+| `labels.js`, `itemart.js`, `homeart.js` | Printed labels (one picture, drawn by code), the detailed items, the detailed furniture. They load after `surfaces.js` or before `furniture.js`: keep the order in index.html |
 | `supplies.js`, `supplylook.js` | Everyday supplies and tools, recipes that use them, what a thing is good for. Their pictures |
 | `loot.js` | What lies where: a list for each kind of place and container |
 | `pieces.js` | Everything you can build |

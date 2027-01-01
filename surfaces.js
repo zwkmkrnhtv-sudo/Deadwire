@@ -231,7 +231,7 @@ function surfaceMaterial(level,tall,road="") {
     .replace("#include <roughnessmap_fragment>",`
       float roughnessFactor=layer==2.?mix(.26+.26*grain.r,.95,grain.a):layer==6.?mix(.42,.95,grain.a):layer==1.?.60+.28*grain.r:layer<.5?.48+.34*grain.r:.94;`)
     // Dark steel still mirrors: its color is what it throws back.
-    .replace("#include <lights_physical_fragment>","diffuseColor.rgb=mix(diffuseColor.rgb,pow(diffuseColor.rgb,vec3(.66))*.84,metalnessFactor);\n#include <lights_physical_fragment>")
+    .replace("#include <lights_physical_fragment>","diffuseColor.rgb=mix(diffuseColor.rgb,pow(max(diffuseColor.rgb,vec3(.0001)),vec3(.66))*.84,metalnessFactor);\n#include <lights_physical_fragment>")
     // Bare metal is metal; painted metal and rust are not.
     .replace("#include <metalnessmap_fragment>",`
       float most=max(vColor.r,max(vColor.g,vColor.b)), bare=1.-smoothstep(.2,.45,(most-min(vColor.r,min(vColor.g,vColor.b)))/(most+.01));
@@ -240,7 +240,7 @@ function surfaceMaterial(level,tall,road="") {
     .replace("#include <lights_fragment_maps>",`#include <lights_fragment_maps>
       #if defined(RE_IndirectSpecular) && NUM_HEMI_LIGHTS>0
         vec3 seen=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);
-        float soft=.10+.7*material.roughness, horizon=.07*sin(atan(seen.x,seen.z)*9.)+.05*sin(atan(seen.x,seen.z)*23.);
+        float soft=.10+.7*material.roughness, horizon=.07*sin(atan(seen.x+.00001,seen.z+.00002)*9.)+.05*sin(atan(seen.x+.00001,seen.z+.00002)*23.);
         vec3 mirrored=mix(hemisphereLights[0].groundColor*.6,hemisphereLights[0].skyColor*1.15,smoothstep(-soft,soft,seen.y-horizon*(1.-material.roughness)));
         mirrored+=hemisphereLights[0].skyColor*studio*(1.9*smoothstep(.70-.3*soft,.78+.2*soft,dot(seen,vec3(-.53,.62,.58)))+1.1*smoothstep(.80-.3*soft,.9,dot(seen,vec3(.88,.25,-.40))));
         if(vWorld.y>sightSpan.x && vWorld.y<sightSpan.y) { vec2 plan=abs((vWorld.xz-sightBox.xy)*sightBox.zw-.5); if(max(plan.x,plan.y)<.5) mirrored*=.38; }      // under a roof there is little sky to mirror

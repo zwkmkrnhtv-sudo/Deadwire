@@ -33,10 +33,10 @@ const labelInk=(()=>{
   label("seed",0,320,256,256,c=>{ box(c,0,0,256,256,"#d9cfae"); box(c,0,0,256,60,"#5a3a24"); text(c,"WINTER WHEAT",128,44,36,"#e6dcc0",{wide:230}); c.strokeStyle="#a07c2c"; c.lineWidth=5; for (const s of [-1,0,1]) { c.beginPath(); c.moveTo(128,220); c.quadraticCurveTo(128+s*20,150,128+s*52,92); c.stroke(); for (let i=0;i<6;i++) for (const t of [-1,1]) { c.fillStyle="#b98f34"; c.beginPath(); c.ellipse(128+s*(28+i*6)+t*8,140-i*11,5,10,s*.5+t*.5,0,7); c.fill(); } } text(c,"BARROWBY SEED STORE",128,244,18,"#5a3a24",{wide:220}); });
   // Small ones, for the shelves of shops and kitchens.
   const small=(name,x,y,back,band,one,two,mark)=>label(name,x,y,128,96,c=>{ box(c,0,0,128,96,back); box(c,0,26,128,36,band); text(c,one,64,54,30,back,{wide:118}); text(c,two,64,82,15,band,{wide:116}); mark(c); });
-  small("soup",768,832,"#e0d6ba","#8a2f22","SOUP","TOMATO · 10 OZ",c=>ring(c,64,14,7,"#8a2f22",3));
+  small("soup",768,832,"#a8392a","#e6d9b4","SOUP","TOMATO · 10 OZ",c=>ring(c,64,14,7,"#e6d9b4",3));
   small("coffee",896,832,"#3a2a1e","#c9a25c","COFFEE","DARK ROAST",c=>{ c.fillStyle="#c9a25c"; c.beginPath(); c.ellipse(64,13,9,6,.5,0,7); c.fill(); });
   small("crackers",768,928,"#c98f36","#3d2a1a","CRACKERS","SALTED · 1 LB",c=>{ for (let i=0;i<5;i++) box(c,18+i*20,8,12,12,"#e9d6a4"); });
-  small("soap",896,928,"#cfd8d2","#3f6a7a","SOAP","WASHING POWDER",c=>{ for (let i=0;i<4;i++) ring(c,40+i*16,13,4+i%2*3,"#3f6a7a",2); });
+  small("soap",896,928,"#3f6a7a","#d9d2b4","SOAP","WASHING POWDER",c=>{ for (let i=0;i<4;i++) ring(c,40+i*16,13,4+i%2*3,"#d9d2b4",2); });
   return canvas=>{
     const c=canvas.getContext("2d");
     for (const [x,y,w,h,draw] of list) {
@@ -87,5 +87,5 @@ const GOODS={
   carton:(l,c,s)=>[[CARTON,c,"plain"],[printed(l,{w:.132,h:.235}),0xffffff,"print",.125,.031]],
   sack:(l,c,s)=>[[SACK,c,"cloth"],[printed(l,{w:.11,h:.11,dome:.012}),0xffffff,"print",.1,.053]],
 };
-const SHELF=[["can","beans",0xffffff],["carton","crackers",0xb07f34],["can","soup",0xffffff],["jug","cleaner",0xb9c2bc],["carton","soap",0xb9c4c0],["jar","soup",0x8a5a30],["can","coffee",0xffffff],["sack","feed",0xa98c5a],["carton","soup",0xc9bfa2],["flask","oil",0x4a5a3a],["jug","oil",0x3a4a40],["can","soup",0xc9d2b4],["sack","fertilizer",0xb7a982],["jar","coffee",0x4a3020],["carton","cell",0x3a3d3c]];
+const SHELF=[["can","beans",0xffffff],["carton","crackers",0xb07f34],["can","soup",0xffffff],["jug","cleaner",0xb9c2bc],["carton","soap",0x3f6a7a],["jar","soup",0x8a5a30],["can","coffee",0xffffff],["sack","feed",0xa98c5a],["carton","soup",0x8a2f22],["flask","oil",0x4a5a3a],["jug","oil",0x3a4a40],["can","soup",0xc9d2b4],["sack","fertilizer",0xb7a982],["jar","coffee",0x4a3020],["carton","cell",0x3a3d3c]];
 const good=(i,x,y,z,turn=0,size=1)=>{ const [kind,l,c]=SHELF[((i%SHELF.length)+SHELF.length)%SHELF.length], t=turn/57.2958; return GOODS[kind](l,c).map(([shape,color,surface,up=0,out=0])=>[shape,color,[size,size,size],[x+Math.sin(t)*out*size,y+up*size,z+Math.cos(t)*out*size],[0,turn,0],surface]); };

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.52: Things look like things (Jan 1)
+
+**Items and furniture**
+- About 40 items rebuilt: threads on bolts, teeth on the saw, ribs in the can, a motor with cooling fins, a circuit board with tracks. Cans, boxes, bottles and bags have printed labels with made-up brands (`labels.js`, `itemart.js`).
+- Backpack pictures are four times as sharp, with a lamp, real shadows and something to stand on. Long tools lie across the picture, so nothing is cut off.
+- About 20 pieces of furniture rebuilt: cushions that give way, blankets with folds, enamel baths and sinks, tyres with a tread. Shop shelves hold goods you can name (`homeart.js`).
+- Everything in the rooms has rounded edges on Medium and up. Nothing is as sharp as a drawing any more.
+- Metal is metal: it mirrors the sky, and dark steel shines too. Painted metal and rust don't.
+
+**Outside**
+- More dead grass and bare soil, smaller and fewer flowers, boulders with broken edges, and roads with silt, leaves and moss.
+
+**Fixed, all 13 found by Onyx (pull requests 10 to 22)**
+- Hardcore: the ending comes even if the headquarters falls in the same moment, and the clock stops, so no extra horde is counted.
+- Normal: after digging out a fallen base you can move again. Respawning always finds a free spot at the headquarters.
+- Storage range follows you exactly. A carrier whose home camp was given up no longer crashes the game. A machine hands over finished parts after you change its recipe.
+- A broken wall can't be closed through a companion. Damage to a door is saved. A new door starts shut.
+- One key does one thing after you change keys. The touch stick and the mouse no longer stay held. Saving to a file works when the browser blocks storage.
+
+**Known**
+- Town draws about a tenth slower than in 0.49 on the test computer (Medium 7.2 ms of work a frame, was 6.4). Not measured on a real phone.
+
 ## 0.51: Reasons to travel (Jan 1)
 
 **New**
