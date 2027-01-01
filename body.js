@@ -184,6 +184,14 @@ const pictureSets={};
 const picturesOf=name=>pictureSets[name]||={photo:{value:openPicture(PEOPLE[name].color,true)},relief:{value:openPicture(PEOPLE[name].bumps,false)}};
 // What months outside did to the infected: gray skin with dark eyes, mud up to the knees, old stains, faded cloth.
 // It is laid over the body as it stands at rest, so it moves with them, and everybody has their own.
+// Cloth is never smooth: it creases across elbows, knees and the waist, and hangs in folds in between. 1 on top of a fold.
+const CREASES=`
+  float creased(vec3 p) {
+    float knee=exp(-pow((p.y-.50)/.10,2.))+exp(-pow((p.y-.17)/.08,2.))*1.1, limb=step(.17,abs(p.x));
+    float elbow=exp(-pow((p.y-1.14)/.10,2.))*limb, waist=exp(-pow((p.y-.98)/.09,2.))*(1.-limb), tight=clamp(knee+elbow+waist,0.,1.);
+    float bend=blot(vec3(p.x*7.,p.y*5.,p.z*7.))*2.2, across=1.-abs(sin((p.y*46.+bend*3.)+blot(p*11.)*4.)), hang=1.-abs(sin(atan(p.x-sign(p.x)*.1,p.z)*4.+blot(vec3(p.x*9.,p.y*3.5,p.z*9.))*7.));
+    return mix(hang*.62,across,tight)*(.55+.45*blot(p*6.+3.));
+  }`;
 const FILTH=`
   varying vec4 vBody; varying float vDye;
   float dot3(vec3 p) { p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
@@ -199,10 +207,24 @@ const FILTH=`
       c=mix(c,vec3(.075,.055,.040),smoothstep(.56,.74,small)*.6);
       float eyes=(1.-smoothstep(.018,.046,length(vec2(abs(p.x)-.034,(p.y-1.665)*1.15))))*step(.03,p.z);
       c*=1.-.72*eyes;
+      // Hollow cheeks, a dark mouth that runs down the chin, cracked lips, stubble and old dirt on the scalp.
+      float front=smoothstep(.02,.07,p.z), jaw=(1.-smoothstep(.010,.050,length(vec2(p.x*.9,(p.y-1.588)*1.25))))*front;
+      c=mix(c,vec3(.085,.040,.030)*(.6+.8*small),jaw*(.45+.5*n));
+      c=mix(c,vec3(.070,.036,.028),smoothstep(.56,.66,blot(vec3(p.x*46.,p.y*9.,vBody.w*9.)))*smoothstep(1.60,1.57,p.y)*smoothstep(1.47,1.53,p.y)*front*smoothstep(.05,.02,abs(p.x))*.8);
+      c*=1.-.42*(1.-smoothstep(.012,.034,length(vec2(abs(p.x)-.052,(p.y-1.612)*.7))))*front;
+      c*=1.-.45*smoothstep(1.685,1.735,p.y)*(1.-smoothstep(.055,.085,p.z))*(.6+.6*blot(p*90.));
+      // Skin that cracks: thin dark lines between dry plates.
+      float plate=abs(blot(p*31.+vBody.w)-.5)+abs(blot(p*67.)-.5)*.35; c*=mix(.66,1.05,smoothstep(.0,.085,plate));
       c=mix(c,vec3(.050,.040,.031),smoothstep(.96,.80,p.y)*(.35+.5*n));
       return c;
     }
-    if(abs(vDye-5.)<.3) { if(blot(p*vec3(60.,34.,60.)+vBody.w)*.55+blot(p*19.+vBody.w*3.)*.45+max(0.,p.y-1.72)*1.1>.63) discard; return c*(.55+.5*n); }      // hair comes out in patches
+    if(abs(vDye-5.)<.3) {
+      // Hair hangs in strands from the crown. Where it falls out it gets thin first, then single strands are left.
+      float around=atan(p.x,p.z+.03), strand=blot(vec3(around*27.,p.y*13.+vBody.w*3.,vBody.w*5.)), fine2=blot(vec3(around*71.,p.y*19.,3.));
+      float thin=smoothstep(.50,.72,blot(p*13.+vBody.w*3.)+max(0.,p.y-1.70)*.5);
+      if(strand*.7+fine2*.3<thin*.72) discard;
+      return c*(.34+.62*strand+.34*fine2)*mix(vec3(1.),vec3(.86,.78,.66),small);
+    }
     c=mix(vec3(light),c,.78)*(.80+.36*n);
     float mud=smoothstep(.80,.06,p.y+(n-.5)*.55), chest=smoothstep(.20,.02,abs(p.y-1.26)-.06)*smoothstep(.0,.07,p.z);
     c=mix(c,vec3(.090,.067,.046)*(.7+.6*small),mud*.72);
@@ -216,8 +238,8 @@ function boneMaterial(level,bones,pictures) {
     shader.uniforms.bones=bones;
     if (pictures) {
       Object.assign(shader.uniforms,picturesOf(pictures));
-      shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D photo,relief; vec4 fine;"+FILTH)
-        .replace("vec3 base=diffuseColor.rgb","vec4 shown=texture2D(photo,vSurf.xy); fine=texture2D(relief,vSurf.xy);\n      if(shown.a<.4) discard;\n      diffuseColor.rgb*=shown.rgb;\n      if(vBody.w>.5) diffuseColor.rgb=unwashed(diffuseColor.rgb);\n      vec3 base=diffuseColor.rgb")
+      shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D photo,relief; vec4 fine;"+FILTH+CREASES)
+        .replace("vec3 base=diffuseColor.rgb","vec4 shown=texture2D(photo,vSurf.xy); fine=texture2D(relief,vSurf.xy);\n      if(shown.a<.4) discard;\n      diffuseColor.rgb*=shown.rgb;\n      if(vBody.w>.5) diffuseColor.rgb=unwashed(diffuseColor.rgb);\n      bool woven=vDye>1.5 && vDye<3.5; float fold=woven?creased(vBody.xyz):0.;\n      if(woven) diffuseColor.rgb*=.70+.52*fold;\n      vec3 base=diffuseColor.rgb")
         .replace("float roughnessFactor=","float roughnessFactor=layer>8.5?fine.b:")
         .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>9.5) totalEmissiveRadiance+=diffuseColor.rgb*1.3;")
         .replace("vec2 bump=(grain.gb*2.-1.)","if(layer>8.5) grain.gb=vec2(fine.r,1.-fine.g);\n      vec2 bump=(grain.gb*2.-1.)");
@@ -230,7 +252,7 @@ function boneMaterial(level,bones,pictures) {
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vFate;")
       .replace("#include <color_fragment>",`#include <color_fragment>
         if(vFate.y>.001 && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<vFate.y) discard;`)
-      .replace("#include <opaque_fragment>","outgoingLight+=vec3(1.,.72,.42)*vFate.x;\n      // At night people stand out a little from the ground, and the moon leaves their clothes their color.\n      outgoingLight=max(vec3(0.),mix(vec3(dot(outgoingLight,vec3(.3,.6,.1))),outgoingLight,1.+dark*.65)*(1.+dark*.35));\n      outgoingLight+=diffuseColor.rgb*dark*.10+(mist.rgb*.10+dark*(vec3(.05,.06,.08)+diffuseColor.rgb*.5))*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6)*.5;       // a pale edge, so nobody gets lost against the ground\n#include <opaque_fragment>");
+      .replace("#include <opaque_fragment>","outgoingLight+=vec3(1.,.72,.42)*vFate.x;\n      // At night people stand out a little from the ground, and the moon leaves their clothes their color.\n      outgoingLight=max(vec3(0.),mix(vec3(dot(outgoingLight,vec3(.3,.6,.1))),outgoingLight,1.+dark*.65)*(1.+dark*.35));\n      outgoingLight+=diffuseColor.rgb*dark*.10+(mist.rgb*.035+dark*(vec3(.05,.06,.08)+diffuseColor.rgb*.5))*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6)*.5;       // a pale edge, so nobody gets lost against the ground\n#include <opaque_fragment>");
   };
   material.customProgramCacheKey=()=>"bones"+level+!!pictures;
   return material;
