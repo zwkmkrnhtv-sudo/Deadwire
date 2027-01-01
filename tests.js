@@ -1823,6 +1823,30 @@ test("A companion that lost you catches up, out of sight and on dry land",()=>{
   expect(Math.abs(c.x-x)<2,"one that waits stays");
 });
 
+if (!inBrowser) test("Losing pointer capture releases both the touch stick and the attack/build pointer",()=>{
+  const vm=require("vm"), fs=require("fs");
+  const target=()=>({handlers:{},addEventListener(n,f){this.handlers[n]=f;},setPointerCapture(){},
+    firstElementChild:{style:{}},classList:{toggle(){},remove(){}},getBoundingClientRect:()=>({left:0,top:0,width:100})});
+  const pad=target(), canvas=target(), attack=target(), body=target();
+  const context=vm.createContext({options:{keys:{},touch:"Auto"},playing:true,panel:"",canvas,
+    document:{getElementById:()=>pad,body},el:()=>attack,addEventListener(){},matchMedia:()=>({matches:true}),
+    wakeSound(){},building:()=>false,toolStarted(){},useTool(){}});
+  vm.runInContext(fs.readFileSync(__dirname+"/input.js","utf8")+"\nreadInput=()=>{}; setUpInput(canvas);",context);
+  const event={pointerId:1,pointerType:"touch",clientX:95,clientY:50};
+  pad.handlers.pointerdown(event);
+  expect(vm.runInContext("stick.id===1 && stick.x>0",context),"stick did not move");
+  pad.handlers.lostpointercapture?.({...event,type:"lostpointercapture"});
+  expect(vm.runInContext("stick.id===null && stick.x===0 && stick.z===0",context),"stick stays down after capture is lost");
+  canvas.handlers.pointerdown({...event,pointerId:2});
+  expect(vm.runInContext("input.using && viewFinger===2",context),"touch did not start");
+  canvas.handlers.lostpointercapture?.({...event,pointerId:2,type:"lostpointercapture"});
+  expect(vm.runInContext("!input.using && viewFinger===null",context),"touch keeps using the tool after capture is lost");
+  const mouse={...event,pointerId:3,pointerType:"mouse",button:0};
+  canvas.handlers.pointerdown(mouse);
+  expect(vm.runInContext("input.using && viewFinger===3",context),"mouse did not start");
+  canvas.handlers.lostpointercapture?.({...mouse,type:"lostpointercapture"});
+  expect(vm.runInContext("!input.using && viewFinger===null",context),"mouse keeps using the tool after capture is lost");
+});
 const result = crosses ? crosses + " not working" : "All good";
 if (inBrowser) document.getElementById("result").textContent = result;
 else { console.log(result); process.exitCode = crosses ? 1 : 0; }
