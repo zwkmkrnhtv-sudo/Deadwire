@@ -133,11 +133,54 @@ const SEE_THROUGH=`
   }`;
 // Years of rain: dark runs down the walls, and patches of dirt and moss. Only on things that never move.
 const GRIME=`
-      vec4 run=texture(surfaceMap,vec3((vWorld.x+vWorld.z*.83)*.37,vWorld.y*.06,4.)), spot=texture(surfaceMap,vec3(vWorld.xz*.12+vWorld.y*.13,3.));
-      float dirty=clamp(smoothstep(.47,.68,run.r)*.75+smoothstep(.12,.75,spot.a)*.7,0.,1.);
+      vec4 run=texture(surfaceMap,vec3((vWorld.x+vWorld.z*.83)*.37,vWorld.y*.06,4.));
+      float dirty=clamp(smoothstep(.47,.68,run.r)*.75+smoothstep(.12,.75,broad.a)*.7,0.,1.);
       base*=mix(vec3(1.),vec3(.62,.59,.5),dirty*.6);
       base=mix(base,vec3(dot(base,vec3(.3,.55,.15))),.22);
-      base*=mix(vec3(.60,.57,.50),vec3(1.),smoothstep(-.15,1.25,vUp+(spot.a-.5)*.7));      // splashed and damp near the ground`;
+      base*=mix(vec3(.60,.57,.50),vec3(1.),smoothstep(-.15,1.25,vUp+(broad.a-.5)*.7));      // splashed and damp near the ground`;
+// Shingles, 31 by 17 centimetres, each a little different. Some are gone, and the felt under them shows.
+const SHINGLES=`
+      if(tiled) {
+        float down=vSurf.y/.17, row=floor(down), step1=fract(down), across=vSurf.x/.31+fract(sin(row*12.99)*437.6), one=floor(across), aside=fract(across);
+        vec2 wide=vec2(fwidth(vSurf.x/.31),fwidth(vSurf.y/.17)); float near1=1.-smoothstep(.22,.7,max(wide.x,wide.y));
+        float luck=fract(sin(dot(vec2(one,row),vec2(41.3,289.1)))*4758.5), luck2=fract(luck*57.31), worn=texture(surfaceMap,vec3(vSurf.xy*.11+.3,3.)).r, old=texture(surfaceMap,vec3(vSurf.xy*.071,4.)).r;
+        float gone=step(.985-.10*smoothstep(.5,.72,worn),luck2)*near1;
+        float slot=(1.-smoothstep(.02,.02+wide.x*1.4,min(aside,1.-aside)))*near1, under=(1.-smoothstep(.06,.26,step1))*near1, lip=smoothstep(.86,.95,step1)*near1;
+        base=diffuseColor.rgb*(.62+.72*grain.r)*mix(1.,.74+.5*luck,.35+.65*near1);
+        base=mix(base,vec3(dot(base,vec3(.3,.55,.15)))*vec3(1.08,1.02,.92),.35*luck2);
+        base*=(1.-.58*under)*(1.-.55*slot)*(1.+.30*lip);
+        base*=mix(.72,1.12,smoothstep(.3,.68,old));      // streaks where the rain runs
+        base=mix(base,mix(vec3(.030,.029,.027),vec3(.13,.09,.055),step(.55,luck))*(.6+.8*grain.r),gone);
+        float moss=smoothstep(.50,.70,worn+.10*(1.-step1)*near1+(grain.r-.5)*.25);
+        base=mix(base,vec3(.075,.088,.034)*(.5+grain.r),moss*.62);
+        grain.gb+=vec2(luck-.5,.16)*.22*near1;
+      }`;
+// Painted walls nobody looked after: the paint lifts in flakes, water ran down from above, hands and boots left marks.
+const PLASTER=`
+      if(painted) {
+        vec2 at=vSurf.xy; float high=at.y;
+        vec4 blot=texture(surfaceMap,vec3(at*.13+.37,3.)), fine=texture(surfaceMap,vec3(at*.41,3.)), run=texture(surfaceMap,vec3(at.x*.55,at.y*.045+.2,4.));
+        float loose=blot.r*.62+fine.r*.38+.07*smoothstep(.5,.0,high)+.05*smoothstep(2.3,3.,high);
+        float off=smoothstep(PEEL,PEEL+.012,loose), lip=smoothstep(PEEL-.035,PEEL,loose)*(1.-off);
+        base=diffuseColor.rgb*(.80+.40*grain.r);
+        base*=mix(1.08,.74,smoothstep(.44,.66,run.r)*smoothstep(.2,2.6,high));                  // where water came down
+        base=mix(base,base*vec3(.78,.66,.47),smoothstep(.50,.70,run.r+.10*(high-1.6))*.75);
+        base=mix(base,base*1.16+.012,lip);
+        vec3 bare1=mix(vec3(.38,.34,.275),vec3(.23,.195,.155),smoothstep(PEEL+.05,PEEL+.11,loose))*(.55+.9*fine.r);
+        base=mix(base,bare1,off);
+        base*=1.-.35*smoothstep(PEEL+.03,PEEL,loose)*off;                                       // the paint left standing throws a little shadow
+        base=mix(base,base*vec3(.46,.41,.34),(1.-smoothstep(.0,.55,high+(fine.r-.5)*.9))*.75);
+        grain.gb=mix(grain.gb,fine.gb,off)+vec2(0.,lip*.12);
+      }
+      if(tarred) {
+        vec2 at=vSurf.xy; vec4 wide=texture(surfaceMap,vec3(at*.061,3.)), mid=texture(surfaceMap,vec3(at*.19+.4,4.)), grit=texture(surfaceMap,vec3(at*1.3,3.));
+        base=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))),diffuseColor.rgb,.45)*(.22+.55*grit.r+.28*mid.r);
+        base=mix(base,vec3(.15,.135,.11)*(.25+1.3*grit.r),smoothstep(.38,.66,mid.r*.35+wide.r*.65)*.8);      // gravel that the wind pushed together
+        float pool=smoothstep(.56,.68,wide.r+(mid.r-.5)*.3);
+        base=mix(base,base*vec3(.62,.63,.62),pool);
+        base=mix(base,vec3(.07,.082,.032)*(.5+grit.r),smoothstep(.02,.12,pool*(1.-pool))*.55);
+        grain.gb=mix(grit.gb,vec2(.5),pool*.8);
+      }`.replaceAll("PEEL",".612");
 // A road nobody sweeps: silt along the curb, leaves that gathered there, moss in the seams, and no two metres alike.
 const roadDirt=street=>`
       vec2 g=vWorld.xz;
@@ -206,13 +249,15 @@ function surfaceMaterial(level,tall,road="") {
     .replace("#include <color_fragment>",`#include <color_fragment>
       ${tall?SEE_THROUGH:""}
       layer=floor(vSurf.z+.5);
-      grain=layer>7.5?vec4(.5,.5,.5,0.):texture(surfaceMap,vec3(vSurf.xy,layer));      // 8 glows, 9 has its own picture, 10 has one and glows
+      bool tiled=layer==12., painted=layer==13., tarred=layer==14.;      // shingles, painted plaster and a flat tar roof are drawn in metres
+      grain=tiled||painted||tarred?texture(surfaceMap,vec3(vSurf.xy*.9,4.)):layer>7.5?vec4(.5,.5,.5,0.):texture(surfaceMap,vec3(vSurf.xy,layer));      // 8 glows, 9 has its own picture, 10 has one and glows
       vec3 base=diffuseColor.rgb*(.36+1.28*grain.r);
+      ${road?"":"vec4 broad=texture(surfaceMap,vec3(vWorld.xz*.09+vWorld.y*.11,3.));      // big soft patches: rust, dust and damp all follow them"}
       float grey=dot(base,vec3(.3,.55,.15)), rubbed=grain.a;
-      ${tall?"rubbed*=.15+1.25*smoothstep(.25,.62,texture(surfaceMap,vec3(vWorld.xz*.043+vWorld.y*.05,3.)).r);":""}      // one roof plate rusts, the next does not
+      ${tall?"rubbed*=.15+1.25*smoothstep(.25,.62,broad.r);":""}      // one roof plate rusts, the next does not
       // What age does to each surface: grey wood, rust, moss on stone, stains on concrete.
       vec3 aged=layer==1.?vec3(grey)*vec3(1.12,1.04,.93):
-        layer==2.||layer==6.?mix(base,vec3(.19,.07,.028)*(.45+grain.r*1.3),.85):
+        layer==2.||layer==6.?mix(base*.6,mix(vec3(.150,.066,.034),vec3(.048,.027,.021),smoothstep(.45,.95,rubbed+(grain.r-.5)*.7))*(.5+grain.r*1.1),smoothstep(.12,.5,rubbed)):      // a dull halo where the paint lifts, brown rust, and nearly black in the middle
         layer==3.?mix(base,vec3(.075,.095,.035)*(.5+grain.r),.7):
         layer==4.?base*vec3(.62,.6,.52):layer==7.?vec3(grey)*vec3(.8,.72,.62):base*.82;
       if(layer>10.5) { vec4 ink=texture2D(labelMap,vSurf.xy); if(ink.a<.3) discard; base=ink.rgb*diffuseColor.rgb; }
@@ -222,8 +267,16 @@ function surfaceMaterial(level,tall,road="") {
       float rim=min(min(vEdge.x,vEdge.y),min(vEdge.z,vEdge.w));
       float seam=smoothstep(0.,.05,rim+(grain.r-.5)*.05);
       base*=layer==2.?mix(1.35,1.,seam):mix(.5,1.,seam);
+      ${road?"":PLASTER}
+      ${tall?SHINGLES:""}
       // Mud splashed up from the ground.
-      base=mix(base,base*vec3(.44,.37,.29),(1.-smoothstep(.0,1.05,vUp+(grain.r-.5)*1.1))*.8);
+      if(!tiled && !painted && !tarred) base=mix(base,base*vec3(.44,.37,.29),(1.-smoothstep(.0,1.05,vUp+(grain.r-.5)*1.1))*.8);
+      // Dust and rain marks on whatever faces the sky.
+      ${road?"":`if(layer<7.5 && studio<.5) {
+        vec3 facet=cross(dFdx(vWorld),dFdy(vWorld)); float flatUp=smoothstep(.55,.95,abs(facet.y)/max(length(facet),1e-9));
+        float film=broad.a;
+        base=mix(base,vec3(.125,.108,.082)*(.7+.6*grain.r),flatUp*(.10+.42*smoothstep(.15,.75,film))*(layer==2.||layer==6.?1.:.45));
+      }`}
       ${tall?GRIME:road?roadDirt(road==="street"):""}
       diffuseColor.rgb=base;`)
     .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>7.5 && layer<8.5) totalEmissiveRadiance+=vColor.rgb*1.1;");

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.53: People and buildings (Jan 1)
+
+First stage of "Life beyond the cabin" (`PEOPLE.md`).
+
+**People**
+- Hair grows in strands from the crown and thins out, where it used to lie in patches. Infected faces are hollow, with cracked skin.
+- Clothes have folds and creases, for you, the infected and your companions.
+- Six living people are modeled for the survivors and bandits of the next stage (`livingpeople.js`, not loaded yet).
+
+**Buildings and streets**
+- Sloped roofs have real shingles, 31 by 17 centimetres: some are gone, some slid down, moss grows on the old ones. Flat roofs are tar with gravel and puddle marks.
+- Paint peels off the walls inside, water ran down from above, and boots left marks near the floor.
+- Cars, vans and ambulances are new: round shoulders, glass set into the body, wheel arches, lamps, door seams (`cars.js`).
+- Rust is brown with a dull rim, no longer orange. Dust and rain marks lie on whatever faces the sky.
+
+**Known**
+- The work per frame is the same as in 0.52 (Medium 6.4 ms in town on the test computer). Drawing the pixels costs about a tenth more in a software test; not measured on a real phone.
+
 ## 0.52: Things look like things (Jan 1)
 
 **Items and furniture**

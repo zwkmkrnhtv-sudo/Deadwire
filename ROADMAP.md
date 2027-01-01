@@ -59,7 +59,12 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.51 | 3: reasons to travel: finds and technologies that only one region has, new signals, letters | done |
 | 0.52 | 4: items and furniture that look real, natural ground, 13 bug fixes from Onyx | done |
 | 0.53 on | 4: people, then buildings, bugs | now |
-| Next | A playtest on a real phone and computer, then what it shows | planned |
+| 0.53 | Life beyond the cabin, stage 1: people, roofs, walls and cars | done |
+| 0.54 | Stage 2: survivors, traders, bandits and neutral groups | next |
+| 0.55 | Stage 3: camps and barter | planned |
+| 0.56 | Stage 4: world events | planned |
+| 0.57 | Stage 5: exploring, scavenging and the headquarters belong together | planned |
+| Later | A playtest on a real phone and computer, then what it shows | planned |
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
 | Then | **Priority 5, industry:** powered lights and research, more machines, worker automation, bigger groups | planned |
 | Later | **Priority 6:** more places, vehicles, several settlements, robots, desktop package | planned |

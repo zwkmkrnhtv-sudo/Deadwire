@@ -39,13 +39,10 @@ Object.assign(MODELS,{
 // ---------- Cars ----------
 
 const bodyBox=(c,w,h,d,x,y,z)=>part(skin([[z-d/2,.94],[z-d/2+.08,1],[z+d/2-.08,1],[z+d/2,.94]].map(([at,k])=>softBox(w*k,h*k,.09).map(([a,b])=>[a+x,b+y,at])),{sharp:30,fine:1,grain:2,paint:rusty(c,.34)}),0xffffff,"metal");
-const wheels=(x,z0,z1)=>[z0,z1].flatMap((z,i)=>sides.flatMap(s=>wheel(s*x,z,i&&s>0?1:0)));
-const vanParts=(c,cab=c)=>[bodyBox(c,.98,1.0,3.3,0,1.45,-.85),part(skin([[.72,.96,.98,1.42],[1.1,.95,.93,1.38],[1.75,.92,.55,1.05],[2.35,.88,.42,.95],[2.5,.8,.34,.92]].map(([z,w,h,y])=>softBox(w,h,.1).map(([a,b])=>[a,b+y,z])),{sharp:30,fine:1,grain:2,paint:p=>p.y>1.52&&p.z>1.05&&p.z<1.8?shade(0x222c2c):rusty(cab,.34)(p,{x:0,y:1,z:0})}),0xffffff,"metal"),
-  ...sides.flatMap(s=>[plainBox(0x222c2c,.03,.5,.7,s*.955,1.78,1.0),steel(0x59605f,.05,.05,2.9,s*.99,1.0,-.85),plainBox(0xb9b090,.24,.13,.05,s*.62,.98,2.5),plainBox(0x6f1f1a,.1,.3,.04,s*.86,1.1,-2.52),plainBox(0x2b3336,.72,1.3,.03,s*.4,1.5,-2.52)]),steel(0x59605f,1.85,.16,.14,0,.55,2.5),steel(0x59605f,1.85,.14,.14,0,.55,-2.54),...wheels(.84,-1.7,1.55)];
 Object.assign(MODELS,{
   carB:carParts(0x8a8a80,{rust:.35}), carC:carParts(0x6a2f28,{rust:.5}),
-  policeCar:[...carParts(0x2c3338,{rust:.25}),...sides.map(s=>plainBox(0xa9aba2,.02,.34,1.4,s*.872,.88,-.3)),steel(0x3a3f40,1.05,.07,.26,0,1.43,-.25),plainBox(0x7a2520,.42,.12,.22,-.28,1.51,-.25),plainBox(0x27466f,.42,.12,.22,.28,1.51,-.25)],
-  ambulance:[...vanParts(0xa9aaa0),...sides.flatMap(s=>[plainBox(0xa35a2c,.02,.17,3.2,s*.992,1.24,-.85),plainBox(0x2f6a4a,.02,.62,.18,s*.994,1.82,-1.1),plainBox(0x2f6a4a,.02,.18,.62,s*.994,1.82,-1.1)]),plainBox(0x27466f,.4,.15,.24,-.55,2.5,.55),plainBox(0x27466f,.4,.15,.24,.55,2.5,.55),steel(0xa9aaa0,.05,1.3,.75,.95,1.5,-2.85,0,-22)],
+  policeCar:[...carParts(0x2c3338,{rust:.25}),...sides.map(s=>plainBox(0xa9aba2,.02,.3,1.38,s*.884,.6,-.34)),steel(0x3a3f40,1.05,.07,.26,0,1.43,-.25),plainBox(0x7a2520,.42,.12,.22,-.28,1.51,-.25),plainBox(0x27466f,.42,.12,.22,.28,1.51,-.25)],
+  ambulance:[...vanParts(0xa9aaa0),...sides.flatMap(s=>[plainBox(0xa35a2c,.02,.17,3.2,s*.998,1.24,-.85),plainBox(0x2f6a4a,.02,.62,.18,s*.998,1.82,-1.1),plainBox(0x2f6a4a,.02,.18,.62,s*.998,1.82,-1.1)]),plainBox(0x27466f,.4,.15,.24,-.55,2.5,.55),plainBox(0x27466f,.4,.15,.24,.55,2.5,.55),steel(0xa9aaa0,.05,1.3,.75,.95,1.5,-2.85,0,-22)],
   van:vanParts(0x6f6a50,0x5c5a48),
 });
 

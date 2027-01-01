@@ -5,4 +5,4 @@ python3 - <<'P'
 import sys,pickle,json; sys.path.insert(0,'/root/work/people'); from bake import write
 V,I,sheet,bumps=pickle.load(open('/tmp/deep_hero.pkl','rb')); json.dump(write('hero',V,I,sheet,bumps),open('/tmp/deep_hero.json.data','w'))
 P
-python3 put.py ~/work/Deadwire/people.js ${all[@]} | tail -2; ls -la ~/work/Deadwire/people.js
+python3 put2.py ~/work/Deadwire/people.js ${all[@]} | tail -2; ls -la ~/work/Deadwire/people.js
