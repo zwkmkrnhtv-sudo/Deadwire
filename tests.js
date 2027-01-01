@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","places","scenery","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","dressing","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","places","scenery","blueprints","world","floors","bunker","loot","boss","howler","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","combat","goals","rules","build","state"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -1129,6 +1129,22 @@ test("The infected follow you over stairs, up and down",()=>{
     for (let t=0;t<90 && game.hero.hp===100;t++) run(1,still,()=>{ z1.mad=30; z1.after=9; pages.add(levelOf(z1.x)); });
     expect(game.hero.hp<100,name+": stuck on floor "+levelOf(z1.x)+" at "+((flatX(z1.x)-house.ox)/2).toFixed(1)+","+((z1.z-house.oz)/2).toFixed(1));
   }
+});
+test("You can put another floor on a building of yours, walk up there and furnish it, and the infected follow",()=>{
+  const own=name=>{ freshGame(); for (const t of Object.keys(TECHS)) if (t!=="Storeys") game.learned.add(t); const h=HOUSES.find(h=>h.name===name); game.homes[name]={name,day:1,reach:0,dressed:true}; Object.assign(game.hero,{x:h.x,z:h.z+h.deep+4}); growLand(); planHouse(h); for (const n of game.nodes.values()) if (siteInside(n.x,n.z)===h) n.returnDay=99; game.zombies=[]; return h; };
+  let house=own("Blue house"); expect(/^Learn/.test(whyNotRaise(house)) && !raiseHouse(house),"without the technology"); game.learned.add("Storeys"); game.slots=emptySlots(200); expect(whyNotRaise(house)==="Need more","for free: "+whyNotRaise(house));
+  receive({plank:200,nails:200,steel:30,mallet:1,saw:1}); const floors=house.plan.floors.length, planks=carried("plank"); expect(raiseHouse(house) && house.plan.floors.length===floors+1 && carried("plank")<planks && !canGrowUp(house),"raise: "+whyNotRaise(house));
+  // Every free square of the new floor can be reached on foot, and a walker in the street gets up there.
+  for (const [name,times] of [["Blue house",0],["Grocer",2],["Hill Market",2],["Workshop",1],["Corner house",1],["Farmhouse",1],["Diner",1],["Clinic",1]]) {
+    if (times) { house=own(name); for (let k=0;k<times;k++) { game.homes[name]=withStory(house,stairSpot(house)); planHouse(house); } }
+    const spots=walkAll(house), top=topFloor(house), L=top.level, near=(i,j)=>spots.some(s=>levelOf(s.x)===L && Math.hypot(flatX(s.x)-house.ox-i*2,s.z-house.oz-j*2)<1.5), hole=(i,j)=>[0,1].some(k=>i===top.hole.i+top.hole.a*k && j===top.hole.j+top.hole.b*k);
+    const lost=top.squares.filter(([i,j])=>!hole(i,j) && !near(i,j)); expect(!lost.length,name+": can't reach "+lost.join(" ")+" on floor "+L);
+    const step=house.plan.stairs[house.plan.stairs.length-1]; game.openDoors.clear(); game.zombies=[];
+    Object.assign(game.hero,{x:house.ox+(step.i+step.a*2)*2+L*PAGE,z:house.oz+(step.j+step.b*2)*2,hp:100}); if (PLACES.town && name!=="Hill Market" && name!=="Farmhouse") game.places.town={day:1,left:[],awake:true};
+    const z1=addZombie("runner",house.x,house.z+house.deep+2.5,{rising:0,roam:true,originX:house.x,originZ:house.z}); for (let t=0;t<280 && game.hero.hp===100;t++) run(1,still,()=>{ z1.mad=30; z1.after=9; }); expect(game.hero.hp<100,name+": stuck on floor "+levelOf(z1.x));
+  }
+  house=own("Grocer"); game.homes.Grocer=withStory(house,stairSpot(house)); planHouse(house); receive({wood:60,plank:20,nails:20}); const top=topFloor(house), at=top.squares.map(([i,j])=>[house.ox/2+i+PAGE/2,house.oz/2+j]).find(([a,b])=>{ Object.assign(game.hero,{x:a*2+2,z:b*2}); return !whyNot("shelf",a,b); });
+  expect(at && placePiece("shelf",...at),"furnish it"); game=unpackGame(packGame(game)); growLand(); planHouses(); expect(house.plan.floors.length===2 && pieceAt(...at)?.kind==="shelf","saved"); freshGame(); planHouses(); expect(house.plan.floors.length===1,"another world has it too");
 });
 test("An old save inside a new wall puts you on free ground",()=>{
   const house=HOUSES.find(h=>h.name==="Grocer"); Object.assign(game.hero,{x:house.ox-1,z:house.oz}); game=unpackGame(packGame(game)); growLand(); run(.1);

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.35: One floor up (Jan 1)
+
+**New**
+- Put another floor on top of a building you own, once you know Advanced construction. Houses, shops, workshops, the clinic and the police station carry it, up to two floors above the ground. Stairs are put in where they are least in the way, the old roof moves up, and the new floor is one open room for you to divide and furnish. Look for "Another floor on top" in the building's card under Build.
+
+**Fixed**
+- Infected no longer stand still forever behind a cupboard after they broke through a wall. They see where furniture leaves a gap, walk through it, and go around when there is none.
+
 ## 0.34: Walking without a stutter (Jan 1)
 
 **Speed**

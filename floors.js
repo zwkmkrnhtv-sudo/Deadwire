@@ -168,7 +168,7 @@ function houseWall(house,x,z,r,stuff=true) {
 }
 function meets(house,edge,off,r) {
   if (off>=1+WALL_HALF+r) return false;
-  if (edge.type==="wall" || edge.type==="rail" || edge.type==="door" && !doorOpenAt(house,edge.door)) return true;
+  if (edge.type==="wall" || edge.type==="rail" || edge.type==="door" && !house.trial && !doorOpenAt(house,edge.door)) return true;
   return off+Math.min(r,edge.half-.26)>edge.half;      // big ones squeeze through
 }
 // Nothing solid between two spots? For hands, blows and eyes.
@@ -224,9 +224,32 @@ function beatDoor(zombie) {
 // Squares of the building on every floor, and one ring of squares around it. The way to a goal is worked
 // out once for a building and kept: how many steps each square is away from it.
 const wayKey=(house,level,i,j)=>(level-house.plan.low)*4096+(j+8)*64+i+8;
+// Where furniture leaves a way from one square to the next: how far beside the middle, or null when it fills it all.
+// Somebody needs about half a metre to slip through.
+function gapAt(floor,i,j,side) {
+  const [a,b]=SIDE_WAY[side], x=i*2+a, z=j*2+b, key=x+","+z, known=(floor.gaps||=new Map()).get(key);
+  if (known!==undefined) return known;
+  let from=null, best=null;
+  const ends=to=>{ if (from===null || to-from<.15) return; const t=Math.max(from+.1,Math.min(to-.1,0)); if (best===null || Math.abs(t)<Math.abs(best)) best=t; };
+  for (let n=-8;n<=9;n++) {
+    const t=n/10, shut=n===9 || floor.blocks.some(([p,q,w,d])=>[-.3,0,.3].some(s=>Math.abs(x+(a?a*s:t)-p)<w+.18 && Math.abs(z+(b?b*s:t)-q)<d+.18));
+    if (shut) { ends(t-.1); from=null; } else from??=t;
+  }
+  floor.gaps.set(key,best);
+  return best;
+}
+const squeezed=(floor,i,j,side)=>gapAt(floor,i,j,side)===null;
+function shutOutside(house,floor,i,j,side) {
+  const [a,b]=SIDE_WAY[side], key=i+","+j+side, known=(floor.shut||=new Map()).get(key);
+  if (known!==undefined) return known;
+  const shut=siteWall(house.ox+i*2+a,house.oz+j*2+b,.3) || siteWall(house.ox+(i+a)*2,house.oz+(j+b)*2,.3);
+  floor.shut.set(key,shut);
+  return shut;
+}
 function openStep(house,level,i,j,side) {
-  const edge=house.plan.edgeAt(level,i,j,side), type=edge?.type;
-  if (type==="wall" && !house.trial && !house.home && claimed(house) && !(edge.outer && level)) return 24;      // yours: they can break through
+  const edge=house.plan.edgeAt(level,i,j,side), type=edge?.type, floor=house.plan.floors[level-house.plan.low];
+  if (squeezed(floor,i,j,side)) return house.trial && type!=="wall" && type!=="rail"?1:type==="wall" || type==="rail"?0:30;
+  if (type==="wall" && !house.trial && !house.home && claimed(house) && !(edge.outer && level)) return 10+WALLS[styleOf(house,edge)].hp/12;      // yours: they can break through, but not gladly through metal
   return !type || type==="way"?1:type==="door"?3:0;
 }
 // Furniture in the middle of a square: better go round it.
@@ -238,7 +261,9 @@ function neighbours(house,level,i,j) {
     const [a,b]=SIDE_WAY[side], x=i+a, y=j+b;
     if (level===0?x<i0-1||y<j0-1||x>w||y>d:!floor.room(x,y)) continue;
     const cost=openStep(house,level,i,j,side);
-    if (cost) list.push([level,x,y,cost+(cluttered(floor,x,y)?6:0)]);
+    // Outside something can stand against the building: then go around the other way.
+    const shut=!house.trial && level===0 && !floor.room(i,j) && !floor.room(x,y) && shutOutside(house,floor,i,j,side);
+    if (cost) list.push([level,x,y,cost+(cluttered(floor,x,y)?6:0)+(shut?30:0)]);
   }
   // The foot of the stairs belongs to the lower floor, the top half to the upper one.
   if (up && i===up.i && j===up.j) list.push([level+1,i+up.a,j+up.b,1]);
@@ -288,13 +313,14 @@ function wayTo(who,goal) {
   }
   const field=wayField(house,...to), [level,i,j]=wayCell(house,who.x,who.z), so=field.get(wayKey(house,level,i,j));
   if (so===undefined || so===0) return goal;
-  let best=so, next=null;
-  for (const n of neighbours(house,level,i,j)) { const f=field.get(wayKey(house,n[0],n[1],n[2])); if (f+n[3]*.01<best) { best=f+n[3]*.01; next=n; } }
+  let best=Infinity, next=null;
+  for (const n of neighbours(house,level,i,j)) { const f=field.get(wayKey(house,n[0],n[1],n[2])); if (f<so && f+n[3]<best) { best=f+n[3]; next=n; } }
   if (!next) return goal;
-  const page=levelOf(who.x)*PAGE, mx=house.ox+i*2, mz=house.oz+j*2, a=next[1]-i, b=next[2]-j, off=a?who.z-mz:flatX(who.x)-mx;
+  const page=levelOf(who.x)*PAGE, mx=house.ox+i*2, mz=house.oz+j*2, a=next[1]-i, b=next[2]-j, side=a>0?"E":a<0?"W":b>0?"S":"N";
+  const beside=Math.abs(a)+Math.abs(b)===1 && next[0]===level?gapAt(house.plan.floors[level-house.plan.low],i,j,side)||0:0, off=(a?who.z-mz:flatX(who.x)-mx)-beside;
   // Line up with the door first, or a shoulder gets caught on the frame.
-  if (Math.abs(off)>.16 && (house.plan.edgeAt(level,i,j,a>0?"E":a<0?"W":b>0?"S":"N") || inside)) return {x:(a?mx+a*.2:mx)+page,z:(b?mz+b*.2:mz)};
-  return {x:house.ox+next[1]*2+page,z:house.oz+next[2]*2};
+  if (Math.abs(off)>.16 && (house.plan.edgeAt(level,i,j,side) || inside)) return {x:(a?mx+a*.2:mx+beside)+page,z:(b?mz+b*.2:mz+beside)};
+  return {x:house.ox+next[1]*2+(b?beside:0)+page,z:house.oz+next[2]*2+(a?beside:0)};
 }
 // Outside: is the straight line to the goal clear of the building?
 function sameWayOut(house,who,goal) {
