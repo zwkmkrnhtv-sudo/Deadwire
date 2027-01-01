@@ -5,16 +5,16 @@ const meleeOf=stack=>ITEMS[stack?.key]?.melee || FISTS;
 const dull=stack=>stack?.life===0?.5:1;  // worn out: half the damage, but never useless
 const ammoFor=gun=>gun.ammo?carried(gun.ammo):Infinity;
 const angleBetween=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
-const sizeOf=foe=>(SETTINGS.zombies[foe.kind]||SETTINGS.animals[foe.kind]).size;
+const sizeOf=foe=>foe.model?1:(SETTINGS.zombies[foe.kind]||SETTINGS.animals[foe.kind]).size;
 
 // The closest thing worth hitting. The attack button and the space bar turn you toward it.
 function nearestFoe(range) {
   const {x,z}=game.hero;
   let best=range, found=null;
-  for (const list of [game.zombies,game.animals]) {
+  for (const list of [game.zombies,raidersNear,game.animals]) {
     for (const foe of list) {
       const far=Math.hypot(foe.x-x,foe.z-z)-.4*sizeOf(foe);
-      if (far<best && !(foe.rising>.4) && !(isUnder(x) && !clearLine(bunkerAt(x),x,z,foe.x,foe.z,.1))) { best=far; found=foe; }
+      if (far<best && !(foe.rising>.4) && !(foe.down>0) && !(isUnder(x) && !clearLine(bunkerAt(x),x,z,foe.x,foe.z,.1))) { best=far; found=foe; }
     }
     if (found) return found;             // the infected come first
   }
@@ -46,12 +46,12 @@ function updateAttack(dt,controls) {
 }
 function canReach(foe,spec,more=1) {
   const hero=game.hero, dx=foe.x-hero.x, dz=foe.z-hero.z, far=Math.hypot(dx,dz);
-  if (foe.hp<=0 || foe.rising>.4 || far>(spec.reach+.45*sizeOf(foe))*more || (far>.6 && angleBetween(Math.atan2(dx,dz),hero.angle)>spec.arc*more)) return false;
+  if (foe.hp<=0 || foe.rising>.4 || foe.model && foe.down>0 || far>(spec.reach+.45*sizeOf(foe))*more || (far>.6 && angleBetween(Math.atan2(dx,dz),hero.angle)>spec.arc*more)) return false;
   return blowClear(hero,foe,spec.over);
 }
 function landBlow() {
   const hero=game.hero, stack=held(), spec=meleeOf(stack), near=[], swing=hero.attack;
-  for (const list of [game.zombies,game.animals]) for (const foe of list) if (canReach(foe,spec)) near.push([Math.hypot(foe.x-hero.x,foe.z-hero.z),foe]);
+  for (const list of [game.zombies,raidersNear,game.animals]) for (const foe of list) if (canReach(foe,spec)) near.push([Math.hypot(foe.x-hero.x,foe.z-hero.z),foe]);
   near.sort((a,b)=>a[0]-b[0]);
   if (!near.length) { if (blowMeetsWall(hero,spec) && swing) swing.hold=.05; return; }
   if (ambush(near[0][1])>1) happened("ambush",hero.x,hero.z);
@@ -80,7 +80,7 @@ function strikeFoe(foe,damage,dx,dz,push,stun=0,{force=push,how="blunt",by=""}={
   if (stun) foe.strike=null;             // their arm never comes down
   foe.mad=6;                             // whoever gets hit comes after you
   unbalance(foe,force);
-  if (SETTINGS.animals[foe.kind]) hurtAnimal(foe,damage); else hurtZombie(foe,damage);
+  if (foe.model) hurtFolk(foe,damage,by); else if (SETTINGS.animals[foe.kind]) hurtAnimal(foe,damage); else hurtZombie(foe,damage);
   game.zombies=game.zombies.filter(z=>z.hp>0);
 }
 
@@ -124,8 +124,9 @@ function updateBullets(dt) {
       if (bullet.left<=0) { game.lures.push({x:bullet.x,z:bullet.z,left:bullet.lure}); happened("clatter",bullet.x,bullet.z); }
       continue;
     }
-    for (const list of [game.zombies,game.animals]) for (const foe of list) {
-      if (bullet.left<=0 || foe.hp<=0 || foe===bullet.last || missedBy(bullet,foe,fromX,fromZ)) continue;
+    if (bullet.by) { folkArrow(bullet); continue; }          // somebody else's
+    for (const list of [game.zombies,raidersNear,game.animals]) for (const foe of list) {
+      if (bullet.left<=0 || foe.hp<=0 || foe.model && foe.down>0 || foe===bullet.last || missedBy(bullet,foe,fromX,fromZ)) continue;
       if (list===game.animals && bullet.kind!=="arrow") continue;          // turrets leave animals alone
       if (bullet.pierce>0) { bullet.pierce--; bullet.last=foe; } else bullet.left=0;
       strikeFoe(foe,bullet.damage,bullet.dx,bullet.dz,SURVIVAL.knockback,0,{force:bullet.kind==="arrow"?.35+bullet.damage/90:.3,how:bullet.kind==="arrow"?"arrow":"bullet",by:bullet.kind==="arrow"?"hero":""});
@@ -140,6 +141,7 @@ function hurtZombie(zombie,amount) {
   zombie.hp-=amount;
   if (zombie.hp>0) return happened("hit",zombie.x,zombie.z,zombie);
   game.stats.down++;
+  if (folkNear.length) witnessed(zombie);
   if(zombie.warden) game.wardenDown=true;
   if (zombie.boss) return bossBeaten(zombie);
   goesOff(zombie);

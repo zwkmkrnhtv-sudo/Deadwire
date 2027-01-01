@@ -1,0 +1,144 @@
+// Tests for the people: camps, bandits, patrols and talking. tests.js runs them.
+
+function testFolk({test,expect,run,still,freshGame}) {
+  const at=(camp,x=0,z=0)=>{ freshGame(); const p=PLACES[camp]; Object.assign(game.hero,{x:p.x+x,z:p.z+z,hp:100,hunger:100}); game.elapsed=5; growLand(); };
+  const named=name=>game.folk.people.find(p=>p.name===name), unit=key=>game.folk.units[key];
+  const live=(seconds,controls=still,each)=>run(seconds,controls,each);
+  const inCamp=key=>game.folk.people.filter(p=>p.camp===key);
+
+  test("Every camp is dry, reached by a track, and everybody's place in it is free",()=>{
+    for (const key in LIVES) {
+      const p=PLACES[key];
+      at(key);
+      expect(roadNear(p.x+p.a*(key==="nest"||key==="yard"?1:0),p.z)||roadNear(p.x,p.z-p.b)||roadNear(p.x,p.z+p.b),key+" has no road");
+      for (const who of inCamp(key)) for (const s of [...who.days,who.night]) {
+        const x=p.x+s[0], z=p.z+s[1];
+        expect(!tooDeep(x,z),who.name+" stands in the water");
+        if (s[4]!=="sit") expect(crewClear(x,z),`${who.name} can't stand at ${s[0]}, ${s[1]} in ${key}`);
+      }
+    }
+  });
+  test("People in a camp are home, walk between their places and sit by the fire at night",()=>{
+    at("landing",0,-4);
+    live(3);
+    const all=inCamp("landing");
+    expect(all.every(p=>p.awake),"somebody is missing");
+    expect(!inCamp("fold").some(p=>p.awake),"people far away are awake");
+    let moved=0; const was=all.map(p=>[p.x,p.z]);
+    live(dayLong()/5+6,still,()=>{ game.hero.hunger=100; });
+    all.forEach((p,i)=>{ if (Math.hypot(p.x-was[i][0],p.z-was[i][1])>2) moved++; });
+    expect(moved>=2,"nobody goes anywhere: "+moved);
+    game.phase="night"; game.elapsed=3; game.day=2; game.toSpawn=[]; game.spawnWait=1e9;
+    live(25);
+    const fire={x:PLACES.landing.x,z:PLACES.landing.z+1}, near=all.filter(p=>gap(p,fire)<3.5).length;
+    expect(near>=4,"only "+near+" at the fire");
+    Object.assign(game.hero,{x:-120,z:0}); live(1.5);
+    expect(!all.some(p=>p.awake),"they stay awake when you are gone");
+  });
+  test("Nobody in a camp gets stuck on the way to where they belong",()=>{
+    for (const key in LIVES) {
+      at(key,0,-5); game.hero.safe=1e9; unit(key).truce=99;
+      for (const part of [.1,.35,.6,.85]) {
+        game.elapsed=dayLong()*part; game.hero.hunger=100;
+        live(34,still,()=>{ game.elapsed=dayLong()*part; });
+        for (const p of inCamp(key)) { const to=belongs(p); expect(Math.hypot(p.x-to.x,p.z-to.z)<1.6,`${p.name} (${key}) is ${Math.hypot(p.x-to.x,p.z-to.z).toFixed(1)} m from their place at ${part}`); }
+      }
+    }
+  });
+  test("Patrols and traders walk the roads, rest at night, and go on when nobody looks",()=>{
+    freshGame(); const s=game.folk.bands.ferry, before=s.at=380;
+    live(20);
+    expect(Math.abs(s.at-before)>20,"they don't move");
+    const a=alongWay(BANDS.ferry,s.at); Object.assign(game.hero,{x:a.x+8,z:a.z+8}); growLand();
+    live(6);
+    const all=game.folk.people.filter(p=>p.band==="ferry");
+    expect(all.every(p=>p.awake),"you don't meet them");
+    const was=s.at; live(8); expect(Math.abs(s.at-was)>6,"they stop because you are there");
+    expect(all.every(p=>gap(p,belongs(p))<5),"somebody fell behind");
+    game.phase="night"; game.elapsed=1; game.toSpawn=[]; game.spawnWait=1e9; const night=s.at;
+    live(6); expect(s.at===night,"they walk at night");
+    for (const key in BANDS) for (let m=0;m<BANDS[key].end;m+=6) { const q=alongWay(BANDS[key],m); expect(!tooDeep(q.x,q.z) && !siteWall(q.x,q.z,.3),`${key} can't pass ${q.x.toFixed(0)}, ${q.z.toFixed(0)}`); }
+  });
+  test("You can talk, give food, hear of a place and be treated, once a day",()=>{
+    at("fold",3.8,-6); live(1);
+    const doc=named("Dr. Amari"), g=game.folk.groups.fold;
+    expect(folkInReach()?.who===doc,"the doctor is not in reach");
+    expect(localAction()?.kind==="folk","E does something else");
+    game.hero.hp=40; expect(healAt(doc) && game.hero.hp===100,"not treated"); game.hero.hp=40; expect(!healAt(doc),"treated twice in a day");
+    const food=carried("food"); expect(giveFood(doc)>0 && carried("food")===food-1 && g.standing>0,"the gift changed nothing");
+    expect(!giveFood(doc),"two gifts to one person in a day");
+    const r=askAbout(doc); expect(r && Math.hypot(r.x-doc.x,r.z-doc.z)>70,"no rumor");
+    expect(rumorText(doc,r).includes(r.name) && !/NAME|WAY|FAR/.test(rumorText(doc,r)),"the rumor has holes: "+rumorText(doc,r));
+    expect(leads().some(l=>l.name===r.name),"the map doesn't show it");
+    expect(!askAbout(doc),"asked twice in a day");
+    game.visited[r.name]=1; for (const p of Object.values(PLACES)) if (p.town===r.name) game.visited[p.name]=1;
+    expect(!leads().some(l=>l.name===r.name),"still on the map after the visit");
+    let n=0; for (let day=2;day<40;day++) { game.day=day; n+=earn("fold",99); }
+    expect(g.standing===100 && standingName(g.standing)==="One of us","standing ends at "+g.standing);
+  });
+  test("Bandits stop you, take a toll and leave you alone; who walks away is let go",()=>{
+    at("toll",-15,-4); unit("toll").grudge=0;
+    live(1.5);
+    const u=unit("toll");
+    expect(u.hail && !u.angry,"they don't stop you");
+    expect(u.hail.key && carried(u.hail.key)>=u.hail.n && !["axe","bow"].includes(u.hail.key),"a strange toll: "+u.hail.key);
+    const {key,n}=u.hail, had=carried(key);
+    live(3); expect(folkInReach() && isRaider(folkInReach().who.group),"nobody to talk to");
+    expect(payToll("toll") && carried(key)===had-n,"the toll was not taken");
+    live(20); expect(!u.angry && game.hero.hp===100,"they attack after you paid");
+    at("toll",-15,-4); live(1.5); expect(unit("toll").hail,"no second hail"); Object.assign(game.hero,{x:game.hero.x-32}); live(1);
+    expect(!unit("toll").hail && !unit("toll").angry,"they follow for ever");
+    at("toll",-15,-4); game.slots.fill(null); live(1.5); expect(!unit("toll").angry && unit("toll").truce>=game.day,"someone with nothing is robbed");
+  });
+  test("If you refuse they fight; beaten ones drop what they carried, stay away some days and come back",()=>{
+    at("toll",-15,-4); live(1.5); enrage("toll");
+    const hp=game.hero.hp; live(12); expect(game.hero.hp<hp,"they do no harm");
+    game.hero.hp=100; game.hero.safe=1e9;
+    const lint=named("Lint"), drops=game.drops.length, standing=game.folk.groups.yard.standing;
+    hurtFolk(lint,500,"hero");
+    expect(lint.down>0 && lint.hp>0 && !raidersNear.includes(lint)===false || lint.down>0,"not down");
+    expect(game.drops.length>drops,"nothing dropped"); expect(game.folk.groups.yard.standing>standing,"word doesn't get around");
+    live(30); expect(lint.gone===game.day && !lint.awake,"still lying there");
+    game.day+=FOLK.away; game.folk.units.toll.truce=game.day; live(1); expect(!lint.gone && lint.awake,"never comes back");
+  });
+  test("With three of your own behind you nobody asks for a toll",()=>{
+    at("toll",-15,-4);
+    for (let i=0;i<3;i++) game.crew.push({name:"T"+i,kind:"walker",look:i,x:game.hero.x-1-i,z:game.hero.z,angle:0,condition:100,xp:0,wait:0,scan:0,modules:[],cargo:{},order:"Follow",special:true});
+    live(3); expect(!unit("toll").hail && !unit("toll").angry && inCamp("toll").some(p=>p.runs>0),"they are not impressed");
+    live(4); expect(game.hero.hp===100,"they hurt you");
+  });
+  test("Guards fight the infected, the others run, and whoever goes down gets up again",()=>{
+    at("landing",0,-8); game.hero.safe=1e9; live(1);
+    const z=addZombie("walker",PLACES.landing.x-2,PLACES.landing.z-19,{roam:true,originX:-300,originZ:-16,idle:9,rising:0});
+    live(20); expect(z.hp<=0,"the guards let it live: "+z.hp);
+    const pim=named("Pim"); hurtFolk(pim,999); expect(pim.down>0,"not down"); live(FOLK.down+2); expect(!(pim.down>0) && pim.hp>50 && !pim.gone,"stays down");
+  });
+  test("The infected out there go for the living too",()=>{
+    at("quiet",0,8); game.hero.safe=1e9; live(1); game.hero.sneaking=true;
+    const wren=named("Wren"), z=addZombie("walker",wren.x+5,wren.z+3,{roam:true,originX:wren.x,originZ:wren.z,idle:0,rising:0});
+    let after=false; live(5,still,()=>{ after||=gap(z,wren)<2.5 || z.hp<=0 || wren.plan?.what==="flee"; });
+    expect(after,"it ignores them");
+  });
+  test("Your blows and arrows pass your friends by, and hit bandits who attack you",()=>{
+    at("landing",-3.4,7.2); live(1);
+    const pim=named("Pim"); Object.assign(game.hero,{x:pim.x,z:pim.z-1.4,angle:0}); equipNone();
+    strikeNear(); expect(pim.hp===pim.maxHp,"you can hit a friend");
+    at("toll",-15,-4); live(1); enrage("toll"); live(.5);
+    const foe=raidersNear[0]; expect(foe,"nobody angry"); Object.assign(game.hero,{x:foe.x,z:foe.z-1.3,angle:0}); const hp=foe.hp;
+    expect(nearestFoe(4)===foe || nearestFoe(4)?.model,"you don't turn to them"); landBlow(); expect(raidersNear.some(p=>p.hp<p.maxHp),"your blow does nothing");
+  });
+  test("A save keeps everyone, small, and an old save finds them all at home",()=>{
+    at("toll",-15,-4); live(1.5); payToll("toll"); hurtFolk(named("Spade"),999,"hero"); named("Spade").gone=game.day; game.folk.groups.fold.standing=33; game.folk.bands.ferry.at=123; askAbout(named("Quill"));
+    const text=packGame(), back=unpackGame(text), size=JSON.stringify(packFolk(game.folk)).length;
+    expect(size<4000,"people take "+size+" letters in a save");
+    expect(back.folk.people.length===game.folk.people.length && back.folk.people.find(p=>p.name==="Spade").gone===game.day,"Spade is back");
+    expect(back.folk.groups.fold.standing===33 && Math.round(back.folk.bands.ferry.at)===123 && back.folk.units.toll.grudge===game.day+FOLK.grudge && back.folk.rumors.length===1,"something is lost");
+    const old=JSON.parse(text,unpackValue); delete old.folk; const made=makeWhole(old);
+    expect(made.folk.people.length>40 && made.folk.people.every(p=>p.hp===p.maxHp),"an old save has nobody in it");
+  });
+  test("Nobody can settle where people live already",()=>{
+    freshGame(); delete game.homes.yard; for (const key in LIVES) { const p=PLACES[key]; expect(whyNotLand("claimPost",Math.round(p.x/2),Math.round(p.z/2)),key+" can be claimed"); }
+  });
+}
+function equipNone() { game.selected=game.slots.findIndex(s=>!s); }
+function strikeNear() { landBlow(); }

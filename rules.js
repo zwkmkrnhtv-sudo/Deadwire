@@ -19,6 +19,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     slots: emptySlots(SETTINGS.belt + SETTINGS.pockets), selected: 0,
     gear: { head: null, torso: null, legs: null, feet: null, back: null, extra: null },
     learned: new Set(), jobs: [],
+    folk: makeFolk(),                             // everyone who is still alive: folk.js
     base: "", homes: {}, visitedBases: 0,         // where you live: headquarters.js. Land and buildings that are yours: properties.js
     houseHp: HOUSE_LEVELS[0].hp, houseLevel: 0, cabin: {}, doorOpen: false,
     hero: { hunger: 100, stamina: 100, x: -1.2, z: -.6, angle: -.7, hp: SETTINGS.hero.hp, wait: 0, resting: 0, calm: 0, attack: null },
@@ -188,6 +189,7 @@ function updateGame(dt, controls) {
   updateZombies(dt);
   updateBursts(dt);
   updateCrew(dt);
+  updateFolk(dt);
 
   if (baseFell() && !isOver()) { // an ended Hardcore world must reach its own ending
     game.houseHp = Math.max(0, game.houseHp);
@@ -269,6 +271,7 @@ function updateZombies(dt) {
       if (hero.resting > 0 || gap(hero, zombie) > SURVIVAL.wanderRange * 2.2) zombie.after = 0;
     }
     if (zombie.roam && !zombie.after && !zombie.mad && !cage) {
+      if (huntFolk(zombie, dt)) continue;
       wander(zombie, dt);
       climb(zombie);
       const pit = pieceAt(toCell(zombie.x), toCell(zombie.z));
@@ -464,7 +467,7 @@ function crewWalk(c,goal,dt,stop,ease=1) {
   if(gap(c,goal)<=stop && sameRoom(c,goal)) { c.path=[]; return true; }
   if(c.path?.length && gap(c,c.path.at(-1))<.13) c.path.pop();
   const next=c.path?.at(-1)||cabinDoor(c,goal)||wayTo(c,goal), dx=next.x-c.x,dz=next.z-c.z;
-  const ratio=Math.min(1,paceOf(c)*ease*dt/(Math.hypot(dx,dz)||1));
+  const ratio=Math.min(1,(c.pace||paceOf(c))*ease*dt/(Math.hypot(dx,dz)||1));
   c.angle=Math.atan2(dx,dz);
   const x=c.x+dx*ratio,z=c.z+dz*ratio;
   if(crewClear(x,z)) {
@@ -545,13 +548,13 @@ function updateCrew(dt) {
       const radius=c.order==="Guard"?(c.modules.includes("sensor")?9:6):3;
       echoReady(c,dt);
       if(ramReady(c,goal,dt)) continue;
-      const foe=game.zombies.find(z=>z.hp>0 && z.rising<=0 && z.does!=="sleep" && gap(z,goal)<radius && gap(z,c)<radius && sameRoom(c,z));
+      const foe=raidersNear.find(z=>standingFolk(z) && gap(z,goal)<radius && gap(z,c)<radius && sameRoom(c,z)) || game.zombies.find(z=>z.hp>0 && z.rising<=0 && z.does!=="sleep" && gap(z,goal)<radius && gap(z,c)<radius && sameRoom(c,z));
       if(foe) {
         c.task="Defending";
         if(crewWalk(c,foe,dt,1.6)) {
           const dx=foe.x-c.x, dz=foe.z-c.z, far=Math.hypot(dx,dz)||1;
           markBlow(foe,dx/far,dz/far,c.kind==="big"?2:.7,"fist"); if (!foe.boss) shove(foe,dx/far,dz/far,.18); foe.flinch=.16; unbalance(foe,c.kind==="big"?1.6:.5);
-          hurtZombie(foe,CREW.damage+Math.min(8,Math.floor(c.xp/5)));
+          if (foe.model) hurtFolk(foe,CREW.damage+Math.min(8,Math.floor(c.xp/5)),"hero"); else hurtZombie(foe,CREW.damage+Math.min(8,Math.floor(c.xp/5)));
           c.condition=Math.max(0,c.condition-(c.modules.includes("frame")?1:2));
           c.wait=1; c.xp++;
           game.zombies=game.zombies.filter(z=>z.hp>0);
