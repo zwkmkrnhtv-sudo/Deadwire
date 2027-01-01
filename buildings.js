@@ -311,6 +311,23 @@ function prepareHouses(at) {
   if (!list.length) waitingModels.delete(next);
 }
 MODELS.doorArrow=[["cone",0xe6c27a,[.62,.5,.16],[0,0,0],[180,0,0],"plain"],plainBox(0xe6c27a,.2,.34,.12,0,.48,0)];
+// Shapes of buildings that are far behind you are given back, so a long trip doesn't fill the phone's memory.
+const FORGET_FAR=170;
+function forgetHouses(at) {
+  const near=new Set(sitesAround(at.x,at.z,FORGET_FAR).flatMap(s=>s.house?[s.house.kind]:[]));
+  for (const kind of builtHouses) {
+    if (near.has(kind) || kind.includes("@") || homeHouse()?.kind===kind) continue;
+    const gone=new Set(Object.keys(MODELS).filter(n=>n.startsWith(kind+":")));
+    if ([...sameModel.values()].some(n=>gone.has(n))) continue;      // a changed building still uses parts of it
+    for (const name of gone) {
+      geometries[name]?.dispose(); delete geometries[name]; delete MODELS[name];
+      const batch=batches.get(name);
+      if (batch) { scene.remove(batch); batch.dispose(); batches.delete(name); }
+    }
+    builtHouses.delete(kind); waitingModels.delete(kind);
+    return;                              // one kind at a time
+  }
+}
 // After a change most parts of a building are still the same: those keep their model, the others are made new.
 const sameModel=new Map();
 function renewModels(house) {

@@ -571,7 +571,22 @@ function updateCrew(dt) {
 function settle(c,goal,rank,dt,close) {
   const ring=close+.6*Math.floor(Math.sqrt(rank)), far=gap(c,goal);
   if(c.stands && far<ring+.9 && sameRoom(c,goal)) return true;
-  return c.stands=crewWalk(c,goal,dt,ring,far>5 && close>1?CREW.hurry:Math.min(1,.25+(far-ring)/1.1));
+  if(goal===game.hero && far>CREW.lost && catchUp(c,dt)) return false;
+  return c.stands=crewWalk(c,goal,dt,ring,far>5 && close>1?CREW.hurry+Math.min(.9,Math.max(0,far-9)*.12):Math.min(1,.25+(far-ring)/1.1));
+}
+// The country is wide. One that lost you follows your tracks, and comes back into view behind you a little later.
+function catchUp(c,dt) {
+  c.behind=(c.behind||0)+dt;
+  const {x,z}=game.hero;
+  if(c.behind<5 || levelOf(x) || levelOf(c.x)) return false;
+  const way=Math.atan2(c.x-x,c.z-z);
+  for(let i=0;i<12;i++) {
+    const a=way+(i%2?1:-1)*Math.ceil(i/2)*.5, nx=x+Math.sin(a)*CREW.joins, nz=z+Math.cos(a)*CREW.joins;
+    if(tooDeep(nx,nz) || siteInside(nx,nz) || !crewClear(nx,nz)) continue;
+    Object.assign(c,{x:nx,z:nz,path:[],behind:0,stands:false});
+    return true;
+  }
+  return false;
 }
 // They keep out of each other's way and step aside for you. Whoever is on a way around something, or in a door, goes first.
 function makeRoom(dt) {

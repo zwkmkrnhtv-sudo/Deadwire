@@ -68,6 +68,10 @@ A private research group tried to restore damaged nerves with a signal. It faile
 3. **Late:** machines, belts, workers and robots, vehicles, a second settlement.
 4. **After that:** bigger hordes, rare places, large automated settlements. No ending.
 
+## The country (0.49)
+
+2 by 2 kilometers. The old world is the heart, with a soft edge, and nine regions lie around it (`atlas.js`). Each has its own trees, soil and danger, and something the others don't have much of: wood and hides in Tallpine and Broadwood, research in Halden Heights, metal and machine parts in Graywater, food and seeds in Barrow Fields, household goods in Kesterfield, boats and rope in Arden Lakeland. Basics are found everywhere. Roads are wide enough for cars, which come later.
+
 ## Field map
 
 The player can keep eight named pins per save. Direction and walking time are estimates. No route is guaranteed safe. The map stays unexplored until you visit the area. A horde warning temporarily overrides tracking.

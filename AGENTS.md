@@ -35,6 +35,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `loot.js` | What lies where: a list for each kind of place and container |
 | `pieces.js` | Everything you can build |
 | `techs.js` | Everything you can learn |
+| `atlas.js` | The big map: regions, roads, rivers, lakes, bridges. Numbers and names, no drawing |
+| `towns.js` | Towns, villages and lonely places outside the heart, and the plans of their buildings |
 | `world.js` | The land: hills, roads, old places, what grows where, walls you bump into |
 | `inventory.js` | Backpack, clothes, storage, wear |
 | `rules.js` | The day, the hordes, the hero, the zombies |
@@ -105,7 +107,10 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `camera.js`, `view.js` | The camera; the 3D view. They read the game and never change it |
 | `sound.js` | All sound and music |
 | `saves.js`, `title.js` | Keeping saves and settings; main menu, settings, pause |
-| `radio.js` | The radio and map menus |
+| `radio.js` | The radio menu, and words for where things are |
+| `worldmap.js` | The map: drag, pinch, wheel, fog, names, pins |
+| `terrain.js` | The ground in tiles around you, asphalt, water, bridges |
+| `townlook.js` | How the buildings and things of `towns.js` look |
 | `menus.js`, `input.js` | Backpack, crafting, building, technology; keyboard, mouse and touch |
 | `app.js` | Start, main loop, what buttons and events do |
 | `tests.js`, `test.html`, `old-save.json` | The tests, and a save from 0.5 they open |

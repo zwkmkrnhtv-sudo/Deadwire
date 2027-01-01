@@ -1789,6 +1789,18 @@ test("Farm workers respect greenhouse costs and keep the harvest when storage fi
   expect(!loadOf(c) && countBox(box.slots,"food")===9,"retry");
 });
 
+test("A companion that lost you catches up, out of sight and on dry land",()=>{
+  testLab(); game.nodes.clear();
+  const c=freeSeven(0,12); issueOrder(c,"Follow");
+  Object.assign(game.hero,{x:90,z:12}); growLand();
+  for(let i=0;i<200;i++) { updateCrew(.05); if(gap(c,game.hero)<30) break; }
+  const far=gap(c,game.hero);
+  expect(far>18 && far<30 && crewClear(c.x,c.z) && !tooDeep(c.x,c.z),"at "+far);
+  Object.assign(c,{x:game.hero.x+1,z:12}); issueOrder(c,"Hold"); const {x}=c; Object.assign(game.hero,{x:x+120}); growLand();
+  for(let i=0;i<200;i++) updateCrew(.05);
+  expect(Math.abs(c.x-x)<2,"one that waits stays");
+});
+
 const result = crosses ? crosses + " not working" : "All good";
 if (inBrowser) document.getElementById("result").textContent = result;
 else { console.log(result); process.exitCode = crosses ? 1 : 0; }

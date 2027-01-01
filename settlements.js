@@ -120,9 +120,19 @@ const propsBy=new Map(), BIG_PROPS=new Set(["chimney","gantry","steelFrame","cra
 function sortProps() {
   for (const place of PLACE_LIST) for (const prop of place.props) { const key=Math.floor(prop[1]/32)+","+Math.floor(prop[2]/32); if (!propsBy.has(key)) propsBy.set(key,[]); propsBy.get(key).push(prop); }
 }
+// Shapes you will need soon are made before you get there, one at a time.
+let propWait=0;
+function prepareProps(at,far) {
+  if (propWait-->0) return;
+  propWait=6;
+  for (let a=Math.floor((at.x-far)/32);a<=Math.floor((at.x+far)/32);a++) for (let b=Math.floor((at.z-far)/32);b<=Math.floor((at.z+far)/32);b++)
+    for (const [kind] of propsBy.get(a+","+b)||NOTHING) if (!geometries[kind]) { geometryOf(kind); return; }
+  propWait=30;
+}
 function drawPlaces(hero,far,dt,time) {
   const below=levelOf(game.hero.x)<0;
   if (!propsBy.size) sortProps();
+  if (!below) prepareProps(hero,far+36);
   for (let a=Math.floor((hero.x-far-4)/32);a<=Math.floor((hero.x+far+4)/32);a++) for (let b=Math.floor((hero.z-far-4)/32);b<=Math.floor((hero.z+far+4)/32);b++) {
     if (below) continue;
     for (const [kind,x,z,yaw,lift=0] of propsBy.get(a+","+b)||NOTHING) {

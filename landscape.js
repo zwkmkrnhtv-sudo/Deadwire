@@ -227,10 +227,15 @@ function growAhead(hero) {
     const key=a+","+b;
     if(coverCells.has(key)) continue;
     if(!coverGrowers.has(key)) coverGrowers.set(key,growCover(a,b));
-    const step=coverGrowers.get(key).next();
+    let step=coverGrowers.get(key).next();
+    if(!step.done) step=coverGrowers.get(key).next();
     if(step.done) { coverGrowers.delete(key); coverCells.set(key,step.value); }
     return;
   }
+}
+// Plants far behind you are forgotten. They grow back the same way when you return.
+function forgetPlants(at) {
+  for(const list of [coverCells,coverGrowers]) for(const key of list.keys()) { const [a,b]=key.split(","); if(Math.hypot((+a+.5)*CELL-at.x,(+b+.5)*CELL-at.z)>look.cover+110) list.delete(key); }
 }
 function* growCover(a,b) {
   const cell={}, r=landscapeSeed(1+Math.floor(hash(a*31+7,b*17+3)*2147483000));
@@ -351,7 +356,7 @@ function wildTree(x,z,luck) {
   for(const [kind,many] of trees) if((left-=many)<0) return kind;
   return trees[0][0];
 }
-let drawStep=0;
+let drawStep=0, tidyTurn=0;
 function scatter(hero,dt=0) {
   drawStep=dt;
   for(const [kind,batch] of batches) if(!coverKinds.has(kind)) batch.count=0;
@@ -396,6 +401,7 @@ function scatterBlock(list,hero,far,back) {
 function scatterRuins(hero,far) {
   const below=levelOf(game.hero.x)<0, back=16*Math.max(1,options.zoom);      // what is far behind the camera needs no drawing
   prepareHouses(hero);
+  if(++tidyTurn%150===0) { forgetPlants(hero); forgetHouses(hero); }
   for(const site of sitesAround(hero.x,hero.z,far)) {
     const {1:kind,2:sx,3:sz,house}=site, y=landHeight(sx,sz);
     if(below && siteInside(game.hero.x,game.hero.z)!==house || towardEye(sx-hero.x,sz-hero.z)>back+(site.pad||5)) continue;
