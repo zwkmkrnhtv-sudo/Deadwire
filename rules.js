@@ -114,11 +114,12 @@ function dawn() {
 }
 // After the house fell: the horde moves on, and you dig yourself out. What you built and stored is still yours.
 function recover() {
-  if (game.phase !== "lost") return;
+  if (game.phase !== "lost" || isOver()) return;
   for (const key in game.places) sleepPlace(key);
   if (bunkerNow()) clearBunker(bunkerNow());
   game.zombies = []; game.toSpawn = []; game.bullets = [];
   patchBase();
+  game.hero.dead = null; // the player dug themselves out; the death penalty was already paid
   game.phase = "night";
   if (hordeDay()) game.stats.hordes--;   // this one you didn't hold
   dawn();

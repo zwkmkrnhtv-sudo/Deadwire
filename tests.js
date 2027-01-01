@@ -485,6 +485,18 @@ test("A fallen house can be dug out, and nothing you built is lost",()=>{
   recover();
   expect(game.phase==="day" && game.day===day+1 && game.houseHp>0 && pieceAt(4,4) && carried("wood")>0,"recovery");
 });
+test("Digging out a fallen headquarters after a Normal death lets you move again",()=>{
+  game.mode="Normal"; game.penalty="all";
+  hurtHero(9999,"walker");
+  game.houseHp=0;
+  run(.1);
+  expect(game.phase==="lost" && game.hero.dead && !carried("axe"),"not a fallen headquarters with a death penalty");
+  recover();
+  expect(!game.hero.dead && game.hero.hp>0 && game.phase==="day","still dead after rebuilding");
+  const x=game.hero.x;
+  run(.5,{...still,moveX:1});
+  expect(game.hero.x>x && game.stats.deaths===1 && !carried("axe"),"could not move, or death losses were undone");
+});
 test("A wall becomes a stone wall in place, for the difference in price",()=>{
   placePiece("wall",4,4);
   const stone=carried("stone");
