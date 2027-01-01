@@ -150,3 +150,30 @@ function buildModel(parts,fine=false) {
     geometry.setAttribute(name,new THREE.BufferAttribute(data,size));
   return geometry;
 }
+
+// A lighter shape of the same thing: corners that lie close together become one, and triangles that vanish are left out.
+const cornersOf=shape=>shape.index?shape.index.count:shape.attributes.position.count;
+function leaner(shape,keep=.38) {
+  const full=shape.index?shape.toNonIndexed():shape, at=full.attributes.position.array, count=at.length/3;
+  full.computeBoundingBox();
+  const size=full.boundingBox.getSize(new THREE.Vector3()), long=Math.max(size.x,size.y,size.z), low=full.boundingBox.min;
+  for (const parts of [34,26,20,15]) {
+    const cell=long/parts, spots=new Int32Array(64*64*64), where=new Int32Array(count), sum=[];      // spots: which corner got this cell, counted from 1
+    for (let i=0;i<count;i++) {
+      const key=(Math.floor((at[i*3]-low.x)/cell)*64+Math.floor((at[i*3+1]-low.y)/cell))*64+Math.floor((at[i*3+2]-low.z)/cell);
+      if (!spots[key]) spots[key]=sum.push(0,0,0,0)/4;
+      const s=spots[key]-1;
+      where[i]=s; sum[s*4]+=at[i*3]; sum[s*4+1]+=at[i*3+1]; sum[s*4+2]+=at[i*3+2]; sum[s*4+3]++;
+    }
+    const stay=[];
+    for (let i=0;i<count;i+=3) { const a=where[i], b=where[i+1], c=where[i+2]; if (a!==b && b!==c && a!==c) stay.push(i,i+1,i+2); }
+    if (stay.length>count*keep && parts!==15) continue;
+    const out=new THREE.BufferGeometry();
+    for (const [name,from] of Object.entries(full.attributes)) {
+      const n=from.itemSize, to=new from.array.constructor(stay.length*n);
+      stay.forEach((i,k)=>{ for (let j=0;j<n;j++) to[k*n+j]=name==="position"?sum[where[i]*4+j]/sum[where[i]*4+3]:from.array[i*n+j]; });
+      out.setAttribute(name,new THREE.BufferAttribute(to,n,from.normalized));
+    }
+    return out;
+  }
+}

@@ -269,18 +269,30 @@ function crowdOf(kind) {
   const shadow=new THREE.MeshDepthMaterial();
   shadow.onBeforeCompile=shader=>{ shader.uniforms.bones=bones; shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>"+BONE_CODE).replace("#include <begin_vertex>",BONE_MOVE); };
   mesh.customDepthMaterial=shadow;
-  mesh.castShadow=mesh.receiveShadow=true;
+  mesh.receiveShadow=true;
+  mesh.castShadow=!FIGURES[kind+"Far"];            // somebody close up throws the shadow of the light shape: nobody can see the difference
   mesh.frustumCulled=false;
   mesh.count=0;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(mesh);
-  return crowds[kind]={ mesh, data, picture, room, dress() { mesh.material=looks[look.level]||=boneMaterial(look.level,bones,pictures); } };
+  const crowd={ mesh, data, picture, room, extra:0, dress() { mesh.material=looks[look.level]||=boneMaterial(look.level,bones,pictures); } };
+  // Behind those you see stand those who only throw a shadow.
+  mesh.onBeforeShadow=()=>{ mesh.count=crowd.shown+crowd.extra; };
+  mesh.onAfterShadow=()=>{ mesh.count=crowd.shown; };
+  return crowds[kind]=crowd;
 }
 const dressCrowds=()=>Object.values(crowds).forEach(c=>c.dress());
-function clearCrowds() { for (const c of Object.values(crowds)) c.mesh.count=0; }
+const onlyShadows=[];                     // who, and a copy of their row
+function clearCrowds() { for (const c of Object.values(crowds)) c.mesh.count=c.extra=0; onlyShadows.length=0; }
 function sendCrowds() {
+  for (const c of Object.values(crowds)) c.shown=c.mesh.count;
+  for (const {crowd,matrix,row} of onlyShadows) {
+    const at=crowd.shown+crowd.extra;
+    if (at>=crowd.room) continue;
+    crowd.extra++; crowd.mesh.instanceMatrix.array.set(matrix,at*16); crowd.data.set(row,at*ROW*4);
+  }
   for (const c of Object.values(crowds)) {
-    if (!(c.mesh.visible=c.mesh.count>0)) continue;
+    if (!(c.mesh.visible=c.shown+c.extra>0)) continue;
     if (!c.mesh.material) c.dress();
     c.mesh.instanceMatrix.needsUpdate=c.picture.needsUpdate=true;
   }
@@ -335,4 +347,5 @@ function drawFigure(kind,matrix,{dyes,parts,flash=0,fade=0,filth=0}) {
   }
   for (let i=0;i<DYES;i++) { const c=dyes[i]||dyes[0]; out[o++]=c.r; out[o++]=c.g; out[o++]=c.b; out[o++]=1; }
   out[o++]=parts; out[o++]=flash; out[o++]=fade; out[o++]=filth;
+  if (!crowd.mesh.castShadow && sun.castShadow) onlyShadows.push({crowd:crowdOf(kind+"Far"),matrix:matrix.elements.slice(),row:out.slice(row*ROW*4,(row+1)*ROW*4)});
 }

@@ -5,6 +5,7 @@ let renderer, scene, camera, sun, sky, houseGlow, ghost, ghostRange;
 let home;                                // the meshes of your house
 const lampPool=[];
 let night = 0;                           // 0 is day, 1 is night, and it fades between them
+let viewReady=false;                     // everything has been set up and its programs are built
 let flat = false;                        // true when only the menus are being checked, without 3D
 
 const geometries = {};                   // name -> shape, built once and used by everything
@@ -12,6 +13,7 @@ const soft = { contact:1, contactBox:1, halo:1, flash:1, flame:1, warmth:1, ligh
 
 function geometryOf(name) {
   if (soft[name]) return (geometries[name] ||= ["halo","flash","flame"].includes(name) ? new THREE.PlaneGeometry(2,2) : new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2));
+  if (name.endsWith("~")) return (geometries[name] ||= leaner(geometryOf(name.slice(0,-1))));
   return (geometries[name] ||= FLORA[name] ? FLORA[name]() : buildModel(MODELS[name],FINE.has(name) || FINE_HOME.has(name) && options.quality!=="Low"));
 }
 
@@ -81,8 +83,9 @@ function setUpView(canvas) {
   // Get the drawing programs ready now, or the game would hitch at the first dusk.
   for (const kind of Object.keys(FIGURES)) crowdOf(kind);
   crowdOf("survivor"); for (const kind of Object.keys(FIGURES)) crowdOf(kind); dressCrowds();
-  for (const kind of ["halo","flash","arrow","lampGlow","contact","contactBox","crate","fir","pole"]) batchFor(kind);
-  renderer.compile(scene, camera);
+  for (const kind of ["halo","flash","arrow","lampGlow","contact","contactBox","crate","fir","pole","bulb","street","junction"]) batchFor(kind);
+  viewReady=true;
+  buildPrograms();
   return true;
 }
 
