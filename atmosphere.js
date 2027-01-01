@@ -140,8 +140,8 @@ function drawLight(dt, time) {
   scene.fog.color.copy(air.air);
   scene.fog.near=eye+8; scene.fog.far=eye+reach+14;
   const flame=1+.05*Math.sin(time*9)+.04*Math.sin(time*23.7);
-  houseGlow.color.set(alert?0xff6c24:0xffae48);
-  houseGlow.intensity=night*(homeInterior(flatX(game.hero.x),game.hero.z)?70:140)*flame*(game.houseHp>0?1:0);
+  houseGlow.color.set(alert?0xffa850:0xffbc64);
+  houseGlow.intensity=night*(homeInterior(flatX(game.hero.x),game.hero.z)?66:135)*flame*(game.houseHp>0?1:0);
   materialOf("halo").opacity=night*.34*flame;
   materialOf("warmth").opacity=.10+night*.10;
   materialOf("lightPool").opacity=night*.95;

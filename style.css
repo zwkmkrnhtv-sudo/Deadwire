@@ -193,7 +193,7 @@ summary { min-height:40px; padding:9px 0; cursor:pointer; color:var(--amber); }
   #clock { padding:4px 8px; font-size:10px; } #phase { font-size:14px; } #right { flex-direction:column; align-items:flex-end; } #hordeBox b { font-size:15px; }
   #gains { top:calc(var(--topEdge) + 128px); } .gain img, .gain .letter { width:28px; height:28px; } .gain b { font-size:15px; }
   #crew { top:calc(var(--topEdge) + 148px); font-size:12px; } #boss { width:74vw; bottom:calc(var(--base) + var(--slot) + 236px); }
-  #goal { left:10px; right:62px; top:calc(var(--topEdge) + 82px); width:auto; max-width:none; transform:none; text-align:left; padding:5px 12px; } #message { top:calc(var(--topEdge) + 148px); }
+  #goal { left:10px; right:62px; top:calc(var(--topEdge) + 82px); width:auto; max-width:none; transform:none; text-align:left; padding:5px 12px; } #message { top:calc(var(--topEdge) + 148px); } #top:has(#crew:not([hidden])) ~ #message { top:calc(var(--topEdge) + 246px); }
   #card { padding:16px; } .split, .split.even { grid-template-columns:minmax(0,1fr); gap:8px; } .cells.gear { grid-template-columns:repeat(6,minmax(0,1fr)); } .slot em { font-size:8px; }
   .factrow { grid-template-columns:repeat(2,1fr); } .crewsplit .who img, .who .noface { width:92px; height:92px; }
   .cards { grid-template-columns:1fr; } .saves article>img { width:84px; height:56px; } #content { padding:9px; }

@@ -110,7 +110,7 @@ const B=BONES;
 const both=make=>{ make(1,"L"); make(-1,"R"); };
 
 // Which clothes the survivor can wear. A figure's number says which ones it has on.
-const PARTS={ base:0, hair:1, cap:3, helmet:4, jacket:5, vest:6, pack:7, bigPack:8, lamp:9, guards:10, trail:11, scarf:12, shirt:13, bag:15 };
+const PARTS={ base:0, hair:1, cap:3, helmet:4, jacket:5, vest:6, pack:7, bigPack:8, lamp:9, guards:10, trail:11, scarf:12, shirt:13, bag:15, handL:16, handR:17 };
 const DYE={ skin:1, coat:2, legs:3, boots:4, hair:5, trim:6 };
 
 // ---------- Drawing many of them ----------

@@ -1,9 +1,10 @@
 // The sign for your companions, the bar of a boss, and what is said under the ground. The menu is in teammenu.js.
 
+const crewLines=()=>innerWidth<=620?3:5;       // an upright phone has less room
 function drawCrewChip() {
   const list=game.crew, chip=el("crew");
   chip.hidden=!list.length;
-  if (list.length) setText("crewText",list.map(c=>`${c.name} · ${c.away?.road?roadWords(c):c.away?"Scouting":taskOf(c)}`).slice(0,5).join("\n")+(list.length>5?`\nand ${list.length-5} more`:""));
+  if (list.length) setText("crewText",list.map(c=>`${c.name} · ${c.away?.road?roadWords(c):c.away?"Scouting":taskOf(c)}`).slice(0,crewLines()).join("\n")+(list.length>crewLines()?`\nand ${list.length-crewLines()} more`:""));
   const boss=bossNow(), on=!!boss && boss.does!=="sleep";
   el("boss").hidden=!on;
   if (on) { setText("bossName",SETTINGS.zombies[boss.kind].name+(BOSSES[boss.kind].hint(boss)?" · "+BOSSES[boss.kind].hint(boss):"")); setBar("bossBar",boss.hp/boss.maxHp); }

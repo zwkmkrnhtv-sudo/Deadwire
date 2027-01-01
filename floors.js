@@ -159,9 +159,10 @@ function houseWall(house,x,z,r,stuff=true) {
   if (!floor) return level!==0;
   const T=WALL_HALF+r;
   for (let i=Math.round((lx-T)/2)-1;i<=Math.round((lx+T)/2);i++) for (let j=Math.round((lz-T)/2)-1;j<=Math.round((lz+T)/2);j++) {
-    const east=floor.edges.get(i+","+j+",E"), south=floor.edges.get(i+","+j+",S");
-    if (east && Math.abs(lx-2*i-1)<(east.type==="rail"?.06+r:T) && meets(house,east,Math.abs(lz-2*j),r)) return true;
-    if (south && Math.abs(lz-2*j-1)<(south.type==="rail"?.06+r:T) && meets(house,south,Math.abs(lx-2*i),r)) return true;
+    // Most edges are too far away. Only the close ones are looked up, because everybody asks this all the time.
+    const offX=Math.abs(lx-2*i-1), offZ=Math.abs(lz-2*j-1), east=offX<T && floor.edges.get(i+","+j+",E"), south=offZ<T && floor.edges.get(i+","+j+",S");
+    if (east && (east.type!=="rail" || offX<.06+r) && meets(house,east,Math.abs(lz-2*j),r)) return true;
+    if (south && (south.type!=="rail" || offZ<.06+r) && meets(house,south,Math.abs(lx-2*i),r)) return true;
   }
   if (stuff) for (const [a,b,w,d] of floor.blocks) if (Math.abs(lx-a)<w+r*.6 && Math.abs(lz-b)<d+r*.6) return true;
   return level!==0 && !floor.room(Math.round(lx/2),Math.round(lz/2));

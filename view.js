@@ -145,7 +145,7 @@ function drawGame(dt, time, input) {
   if (flat) return;
   moveCamera(dt);
   const inside=homeInterior(flatX(hero.x),hero.z), here={x:flatX(hero.x),z:hero.z}, below=levelOf(hero.x)<0;      // here: where you see yourself
-  houseGlow.position.z=inside?-2:4.2; houseGlow.position.y=inside?2.5:2.7;
+  houseGlow.position.z=inside?-1:7.4; houseGlow.position.y=inside?2.9:5.2;
   recoil=Math.max(0,recoil-dt);
   clearCrowds();
   countCloseUp();
@@ -259,8 +259,8 @@ function drawGame(dt, time, input) {
     if (lights<lampPool.length) {
       const lamp=lampPool[lights++];
       lamp.position.set(x,y+.1,z+.4);
-      lamp.color.setHex(0xff9a4a);
-      lamp.intensity=night*22*flicker;
+      lamp.color.setHex(0xffbe6c);
+      lamp.intensity=night*38*flicker;
     }
   }
   if (isUnder(hero.x)) lights=drawUnder(hero,dt,time,lights);

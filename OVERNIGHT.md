@@ -26,8 +26,8 @@ What the owner asked for on the evening of Dec 31, shortened. It adds to `DIRECT
 - [x] Menus, sound, icon, speed
 
 ## What is still weak (Jan 1)
-- Nobody has played 0.26 to 0.45 on a real phone or computer. Speed was measured on a test computer, and the sounds were checked by numbers only, never by ear.
-- Hands don't close around tools, and faces don't move.
+- Nobody has played 0.26 to 0.46 on a real phone or computer. Speed was measured on a test computer, and the sounds were checked by numbers only, never by ear.
+- Faces don't move, and free hands keep one shape.
 - The first start loads about 7 MB. On a slow connection that takes a while.
 
 ## Decisions
@@ -35,7 +35,7 @@ What the owner asked for on the evening of Dec 31, shortened. It adds to `DIRECT
 - Rooms you haven't opened stay without furniture, as the owner asked on Dec 31. They are dim now, not black.
 - Nights are graded blue only where little light falls (`moonlit` in atmosphere.js), so lamps keep their warm color. Horde nights get a stronger moon and a rusty haze.
 
-- People are finished in `tools/people`: `dead.py` and `hero.py` make them, `deepall.py` adds kits, sturdier hands and boots, and baked shade. Triangles are shared out by kind of thing (`thin_by`), never for the whole figure.
+- People are finished in `tools/people`: `dead.py` and `hero.py` make them, `tailor.py` paints seams, cuffs and patches, `deepall.py` adds kits, sturdier hands and boots, and baked shade. Triangles are shared out by kind of thing (`thin_by`), never for the whole figure.
 - Everything drawn with `instance` is left out when the camera can't see it. Something wider than 9 metres has to look for itself and use `setDown`.
 
 ## Next, in this order
