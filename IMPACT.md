@@ -12,5 +12,5 @@ The owner's direction, in short. It comes before the rest of `PEOPLE.md`. "I wou
 
 - [x] Stage 1: combat (0.54)
 - [x] Stage 2: movement and the infected's way around things (0.55)
-- [ ] Stage 3: graphics, camera and light
+- [x] Stage 3: graphics, camera and light (0.56)
 - [ ] Stage 4: speed and playtests

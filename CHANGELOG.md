@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.56: Light and cloth (Jan 1)
+
+Third stage of "Impact & immersion" (`IMPACT.md`): what it looks like.
+
+**People**
+- The infected no longer share one outline: long open coats over pale shirts, a parka, a suit jacket, skirts, an apron over a dress, shirts that hang in strips, sleeves torn off. The cloth follows the legs when they walk.
+- Bodies differ more: thin and heavy, bellies, wide shoulders, from short to tall.
+
+**Light and air**
+- The headlamp throws a real cone of light: what stands in it has a shadow (High and Ultra), and the beam shows in the air, more so in fog and rain.
+- Fog lies in banks that drift and is thicker near the ground. The sun stands low in the morning and evening, and days are clearer.
+
+**The ground**
+- Boots and dragging feet leave prints in soft earth, mud on streets and wet marks in the rain. They fade after about half a minute.
+- Running on dry earth throws up dust. Leaves, and scraps of paper in the towns, lift in a gust, tumble and settle; run through them and they fly up (`drift.js`, not on Low).
+
+**Camera**
+- When a building stands between you and the camera, it opens wide enough to see the street around you, not only yourself.
+
+**Speed:** work per picture in a horde of 60 went from 6.5 to 6.7 ms on Medium on the test computer, drawing in town costs about 3% more. Stage 4 looks at speed.
+
+**Known:** not tried on a real phone. The player's own clothes did not change.
+
 ## 0.55: Solid ground (Jan 1)
 
 Second stage of "Impact & immersion" (`IMPACT.md`): moving.

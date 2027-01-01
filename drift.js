@@ -3,7 +3,7 @@
 
 const DRIFT={most:{Low:0,Medium:16,High:30,Ultra:44}, box:13}, driftLeaves=[];
 let driftMesh=null;
-const DRIFT_COLORS=[0x8a5524,0xa06a28,0x6e4a22,0x94431f,0x7d6a30], PAPER=0xb9b09a;
+const DRIFT_COLORS=[0x8a5524,0x8a6234,0x6e4a22,0x7a4426,0x7d6a30], PAPER=0xb9b09a;
 function setUpDrift() {
   // A leaf: pointed, and folded a little along the middle.
   const shape=new THREE.BufferGeometry(), p=[0,0,-1, .42,.14,-.1, 0,0,1, 0,0,-1, 0,0,1, -.42,.14,-.1];

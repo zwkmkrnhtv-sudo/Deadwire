@@ -3,7 +3,7 @@
 ## Impact & immersion (IMPACT.md)
 - [x] Stage 1, combat (0.54): hits that land where you see them, shoves, balance, falls, sounds, speed display. Not tried on a real device; sounds only checked by numbers
 - [x] Stage 2, movement (0.55): planted feet, the infected's way around things, own pace, camera. Missing: the Ram and the Howler
-- [ ] Stage 3, graphics, camera, light
+- [x] Stage 3, graphics, camera, light (0.56): headlamp cone, fog banks, prints, dust, drifting leaves, coats and torn clothes, wide view past buildings
 - [ ] Stage 4, speed and playtests
 - [ ] Waiting behind it on the branch `folk-v054`: people who live in the world (PEOPLE.md 2 to 5)
 
