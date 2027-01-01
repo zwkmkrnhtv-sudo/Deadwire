@@ -257,13 +257,14 @@ function frame(now) {
   checkSpeed(beganAt);
 }
 let goalFlash=0, radioCall=3;
-let walked=0, stepAt={x:0,z:0};
+// One sound for every foot that really comes down. The bodies know when (feet.js).
 function footsteps() {
-  const h=game.hero, far=Math.hypot(h.x-stepAt.x,h.z-stepAt.z);
-  stepAt={x:h.x,z:h.z};
-  if (far>2) return;
-  walked+=far;
-  if (walked>(h.running?2.3:1.75)) { walked=0; playSound("step"); }
+  const h=game.hero, feet=poseOf(h).feet;
+  if (!feet) return;
+  for (const foot of [feet.L,feet.R]) if (foot.landed) {
+    foot.landed=false;
+    if (feet.go) playSound("step",foot.x+h.x-flatX(h.x),foot.z,h.running?1.25:h.sneaking?.3:.8);
+  }
 }
 
 let knockedAt=-1e9;                       // when you were last told about somebody at the door

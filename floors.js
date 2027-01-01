@@ -149,6 +149,13 @@ function climb(who) {
   if (floor.hole && down!==null && down<.45) { who.x-=PAGE; return true; }
   return false;
 }
+// Two in the middle of the same stairs can still count to different floors. Whoever comes joins the other one's.
+function meetOnStairs(who,other) {
+  const a=levelOf(who.x), b=levelOf(other.x), house=Math.abs(a-b)===1 && Math.hypot(flatX(who.x)-flatX(other.x),who.z-other.z)<1 && siteInside(who.x,who.z);
+  if (!house) return;
+  const steps=house.plan.stairs?.find(s=>s.level===Math.min(a,b)), at=steps?alongStairs(house,steps,flatX(who.x)+steps.level*PAGE,who.z):null;
+  if (at!==null && at>=.45 && at<=.55) who.x+=(b-a)*PAGE;
+}
 // How far it really is to walk there, roughly. Floors count.
 const gap=(a,b)=>Math.hypot(flatX(a.x)-flatX(b.x),a.z-b.z)+5*Math.abs(levelOf(a.x)-levelOf(b.x));
 
@@ -315,10 +322,12 @@ function wayTo(who,goal) {
     to=[0,Math.max(i0-1,Math.min(w,i)),Math.max(j0-1,Math.min(d,j))];
   }
   const field=wayField(house,...to), [level,i,j]=wayCell(house,who.x,who.z), so=field.get(wayKey(house,level,i,j));
-  if (so===undefined || so===0) return goal;
+  // On the same square but another floor, as on the stairs: to that spot on this floor, the steps do the rest.
+  const there=()=>levelOf(goal.x)===levelOf(who.x)?goal:{x:flatX(goal.x)+levelOf(who.x)*PAGE,z:goal.z};
+  if (so===undefined || so===0) return there();
   let best=Infinity, next=null;
   for (const n of neighbours(house,level,i,j)) { const f=field.get(wayKey(house,n[0],n[1],n[2])); if (f<so && f+n[3]<best) { best=f+n[3]; next=n; } }
-  if (!next) return goal;
+  if (!next) return there();
   const page=levelOf(who.x)*PAGE, mx=house.ox+i*2, mz=house.oz+j*2, a=next[1]-i, b=next[2]-j, side=a>0?"E":a<0?"W":b>0?"S":"N";
   const beside=Math.abs(a)+Math.abs(b)===1 && next[0]===level?gapAt(house.plan.floors[level-house.plan.low],i,j,side)||0:0, off=(a?who.z-mz:flatX(who.x)-mx)-beside;
   // Line up with the door first, or a shoulder gets caught on the frame.
@@ -333,12 +342,12 @@ function sameWayOut(house,who,goal) {
 }
 // Stuck on a corner or a table: slip along it.
 function slip(zombie,x,z,step) {
-  const ok=(a,b)=>!siteWall(a,b,.3) && !solidAt(a,b,.45);
+  const thin=siteInside(zombie.x,zombie.z)?.22:.3, ok=(a,b)=>!siteWall(a,b,thin) && !solidAt(a,b,.45);
   if (Math.abs(x-zombie.x)>.002 && ok(x,zombie.z)) { zombie.x=x; return; }
   if (Math.abs(z-zombie.z)>.002 && ok(zombie.x,z)) { zombie.z=z; return; }
   const way=zombie.look%2?1:-1, a=Math.sin(zombie.angle)*step, b=Math.cos(zombie.angle)*step;
   for (const s of [way,-way]) if (ok(zombie.x+b*s,zombie.z-a*s)) { zombie.x+=b*s; zombie.z-=a*s; return; }
-  if (siteWall(zombie.x,zombie.z,.3)) {   // pushed into something: back to the middle of the square
+  if (siteWall(zombie.x,zombie.z,thin)) {   // pushed into something: back to the middle of the square
     const house=siteInside(zombie.x,zombie.z); if (!house) return;
     const [i,j]=houseCell(house,zombie.x,zombie.z), dx=house.ox+i*2-flatX(zombie.x), dz=house.oz+j*2-zombie.z, far=Math.hypot(dx,dz)||1;
     if (far>.05) { zombie.x+=dx/far*step; zombie.z+=dz/far*step; }

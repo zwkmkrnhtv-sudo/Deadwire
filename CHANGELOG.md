@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.55: Solid ground (Jan 1)
+
+Second stage of "Impact & immersion" (`IMPACT.md`): moving.
+
+**Your body**
+- Feet stay where they are put down (`feet.js`). Before, the standing foot slid over the ground at about half your speed; now it stands. That holds for walking in any direction, sneaking, running, stopping, turning on the spot and on slopes. The heel lands first and the foot rolls over the toes.
+- Sneaking is a real crouch. Running, you look where you run, unless you are fighting.
+- A step is heard when a foot comes down, quiet when you sneak, loud when you run.
+
+**The infected**
+- They walk around cars, trees, corners and furniture, and around each other (`steer.js`). Of 400 ways around an obstacle in the towns they now manage 399, before 317. From room to room 215 of 220, before 182.
+- They turn step by step, and nobody strikes behind their back. Everybody has a pace of their own, so a crowd is never in step. Those at the back wait instead of pushing.
+- On the stairs there is no spot any more where they can't reach you.
+
+**Camera**
+- It looks a little ahead of where you go, comes closer in small houses, and the zoom glides.
+
+**Balance:** the first horde is as hard as before (33 of 48 test nights held with a spear, before 33 to 34).
+
+**Known:** the Ram and the Howler still walk the old way. Work per picture in a horde of 60 went up by about 0.4 ms on the test computer. Not tried on a real phone.
+
 ## 0.54: Impact (Jan 1)
 
 First stage of "Impact & immersion" (`IMPACT.md`): hits, shoves and falls.

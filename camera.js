@@ -8,6 +8,8 @@ const lens={
   shake:0,                               // a knock when the house is hit
   toEyeX:0, toEyeZ:1,                    // from the player to the camera, on the ground
   tilt:.88,
+  leadX:0, leadZ:0,                      // it looks a little ahead of where you go
+  zoom:0, close:.93,                     // eased, so nothing jumps. close: nearer in small rooms
 };
 const LENS=29;                           // a long lens from far away: buildings stand straight, and the world reads like a map
 const ZOOM={least:.5, most:2.15}, TILT={least:38, most:72};
@@ -18,7 +20,7 @@ const turnCamera=by=>{ lens.yawGoal+=by; };
 function resetCamera() {
   const who=game.hero;
   lens.x=flatX(who.x); lens.z=who.z; lens.up=stepUp(who.x,who.z)+(towerOf(who)?TOWER_UP:0);
-  lens.shake=0;
+  lens.shake=lens.leadX=lens.leadZ=0;
 }
 function moveCamera(dt) {
   const who=game.hero, follow=1-Math.exp(-dt*options.sensitivity);
@@ -27,16 +29,20 @@ function moveCamera(dt) {
   const high=towerOf(who)?TOWER_UP:0;
   lens.high=(lens.high||0)+((high?1:0)-(lens.high||0))*(1-Math.exp(-dt*3));       // on the watchtower you see further
   lens.up+=(stepUp(who.x,who.z)+high-lens.up)*(1-Math.exp(-dt*8));
-  lens.x+=(at-lens.x)*follow;
-  lens.z+=(who.z-lens.z)*follow;
+  const housed=siteInside(who.x,who.z)||(homeInterior(who.x,who.z)?homeHouse():null), feet=poseOf(who).feet, early=1-Math.exp(-dt*2.2), ahead=(housed?.1:.27);
+  lens.leadX+=((feet?.go?feet.vx*ahead:0)-lens.leadX)*early; lens.leadZ+=((feet?.go?feet.vz*ahead:0)-lens.leadZ)*early;
+  lens.x+=(at+lens.leadX-lens.x)*follow;
+  lens.z+=(who.z+lens.leadZ-lens.z)*follow;
   lens.yaw+=(lens.yawGoal-lens.yaw)*(1-Math.exp(-dt*9));
   if (Math.abs(lens.yawGoal-lens.yaw)<1e-4) lens.yaw=lens.yawGoal;
   lens.shake=Math.max(0,lens.shake-dt);
   lens.tilt=options.tilt*Math.PI/180;
   lens.toEyeX=Math.sin(lens.yaw); lens.toEyeZ=Math.cos(lens.yaw);
-  const housed=homeInterior(who.x,who.z)||!!siteInside(who.x,who.z);
   indoors+=((housed?1:0)-indoors)*(1-Math.exp(-dt*5));
-  const far=29.5*(1-.07*indoors)*(1+.3*lens.high)*options.zoom*(camera.aspect<1?1.26:1);        // stand back on a tall phone screen
+  // A cottage is seen from closer than a factory hall.
+  if (housed) { const b=housed.box, big=b?Math.max(b.x1-b.x0,b.z1-b.z0):10; lens.close+=(.8+.13*Math.max(0,Math.min(1,(big-9)/13))-lens.close)*(1-Math.exp(-dt*4)); }
+  lens.zoom=lens.zoom && dt?lens.zoom+(options.zoom-lens.zoom)*(1-Math.exp(-dt*12)):options.zoom;
+  const far=29.5*(1-(1-lens.close)*indoors)*(1+.3*lens.high)*lens.zoom*(camera.aspect<1?1.26:1);        // stand back on a tall phone screen
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
   const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=isUnder(who.x)?0:landHeight(lens.x,lens.z)+lens.up;
   const low=camera.aspect<1?1.9:0;        // on an upright phone your thumbs cover the lower part, so you stand a little higher
