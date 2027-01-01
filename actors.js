@@ -144,7 +144,7 @@ function holdTool(kind,[x,y,z,rx,ry,rz],oneHand,pose) {
 
 // ---------- The hero ----------
 
-const heroDyes=[], HERO_SIZE={[B.head]:[1.02,1.01,1.02],[B.chest]:[1.05,1,1.03]};
+const heroDyes=[], HERO_SIZE={[B.head]:[1.04,1.02,1.04],[B.chest]:[1.07,1,1.06],[B.footL]:[1.16,1.08,1.06],[B.footR]:[1.16,1.08,1.06]};
 const nothing=new THREE.Color(1,1,1);
 function heroLook(who=game.hero) {
   const l=who.style||{}, pick=(list,i=0)=>list[i%list.length];
@@ -280,12 +280,14 @@ function lookOf(actor) {
   const size=SETTINGS.zombies[actor.kind].size, bulk=.95+(n%13)/13*.13, tall=.94+(n%17)/17*.12;
   let sizes=null;
   if (actor.kind==="big") sizes={[B.chest]:[1.16,1.02,1.16],[B.hips]:[1.08,1,1.08],[B.armL]:[1.2,1.03,1.2],[B.armR]:[1.2,1.03,1.2],[B.foreL]:[1.28,1.03,1.28],[B.foreR]:[1.28,1.03,1.28],[B.thighL]:[1.12,1,1.12],[B.thighR]:[1.12,1,1.12]};
-  else if (actor.kind==="walker") sizes={[B.chest]:[bulk,1,bulk],[B.hips]:[bulk,1,bulk]};
-  l={ parts:0, model, sizes, scale:FIGURE_SCALE*size*(actor.kind==="walker"?tall:1), n,
+  else sizes={[B.chest]:[bulk*1.03,1,bulk*1.06],[B.hips]:[bulk*1.02,1,bulk*1.04]};
+  // Heads, arms and boots a little heavier than in life, so you can read them from above.
+  for (const [bone,size] of actor.kind==="big"?[[B.head,[1.1,1.06,1.1]]]:[[B.head,[1.09,1.05,1.09]],[B.foreL,[1.14,1,1.14]],[B.foreR,[1.14,1,1.14]],[B.footL,[1.3,1.15,1.12]],[B.footR,[1.3,1.15,1.12]]]) sizes[bone]=size;
+  l={ parts:actor.kind==="walker" && n%5>1?0:2**PARTS.cap, model, sizes, scale:FIGURE_SCALE*size*(actor.kind==="walker"?tall:1), n,
     dyes:[pick(DEAD.skin,1),pick(DEAD.coat,3),pick(DEAD.legs,5),pick(DEAD.boots,2),pick(DEAD.hair,11),pick(HARD_HATS,5)],
     limp:actor.kind==="walker" && n%3===0?.55:0, arms:actor.kind==="runner"?"back":actor.kind==="big"?"heavy":["reach","hang","one","reach"][n%4], tilt:((n%9)-4)*.07 };
   if (actor.kind==="guard") { l.dyes[1]=GUARD_CLOTH[n%2]; l.dyes[2]=GUARD_CLOTH[2]; l.arms=["reach","one","reach"][n%3]; }
-  if (actor.kind==="climber") { l.dyes[1]=CLIMB_CLOTH[n%2]; l.dyes[2]=CLIMB_CLOTH[2]; l.arms="back"; l.sizes={[B.armL]:[1,1.08,1],[B.armR]:[1,1.08,1],[B.foreL]:[1,1.1,1],[B.foreR]:[1,1.1,1]}; }
+  if (actor.kind==="climber") { l.dyes[1]=CLIMB_CLOTH[n%2]; l.dyes[2]=CLIMB_CLOTH[2]; l.arms="back"; Object.assign(l.sizes,{[B.armL]:[1,1.08,1],[B.armR]:[1,1.08,1],[B.foreL]:[1,1.1,1],[B.foreR]:[1,1.1,1]}); }
   if (actor.kind==="gas") { l.dyes[1]=GAS_CLOTH[0]; l.dyes[2]=GAS_CLOTH[1]; l.arms="hang"; l.limp=.4; }
   // How this one walks. drag: one leg trails. stagger: it sways from side to side. hunch: bent far over. stiff: upright, head on one side. halting: it stops for a moment, then goes on.
   if (actor.kind==="walker") {
@@ -293,6 +295,7 @@ function lookOf(actor) {
     l.gait=gait; if (gait==="drag") l.limp=.72; else if (gait!=="halting") l.limp*=.5;
     if (gait==="hunch") l.arms="hang"; if (gait==="stiff") l.arms=n%2?"hang":"one";
   }
+  l.filth=1+n%89;
   zombieLooks.set(actor,l);
   return l;
 }
@@ -301,10 +304,10 @@ function animateInfected(actor,dt,time) {
   follow(pose,actor,dt,7);
   const g=l.gait, reel=g==="stagger"?1:g==="halting"?.5:0, reeling=reel*(.6*Math.sin(pose.phase*.5+n)+.4*Math.sin(time*1.1+n*3))*Math.min(1,pose.speed*1.5+.25);
   const run=Math.min(1,pose.speed/3.6), sway=Math.sin(pose.phase), rise=Math.max(0,actor.rising||0);
-  const lift=stride(pose,{limp:l.limp,crouch:l.arms==="back"?.16:.1,wide:l.arms==="heavy"?.1:.03+reel*.05,size});
+  const lift=stride(pose,{limp:l.limp,crouch:l.arms==="back"?.2:g==="stiff"?.06:.13+(n%4)*.035,wide:l.arms==="heavy"?.1:.055+reel*.05,size});
   // A blow: arms up and down again in the first part of the second between two hits.
   const blow=actor.wait>.55?(1-actor.wait)/.45:0, lunge=Math.sin(Math.min(1,blow)*Math.PI), flinch=(actor.flinch||0)*4;
-  const stoop=l.arms==="back"?.6:l.arms==="heavy"?.32:(g==="hunch"?.58:g==="stiff"?.05:.24+(n%5)*.05);
+  const stoop=l.arms==="back"?.6:l.arms==="heavy"?.32:(g==="hunch"?.64:g==="stiff"?.08:.33+(n%5)*.055);
   const jerk=Math.max(0,Math.sin(time*.83+n*2.1)-.93)*14*(actor.kind==="big"?0:1);        // now and then the head snaps to one side
   bend(B.hips,.05+pose.push*.1,.1*sway,.08*Math.cos(pose.phase)+l.limp*.16*sway+reeling*.11);
   bend(B.chest,stoop+.06*Math.sin(time*1.3+n)+lunge*.35-flinch*1.1,.14*sway+flinch*.5*(n%2?1:-1),.08*Math.sin(pose.phase+1)+l.tilt*.5+reeling*.14);
@@ -315,10 +318,10 @@ function animateInfected(actor,dt,time) {
     if (l.arms==="back") { bend(a,.55+.35*s*sway*run-lunge*2.6,0,s*.35); bend(f,-.5-lunge*.4); }
     else if (l.arms==="heavy") { bend(a,-.35-.35*s*sway-lunge*1.9,0,s*.32); bend(f,-.45-lunge*.3); }
     else if (l.arms==="reach" || (l.arms==="one" && s>0)) { bend(a,-1.18+.12*w-lunge*.75,-s*.12,s*.06); bend(f,-.35-.12*w); }
-    else { bend(a,-.12-.4*s*sway*run-lunge*1.9,0,s*.12); bend(f,-.3-.1*w); }
+    else { bend(a,-.3-.4*s*sway*run-lunge*1.9-(s>0?.22:0)*(n%3),0,s*(.16+.05*(n%4))); bend(f,-.38-.1*w-(s<0?.3:0)*(n%2)); }
   }
   placeBones(bends,l.sizes,hipMove.set(0,lift,0));
-  drawFigure(infectedModel(actor,l),rootAt(actor,pose.yaw,l.scale,-2*rise*size+(actor.over?climbHeight(actor):0)),{dyes:l.dyes,parts:l.parts,flash:(actor.flinch||0)*2.4});
+  drawFigure(infectedModel(actor,l),rootAt(actor,pose.yaw,l.scale,-2*rise*size+(actor.over?climbHeight(actor):0)),{dyes:l.dyes,parts:l.parts,flash:(actor.flinch||0)*2.4,filth:l.filth});
 }
 
 // ---------- Falling down ----------
@@ -333,7 +336,7 @@ function drawLying(actor,at,yaw,lift,over,curl=1,fade=0) {
   placeBones(bends,l.sizes,hipMove.set(0,0,0));
   const half=back*.86*l.scale/FIGURE_SCALE*over;      // the middle of the body stays over the spot
   rootAt({x:at.x-Math.sin(yaw)*half,z:at.z-Math.cos(yaw)*half},yaw,l.scale,lift+.12*over*l.scale+elevation(at.x,at.z)-elevation(at.x-Math.sin(yaw)*half,at.z-Math.cos(yaw)*half),back*1.53*over,.16*(n%3-1)*over);
-  drawFigure(infectedModel(at,l),rootM,{dyes:l.dyes,parts:l.parts,flash:0,fade});
+  drawFigure(infectedModel(at,l),rootM,{dyes:l.dyes,parts:l.parts,flash:0,fade,filth:l.filth});
 }
 
 const fallen=[];                         // those who just went down: they topple, lie still and turn to dust
@@ -356,6 +359,6 @@ function animateFallen(dt) {
     placeBones(bends,l.sizes,hipMove.set(0,-.12*soft*(1-t),0));
     const lie={x:f.x+Math.sin(f.yaw)*slide*f.back*.3,z:f.z+Math.cos(f.yaw)*slide*f.back*.3};
     rootAt(lie,f.yaw+f.roll,l.scale,.13*over*l.scale,f.back*1.5*Math.min(1,over),f.roll*over);
-    drawFigure(infectedModel(lie,l),rootM,{dyes:l.dyes,parts:l.parts,flash:Math.max(0,.3-f.t)*1.4,fade:clamp01((f.t-1.25)/1.1)});
+    drawFigure(infectedModel(lie,l),rootM,{dyes:l.dyes,parts:l.parts,flash:Math.max(0,.3-f.t)*1.4,filth:l.filth,fade:clamp01((f.t-1.25)/1.1)});
   }
 }

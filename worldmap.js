@@ -28,7 +28,7 @@ function landColor(x,z) {
   else if (inHeart(x,z)) c=x< -22 || Math.sin(x*.135)*Math.cos(z*.11)>.28?[51,65,47]:x>38?[84,83,74]:[74,82,55];
   else { const l=countryAt(x,z), h=l.here.rgb||=hexRGB(l.here.map), n=l.next.rgb||=hexRGB(l.next.map), t=.5+.5*l.deep, wood=thicket(x,z)>.06?-9:7; c=h.map((v,i)=>v*t+n[i]*(1-t)+wood*(i===1?.7:1)); }
   // Light from the northwest shows where it goes up and down.
-  const light=Math.max(-14,Math.min(14,(relief(x-6,z-6)-relief(x+6,z+6))*-7));
+  const light=Math.max(-9,Math.min(9,(relief(x-14,z-14)-relief(x+14,z+14))*-2.2));
   return c.map(v=>v+light);
 }
 function paintLand() {
@@ -95,7 +95,7 @@ function countryNames() {
     if (!name) continue;
     const one=all.get(name)||all.set(name,[0,0,0]).get(name); one[0]+=a; one[1]+=b; one[2]++;
   }
-  namesDrawn={size:game.seen.size,seen:game.seen,list:[...all].filter(([,[,,n]])=>n>11).map(([name,[a,b,n]])=>({name,x:a/n,z:b/n}))};
+  namesDrawn={size:game.seen.size,seen:game.seen,list:[...all].filter(([,[,,n]])=>n>11).map(([name,[a,b,n]])=>({name,x:a/n,z:b/n,near:inHeart(a/n,b/n)}))};
   return namesDrawn.list;
 }
 // Your properties on the map: the land, and what you call it.
@@ -126,8 +126,10 @@ function mapInner() {
   const spots=wide>1100?"":SITES.filter(s=>!s[5] && within(s[2],s[3]) && seenSpot(s[2],s[3]) && !list.some(lead=>lead.name===s[0])).map(({0:name,2:x,3:z,house})=>house?label(x,z,name,"#c9cfc4",-13):`<rect x="${x-3.5*k}" y="${z-3.5*k}" width="${7*k}" height="${7*k}" fill="#c9bfa6" stroke="#15191a" stroke-width="${1.5*k}"/>${label(x,z,name,"#c9cfc4")}`).join("");
   const own=wide>360?"":HOUSES.filter(h=>h.site[5] && game.homes[h.name] && within(h.x,h.z)).map(h=>label(h.x,h.z,clean(homeName(h.name)),"#ffc48a",4)).join("");
   const towns=TOWNS.map(t=>{ const know=townKnown(t); return !know || !t.big && wide>1100 || list.some(l=>l.name===t.name)?"":label(t.x,wide>700?t.z:t.top,wide>1100?t.name.replace(/ (Works|Station|Services)$/,""):t.name,know===2?"#f1ecda":"#a9a894",wide>700?4:-6,` font-weight="700" font-size="${(t.big?17:14)*k}"`); }).join("");
-  const busy=TOWNS.filter(townKnown).map(t=>[t.x,wide>700?t.z:t.top]), clear=n=>{ let z=n.z; for (let i=0;i<4;i++) { const hit=busy.find(([a,b])=>Math.abs(a-n.x)<(n.name.length*5+46)*k && Math.abs(b-z)<17*k); if (!hit) break; z=hit[1]+(z<hit[1]?-19:19)*k; } busy.push([n.x,z]); return z; };
-  const names=wide<330?"":countryNames().map(n=>`<text x="${limit(n.x,n.name,1.55).toFixed(0)}" y="${clear(n).toFixed(0)}" text-anchor="middle" fill="#e8eae27a" letter-spacing="${2.4*k}" font-size="${14*k}" class="country">${n.name.toUpperCase()}</text>`).join("");
+  // Names of countries stand where no other name is. Where there is no room for one, it waits until you come closer.
+  const taken=TOWNS.filter(t=>townKnown(t) && (t.big || wide<1100)).map(t=>[t.x,wide>700?t.z:t.top,(t.name.length*5+8)*k]);
+  const room=n=>{ const half=n.name.length*6.1*k, x=limit(n.x,n.name,1.55); for (const step of [0,-22,22,-44,44,-66,66]) { const z=n.z+step*k; if (taken.some(([a,b,w])=>Math.abs(a-x)<half+w && Math.abs(b-z)<19*k)) continue; taken.push([x,z,half]); return [x,z]; } return null; };
+  const names=wide<330?"":countryNames().filter(n=>!n.near || wide<900).map(n=>{ const spot=room(n); return spot?`<text x="${spot[0].toFixed(0)}" y="${spot[1].toFixed(0)}" text-anchor="middle" fill="#e8eae27a" letter-spacing="${2.4*k}" font-size="${14*k}" class="country">${n.name.toUpperCase()}</text>`:""; }).join("");
   const rings=list.map(l=>`<circle cx="${l.x}" cy="${l.z}" r="${Math.max(l.size,9*k)}" fill="${l.main?"#ff963e33":"#7fc4d833"}" stroke="${l.main?"#ff963e":"#7fc4d8"}" stroke-width="${2.2*k}" stroke-dasharray="${6*k} ${4*k}"/>${label(l.x,l.z-Math.max(l.size,9*k),l.name,l.main?"#ffc48a":"#a9dcea",-7)}`).join("");
   // A scale, so a long way looks like one.
   const unit=[20,50,100,200,500].find(v=>v/k>58)||500, sx=left+14*k, sz=top+wide-14*k, at=(x,z)=>`translate(${x.toFixed(1)} ${z.toFixed(1)})`, house="M0 -14 11 -4V9H-11V-4Z";

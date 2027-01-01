@@ -118,8 +118,8 @@ const DYE={ skin:1, coat:2, legs:3, boots:4, hair:5, trim:6 };
 // Everybody in people.js: the survivor, and the infected with a simpler shape for far away.
 const FIGURES={ survivor:{build:()=>readFigure(PEOPLE.hero),pictures:"hero",room:12} };
 for (const [name,who] of Object.entries(PEOPLE)) if (who.far) {
-  FIGURES[name]={build:()=>readFigure(who),pictures:name,room:40};
-  FIGURES[name+"Far"]={build:()=>readFigure(who.far),pictures:name,room:70};
+  FIGURES[name]={build:()=>readFigure(who,true),pictures:name,room:40};
+  FIGURES[name+"Far"]={build:()=>readFigure(who.far,true),pictures:name,room:70};
 }
 const crowds={};
 const BONE_CODE=`
@@ -131,7 +131,7 @@ const BONE_CODE=`
 const BONE_MOVE=`#include <begin_vertex>
   { vec4 at=vec4(position,1.); transformed=worn()?vec3(dot(boneRow(0),at),dot(boneRow(1),at),dot(boneRow(2),at)):vec3(0.); }`;
 // Figures made ahead of time (people.js): their shape is packed as small whole numbers, their colors in one picture.
-function readFigure({corners,sides,shape}) {
+function readFigure({corners,sides,shape},hats=false) {
   const  raw=Uint8Array.from(atob(shape),c=>c.charCodeAt(0)).buffer, g=new THREE.BufferGeometry();
   let at=0;
   const take=(Kind,many)=>{ const list=new Kind(raw,at,many); at+=list.byteLength; return list; };
@@ -148,7 +148,24 @@ function readFigure({corners,sides,shape}) {
   put("dye",1,(l,o,i)=>{ l[o]=use[i*5+4]&7; });
   put("edge",4,(l,o)=>l.fill(9,o,o+4));
   g.setIndex(new THREE.BufferAttribute(take(Uint16Array,sides),1));
+  if (hats) findHats(g);
   return g;
+}
+// Not every one of them kept a hat. Whatever sits on a head as a piece of its own and is neither skin nor hair gets
+// the number of a hat, so each figure can go with or without it.
+function findHats(g) {
+  const {position:p,bone,dye}=g.attributes, index=g.index.array, home=new Map(), group=Int32Array.from({length:p.count},(_,i)=>i);
+  const root=i=>{ while (group[i]!==i) i=group[i]=group[group[i]]; return i; };
+  for (let i=0;i<p.count;i++) { const key=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*3000)).join()+":"+dye.getX(i); if (home.has(key)) group[root(i)]=root(home.get(key)); else home.set(key,i); }
+  for (let i=0;i<index.length;i+=3) { group[root(index[i+1])]=root(index[i]); group[root(index[i+2])]=root(index[i]); }
+  const pieces=new Map();
+  for (let i=0;i<p.count;i++) {
+    const r=root(i), x=p.getX(i), y=p.getY(i); let q=pieces.get(r);
+    if (!q) pieces.set(r,q={on:[],left:9,right:-9,low:9,top:-9,head:true});
+    q.on.push(i); q.left=Math.min(q.left,x); q.right=Math.max(q.right,x); q.low=Math.min(q.low,y); q.top=Math.max(q.top,y);
+    if (bone.getX(i)!==B.head || dye.getX(i)===1 || dye.getX(i)===5) q.head=false;
+  }
+  for (const q of pieces.values()) if (q.head && q.right-q.left>.13 && q.top>1.65 && q.low>1.55) for (const i of q.on) bone.setW(i,PARTS.cap);
 }
 // Opens a packed picture. Until it is ready a plain one stands in. Phones get it at half size.
 function openPicture(packed,color) {
@@ -165,6 +182,33 @@ function openPicture(packed,color) {
 }
 const pictureSets={};
 const picturesOf=name=>pictureSets[name]||={photo:{value:openPicture(PEOPLE[name].color,true)},relief:{value:openPicture(PEOPLE[name].bumps,false)}};
+// What months outside did to the infected: gray skin with dark eyes, mud up to the knees, old stains, faded cloth.
+// It is laid over the body as it stands at rest, so it moves with them, and everybody has their own.
+const FILTH=`
+  varying vec4 vBody; varying float vDye;
+  float dot3(vec3 p) { p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
+  float blot(vec3 p) { vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(mix(dot3(i),dot3(i+vec3(1,0,0)),f.x),mix(dot3(i+vec3(0,1,0)),dot3(i+vec3(1,1,0)),f.x),f.y),mix(mix(dot3(i+vec3(0,0,1)),dot3(i+vec3(1,0,1)),f.x),mix(dot3(i+vec3(0,1,1)),dot3(i+vec3(1)),f.x),f.y),f.z); }
+  vec3 unwashed(vec3 c) {
+    vec3 p=vBody.xyz, q=p*9.+vBody.w*7.3; float big=blot(q), small=blot(q*3.1+5.), n=big*.65+small*.35, light=dot(c,vec3(.3,.59,.11));
+    if(abs(vDye-1.)<.3) {
+      // Skin: what was pink is gone. Veins and bruises show, the eyes lie in shadow, the hands are black with dirt.
+      vec3 pale=mix(vec3(.40,.43,.27),vec3(.47,.41,.31),fract(vBody.w*.37));
+      c=pale*(.14+min(light,.42)*1.7)*(.55+.72*n);
+      c=mix(c,c*vec3(.60,.44,.46),smoothstep(.50,.70,blot(p*13.+vBody.w*2.))*.75);
+      c=mix(c,vec3(.075,.055,.040),smoothstep(.56,.74,small)*.6);
+      float eyes=(1.-smoothstep(.018,.046,length(vec2(abs(p.x)-.034,(p.y-1.665)*1.15))))*step(.03,p.z);
+      c*=1.-.72*eyes;
+      c=mix(c,vec3(.050,.040,.031),smoothstep(.96,.80,p.y)*(.35+.5*n));
+      return c;
+    }
+    if(abs(vDye-5.)<.3) { if(blot(p*vec3(60.,34.,60.)+vBody.w)*.55+blot(p*19.+vBody.w*3.)*.45+max(0.,p.y-1.72)*1.1>.63) discard; return c*(.55+.5*n); }      // hair comes out in patches
+    c=mix(vec3(light),c,.78)*(.80+.36*n);
+    float mud=smoothstep(.80,.06,p.y+(n-.5)*.55), chest=smoothstep(.20,.02,abs(p.y-1.26)-.06)*smoothstep(.0,.07,p.z);
+    c=mix(c,vec3(.090,.067,.046)*(.7+.6*small),mud*.72);
+    c=mix(c,vec3(.060,.036,.028),smoothstep(.50,.64,blot(p*vec3(11.,6.,11.)+vBody.w*3.1))*chest*.78);
+    return mix(c,c*vec3(.52,.50,.46),smoothstep(.56,.74,blot(q*.62+11.))*.7);
+  }`;
 function boneMaterial(level,bones,pictures) {
   const material=surfaceMaterial(level,false), before=material.onBeforeCompile;
   material.onBeforeCompile=shader=>{
@@ -172,21 +216,21 @@ function boneMaterial(level,bones,pictures) {
     shader.uniforms.bones=bones;
     if (pictures) {
       Object.assign(shader.uniforms,picturesOf(pictures));
-      shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D photo,relief; vec4 fine;")
-        .replace("vec3 base=diffuseColor.rgb","vec4 shown=texture2D(photo,vSurf.xy); fine=texture2D(relief,vSurf.xy);\n      if(shown.a<.4) discard;\n      diffuseColor.rgb*=shown.rgb;\n      vec3 base=diffuseColor.rgb")
+      shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D photo,relief; vec4 fine;"+FILTH)
+        .replace("vec3 base=diffuseColor.rgb","vec4 shown=texture2D(photo,vSurf.xy); fine=texture2D(relief,vSurf.xy);\n      if(shown.a<.4) discard;\n      diffuseColor.rgb*=shown.rgb;\n      if(vBody.w>.5) diffuseColor.rgb=unwashed(diffuseColor.rgb);\n      vec3 base=diffuseColor.rgb")
         .replace("float roughnessFactor=","float roughnessFactor=layer>8.5?fine.b:")
         .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>9.5) totalEmissiveRadiance+=diffuseColor.rgb*1.3;")
         .replace("vec2 bump=(grain.gb*2.-1.)","if(layer>8.5) grain.gb=vec2(fine.r,1.-fine.g);\n      vec2 bump=(grain.gb*2.-1.)");
     }
-    shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>"+BONE_CODE+"\nvarying vec2 vFate;")
+    shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>"+BONE_CODE+"\nvarying vec2 vFate; varying vec4 vBody; varying float vDye;")
       .replace("#include <beginnormal_vertex>","vec3 objectNormal=normalize(vec3(dot(boneRow(0).xyz,normal),dot(boneRow(1).xyz,normal),dot(boneRow(2).xyz,normal)));")
-      .replace("#include <begin_vertex>",BONE_MOVE+"\nvFate=cellAt("+(ROW-1)+").yz;")
+      .replace("#include <begin_vertex>",BONE_MOVE+"\nvFate=cellAt("+(ROW-1)+").yz; vBody=vec4(position,cellAt("+(ROW-1)+").w); vDye=dye;")
       .replace("#include <color_vertex>","#include <color_vertex>\nif(dye>.5) vColor.rgb*=cellAt("+(BONE_COUNT*3-1)+"+int(dye+.5)).rgb;");
     // A flash when hit, and falling apart into dust at the end.
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vFate;")
       .replace("#include <color_fragment>",`#include <color_fragment>
         if(vFate.y>.001 && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<vFate.y) discard;`)
-      .replace("#include <opaque_fragment>","outgoingLight+=vec3(1.,.72,.42)*vFate.x;\n      // At night people stand out a little from the ground, and the moon leaves their clothes their color.\n      outgoingLight=max(vec3(0.),mix(vec3(dot(outgoingLight,vec3(.3,.6,.1))),outgoingLight,1.+dark*1.1)*(1.+dark*.35));\n      outgoingLight+=diffuseColor.rgb*dark*.10+(mist.rgb*.10+dark*(vec3(.05,.06,.08)+diffuseColor.rgb*.5))*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6)*.5;       // a pale edge, so nobody gets lost against the ground\n#include <opaque_fragment>");
+      .replace("#include <opaque_fragment>","outgoingLight+=vec3(1.,.72,.42)*vFate.x;\n      // At night people stand out a little from the ground, and the moon leaves their clothes their color.\n      outgoingLight=max(vec3(0.),mix(vec3(dot(outgoingLight,vec3(.3,.6,.1))),outgoingLight,1.+dark*.35)*(1.+dark*.35));\n      outgoingLight+=diffuseColor.rgb*dark*.10+(mist.rgb*.10+dark*(vec3(.05,.06,.08)+diffuseColor.rgb*.5))*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6)*.5;       // a pale edge, so nobody gets lost against the ground\n#include <opaque_fragment>");
   };
   material.customProgramCacheKey=()=>"bones"+level+!!pictures;
   return material;
@@ -251,7 +295,7 @@ function wearOnly(crowd,parts,row) {
   const list=row?crowd.closet:crowd.closet.filter((_,i)=>{ const p=bone.getW(crowd.closet[i-i%3]); return p<.5 || Math.floor(parts/2**p)%2; });
   g.setIndex(new THREE.BufferAttribute(list,1));
 }
-function drawFigure(kind,matrix,{dyes,parts,flash=0,fade=0}) {
+function drawFigure(kind,matrix,{dyes,parts,flash=0,fade=0,filth=0}) {
   const crowd=crowdOf(kind), row=crowd.mesh.count;
   if (row>=crowd.room) return;
   if (kind==="survivor") wearOnly(crowd,parts,row);
@@ -264,5 +308,5 @@ function drawFigure(kind,matrix,{dyes,parts,flash=0,fade=0}) {
     for (let r=0;r<3;r++) { out[o++]=e[r]; out[o++]=e[4+r]; out[o++]=e[8+r]; out[o++]=e[12+r]; }
   }
   for (let i=0;i<DYES;i++) { const c=dyes[i]||dyes[0]; out[o++]=c.r; out[o++]=c.g; out[o++]=c.b; out[o++]=1; }
-  out[o++]=parts; out[o++]=flash; out[o++]=fade; out[o++]=0;
+  out[o++]=parts; out[o++]=flash; out[o++]=fade; out[o++]=filth;
 }
