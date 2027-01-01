@@ -26,14 +26,17 @@ What the owner asked for on the evening of Dec 31, shortened. It adds to `DIRECT
 - [x] Menus, sound, icon, speed
 
 ## What is still weak (Jan 1)
-- Nobody has played 0.26 to 0.40 on a real phone or computer. Speed was measured on a test computer, and the sounds were checked by numbers only, never by ear.
+- Nobody has played 0.26 to 0.41 on a real phone or computer. Speed was measured on a test computer, and the sounds were checked by numbers only, never by ear.
 - Hands don't close around tools, and faces don't move.
-- The first start loads about 6 MB. On a slow connection that takes a while.
+- The first start loads about 7 MB. On a slow connection that takes a while.
 
 ## Decisions
 - One page font, Barlow Condensed (Open Font License), for names, buttons and numbers. Longer text stays in the device's own font.
 - Rooms you haven't opened stay without furniture, as the owner asked on Dec 31. They are dim now, not black.
 - Nights are graded blue only where little light falls (`moonlit` in atmosphere.js), so lamps keep their warm color. Horde nights get a stronger moon and a rusty haze.
+
+- People are finished in `tools/people`: `dead.py` and `hero.py` make them, `deepall.py` adds kits, sturdier hands and boots, and baked shade. Triangles are shared out by kind of thing (`thin_by`), never for the whole figure.
+- Everything drawn with `instance` is left out when the camera can't see it. Something wider than 9 metres has to look for itself and use `setDown`.
 
 ## Next, in this order
 1. What a playtest shows.

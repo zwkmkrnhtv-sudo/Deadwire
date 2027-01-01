@@ -35,7 +35,7 @@ Object.assign(MODELS,{
   uBunk:[...sides.flatMap(a=>sides.map(b=>steel(0x4c5355,.08,1.9,.08,a*.82,.95,b*.72))),...[.45,1.45].flatMap((y,i)=>[steel(0x59605f,1.7,.08,1.5,0,y,0),canvas(0x6f7a5e,1.6,.18,1.4,0,y+.13,0),canvas(0xb7b29c,.36,.14,1.1,-.6,y+.27,0),canvas(0x4f5b46,.9,.08,1.44,.35,y+.24,0,0,i*4)])],
   uTable:[steel(0x7d8684,1.6,.07,1.2,0,.82,0),...sides.flatMap(a=>sides.map(b=>steel(0x4c5355,.07,.8,.07,a*.7,.4,b*.5))),["tube",0x7a4438,[.12,.15,.12],[.3,.93,.1],[0,0,0],"plain"],canvas(0xc9c2ae,.4,.03,.3,-.2,.87,.1,0,20),...repeat(3,i=>["tube",[0xb0743a,0x7a8a5a][i%2],[.16,.2,.16],[-.5+i*.2,.96,-.35],[0,0,0],"metal"])],
   uChain:[...repeat(9,i=>["tube",0x59605f,[.15,.05,.2],[.12*Math.sin(i),.05,i*.2-.8],[90*(i%2),i*8,90*(i%2)],"metal"])],
-  uScratch:[...repeat(4,i=>plainBox(0x2a2b28,.05,.012,1.3-.2*(i%2),i*.17-.26,.006,.1*i,0,8))],
+  uScratch:[...repeat(4,i=>plainBox(0x474a47,.035,.012,1.2-.25*(i%2),i*.15-.24,.006,.1*i,0,8+wobble(i,5)))],
   // What years without anybody leave behind: rubble, papers, rust that ran down, water that stands.
   uRubble:[...repeat(13,i=>["rockS",[0x6f6d66,0x5b5a54,0x807d74][i%3],[.16+.09*(i%3),.12+.05*(i%2),.17+.05*(i%4)],[wobble(i,.72),.05,wobble(i+7,.62)],[i*31,i*50,0],"stone"]),...repeat(3,i=>pipe(0x6b4a34,.022,.7,wobble(i,.4),.12,wobble(i+2,.3),80,i*66)),plainBox(0x4a4842,1.2,.02,1.0,0,.012,0,0,24)],
   uPapers:[...repeat(9,i=>canvas([0xa39a7c,0x958c72,0xafa88e][i%3],.2,.006,.28,Math.sin(i*2.4)*.3*Math.sqrt(i),.008+.002*i,Math.cos(i*2.4)*.28*Math.sqrt(i),0,i*i*37)),canvas(0x7a6a44,.3,.02,.24,.35,.02,-.3,0,33),["tube",0x7d8280,[.09,.2,.09],[-.5,.045,.4],[90,40,0],"metal"]],
@@ -96,7 +96,7 @@ function drawUnder(hero,dt,time,lights) {
     }
     const lab=j>b.arena && j<b.lab, arena=j<b.arena, nearDoor="DLC".includes(c) || "DLC".includes(letterAt(b,i,j+1)) || "DLC".includes(letterAt(b,i,j-1));
     instance(nearDoor?"uHazard":arena && b.studio?"uFloorStage":lab?"uFloorLab":n<.1?"uGrate":n<.26?"uFloorB":"uFloor",x,0,z,Math.floor(n*40)%4*1.571);
-    if (arena && n>(b.studio?.92:.8)) instance("uScratch",x+wobble(i,.4),0,z+wobble(j,.4),n*30);
+    if (arena && n>.9) instance("uScratch",x+wobble(i,.4),0,z+wobble(j,.4),n*30);
     if (c===".") {
       const m=hash(i*5+1,j*9+2), next=open(i-1,j)&&open(i+1,j)&&open(i,j-1)&&open(i,j+1), dx=(m*97%1-.5)*.8, dz=(m*53%1-.5)*.8;
       if (m<.05 && !arena) instance("uPapers",x+dx,0,z+dz,m*90);
@@ -106,6 +106,7 @@ function drawUnder(hero,dt,time,lights) {
     for (const [a,d] of [[0,-1],[1,0],[-1,0],[0,1]]) if (!open(i+a,j+d)) addMatrix("contactBox",flatMatrix(x+a*.75,z+d*.75,0,a?.9:1.7,d?.9:1.7,.012));
     if (!arena && n>.93) instance("uCable",x,0,z,Math.floor(n*90)%2*1.571);
     if ("DLC".includes(c)) drawBlastDoor(b,i,j,x,z,!closedAt(b,c),dt);
+    if (c==="m") drawMachine(arena,s,x,z,n,time);
     if (c==="p") { const k=i+","+j; instance(s.broken?.includes(k)?"uPillarGone":s.cracks?.[k]?"uPillarCracked":"uPillar",x,0,z,0); }
     if (c==="v") instance("uVent",x,0,z-2,0);
     if (c==="E") instance("uStairs",x,0,z+.4,0);
@@ -123,6 +124,7 @@ function drawUnder(hero,dt,time,lights) {
     if (c==="t") instance("uTable",x,0,z,.2);
     if (c==="b") for (let q=0;q<4;q++) instance("uChain",x+Math.sin(q*1.57+.6)*1.9,0,z+Math.cos(q*1.57+.6)*1.9,q*1.57+.6);
   }
+  if (b.key==="nine") drawHallOfNine(b,s,time);
   darkenHouse(underHouse(b),levelOf(hero.x),0);
   // The two lamps closest to you really shine.
   lamps.sort((a,c)=>(a[0]-hero.x)**2+(a[1]-hero.z)**2-(c[0]-hero.x)**2-(c[1]-hero.z)**2);

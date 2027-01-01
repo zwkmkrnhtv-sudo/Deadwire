@@ -7,13 +7,16 @@
 //   # wall   . floor   E the stairs up   p pillar   v an air shaft the infected climb out of
 //   D blast door, opens with the power   L the lower door, opened from the desk   k generator   n the desk
 //   s the cell of the one that listens   g its glass   b where the boss sleeps   T glass tank   B bunk   t table
-//   C a door that needs the key card   c the table the card lies on   S loudspeakers   R a rack of radio gear
+//   C a door that needs the key card   c the table the card lies on   S loudspeakers   R a rack of radio gear   m a machine: coils in the hall, computers in the laboratory
 // note: what lies on the desk. leaves: what the boss leaves behind, and how far from its place.
 const BUNKERS = {
-  nine:{ name:"Site Nine", place:"nine", door:[44,-186.5], page:-20, z:-210, boss:"ram", note:"notes", leaves:[["ramcoil",-1.4],["helmet",1.4]],
+  // props: what stands around in it. Model, column, row, turn in degrees. You walk around them, the infected climb over.
+  nine:{ props:[["nineClamp",7.6,3.6,45],["nineClamp",10.4,3.6,-45],["nineClamp",7.6,6.4,135],["nineClamp",10.4,6.4,-135],["nineDummy",3.4,3.6,110],["nineDummyDown",13.9,5,30],["nineDummyDown",4.3,7.8,-60],
+      ["nineFlood",3.3,6,65],["nineFlood",14.7,4.1,-80],["nineFlood",12.6,8.6,-140],["nineGurney",5,11.3,86],["nineGurney",13.1,14.1,12]],
+    name:"Site Nine", place:"nine", door:[44,-186.5], page:-20, z:-210, boss:"ram", note:"notes", leaves:[["ramcoil",-1.4],["helmet",1.4]],
     plan:[
       "###################",
-      "####.v.......v.####",
+      "####mv.......vm####",
       "###.............###",
       "###..p.......p..###",
       "###.............###",
@@ -21,13 +24,13 @@ const BUNKERS = {
       "###.............###",
       "###..p.......p..###",
       "###.............###",
-      "####...........####",
+      "####m.........m####",
       "#########L#########",
       "#...#.........#...#",
       "#.s.g..T...T..D...#",
       "#...#.........#...#",
       "#####..T...T..#####",
-      "####.....n.....####",
+      "####m....n....m####",
       "####...........####",
       "#########D#########",
       "#B..B#.......#..k.#",
@@ -104,14 +107,20 @@ function surfaceSpot(who=game.hero) {
 // What the boss leaves behind lies where it slept.
 for (const b of Object.values(BUNKERS)) for (const [key,off] of b.leaves) { const [x,z]=b.spots.b[0]; Object.assign(FINDS[key],{x:x+off,z}); }
 
-const SOLID_LETTERS="#pTkntBScR";
+const SOLID_LETTERS="#pTkntBScRm";
 function closedAt(b,letter) {
   if (SOLID_LETTERS.includes(letter)) return true;
   const s=bunkerState(b.key);
   return letter==="D"?!s.power:letter==="L"?!s.lower || s.boss==="awake":letter==="g"?s.cell!=="open":letter==="C"?!s.open:false;
 }
+const PROP_SIZE={nineClamp:.4,nineDummy:.35,nineFlood:.15,nineGurney:.6};
+// A prop stops you only while you walk toward it, so nobody can get stuck in one.
+function propAhead(x,z,fromX,fromZ) {
+  const b=isUnder(x)?bunkerAt(x):null;
+  return !!b?.props?.some(([name,i,j])=>{ const r=PROP_SIZE[name], px=b.left+i*2+1, pz=b.top+j*2+1, d=Math.hypot(x-px,z-pz); return r && d<r+.4 && d<Math.hypot(fromX-px,fromZ-pz); });
+}
 // Half as wide as the thing in a cell: a pillar is thinner than its square.
-const BLOCK_SIZE={p:.75,T:.8,k:.9,n:.85,t:.8,B:.85,S:.8,c:.7,R:.8};
+const BLOCK_SIZE={m:.82,p:.75,T:.8,k:.9,n:.85,t:.8,B:.85,S:.8,c:.7,R:.8};
 function bunkerWall(b,x,z,radius=0) {
   const [a1,b1]=cellIn(b,x-radius,z-radius), [a2,b2]=cellIn(b,x+radius,z+radius);
   for (let i=a1;i<=a2;i++) for (let j=b1;j<=b2;j++) {

@@ -83,6 +83,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `fire.js` | Flames, their glow, sparks and smoke |
 | `yard.js` | How the big base buildings look |
 | `cabinlook.js` | How your cabin looks at each step |
+| `cabinlife.js` | What stands and hangs in your cabin |
+| `sitenine.js` | What fills the hall and the laboratory of Site Nine |
 | `buildings.js` | How buildings look: walls, windows, roofs, signs, and what is hidden while you are in |
 | `furniture.js` | Models of everything that stands in the rooms |
 | `settlements.js` | Models of the farm, the town, the radio, hens and coop |

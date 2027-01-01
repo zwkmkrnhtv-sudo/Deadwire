@@ -243,7 +243,18 @@ function drawBowString(bow,draw) {
 
 // ---------- The infected ----------
 
-const infectedModel=(at,l)=>l.model+(Math.hypot(at.x-game.hero.x,at.z-game.hero.z)<look.fullBody?"":"Far");
+// Close by they have all their folds. When many stand around you, only the closest do.
+const closeUp={reach:99,count:0};
+function infectedModel(at,l) {
+  const near=Math.hypot(at.x-game.hero.x,at.z-game.hero.z)<Math.min(closeUp.reach,look.fullBody);
+  if (near) closeUp.count++;
+  return near?l.model:l.model+"Far";
+}
+function countCloseUp() {                // once a frame
+  const most=look.fullBody*1.2;
+  closeUp.reach=Math.min(look.fullBody,Math.max(2,Math.min(closeUp.reach,look.fullBody)*(closeUp.count>most?.96:closeUp.count<most*.8?1.01:1)));
+  closeUp.count=0;
+}
 const zombieLooks=new WeakMap(), GUARD_CLOTH=hue(0x4d5640,0x575c46,0x434836), CLIMB_CLOTH=hue(0x3a4146,0x4a443c,0x2f3133), GAS_CLOTH=hue(0x6b5a38,0x4a4438);
 const DEAD_MODELS=["dead1","dead7","dead2","dead8","dead3","dead10","dead4","dead9","dead5","dead6"], HARD_HATS=hue(0xa8873a,0x8d8d84,0x5a6c78,0x7a3f30,0x4a5240,0x3c4048);
 function lookOf(actor) {

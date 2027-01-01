@@ -10,7 +10,7 @@ const lens={
   tilt:.88,
 };
 const LENS=29;                           // a long lens from far away: buildings stand straight, and the world reads like a map
-const ZOOM={least:.5, most:1.9}, TILT={least:38, most:72};
+const ZOOM={least:.5, most:2.15}, TILT={least:38, most:72};
 const setZoom=v=>{ options.zoom=Math.max(ZOOM.least,Math.min(ZOOM.most,v)); };
 const setTilt=v=>{ options.tilt=Math.max(TILT.least,Math.min(TILT.most,v)); };
 const turnCamera=by=>{ lens.yawGoal+=by; };
@@ -36,13 +36,26 @@ function moveCamera(dt) {
   lens.toEyeX=Math.sin(lens.yaw); lens.toEyeZ=Math.cos(lens.yaw);
   const housed=homeInterior(who.x,who.z)||!!siteInside(who.x,who.z);
   indoors+=((housed?1:0)-indoors)*(1-Math.exp(-dt*5));
-  const far=33.5*(1-.16*indoors)*(1+.3*lens.high)*options.zoom*(camera.aspect<1?1.26:1);        // stand back on a tall phone screen
+  const far=29.5*(1-.07*indoors)*(1+.3*lens.high)*options.zoom*(camera.aspect<1?1.26:1);        // stand back on a tall phone screen
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
   const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=isUnder(who.x)?0:landHeight(lens.x,lens.z)+lens.up;
   const jx=jolt*lens.toEyeZ, jz=-jolt*lens.toEyeX;
   camera.position.set(lens.x+jx+lens.toEyeX*(flat-.5),level+up,lens.z+jz+lens.toEyeZ*(flat-.5));
   camera.lookAt(lens.x+jx-lens.toEyeX*.5,level,lens.z+jz-lens.toEyeZ*.5);
   shared.hero.value.set(at,elevation(who.x,who.z)+1.1+high,who.z);
+  readView();
+}
+// What the camera can see, to leave out the rest. spare is in metres: how far something may reach in from outside,
+// with its size and its shadow.
+const view={on:false, across:new THREE.Vector3(), above:new THREE.Vector3(), ahead:new THREE.Vector3(), wide:1, high:1};
+function readView() {
+  camera.updateMatrixWorld();
+  camera.matrixWorld.extractBasis(view.across,view.above,view.ahead);
+  view.high=Math.tan(camera.fov*Math.PI/360)*1.02; view.wide=view.high*camera.aspect; view.on=true;
+}
+function onScreen(x,y,z,spare=9) {
+  const e=camera.position, a=x-e.x, b=y-e.y, c=z-e.z, {across,above,ahead}=view, deep=-(a*ahead.x+b*ahead.y+c*ahead.z);
+  return !view.on || Math.abs(a*across.x+b*across.y+c*across.z)<deep*view.wide+spare && Math.abs(a*above.x+b*above.y+c*above.z)<deep*view.high+spare;
 }
 // Turns "up on the screen" into a direction on the map.
 function screenToWorld(x,z) {
