@@ -188,6 +188,20 @@ test("You die, lie there, and come back at home with the clock running on", () =
   expect(fromBase(game.hero.x, game.hero.z) < 10 && game.stats.deaths === 1, "not at home");
   expect(!respawn(), "twice");
 });
+test("A Hardcore death still ends the world if the headquarters falls at the same time", () => {
+  freshGame();
+  game.mode="Hardcore"; game.day=3; game.phase="night";
+  Object.assign(game.hero,{x:0,z:9,hp:1});
+  oneZombie("big",0,10);
+  game.houseHp=0;
+  run(1/60);
+  expect(game.hero.dead?.by==="big","the hero did not die in that simulation step");
+  run(2);
+  expect(game.hero.dead && game.events.some(e=>e.type==="dead"), "death screen never comes");
+  expect(game.phase!=="lost" && !game.events.some(e=>e.type==="lost"), "base loss overrides the Hardcore ending");
+  game=unpackGame(packGame());
+  expect(game.hero.dead && isOver() && !respawn(), "wrong result after loading");
+});
 test("Keep everything: nothing is lost", () => {
   const was = dieWith("keep"); respawn();
   expect(carried("axe") && carried("wood") === 30 && carried("berry") === 4 && worn() === 3, "something is gone");
