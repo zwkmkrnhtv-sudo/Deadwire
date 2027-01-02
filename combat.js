@@ -143,7 +143,7 @@ function updateBullets(dt) {
     bullet.left-=step; if (round) bullet.gone=(bullet.gone||0)+step;
     const stuck=bullet.kind==="arrow"||round?stuckAt(fromX,fromZ,bullet.x,bullet.z,heightOf(bullet)):null;
     if (stuck) { bullet.x=stuck.x; bullet.z=stuck.z; }               // whoever stood in front of it still gets hit
-    if (bullet.kind!=="can" && !stuck && siteWall(bullet.x,bullet.z)) { bullet.left=0; happened("stick",fromX,fromZ,bullet); continue; }
+    if (bullet.kind!=="can" && !stuck && pastCar(bullet.car,()=>siteWall(bullet.x,bullet.z))) { bullet.left=0; happened("stick",fromX,fromZ,bullet); continue; }
     if (bullet.kind==="can") {
       if (bullet.left<=0) { game.lures.push({x:bullet.x,z:bullet.z,left:bullet.lure}); happened("clatter",bullet.x,bullet.z); }
       continue;

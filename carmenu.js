@@ -21,6 +21,7 @@ function carPicture(car,w,h) {
   if (hasMod(car,"plates")) { add("plates",0,car.kind==="van"?.2:car.kind==="wagon"?-.22:0,0,car.kind==="wagon"?.9:1); add("plateFront",0,l.lamp[1]+.02,l.front[1]-.02,l.front[0]); }
   if (hasMod(car,"rack")) { add("rack",...l.rack); if (car.slots.some(Boolean)) add("rackLoad",...l.rack); }
   if (hasMod(car,"beams")) add("beams",...l.beams);
+  if (hasMod(car,"thrower")) { add("throwerBase",0,.69,THROWER.at); add("throwerTop",0,1.52,THROWER.at); }
   g.model.rotation.y=.72;
   g.eye.aspect=w/h; const far=Math.max(5.1/(w/h),2.5)/Math.tan(11/57.3)*.6; g.eye.position.set(0,far*.3+1,far); g.eye.lookAt(0,car.kind==="van"?1.15:.85,0); g.eye.updateProjectionMatrix();
   return inStudio(w,h,.5,()=>renderer.render(g.scene,g.eye));
@@ -32,7 +33,7 @@ function carHTML() {
   const size=innerWidth<700?[560,300]:[820,400], view=flat?"":`<img class="carview" alt="${spec.name}" draggable="false" src="${(pictureTaken=true,carPicture(car,...size))}">`;
   const row=(key,name,small,button,off="")=>`<div class="entry ${off}">${key?itemIcon(key):""}<span><b>${name}</b><small>${small}</small></span>${button?`<span class="row">${button}</span>`:""}</div>`;
   const part=([key,n])=>row(key,(n>1?n+" × ":"")+itemName(key),have(key)?"You have "+have(key):"Look in "+(whereIs(key)||"garages"),`<button data-car="fit" data-key="${key}" ${know && have(key) && wrench?"":"disabled"}>Put in</button>`,have(key)?"":"off");
-  const mod=([key,m])=>{ const on=hasMod(car,key); return row("",m.name+(on?" · on it":""),m.about+(on?"":"<br>"+needsHTML(m.cost)),on?"":`<button data-car="mod" data-key="${key}" ${knows("Outfit") && affordable(m.cost) && wrench?"":"disabled"}>Fit</button>`,on || affordable(m.cost)?"":"off"); };
+  const mod=([key,m])=>{ const on=hasMod(car,key); return row("",m.name+(on?" · on it":""),m.about+(on?"":"<br>"+needsHTML(m.cost)),on?"":`<button data-car="mod" data-key="${key}" ${knows(m.tech||"Outfit") && affordable(m.cost) && wrench?"":"disabled"}>Fit</button>`,on || affordable(m.cost)?"":"off"); };
   const step=!know?"You don't know how yet. Look for the garage manual in Millbrook's workshop, then learn Car repair.":lacks.length?"Put the missing parts in first.":car.hp<=0?"The engine is broken. Repair it.":car.fuel<=0?"The tank is empty.":"It runs. Get in beside the doors.";
   return `<h3>${spec.name}</h3><div class="gunpage"><div class="gunside">${view}<p>${spec.about}</p><p class="${runs?"uses":"note"}">${step}</p>${note?`<p class="note">${note}</p>`:""}
       <div class="gunfact"><span>Tank</span><b>${Math.floor(car.fuel)} of ${spec.tank} L</b><i class="${car.fuel<spec.tank*.12?"low":""}"><s style="width:${percent(car.fuel/spec.tank)}"></s></i></div>
@@ -40,7 +41,7 @@ function carHTML() {
       <div class="row"><button data-car="fuel" ${cans && car.fuel<spec.tank-1?"":"disabled"}>${cans?`Fill up · ${LITERS} L (${cans} ${cans>1?"cans":"can"})`:"Fill up: needs a petrol can"}</button><button data-car="mend" ${know && share<1 && affordable(CAR_MENDS.cost) && wrench?"":"disabled"}>${share<1?"Repair a quarter":"Nothing damaged"}</button></div>
       ${share<1?`<p class="fine">A repair takes ${needsHTML(CAR_MENDS.cost)}${wrench?"":" and a wrench"}</p>`:""}</div>
     <div class="gunstats">${lacks.length?`<h3>Missing</h3><div class="carlist">${lacks.map(part).join("")}</div>${wrench?"":'<p class="note">You need a wrench for this.</p>'}`:""}
-      <h3>What you can put on</h3><div class="carlist">${Object.entries(CAR_MODS).map(mod).join("")}</div>${knows("Outfit")?"":'<p class="fine">Learn Car outfitting first.</p>'}
+      <h3>What you can put on</h3><div class="carlist">${Object.entries(CAR_MODS).filter(([,m])=>!m.only || m.only===car.kind).map(mod).join("")}</div>${knows("Outfit")?"":'<p class="fine">Learn Car outfitting first.</p>'}${car.kind==="truck" && knows("Outfit") && !knows("Mounted")?'<p class="fine">The bolt thrower needs Mounted gear.</p>':""}
       <p class="fine">Top speed ${Math.round(spec.top*3.6)} km/h on a road · ${car.slots.length} slots · ${spec.seats} seats for companions who follow you</p></div></div>`;
 }
 MENUS.Car=carHTML;

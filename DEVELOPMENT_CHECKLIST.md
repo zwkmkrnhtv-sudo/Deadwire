@@ -138,7 +138,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 53 Production overview shows grid use, storage, recipes, rates and worker assignments. No history yet
 
 ## Vehicles and settlements (54 to 57)
-- [~] Vehicles (0.70): three cars with repair, fuel, crashes, trunks, passengers and four things to put on. Missing: building one, garages, gear that companions work
+- [~] Vehicles (0.70, 0.71): three cars with repair, fuel, crashes, trunks, passengers, four things to put on, and a bolt thrower that a companion works. Missing: building one, garages
 - [ ] Second settlements, fast travel
 
 ## Screens (58 to 60)

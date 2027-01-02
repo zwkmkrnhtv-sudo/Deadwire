@@ -45,6 +45,7 @@ function drawCar(car,dt,driven) {
   if (hasMod(car,"plates")) { onCar("plates",0,car.kind==="van"?.2:car.kind==="wagon"?-.22:0,0,car.kind==="wagon"?.9:1); onCar("plateFront",0,l.lamp[1]+.02,l.front[1]-.02,l.front[0]); }
   if (hasMod(car,"rack")) { onCar("rack",...l.rack); if (car.slots.some(Boolean)) onCar("rackLoad",...l.rack); }
   if (hasMod(car,"beams")) { onCar("beams",...l.beams); if (lit) onCar("beamsLit",...l.beams); }
+  if (hasMod(car,"thrower")) { onCar("throwerBase",0,RIDE_UP,THROWER.at); onCar("throwerTop",0,RIDE_UP+.83,THROWER.at,1,-.12*Math.max(0,(car.reload||0)-THROWER.reload+.16)/.16,(car.aim??car.angle)-car.angle); }
   if (lit) for (const k of sides) { onCar("lampLit",k*l.lamp[0],l.lamp[1],l.lamp[2]); onCar("tailLit",k*l.tail[0],l.tail[1],l.tail[2],1.02); }
   else if (driven && car.v>.5 && car.gas<0) for (const k of sides) onCar("tailLit",k*l.tail[0],l.tail[1],l.tail[2],1.02);
   addMatrix("contactBox",flatMatrix(car.x,car.z,car.angle,CARS[car.kind].wide*1.5,CARS[car.kind].long*1.35,.05));
@@ -81,6 +82,7 @@ Object.assign(SOUNDS,{
   carcrash:()=>{ tone(92,30,.34,.5,"triangle"); hiss(520,.3,.5,.6,"lowpass",0,90); hiss(2600,.16,.26,.9,"bandpass",.02); for (let i=0;i<5;i++) tone(900+Math.random()*1700,500,.05,.03,"square",.08+i*.05+Math.random()*.03); },
   carscrape:()=>{ hiss(2100,.34,.16,3,"bandpass",0,1300); hiss(3300,.26,.08,5,"bandpass",.04); },
   carhit:()=>{ tone(112,42,.16,.42,"triangle"); hiss(420,.14,.34,.8,"lowpass"); hiss(1700,.05,.12,1.5); },
+  carshot:()=>{ tone(310,92,.09,.2,"triangle"); tone(1250,480,.05,.05,"square"); hiss(2400,.07,.16,2); hiss(900,.16,.1,1.4,"bandpass",.12); },
   horn:()=>{ for (const f of [392,494]) tone(f,f*.995,.55,.085,"sawtooth"); },
   cardead:()=>{ tone(80,22,1.1,.26,"sawtooth"); hiss(3000,1.5,.14,.8,"highpass",.15); },
   carpart:()=>{ for (let i=0;i<4;i++) hiss(2500+i*120,.03,.15,4,"bandpass",i*.11); tone(620,380,.05,.07,"triangle",.48); },
@@ -97,6 +99,8 @@ function carEvent({type,x,z,more}) {
   }
   if (type==="carhit") { playSound("carhit",x,z); kickCamera(Math.sin(game.hero.angle),Math.cos(game.hero.angle),Math.min(.1,.02+more*.006)); dustAt(x,.6,z,0x8d8474,4,.8,.7,.35); return true; }
   if (type==="cardead") { playSound("cardead",x,z); dustAt(x,1.1,z,0xb6b8b6,12,1,1,.5); say("The engine gives up. It needs a repair"); return true; }
+  if (type==="carshot") { playSound("carshot",x,z); const s=Math.sin(more), c=Math.cos(more); dustAt(x+s*.9,1.5,z+c*.9,0xb0aa9c,1,.2,.35,.25); return true; }
+  if (type==="nobolts") { say(more+" is out of bolts. Put some in the back of the car"); return true; }
   if (type==="carempty") { playSound("carstop",x,z); say("Out of fuel. A petrol can fills it up"); return true; }
   return false;
 }
