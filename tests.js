@@ -2042,7 +2042,21 @@ if (!inBrowser) test("Losing pointer capture releases both the touch stick and t
   expect(vm.runInContext("!input.using && viewFinger===null",context),"mouse keeps using the tool after capture is lost");
 });
 testImpact({test,expect,run,still,freshGame,oneZombie});
-testVehicles({test,expect,freshGame,oneZombie});testDark({test,expect,run,still,freshGame,oneZombie});testShelter({test,expect,run,still,freshGame});testDrover({test,expect,run,still,freshGame});testOutposts({test,expect,run,still,freshGame});testRaiders({test,expect,run,still,freshGame});testGarrison({test,expect,run,still,freshGame,oneZombie});testGuns({test,expect,run,still,freshGame,oneZombie});testFound({test,expect,run,still,freshGame,oneZombie});testFoundMore({test,expect,freshGame});testHealth({test,expect,run,still,freshGame,oneZombie});testIndustry({test,expect,freshGame,oneZombie});testLoss({test,expect,freshGame});
+testVehicles({test,expect,freshGame,oneZombie});testDark({test,expect,run,still,freshGame,oneZombie});testShelter({test,expect,run,still,freshGame});test("A town's street and the road that leads to it meet, and every road has a width", () => {
+  for (const line of ROADS) expect(ROAD_KINDS[line.kind]?.half > 1, line.name + " has no width");
+  let met = 0;
+  for (const key in PLACES) for (const [x, z, w, d] of PLACES[key].streets || []) for (const s of [-1, 1]) {
+    const flat = w > d, half = flat ? w : d, at = far => flat ? [x + s * far, z] : [x, z + s * far], road = roadNear(...at(half + 2));
+    if (road?.line.kind !== "main" || road.d > 2) continue;
+    const tiles = PLACES[key].props.filter(p => /^street/.test(p[0]) && Math.abs(flat ? p[2] - z : p[1] - x) < 1);
+    if (!tiles.length) continue;                            // a town in several parts: the street is laid by another part
+    const end = Math.max(...tiles.map(p => s * (flat ? p[1] - x : p[2] - z) + 4));
+    if (end < half - 20) continue;
+    met++; expect(end >= half - .5, key + " stops " + (half - end) + " metres short");
+  }
+  expect(met >= 6, "only " + met + " street ends looked at");
+});
+testDrover({test,expect,run,still,freshGame});testOutposts({test,expect,run,still,freshGame});testRaiders({test,expect,run,still,freshGame});testGarrison({test,expect,run,still,freshGame,oneZombie});testGuns({test,expect,run,still,freshGame,oneZombie});testFound({test,expect,run,still,freshGame,oneZombie});testFoundMore({test,expect,freshGame});testHealth({test,expect,run,still,freshGame,oneZombie});testIndustry({test,expect,freshGame,oneZombie});testLoss({test,expect,freshGame});
 testMoves({test,expect,freshGame});
 testFolk({test,expect,run,still,freshGame});
 testPlans({test,expect,run,still,freshGame});
