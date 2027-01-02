@@ -21,6 +21,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     learned: new Set(), jobs: [],
     plans: [],                                    // what you want to build or make next: plans.js
     cars: freshCars(),                            // cars that run again: vehicles.js
+    callow: freshCallow(),                        // the lock and the flights at Fort Callow: lockdown.js
     meet: null, meetRest: 0,                      // what you run into on the way: encounters.js
     folk: makeFolk(),                             // everyone who is still alive: folk.js
     base: "", homes: {}, visitedBases: 0,         // where you live: headquarters.js. Land and buildings that are yours: properties.js
@@ -115,6 +116,7 @@ function dawn() {
   regrow();
   for (const p of game.pieces.values()) if (p.kind === "coop" && found("hens")) { p.eggs = Math.min(SETTINGS.pieces.coop.most, (p.eggs || 0) + SETTINGS.pieces.coop.lays * (p.fed ? BONUS.feed : 1)); p.fed = false; }
   supplyDawn();
+  flightDawn();
   meetDawn();
   happened("dawn");
 }
@@ -196,6 +198,7 @@ function updateGame(dt, controls) {
   updateBursts(dt);
   updateCrew(dt);
   updateMeet(dt);
+  updateCallow(dt);
   updateFolk(dt);
 
   if (baseFell() && !isOver()) { // an ended Hardcore world must reach its own ending

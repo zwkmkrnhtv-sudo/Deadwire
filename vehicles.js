@@ -207,7 +207,7 @@ function groundPace(car) {
   return r && r.d<3 || p && p.ground!=="farm"?Math.max(rough,.82):rough;
 }
 const carTop=car=>CARS[car.kind].top*(hasMod(car,"plates")?.9:1)*(car.hp<CARS[car.kind].hp*.25?.62:1);
-const hurtCar=(car,amount)=>{ if (car.hp<=0 || !(amount>0)) return; car.hp=Math.max(0,car.hp-amount*(hasMod(car,"plates")?.5:1)*game.rules.enemies**.5); if (!car.hp) happened("cardead",car.x,car.z,car); };
+const hurtCar=(car,amount)=>{ if (car.hp<=0 || !(amount>0)) return; car.hp=Math.max(0,car.hp-amount*(hasMod(car,"plates")?.5:1)*(hasMod(car,"cab")?.67:1)*game.rules.enemies**.5); if (!car.hp) happened("cardead",car.x,car.z,car); };
 
 // Sitting in it, most of what would hit you hits the car. Returns how much still reaches you.
 function carTakes(damage,by) {
@@ -280,7 +280,7 @@ function crashCar(car) {
   const hard=Math.abs(car.v), nose=besideCar(car,Math.sign(car.v||1)*CARS[car.kind].long,0), bar=hasMod(car,"bullbar") && car.v>0?.6:1;
   if (hard>DRIVE.crash) {
     hurtCar(car,(hard-DRIVE.crash+1)**1.75*2.1*bar);
-    if (hard>11) hurtHero((hard-11)*4*bar,"crash");
+    if (hard>11 && !hasMod(car,"cab")) hurtHero((hard-11)*4*bar,"crash");
   }
   if (hard>2) happened("carcrash",nose.x,nose.z,hard);
   car.v=hard>2?-car.v*.2:0;

@@ -59,7 +59,7 @@ for (const [key,t] of Object.entries(TRAILS)) {
   FINDS[key]={name:t.name,model:t.model,about:t.about,where:t.place,...spotIn(...t.where)};
   FINDS[LETTER+key]={name,model:"letter",about,where:house,...spotIn(house,level,i,j)};
 }
-const letters=()=>["log12","memo12","notes","tape",...Object.keys(TRAILS).map(key=>LETTER+key)].filter(found);
+const letters=()=>["log12","memo12","notes","tape",CALLOW_ORDER,...Object.keys(TRAILS).map(key=>LETTER+key)].filter(found);
 const isLetter=key=>key.startsWith(LETTER);
 
 // ---------- Who calls ----------

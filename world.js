@@ -294,6 +294,8 @@ function localAction() {
   if (drop) return drop;
   const only=findNear() || bunkerAction();
   if (only) return only;
+  const post=callowAction();
+  if (post) return post;
   const page=pageInReach();
   if (page) return page;
   const somebody=folkInReach();

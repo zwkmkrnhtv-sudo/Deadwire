@@ -118,6 +118,7 @@ function makeWhole(state) {
   whole.radio = { ...blank.radio, ...state.radio };
   whole.folk = makeFolk(state.folk);
   whole.cars = readCars(state.cars);
+  whole.callow = readCallow(state.callow);
   if (whole.hero.drives && !whole.cars.some(c => c.id === whole.hero.drives)) whole.hero.drives = null;
   whole.meet = readMeet(state.meet);
   whole.plans = readPlans(state.plans);

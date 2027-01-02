@@ -325,6 +325,7 @@ function* growCover(a,b) {
       if(inside || onAsphalt(x,z,.5) || shore(x,z)<.5) continue;
       const town=placeAt(x,z); if(town && (PLACES[town].ground||"town")==="town") near=Math.max(near,.5);
       if(town && PLACES[town].camp && BUSHY.has(kind) && outside(PLACES[town],x,z)<-1) continue;      // they cleared it
+      if(!flat && PLACES[town]?.kept?.some(([kx,kz,w,d])=>Math.abs(x-kx)<w && Math.abs(z-kz)<d)) continue;          // concrete that is still whole
       const s=groundAt(x,z);
       if(grow(s,worldNoise(x*.42+3,z*.42),worldNoise(x*.17+60,z*.17+20),near)<luck) continue;
       if(flat) flatMatrix(x,z,turn,grown,grown,.03);
@@ -497,7 +498,7 @@ function scatterRuins(hero,far) {
     if(d.x===tx && d.z===tz) instance("hold_"+d.slots[0].key,d.x+.05,1.09,d.z-.42,1.5,1,0,1.57);
     else if(only) instance("hold_"+d.slots[0].key,d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.32:.08),d.z-.3,2.2,1,0,1.53);
     else {
-      instance(d.bag?"lootBag":hunted?"bundle":"crate",d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.31:.04),d.z,d.bag?d.x*7%6:.4,d.bag?1.15:hunted?1.2:.42);
+      instance(d.flight?"flightLoad":d.bag?"lootBag":hunted?"bundle":"crate",d.x,elevation(d.x,d.z)+(homeInterior(d.x,d.z)?.31:.04),d.z,d.bag?d.x*7%6:.4,d.flight?1:d.bag?1.15:hunted?1.2:.42);
       addMatrix("contact",flatMatrix(d.x,d.z,0,.7,.7));
     }
   }

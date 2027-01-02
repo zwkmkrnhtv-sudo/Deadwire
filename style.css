@@ -341,3 +341,6 @@ body.driving #run, body.driving #sneak, body.driving #guns, body.driving #swing,
 .carview { width:100%; border-radius:3px; display:block; }
 @media (max-width:620px) { #drive { bottom:calc(var(--base) + var(--slot) + 236px); } }
 @media (max-height:500px) { #drive { bottom:calc(var(--base) + var(--slot) + 8px); padding:4px 10px; } }
+
+/* The dark rim around what you see through night goggles */
+#goggles { position:fixed; inset:0; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center,transparent 52%,#020a04a8 82%,#010502e6 100%); }

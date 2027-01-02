@@ -34,6 +34,11 @@ const ROOM_STUFF={
   garage:["toolCart wall","drums corner","hoist free","oldEngine wall","boiler corner","crates wall","movingBoxes wall","barrel corner"],
   works:["lathe wall","switchBoard wall","oldEngine wall","cableSpool wall","controlDesk wall","drums corner","lathe wall","pallets wall","cableSpool corner","crates wall"],
   lab:["growthTank wall","controlDesk wall","gasBottles wall","labTable wall","growthTank wall","servers wall"],
+  briefing:["chairs wall","chairs free","cabinet wall","chairs wall","plant corner"],
+  armory:["gunRack wall","ammoCrates wall","gunRack wall","lockers wall","crates wall","ammoCrates wall","barrel corner"],
+  bunks:["lockers wall","bunk wall","benchSeat free","laundry corner","lockers wall"],
+  guard:["bin corner"],
+  signals:["servers wall","controlDesk wall","cabinet wall","cableSpool corner"],
   barn:["hayBales wall","stallRail wall","hayBales corner","stallRail wall","toolCart wall","drums corner","feedBin wall","hayBales wall","crates wall","barrel corner"],
   chapel:["candles corner"], vestry:["coats wall","bookcase wall","movingBoxes wall"], added:[],
 };
@@ -50,7 +55,7 @@ for (const name of Object.keys(THIN_THINGS)) { FURNITURE[name]=[]; TAKEN_APART[n
 const THIN_STUFF={
   home:["runner long","radiator wall","shoePile wall","bagsLeft wall","paperDrift wall"], hall:["radiator wall","paperDrift wall","plasterFall free","bagsLeft wall","radiator wall"],
   bedroom:["radiator wall","paperDrift wall"], living:["radiator wall","paperDrift wall"], kitchen:["radiator wall"], dining:["radiator wall","plasterFall free"],
-  office:["radiator wall","paperDrift wall"], class:["radiator wall","paperDrift wall","plasterFall free","radiator wall"], ward:["radiator wall","plasterFall free","paperDrift wall"], waiting:["radiator wall","paperDrift wall"],
+  office:["radiator wall","paperDrift wall"], class:["radiator wall","paperDrift wall","plasterFall free","radiator wall"], briefing:["radiator wall","paperDrift wall"], bunks:["radiator wall","shoePile wall","bagsLeft wall"], signals:["paperDrift wall","wallPipes wall"], guard:["paperDrift wall","wallPipes wall"], ward:["radiator wall","plasterFall free","paperDrift wall"], waiting:["radiator wall","paperDrift wall"],
   shop:["paperDrift wall","plasterFall free"], lockers:["wallPipes wall","shoePile wall"], store:["wallPipes wall","paperDrift wall"], garage:["wallPipes wall","paperDrift wall"], works:["wallPipes wall","plasterFall free","wallPipes wall","paperDrift wall"], slip:["wallPipes wall"],
 };
 const BIG_THINGS={

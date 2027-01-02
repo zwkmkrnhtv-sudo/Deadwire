@@ -8,7 +8,7 @@ const WORTH={
   rounds:.9, shells:1.3, longs:1.5, primer:.5, gunparts:6, gunkit:7, nailer:22, pistol:30, revolver:46, coach:34, pump:58, rifle:64, carbine:110,
   dot:20, scope:30, longscope:48, quiet:40, brake:12, choke:12, bigmag:16, quickmag:16, grip:10, bipod:16, gunlamp:14, laser:24,
   water:.5, herb:.8, tea:1.8, soup:5, bar:2.2, antiseptic:5, antibiotic:14, painkiller:5, stim:20,
-  coat:26, cloak:22, respirator:20, toolbelt:18,
+  coat:26, cloak:22, respirator:20, toolbelt:18, armorvest:60, nightgoggles:42,
   jacket:8, vest:26, helmet:20, guards:16, boots:16, lampcap:16, pack:20, bigpack:45,
 };
 const worthOf=key=>WORTH[key]??0;        // what isn't in the list, nobody wants

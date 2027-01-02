@@ -19,6 +19,7 @@ function carPicture(car,w,h) {
   [[1,wf],[-1,wb],[-1,wf],[1,wb]].forEach(([s,z],i)=>{ add(i<missing?"carHub":"carWheel",s*wx,.392*size,z,size,s<0?Math.PI:0); if (i<missing) add("carBlocks",s*(wx-.3),0,z-Math.sign(z)*.52,size); });
   if (hasMod(car,"bullbar")) add("bullbar",...l.bar);
   if (hasMod(car,"plates")) { add("plates",0,car.kind==="van"?.2:car.kind==="wagon"?-.22:0,0,car.kind==="wagon"?.9:1); add("plateFront",0,l.lamp[1]+.02,l.front[1]-.02,l.front[0]); }
+  if (hasMod(car,"cab")) add("cabArmor",0,0,0);
   if (hasMod(car,"rack")) { add("rack",...l.rack); if (car.slots.some(Boolean)) add("rackLoad",...l.rack); }
   if (hasMod(car,"beams")) add("beams",...l.beams);
   if (hasMod(car,"thrower")) { add("throwerBase",0,.69,THROWER.at); add("throwerTop",0,1.52,THROWER.at); }
