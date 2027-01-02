@@ -132,13 +132,13 @@ for (const key in BUNKERS) {
 }
 const BUNKER_PAGES=Object.values(BUNKERS).map(b=>b.page*PAGE_BLOCKS);    // in blocks of land, see growLand
 const isUnder=x=>x< -10*PAGE;
-const bunkerAt=x=>{ if (isUnder(x)) { const page=levelOf(x); for (const key in BUNKERS) if (BUNKERS[key].page===page) return BUNKERS[key]; } return null; };
+const bunkerAt=x=>{ if (isUnder(x)) { const page=levelOf(x); if (page===SHELTER_PAGE) return shelterBunker(); for (const key in BUNKERS) if (BUNKERS[key].page===page) return BUNKERS[key]; } return null; };
 const bunkerNow=()=>bunkerAt(game.hero.x);
 const spotOf=(b,i,j)=>[b.left+i*2+1,b.top+j*2+1];
 const cellIn=(b,x,z)=>[Math.floor((x-b.left)/2),Math.floor((z-b.top)/2)];
 const letterAt=(b,i,j)=>b.plan[j]?.[i]??"#";
 const cutAt=(s,i,j)=>!!s.cut?.includes(i+","+j);
-const bunkerState=key=>game.bunkers[key]||={power:false,lower:false,boss:"asleep",cell:"shut",left:BUNKERS[key].infected.map((_,i)=>i)};
+const bunkerState=key=>key==="own"?shelterState():game.bunkers[key]||={power:false,lower:false,boss:"asleep",cell:"shut",left:BUNKERS[key].infected.map((_,i)=>i)};
 // Where you are on the land: under the ground that is the way in.
 function surfaceSpot(who=game.hero) {
   const b=bunkerAt(who.x);
@@ -148,7 +148,7 @@ function surfaceSpot(who=game.hero) {
 // What the boss leaves behind lies where it slept.
 for (const b of Object.values(BUNKERS)) for (const [key,off] of b.leaves) { const [x,z]=b.spots.b[0]; Object.assign(FINDS[key],{x:x+off,z}); }
 
-const SOLID_LETTERS="#pTkntBScRmFx";
+const SOLID_LETTERS="o#pTkntBScRmFx";
 function closedAt(b,letter) {
   if (SOLID_LETTERS.includes(letter)) return true;
   const s=bunkerState(b.key);
@@ -161,12 +161,12 @@ function propAhead(x,z,fromX,fromZ) {
   return !!b?.props?.some(([name,i,j])=>{ const r=PROP_SIZE[name], px=b.left+i*2+1, pz=b.top+j*2+1, d=Math.hypot(x-px,z-pz); return r && d<r+.4 && d<Math.hypot(fromX-px,fromZ-pz); });
 }
 // Half as wide as the thing in a cell: a pillar is thinner than its square.
-const BLOCK_SIZE={m:.82,p:.75,T:.8,k:.9,n:.85,t:.8,B:.85,S:.8,c:.7,R:.8,F:.5,x:.5};
+const BLOCK_SIZE={o:.8,m:.82,p:.75,T:.8,k:.9,n:.85,t:.8,B:.85,S:.8,c:.7,R:.8,F:.5,x:.5};
 function bunkerWall(b,x,z,radius=0) {
   const [a1,b1]=cellIn(b,x-radius,z-radius), [a2,b2]=cellIn(b,x+radius,z+radius);
   for (let i=a1;i<=a2;i++) for (let j=b1;j<=b2;j++) {
     const letter=letterAt(b,i,j);
-    if (letter==="." || !closedAt(b,letter)) continue;
+    if (letter==="." || letter==="o" && radius<=.2 || !closedAt(b,letter)) continue;      // you look and shoot over furniture
     const half=BLOCK_SIZE[letter];
     if (!half) return letter;
     if (letter==="p" && bunkerState(b.key).broken?.includes(i+","+j)) continue;
@@ -244,6 +244,7 @@ function enterBunker(key) {
 function leaveBunker() {
   const b=bunkerNow();
   if (!b) return;
+  if (b.own) return leaveShelter();
   clearBunker(b);
   const [x,z]=b.door;
   game.crew.filter(c=>isUnder(c.x)).forEach((c,i)=>moveCrew(c,x-1.4+i*1.4,z+2.6));
@@ -252,6 +253,7 @@ function leaveBunker() {
 }
 // The ones still standing are remembered. A boss you didn't beat heals and goes back to sleep.
 function clearBunker(b) {
+  if (b.own) return;
   const s=bunkerState(b.key);
   s.left=game.zombies.filter(q=>isUnder(q.x) && q.hp>0 && q.spot!==undefined).map(q=>q.spot);
   if (s.boss==="awake") { s.boss="asleep"; s.cut=[]; }
@@ -262,7 +264,8 @@ function clearBunker(b) {
 // ---------- What you can do down here ----------
 
 function bunkerAction() {
-  const hero=game.hero, b=bunkerNow();
+  const hero=game.hero, b=bunkerNow(), mine=game.shelter && (!b || b.own)?shelterAction():null;
+  if (mine || b?.own) return mine;
   if (!b) {
     for (const key in BUNKERS) { const [x,z]=BUNKERS[key].door; if (Math.hypot(hero.x-x,hero.z-z)<2.3) return {kind:"hatch",key,x,z}; }
     return null;
@@ -282,6 +285,8 @@ function bunkerAction() {
 }
 // Gives back a word for what happened, or "" for nothing.
 function useBunker(item) {
+  if (item.kind==="shelter") { enterShelter(); return hatchPiece().hp>0?"down":"hatchbroken"; }
+  if (item.kind==="dig") return digOn(item);
   if (item.kind==="hatch") { enterBunker(item.key); return "down"; }
   const b=bunkerNow(), s=bunkerState(b.key);
   if (item.kind==="stairs") { if (s.boss==="awake") return "locked"; leaveBunker(); return "up"; }

@@ -111,6 +111,8 @@ function showEvent({ type, x, z, more }) {
   if (type==="pulled") { pullOut(more); dustAt(x,.1,z,0x9a8a6c,4,1.4,1,.3); poseOf(game.hero).tap=1; }
   if (type==="found") { for (let i=0;i<3;i++) puff(x,.8,z,[0xffc069,0xffe0a0,0xd9782c][i],7,4,.06); poseOf(game.hero).tap=1; }
   if (type==="bossdown") { ramFalls={z:{...more,does:"dead",flinch:0},t:0}; poses.set(ramFalls.z,poseOf(more)); if (options.shake) lens.shake=.5; for (let i=0;i<4;i++) dustAt(x+Math.sin(i*1.6)*1.4,.2,z+Math.cos(i*1.6)*1.4,0x9a958a,4,2,1.4,.5); }
+  if (type==="digging") { dustAt(x,.9,z,0x8a7355,5+more,1.3,1,.35); puff(x,1,z,0x6b4c2c,8,4,.09); if (options.shake) lens.shake=Math.max(lens.shake,.12); poseOf(game.hero).tap=1; }
+  if (type==="dug") { dustAt(x,.8,z,0x8a7355,16,2.6,2.2,.6); puff(x,1.2,z,0x6b4c2c,22,6,.14); if (options.shake) lens.shake=.35; }
   if (type==="crash") { dustAt(x,1,z,0xa8a59b,12,2.4,1.8,.5); puff(x,1.4,z,0x85867f,16,7,.16); if (options.shake) lens.shake=.45; }
   if (type==="pillar") { dustAt(x,1,z,0xa8a59b,16,3,2.4,.7); puff(x,1.8,z,0x85867f,26,8,.2); }
   if (type==="slam") { for (let i=0;i<10;i++) dustAt(x+Math.sin(i*.63)*2.6,.1,z+Math.cos(i*.63)*2.6,0xa8a59b,1,1.6,1.2,.45); if (options.shake) lens.shake=.4; }
@@ -225,7 +227,7 @@ function drawGame(dt, time, input) {
     if (piece.kind==="roof" && Math.hypot(piece.x-hero.x-lens.toEyeX*1.5,piece.z-hero.z-lens.toEyeZ*1.5)<3.4) continue;
     instance(piece.kind,piece.x,elevation(piece.x,piece.z),piece.z,piece.rotation);
   }
-  const far=options.distance+8, floorNow=levelOf(hero.x), hiddenIn=p=> !!siteInside(p.x,p.z) && !inView(p.x,p.z), onView=p=>below?false:levelOf(p.x)===floorNow || floorNow>0 && !levelOf(p.x) && !homeInterior(p.x,p.z);
+  const far=options.distance+8, floorNow=levelOf(hero.x), hiddenIn=p=> !!siteInside(p.x,p.z) && !inView(p.x,p.z), onView=p=>below?floorNow===SHELTER_PAGE && levelOf(p.x)===floorNow:levelOf(p.x)===floorNow || floorNow>0 && !levelOf(p.x) && !homeInterior(p.x,p.z);
   for (const piece of game.pieces.values()) {
     if (Math.abs(flatX(piece.x)-here.x)>far || Math.abs(piece.z-hero.z)>far || !onView(piece) || hiddenIn(piece)) continue;
     const health = piece.hp / piece.maxHp;
@@ -259,6 +261,7 @@ function drawGame(dt, time, input) {
       }
     }
     if (piece.kind==="outpostMast") { drawMast(piece,base,time); continue; }
+    if (drawShelterPiece(piece,base,time)) continue;
     if (piece.kind==="cage") { drawCage(piece,base,dt,time); continue; }
     if (piece.subject) drawCaught(piece,piece.subject,dt,time);
     if (drawFort(piece,base,health,dt,time) || drawYard(piece,base,dt,time)) continue;

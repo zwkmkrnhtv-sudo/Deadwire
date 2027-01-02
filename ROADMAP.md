@@ -87,7 +87,7 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.71 | A bolt thrower on the pickup that a companion works while you drive | done |
 | Later | More vehicles: building one from parts, garages at home, companions who drive goods | planned |
 | 0.75 | Outposts on eight rich places, with a mast, steady carriers and raids after a horde | done |
-| Later | Bunkers you dig yourself, which can be broken into | planned |
+| 0.76 | A shelter you dig yourself under your yard, with air, power, grow shelves, and a hatch the strong ones can break | done |
 | Later | **Priority 6:** more places, vehicles, several settlements, robots, desktop package | planned |
 
 The order comes from section 30 of DIRECTION.md (Dec 31). It replaces every earlier order.

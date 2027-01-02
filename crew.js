@@ -12,6 +12,7 @@ function drawCrewChip() {
   if (on) { setText("bossName",SETTINGS.zombies[boss.kind].name+(BOSSES[boss.kind].hint(boss)?" · "+BOSSES[boss.kind].hint(boss):"")); setBar("bossBar",boss.hp/boss.maxHp); }
 }
 const BUNKER_WORDS={
+  digneeds:"A new room takes 10 planks, 8 blocks and 6 bolts", digpick:"You need a pickaxe to dig", digtired:"Catch your breath first", dug:"A new room. It is yours to furnish", dugstale:"A new room, but the air is getting stale. Set up a ventilator with power", hatchbroken:"The hatch is broken. Anything can come down here until you repair it",
   breakers3:"The desk is dead. Three breakers have to be on first", breakers2:"Two more breakers, then the lower door opens", breakers1:"One more breaker, then the lower door opens", nocurrent:"No current. Turn the power on first",
   breakerson2:"The breaker holds. Two to go", breakerson1:"The breaker holds. One to go", breakerson0:"All three are on. The floodlights have current", floodhot:"It's too hot. Use another one",
   nightlog:"The night log: it can't bear light. Use the floodlights",

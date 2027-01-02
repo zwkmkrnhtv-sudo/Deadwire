@@ -20,7 +20,7 @@ function linesOf(house,level) {
   return lines;
 }
 // A bunker is one big building without upper floors. Walls and shut blast doors block the view there.
-const underHouses=new Map();
+const underHouses=new WeakMap();
 function underHouse(b) {
   let house=underHouses.get(b);
   if (!house) {

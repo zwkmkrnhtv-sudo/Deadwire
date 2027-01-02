@@ -59,6 +59,7 @@ const inLand=(land,x,z)=>x>=land.x0 && x<=land.x1 && z>=land.z0 && z<=land.z1;
 const landSize=land=>Math.round((land.x1-land.x0)*(land.z1-land.z0));
 // Whose land is this? The id of your property, "" for the cabin's, or null when it isn't yours.
 function ownLandAt(x,z) {
+  if (isUnder(x)) { const s=levelOf(x)===SHELTER_PAGE && game.shelter; if (!s) return null; x=s.cx*2; z=s.cz*2; }      // a shelter belongs to the land above it
   x=flatX(x);
   for (const id in game.homes) if (inLand(landOf(id),x,z)) return id;
   return inLand(landOf(""),x,z)?"":null;
@@ -75,6 +76,7 @@ const needsLand=kind=>{ const s=SETTINGS.pieces[kind]; return !s.trap && !JOINS.
 function whyNotLand(kind,cx,cz) {
   const x=flatX(cx*2), z=cz*2;
   if (kind==="outpostMast") return whyNotOutpost(x,z);
+  if (HATCHES.has(kind)) return whyNotHatch(x,z);
   if (kind==="claimPost") return !regionAt(x,z).type?"Nobody can settle here":ownLandAt(x,z)!==null?"Already your land":"";
   return needsLand(kind) && ownLandAt(x,z)===null?"Not your land":"";
 }
