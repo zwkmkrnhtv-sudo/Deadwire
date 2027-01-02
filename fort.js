@@ -2,12 +2,39 @@
 
 // ---------- Palisades: half a square of pointed logs, laid from the middle outward ----------
 
-const logUp=(x,z,tall,wide,c,base=0,lean=0)=>[["tube",c,[wide,tall,wide],[x+Math.sin(lean/57)*tall*-.5,base+tall/2,z],[0,x*200,lean],"wood"],["cone",0xb39a72,[wide*1.02,.42,wide*1.02],[x-Math.sin(lean/57)*(tall+.2),base+tall+.2,z],[0,x*200,lean],"wood"]];
+// A log somebody felled, set in the ground and pointed with an axe: crooked, half of the bark gone, gray where the
+// weather gets at it, wet and green at the foot. The point has flat cuts, and no two are alike.
+const hewnLogs=new Map();
+function hewn(tall,wide,i) {
+  const key=[tall,wide,i].join(), made=hewnLogs.get(key);
+  if (made) return made;
+  const r=wide/2, cuts=4+(Math.abs(Math.round(i))%2), turn=i*1.7, off=[wobble(i*3+1,.28*r),wobble(i*5+2,.28*r)], slope=wobble(i*7,.05), tone=.95+wobble(i*11,.15);
+  const facet=a=>{ const w=6.2832/cuts, t=(((a+turn)%w)+w)%w-w/2; return Math.cos(w/2)/Math.cos(t)*1.1; };
+  const shape=lathe([[-.2,r*1.1],[.12,r*1.1],[tall*.33,r*1.0],[tall*.68,r*.97],[tall-.07,r*.93],[tall+.05,r*.8],[tall+.22,r*.44],[tall+.36,r*.15],[tall+.39,r*.02]],{n:10,sharp:30,
+    lean:y=>{ const t=Math.max(0,(y-tall+.07)/.46), bow=Math.sin(y*1.1+i)*.035*wide; return [off[0]*t+bow,off[1]*t]; },
+    bump:(a,y)=>y<tall-.02?1+.07*Math.sin(a*2+i*3+y*1.3)+.045*Math.sin(a*3-i+y*2.1):facet(a)+slope*Math.sin(a+i),
+    paint:p=>{
+      const grain=noisy(p.x*9+i,p.y*.8,p.z*9,5), patch=noisy(p.x*2.5+i*3,p.y*.9,p.z*2.5+i,7);
+      if (p.y>tall-.03) return blend(shade(0x8d7858,(.72+.5*grain)*tone),shade(0x5b4c39),step01(tall+.2,tall+.39,p.y)*.75);
+      const bare=shade(0x77695a,(.66+.55*grain)*tone), bark=shade(0x42362a,.7+.7*grain), moss=shade(0x4d552c,.75+.5*grain);
+      let c=blend(bare,bark,step01(.42,.58,patch));
+      c=blend(c,moss,step01(.55,.75,noisy(p.x*3,p.y*1.4,p.z*3+i,9))*step01(1.1,.2,p.y)*.75);
+      return blend(c,shade(0x2c241a),step01(.42,-.02,p.y+(grain-.5)*.3)*.85);
+    }});
+  hewnLogs.set(key,shape);
+  return shape;
+}
+let logsMade=0;
+const logUp=(x,z,tall,wide,c,base=0,lean=0)=>[part(hewn(Math.round(tall*100)/100,wide,++logsMade),0xffffff,"wood",[x,base,z],[0,x*200,lean])];
 const LOGS=[0x7a6248,0x6b543d,0x846b4e,0x725a42];
 const rope=(x,y,wide)=>["tube",0x9c8c68,[wide,.13,wide],[x,y,0],[0,0,wobble(x*7+y,4)],"cloth"];
 MODELS.palisadePost=[...logUp(0,0,2.02,.38,LOGS[1],0,wobble(3,1.5)),rope(0,1.5,.42),rope(0,.62,.42)];
 MODELS.palisadeArm=[...[.29,.57,.86].flatMap((x,i)=>logUp(x,wobble(i,.02),1.84+[.1,-.06,.05][i],.3,LOGS[(i*2+1)%4],0,wobble(i+2,1.6))),
   pipe(0x64503a,.13,1.02,.52,1.5,-.2,0,0,90+1,"wood"),pipe(0x5b4734,.13,1.02,.52,.6,-.2,0,0,90-1.4,"wood"),...[.29,.57,.86].map((x,i)=>rope(x,i%2?1.5:.6,.33))];
+// Mended ones: a board nailed across, and a sheet of old tin over the gaps.
+MODELS.palisadeArmB=[...[.28,.58,.85].flatMap((x,i)=>logUp(x,wobble(i+4,.025),1.8+[-.12,.1,-.02][i],[.31,.27,.3][i],LOGS[i],0,wobble(i+5,2.2))),
+  ...sides.map(s=>timber(0x6a5c4a,.98,.17,.04,.54,1.28,s*.17,0,0,s*4)),pipe(0x5b4734,.13,1.02,.52,.55,-.2,0,0,90-1.4,"wood"),rope(.28,.62,.34),rope(.85,1.42,.33)];
+MODELS.palisadeArmC=[...MODELS.palisadeArm.slice(0,3),...sides.map(s=>tin(0x74604f,.66,1.04,.03,.56,.72,s*.185,0,0,s*3)),pipe(0x64503a,.13,1.02,.52,1.5,-.2,0,0,91,"wood"),...[.29,.57,.86].map((x,i)=>rope(x,1.5,.33)),...repeat(4,i=>steel(dark,.03,.03,.42,.3+(i%2)*.52,.3+(i>>1)*.84,0))];
 const footing=(from,to,n)=>repeat(n,i=>{ const w=(to-from)/n, x=from+w*(i+.5); return repeat(3,j=>masonry([0x77746b,0x66655f,0x7f7a6e,0x6d6b62][(i*2+j*3)%4],w*(1.02+wobble(i+j,.05)),.36,.62+wobble(i*3+j,.05),x+(j%2?w*.22:0),.17+j*.34,0,wobble(i+j,2),wobble(i*2+j,3),0)); }).flat();
 MODELS.fortPost=[masonry(0x66655f,.72,1.14,.74,0,.56,0),masonry(0x7f7a6e,.8,.14,.82,0,1.16,0),...logUp(0,0,1.2,.38,LOGS[1],1.1,wobble(3,1.2)),steel(iron,.42,.09,.42,0,1.95,0,0,45)];
 MODELS.fortArm=[...footing(.3,1.02,2),...[.29,.57,.86].flatMap((x,i)=>logUp(x,0,1.02+[.1,-.05,.05][i],.3,LOGS[(i*2+1)%4],1.0,wobble(i+2,1.4))),steel(iron,.98,.09,.05,.53,1.72,.17),steel(iron,.98,.09,.05,.53,1.72,-.17),...repeat(3,i=>steel(dark,.06,.06,.05,.29+i*.285,1.72,.2)),
@@ -96,7 +123,7 @@ function drawFort(piece,base,health,dt,time) {
   if (kind==="wall" || kind==="stone") {
     const [post,arm]=kind==="wall"?["palisadePost","palisadeArm"]:["fortPost","fortArm"], bits=armsOf(piece);
     instance(post,x,base,z,0,1,0,0,tall);
-    ARM_YAW.forEach((yaw,i)=>{ if (bits>>i&1) instance(arm,x,base,z,yaw,1,0,0,tall); });
+    ARM_YAW.forEach((yaw,i)=>{ if (bits>>i&1) { const pick=hash(piece.cx*3+i,piece.cz*5-i); instance(arm==="fortArm" || pick<.5?arm:pick<.83?"palisadeArmB":"palisadeArmC",x,base,z,yaw,1,0,0,tall); } });
     return true;
   }
   if (kind==="gate") {

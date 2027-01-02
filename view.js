@@ -176,6 +176,7 @@ function drawGame(dt, time, input) {
   clearCrowds();
   countCloseUp();
   clearMarks();
+  updateWear();
   updateTerrain(here,below);
   scatter(here,dt);
   if (!below) addMatrix("contactBox",homeShadow());
