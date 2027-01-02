@@ -128,6 +128,10 @@ Generation and demand are local. Equipment within ten metres shares a grid. Sola
 
 The land gives more in eight places. An outpost is never a second headquarters: hordes don't come there, you don't wake up there. It is a place you hold because it saves work. What it yields has to be carried home, so it makes companions worth more. Losing one costs some goods and a repair, never the place itself and never your companions.
 
+## The shelter
+
+Going down is a choice, not an escape. The hatch holds for a while, and the horde still comes for the house above. The strong ones hear you down there. So a shelter is worth the most to somebody who also defends the yard: it keeps what you own out of reach, it feeds you, and it gives you a second line to fall back to.
+
 ## App identity
 
 The home screen, browser tab and main menu share one cover: DEADWIRE in red, with the game's own infected around it. `tools/icon` makes it from the game's models. Give the files a new name when the picture changes, or phones keep the old one.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.76.0: Under your yard (Jan 2)
+
+From the list in DIRECTION.md: a shelter you build yourself, which strong infected can break into.
+- **A hatch in your yard, and rooms you dig yourself.** One room is there when you open it. Up to eight more wait behind the walls. You dig with a pickaxe, stroke by stroke, and every room takes planks, blocks and bolts.
+- **Furnish it like a house:** crates, benches, beds, lamps, batteries, a laboratory. Power comes down from the yard above. Everything in it belongs to the land on top, so your stores and carriers know it.
+- **It needs air.** Three rooms breathe by themselves. After that you need ventilators with power, or you hardly get your breath back down there.
+- **Grow shelves** feed you without sun, as long as the lamps have power.
+- **It is not safe for good.** On the night of a big horde the strong ones go for the hatch. Once it breaks, some of them come down the stairs, for you or for what you built. A broken hatch is never gone: repair it, or turn it into a blast hatch that takes three times as much.
+- **Companions can stand guard down there** while you are away.
+- Seven new tests and two new play runs.
+
 ## 0.75.0: Outposts (Jan 2)
 
 From the list in DIRECTION.md: one headquarters, and a few special places near what the land has to give.

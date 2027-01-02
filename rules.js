@@ -22,6 +22,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     plans: [],                                    // what you want to build or make next: plans.js
     cars: freshCars(),                            // cars that run again: vehicles.js
     callow: freshCallow(),                        // the lock and the flights at Fort Callow: lockdown.js
+    shelter: null,                                 // the rooms you dug yourself: shelter.js
     meet: null, meetRest: 0,                      // what you run into on the way: encounters.js
     folk: makeFolk(),                             // everyone who is still alive: folk.js
     base: "", homes: {}, visitedBases: 0,         // where you live: headquarters.js. Land and buildings that are yours: properties.js
@@ -118,6 +119,7 @@ function dawn() {
   supplyDawn();
   flightDawn();
   outpostDawn();
+  shelterDawn();
   meetDawn();
   happened("dawn");
 }
@@ -215,7 +217,7 @@ function survival(dt, controls) {
   hero.hunger = Math.max(0, hero.hunger - dt * SURVIVAL.hungerPerSecond * game.rules.needs * (feels("fed") ? .5 : 1) * gearFactor("hunger") * (hasRoom("living") ? .5 : 1));
   hero.rested = Math.max(0, (hero.rested || 0) - dt);
   updateStance(controls);
-  const rate = hero.running ? (feels("rush") ? 0 : -1) * SURVIVAL.staminaPerSecond * (hero.rested > 0 ? .67 : 1) * (knows("Distance") ? BONUS.distance : 1) : game.swing ? 0 : SURVIVAL.recovery * breathing();
+  const rate = hero.running ? (feels("rush") ? 0 : -1) * SURVIVAL.staminaPerSecond * (hero.rested > 0 ? .67 : 1) * (knows("Distance") ? BONUS.distance : 1) : game.swing ? 0 : shelterAir() * SURVIVAL.recovery * breathing();
   hero.stamina = Math.min(100, Math.max(0, hero.stamina + dt * rate));
   if (hero.stamina === 0) hero.exhausted = true;
   if (hero.stamina > 20) hero.exhausted = false;
@@ -226,7 +228,7 @@ function updateHero(dt, controls) {
   if (hero.dead) return lieStill(dt);
   hero.safe = Math.max(0, (hero.safe || 0) - dt);
   hero.calm -= dt;                       // you heal quickly once nothing has hit you for a while
-  hero.hp = Math.min(Math.max(hero.hp, hpMost()), hero.hp + spec.heal * healsNow() * dt * (hero.calm > 0 ? .2 : 1) * (nursed() ? 4 : hasRoom("bathroom") ? 3 : byCabinet() ? 2 : 1) * (hero.hunger > 0 ? 1 : .2));
+  hero.hp = Math.min(Math.max(hero.hp, hpMost()), hero.hp + spec.heal * healsNow() * shelterAir() * dt * (hero.calm > 0 ? .2 : 1) * (nursed() ? 4 : hasRoom("bathroom") ? 3 : byCabinet() ? 2 : 1) * (hero.hunger > 0 ? 1 : .2));
 
   let { moveX, moveZ } = controls;
   if (hero.tower) {                      // on the watchtower you only turn and shoot
@@ -271,7 +273,7 @@ function updateZombies(dt) {
     if (zombie.down > 0) { zombie.down -= dt; zombie.stun = 0; continue; }          // off their feet
     if (zombie.stun > 0) { zombie.stun -= dt; continue; }
     if (zombie.strike) { updateStrike(zombie, dt); if (zombie.strike) continue; }
-    if (isUnder(zombie.x)) { updateUnder(zombie, spec, dt); continue; }
+    if (isUnder(zombie.x)) { (inShelter(zombie) ? invade : updateUnder)(zombie, spec, dt); continue; }
     const cage = zombie.warden ? null : cageLure(zombie);
     if (cage && cageCatch(zombie, cage)) continue;
     // Those who live out there notice you when they are close and nothing solid is in between. Then they
@@ -296,7 +298,9 @@ function updateZombies(dt) {
     const heroNear = hero.resting <= 0 && (zombie.roam ? zombie.after > 0 || zombie.mad > 0 : gap(hero, zombie) < (zombie.mad > 0 ? 14 : 6 * noticeNow()));
     // A noisy can draws them away, unless you stand right there.
     const lure = cage || !zombie.roam && !(heroNear && Math.hypot(hero.x - zombie.x, hero.z - zombie.z) < 2.6) && game.lures.find(l => Math.hypot(l.x - zombie.x, l.z - zombie.z) < 17);
-    const target = lure || (heroNear ? hero : home);
+    const hatch = lure || heroNear ? null : hatchFor(zombie);
+    if (hatch && climbDown(zombie, hatch)) continue;
+    const target = lure || (heroNear ? hero : hatch || home);
     let goal = wayTo(zombie, target);
     if (goal === home && !(homeRoom && inRing(homeRoom, zombie.x, zombie.z))) { marchStuck(zombie, dt); goal = marchStep(zombie) || goal; }
     const toX = goal.x - zombie.x, toZ = goal.z - zombie.z;
@@ -556,7 +560,7 @@ function updateCrew(dt) {
     if(solidNode(c.x,c.z,.32)) clearNode(c);
     c.wait=Math.max(0,c.wait-dt); medicStep(c,dt);
     c.scan-=dt;
-    if(isUnder(c.x) && !isUnder(game.hero.x)) bringUp(c);
+    if(isUnder(c.x) && !isUnder(game.hero.x) && !staysBelow(c)) bringUp(c);
     if(!signal) { c.task="No signal: a control mast needs power"; continue; }
     if(c.dash>0) { ramOn(c,dt); continue; }
     if(c.delay>0) { c.delay-=dt; continue; }

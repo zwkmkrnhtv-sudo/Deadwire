@@ -118,7 +118,7 @@ function useNearby(target) {
     if(item.key==="neural" && !game.wardenDown) return say("Warden lock · Defeat the Warden first");
     interact(item); return;
   }
-  if (["hatch","stairs","generator","console","cell","card","cardDoor","speaker","flood","breaker"].includes(item.kind)) { const what=useBunker(item); return BUNKER_WORDS[what] && say(BUNKER_WORDS[what]); }
+  if (["hatch","shelter","dig","stairs","generator","console","cell","card","cardDoor","speaker","flood","breaker"].includes(item.kind)) { const what=useBunker(item); return BUNKER_WORDS[what] && say(BUNKER_WORDS[what]); }
   if (CALLOW_ACTS[item.kind]) return say(CALLOW_WORDS[useCallow(item)]);
   if (item.kind==="cage") { const what=useCage(item); return BUNKER_WORDS[what] && say(BUNKER_WORDS[what]); }
   if (item.kind==="coop" && !item.eggs && carried("feed") && found("hens") && !item.fed) return interact(item) && say("Fed. Twice as many eggs in the morning");
@@ -306,6 +306,8 @@ function tellPlayer(event) {
   if(type==="warden") say("Warden online · Site Twelve");
   if (type==="arrived") say(PLACES[more].name);
   if (type==="supply") say("Radio: a supply crate came down. See the map");
+  if (type==="hatchbreak") say("They broke the hatch of your shelter open");
+  if (type==="breach") say(more>1?"Another one comes down the stairs":"They are in your shelter");
   if (type==="outpost") say(more+" is yours now. The place has more to give than any other");
   if (type==="outpostraid") say(more.held?more.name+" was attacked in the night and held":more.name+" was attacked in the night. "+(more.lost?more.lost+" things are gone, and the":"The")+" mast is "+(more.broken?"broken":"damaged"));
   if (CALLOW_NEWS[type]) say(CALLOW_NEWS[type]);
@@ -376,7 +378,7 @@ function drawBars(dt) {
   el("swing").hidden=!game.swing;
   const eats=goodToTake(inHand) && (!item || item.kind==="shore" && helpOf(inHand));
   const action=CALLOW_ACTS[item?.kind]?callowAct(item):item?.kind==="car"?CAR_WORDS[item.part]:eats?takeWord(inHand):item?.kind==="shore"?"Fill up":item?.kind==="tank" && tankFull(item)?"Take water":["gate","door","houseDoor","entry","siteDoor"].includes(item?.kind)?(item.open?"Close":"Open"):
-    item?.kind==="page"?"Read":item?.kind==="folk"?isTrader(item.who)?"Trade":"Talk":item?.slots && item.kind!=="pickup"?"Open":({bank:"Power",solarRack:"Power",conveyor:"Inspect",scopeDesk:"Research",cell12:"Inspect",rigBench:"Modify",tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",greenhouse:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",tower:hero.tower?"Climb down":"Climb up",bench:"Craft",find:"Take",hatch:"Go down",stairs:"Go up",generator:"Switch on",console:found(bunkerNow()?.note)?"Open door":"Read",card:"Take",cardDoor:bunkerNow() && bunkerState(bunkerNow().key).card?"Open":"Look",speaker:"Cut cable",flood:"Light",breaker:"Switch on",cell:found("helmet")?"Fit helmet":"Look",cage:item?cageNeeds(item)||"Baited":"",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
+    item?.kind==="page"?"Read":item?.kind==="folk"?isTrader(item.who)?"Trade":"Talk":item?.slots && item.kind!=="pickup"?"Open":({shelter:"Go down",dig:"Dig",bank:"Power",solarRack:"Power",conveyor:"Inspect",scopeDesk:"Research",cell12:"Inspect",rigBench:"Modify",tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",greenhouse:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",tower:hero.tower?"Climb down":"Climb up",bench:"Craft",find:"Take",hatch:"Go down",stairs:"Go up",generator:"Switch on",console:found(bunkerNow()?.note)?"Open door":"Read",card:"Take",cardDoor:bunkerNow() && bunkerState(bunkerNow().key).card?"Open":"Look",speaker:"Cut cable",flood:"Light",breaker:"Switch on",cell:found("helmet")?"Fit helmet":"Look",cage:item?cageNeeds(item)||"Baited":"",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
       radioPost:waitingSignal() && game.radio.fixed?"Listen":"Radio",
       radio:!game.radio.fixed?(RADIO_PARTS.every(found)?"Fix":"Look"):waitingSignal()?"Listen":"Radio"})[item?.kind]||(item?trapNeeds(item)||"Salvage":"");
   el("action").hidden=!action;

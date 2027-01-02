@@ -55,6 +55,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `howler.js` | Site Four's boss, its power for companions, and the guards' armor. A new boss is a file like this: a line in `SETTINGS.zombies` and one in `BOSSES` |
 | `horde.js` | How a horde finds its way (a map of costs from the house outward), climbers and gas carriers |
 | `hordelook.js` | What each kind of infected wears, and the blast |
+| `shelter.js`, `shelterlook.js` | The shelter you dig yourself: rooms, air, digging, the hatch and who comes through it; and how it looks. For the rest of the game it is one more bunker, with a drawing that changes. Tests in `sheltertests.js` |
 | `outposts.js`, `outpostlook.js` | The eight rich places, the outpost mast, what each place gives, who comes for it after a horde; and how they look. Tests in `outposttests.js` |
 | `raiders.js` | How bandits fight: cover, guns, who strikes and who goes around you, when they give up. Tests in `raidertests.js` |
 | `garrison.js`, `lockdown.js`, `garrisonlook.js` | Fort Callow: its buildings and layout; the armory lock, the beacon and the flights, armor and night goggles; how all of it looks and sounds. Tests in `garrisontests.js` |

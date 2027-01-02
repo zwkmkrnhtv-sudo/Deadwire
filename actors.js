@@ -277,7 +277,7 @@ function animateHero(dt,time,input) {
   wearExtras(root);
   if (hold && !down) {
     boneLocal.multiplyMatrices(root,boneFrames[B.chest]).multiply(toolM);
-    if (GUN_POINTS[hold]) drawGun(held(),boneLocal,!!hero.loading);
+    if (GUN_POINTS[hold] && held()?.key===hold) drawGun(held(),boneLocal,!!hero.loading);
     else addMatrix("hold_"+hold+(hold==="crossbow" && (hero.wait>.25 || !ammoFor(item.gun))?"Spent":""),boneLocal);
     if (hold==="bow") drawBowString(boneLocal,pose.draw||0);
     for (const side of ["L","R"]) if (gripping[side]) addMatrix("fist"+side,boneLocal.multiplyMatrices(root,boneFrames[B.chest]).multiply(fists[side]));

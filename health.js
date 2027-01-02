@@ -126,7 +126,7 @@ const CROPS={
 const sownIn=piece=>CROPS[piece.crop]?piece.crop:"food";
 const harvestOf=(piece,base)=>{ const c=CROPS[sownIn(piece)]; return {[c.gives]:Math.max(1,Math.round(base*c.each))}; };
 const canChoose=()=>knows("Agriculture");
-const emptyPlots=()=>[...game.pieces.values()].filter(p=>cropOf(p.kind) && !p.planted && Math.hypot(p.x-game.hero.x,p.z-game.hero.z)<14 && !isUnder(p.x));
+const emptyPlots=()=>[...game.pieces.values()].filter(p=>cropOf(p.kind) && !p.planted && Math.hypot(p.x-game.hero.x,p.z-game.hero.z)<14 && (!isUnder(p.x) || inShelter(p)));
 // Sows as many of these plots as you have seeds for. Gives back how many.
 function sow(list,crop) {
   let n=0;

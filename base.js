@@ -85,7 +85,7 @@ const cropOf=kind=>SETTINGS.pieces[kind].crop;
 const cropFood=(kind,piece)=>Math.round(cropOf(kind).food*(knows("Seedcraft")?BONUS.seedcraft:1)*(piece && depositAt(piece.x,piece.z)?.crop||1));
 function growRate(piece) {
   const house=cropOf(piece.kind), rain=weatherNow().rain && !house.inside;
-  let rate=(game.learned.has("Agriculture")?BONUS.crops:1)*(carried("hoe")?BONUS.hoe:1)*(carried("sprinkler")?BONUS.sprinkler:1)*(rain?BONUS.rain:1)*(house.rate||1)*(depositAt(piece.x,piece.z)?.grow||1);
+  let rate=(game.learned.has("Agriculture")?BONUS.crops:1)*(carried("hoe")?BONUS.hoe:1)*(carried("sprinkler")?BONUS.sprinkler:1)*(rain?BONUS.rain:1)*(house.rate||1)*(SETTINGS.pieces[piece.kind].kw && !piece.powered?0:1)*(depositAt(piece.x,piece.z)?.grow||1);
   for (const p of game.pieces.values()) if (p.kind==="tank" && farFrom(p,piece.x,piece.z)<SETTINGS.pieces.tank.reach) { rate*=BONUS.water; break; }
   return rate;
 }

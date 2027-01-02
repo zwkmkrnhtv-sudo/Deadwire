@@ -173,6 +173,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] Boss attacks you read from movement and sound, without red marks; marks as an option (0.69)
 - [x] A military base with a reason to come back: Fort Callow, its armory, night goggles and supply flights (0.73)
 - [x] One headquarters and a few outposts on rich places, with goods carried home (0.75)
+- [x] A shelter you dig yourself, which strong infected can breach (0.76)
 - [~] More bunkers and labs, each with its own boss and power: Site Nine, Site Four and Site Thirty (0.72). More to come
 - [x] A cage trap that catches the infected alive, unlocked by bunker research
 - [~] Zombie control: link, modification station, eleven modules, wood, stone and farm workers, builders that repair, carriers, scouts, teams

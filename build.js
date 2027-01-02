@@ -25,6 +25,7 @@ function whyNot(kind, cx, cz, side, turn = game.rotation) {
   if (!spec) return "Unknown";
   if (!knows(spec.tech)) return "Not learned yet";
   if (spec.find && !found(spec.find)) return "You need " + FINDS[spec.find].name.toLowerCase();
+  if (isUnder(cx * 2)) return whyNotBelow(spec, cx, cz) || (!affordable(priceOf(kind)) ? "Need more" : missingTool(spec.tools) ? needTool(spec.tools) : "");
   if (!siteInside(cx * 2, cz * 2)) { const no = whyNotLand(kind, cx, cz); if (no) return no; }
   if (spec.edge) return Math.max(Math.abs(cx), Math.abs(cz)) > SETTINGS.gridHalf ? "Too far out" : whyNotEdge(kind, cx, cz, side || "z");
   const cells = spec.size ? cellsOf(kind, cx, cz, turn) : [[cx, cz]];
@@ -75,6 +76,7 @@ function placePiece(kind, cx, cz, side) {
   else game.pieces.set(cx + "," + cz, piece);
   if (kind === "claimPost") addPost(piece);
   if (kind === "outpostMast") addOutpost(piece);
+  if (HATCHES.has(kind)) startShelter(piece);
   game.builds++;
   happened("build", piece.x, piece.z);
   planDone("piece", kind);
@@ -106,8 +108,9 @@ const healthOf = kind => Math.round((SETTINGS.pieces[kind].hp + (kind === "stone
 const refundOf = kind => Object.fromEntries(Object.entries(priceOf(kind)).map(([k, n]) => [k, Math.floor(n / 2)]));
 function removePiece(cx, cz, side) {     // gives half of the materials back
   const piece = topPiece(cx, cz, side);
-  if (!piece || piece === basePost() || piece.subject || piece.slots?.some(Boolean) || piece.caught?.length || piece.kind === "tower" && towerOf(game.hero) === piece || !receive(refundOf(piece.kind))) return false;
+  if (!piece || hatchStays(piece) || piece === basePost() || piece.subject || piece.slots?.some(Boolean) || piece.caught?.length || piece.kind === "tower" && towerOf(game.hero) === piece || !receive(refundOf(piece.kind))) return false;
   if (piece.kind === "claimPost" || piece.kind === "outpostMast") delete game.homes["post:" + cx + "," + cz];      // you give the land up
+  if (HATCHES.has(piece.kind)) game.shelter = null;
   forget(piece);
   happened("remove", piece.x, piece.z);
   return true;
@@ -148,8 +151,10 @@ function upgradePiece(cx, cz, side) {
 }
 
 function hurtPiece(piece, amount) {
+  const held = piece.hp > 0;
   piece.hp -= amount;
   if (piece.hp > 0) return;
+  if (HATCHES.has(piece.kind)) { piece.hp = 0; if (held) happened("hatchbreak", piece.x, piece.z); return; }      // broken open, but never gone
   if (piece === basePost()) { piece.hp = 0; return; }      // your headquarters: headquarters.js says what happens
   forget(piece);
   if (piece.kind === "tower") towerFell(piece);

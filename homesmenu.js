@@ -21,7 +21,7 @@ function settlementHTML() {
   const all=allHomes(); if (!all.includes(openHome)) openHome=all[0];
   const f=homeFacts(openHome), far=farTo(f.at.x,f.at.z), names=kinds=>Object.entries(kinds).map(([k,n])=>(n>1?n+" × ":"")+pieceName(k).toLowerCase()).join(", ");
   const rows=[["Type",f.kind],["Where",f.region.name+(f.region.type?", "+f.region.type.toLowerCase():"")],["Distance",far<20?"You are here":walkText(far)+" on foot "+arrowTo(f.at.x,f.at.z)],["Land",Math.round(f.land.x1-f.land.x0)+" by "+Math.round(f.land.z1-f.land.z0)+" m"],
-    ...outpostRows(f.id),
+    ...outpostRows(f.id),...shelterRows(f.id),
     ...(f.condition===null?[]:[["Condition",f.condition+"%"]]),["Storage",f.slots?f.used+" of "+f.slots+" slots used":"None yet"],["Workplaces",names(f.work)||"None yet"],["Built",f.built+(f.built===1?" piece":" pieces")],["Radio",f.id?f.post?"Radio station works":"None yet":game.radio.fixed?"Works":"Broken"],["Companions",f.crew.length?f.crew.map(c=>clean(c.name)).join(", "):"Nobody there now"]];
   const list=all.map(id=>{ const h=homeFacts(id); return `<button class="entry ${id===openHome?"picked":""}" data-home="open" data-id="${clean(id)}"><span><b>${clean(h.name)}</b><small>${h.kind}${h.home?" · Headquarters":""}</small></span></button>`; }).join("");
   const post=f.post, no=f.home?"":f.id && !post?"No radio station":whyNotMove(f.id?post:null);

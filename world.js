@@ -58,7 +58,7 @@ function road(x,z) {
 // The top of a bridge: a little higher in the middle.
 const deckAt=(b,x,z)=>{ const t=((x-b.x)*b.ux+(z-b.z)*b.uz)/b.long; return BANK+.12+.5*(1-t*t); };
 function district(x,z) {
-  if (isUnder(x)) return bunkerAt(x).name+" · Below";
+  if (isUnder(x)) return bunkerAt(x).name+(bunkerAt(x).own?"":" · Below");
   const level=levelOf(x), inside=siteInside(x,z);
   if (inside) { const room=roomHere(x,z); return inside.name+(level<0?" · Cellar":level?" · Floor "+(level+1):"")+(room?" · "+room.name:""); }
   x=flatX(x);
