@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.73.0: Fort Callow (Jan 2)
+
+Next on the long-term list in DIRECTION.md: a military base, with night vision and a reason to come back.
+- **Fort Callow,** a walled army base in the Broadwood, far in the east. The radio tells you about it once you have the gunsmith's book and two big hordes behind you. One gate in the south, and a hole in the north wall where somebody left with a truck.
+- **Eight new buildings of five kinds:** a command building with two floors, an armory, two barracks, a mess hall and a motor pool, with new rooms: briefing room, signal room, dormitories and a guard room. Towers, tents, containers, a fuel tank and a helicopter that never took off.
+- **The armory has a door that no shoulder opens.** Its lock needs the captain's key card, and then seventy seconds. The siren calls everything that still walks in the yard. Stay close, or it stops and you start again.
+- **Behind it** lie guns, rounds and gun parts, and two kinds of drawings you find nowhere else.
+- **Ballistic armor:** a vest that stops 42% of the damage, and an armored cab for the pickup that takes a third less and keeps you safe in a crash. You see both.
+- **Night goggles:** at night and below the ground the whole picture turns bright and green, and the infected notice you a quarter later than with a light. They take the place of the headlamp.
+- **A reason to come back:** repair the beacon in the signal room, and after every big horde a plane drops supplies on the helipad. Only the newest load stays.
+- Six new tests. The infected find their way through the gate and around the walls.
+
 ## 0.72.0: The dark laboratory (Jan 2)
 
 Next on the long-term list in DIRECTION.md: dark laboratories and more bosses.

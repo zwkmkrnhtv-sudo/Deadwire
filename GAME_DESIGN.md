@@ -38,6 +38,8 @@ After the first horde the cabin radio picks up a transmission from Site Twelve. 
 
 **Site Thirty (0.72)** turns that around: the room is the weapon. In the dark the Lurker is nearly untouchable, so the fight is about when to burn a floodlight and where to stand, not about how hard you hit. A made-up player who uses the lamps wins with every weapon from a machete up; one who never touches them always loses.
 
+**Fort Callow (0.73)** is a place you prepare for. The lock on its armory takes seventy seconds and everybody hears it, so the question is not whether you can open the door but what you bring to hold the room. A made-up player who only stands still holds it with the carbine and a vest, and mostly dies with an axe. The beacon then gives a reason to drive out there again after every big horde.
+
 ## The idea
 An isometric survival sandbox. A lone survivor turns a small house into a fortified, powered, automated settlement, and learns to modify and command the infected.
 Every third night a horde comes. There is no last day.
