@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.83.0: First look (Jan 2)
+
+- **A new picture behind the title:** dusk at the cabin, the lamps are on, you stand in front of the porch, and infected wander around in the yard. Nothing of it is saved, and a new game starts as before. On a wide screen it stands next to the menu and not under it.
+- **Lamplight in the cabin's windows** is warm, with curtains, instead of flat yellow.
+- **The mark over a hidden door** is a slim painted angle instead of a toy arrow.
+
 ## 0.82.0: Faded (Jan 2)
 
 Graphics: colors that time has worn down.

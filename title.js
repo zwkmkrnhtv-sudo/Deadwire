@@ -1,6 +1,6 @@
 // The screens around the game: main menu, new game, saves, settings, credits, pause and the end.
 
-const GAME_VERSION="0.82.0";
+const GAME_VERSION="0.83.0";
 let screenName="title", screenBefore="title", newChoice={difficulty:"Survivor",rules:{},mode:"Normal",penalty:"keep"}, settingsTab="Graphics", waitingForKey="", sureOf="";
 
 const timeText=s=>s<3600?Math.max(1,Math.round(s/60))+" min":(s/3600).toFixed(1)+" h";
@@ -141,7 +141,7 @@ const DO={
   back() { showScreen(screenName==="settings"||screenName==="load"?screenBefore:"title",""); },
   resume() { hideScreen(); },
   save() { writeSave("manual"); },
-  quit() { writeSave(); started=false; newGame(20261230); game.elapsed=dayLong()*.8; resetCamera(); showScreen("title",""); },
+  quit() { writeSave(); started=false; titleYard(); resetCamera(); showScreen("title",""); },
   rebuild() { recover(); enterGame(); writeSave(); },
   keysBack() { options.keys={}; saveOptions(); drawScreen(); },
 };

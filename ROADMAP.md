@@ -87,6 +87,7 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.80 | A base that looks lived in: trodden ground, rough logs, old steel | done |
 | 0.81 | Roads: real gravel, streets that meet them, broken street ends | done |
 | 0.82 | Faded: dusty paint, rust from below, calmer bushes, leaves and firs | done |
+| 0.83 | First look: a new title picture, lamplight, door marks | done |
 | Later | Up to five more bosses in laboratories, military sites and bunkers, each with two or three attacks you read from how they move | planned |
 | Later | About five towns of their own kind, a second military base | planned |
 | 0.70 | Three cars: repair, fuel, drive, crash, trunk, four things to put on, companions riding along, headlights | done |
