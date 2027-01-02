@@ -33,6 +33,13 @@ function gunEvent({type,x,z,more}) {
     if (!["nailer","coach","revolver"].includes(more.key)) throwCasing(more);
     return true;
   }
+  // Somebody else shoots: the flash is at their gun, and it only shakes you when it is close.
+  if (type==="raidshot") {
+    const a=more.angle, y=elevation(x,z)+1.42, tx=flatX(x)+Math.sin(a)*.85, tz=z+Math.cos(a)*.85;
+    playSound("fire_"+more.weapon,x,z); flashAt({x:tx,y,z:tz},.5); dustAt(tx,1.42,tz,0xb9b4a8,3,.5,.8,.26);
+    return true;
+  }
+  if (type==="raidaim") { playSound(RAID_ARMS[more]?.loud?"gunclick":"stretch",x,z); return true; }
   if (type==="loading") { playSound(gunOf(held())?.single?"shellin":"magout"); return true; }
   if (type==="loaded") { playSound(gunOf(held())?.single?"shellin":"magin"); return true; }
   if (type==="jam") { playSound("gunclick"); say("Jammed. It needs a gun care kit"); return true; }
