@@ -84,6 +84,7 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.77 | The Drover, a fifth boss: it leads the big hordes from the fifth on, and its bell works in your yard | done |
 | 0.78 | Overgrown towns: weeds, creepers, gutters full of leaves, rust that runs down the roofs, worn floors | done |
 | 0.79 | Comfort: word size, contrast, colors, less shaking, run with one press; a bar while the game loads | done |
+| 0.80 | A base that looks lived in: trodden ground, rough logs, old steel | done |
 | Later | Up to five more bosses in laboratories, military sites and bunkers, each with two or three attacks you read from how they move | planned |
 | Later | About five towns of their own kind, a second military base | planned |
 | 0.70 | Three cars: repair, fuel, drive, crash, trunk, four things to put on, companions riding along, headlights | done |

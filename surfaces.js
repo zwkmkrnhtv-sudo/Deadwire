@@ -281,6 +281,11 @@ function surfaceMaterial(level,tall,road="") {
       float grey=dot(base,vec3(.3,.55,.15)), rubbed=grain.a;
       ${tall?"rubbed*=.15+1.25*smoothstep(.25,.62,broad.r);":""}      // one roof plate rusts, the next does not
       ${tall?SHEET_RUST:""}
+      if(layer==2. && !oiled && studio<.5) {      // rust stains the metal around it, and what stands outside is never clean
+        float halo=textureLod(surfaceMap,vec3(vSurf.xy,2.),4.).a;
+        base*=mix(vec3(.86,.84,.80),vec3(.66,.50,.38),smoothstep(.03,.26,halo));
+        rubbed=mix(rubbed,smoothstep(.1,.9,rubbed+(grain.r-.5)*.5)*.85,.6);
+      }
       // What age does to each surface: grey wood, rust, moss on stone, stains on concrete.
       vec3 aged=layer==1.?vec3(grey)*vec3(1.12,1.04,.93):
         layer==2.||layer==6.?mix(base*.6,mix(vec3(.150,.066,.034),vec3(.048,.027,.021),smoothstep(.45,.95,rubbed+(grain.r-.5)*.7))*(.5+grain.r*1.1),smoothstep(.12,.5,rubbed)):      // a dull halo where the paint lifts, brown rust, and nearly black in the middle
@@ -309,13 +314,13 @@ function surfaceMaterial(level,tall,road="") {
     .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n      if(layer>7.5 && layer<8.5) totalEmissiveRadiance+=vColor.rgb*1.1;");
     if(!simple) shader.fragmentShader=shader.fragmentShader
     .replace("#include <roughnessmap_fragment>",`
-      float roughnessFactor=layer==2.?mix(.26+.26*grain.r,.95,grain.a):layer==6.?mix(.42,.95,grain.a):layer==1.?.60+.28*grain.r:layer<.5?.48+.34*grain.r:.94;`)
+      float roughnessFactor=layer==2.?mix(.66+.24*grain.r-.4*studio,.95,grain.a):layer==6.?mix(.42,.95,grain.a):layer==1.?.60+.28*grain.r:layer<.5?.48+.34*grain.r:.94;`)
     // Dark steel still mirrors: its color is what it throws back.
-    .replace("#include <lights_physical_fragment>","diffuseColor.rgb=mix(diffuseColor.rgb,pow(max(diffuseColor.rgb,vec3(.0001)),vec3(.66))*.84,metalnessFactor);\n#include <lights_physical_fragment>")
+    .replace("#include <lights_physical_fragment>","diffuseColor.rgb=mix(diffuseColor.rgb,pow(max(diffuseColor.rgb,vec3(.0001)),vec3(.82-.16*studio))*.84,metalnessFactor);\n#include <lights_physical_fragment>")
     // Bare metal is metal; painted metal and rust are not.
     .replace("#include <metalnessmap_fragment>",`
       float most=max(vColor.r,max(vColor.g,vColor.b)), bare=1.-smoothstep(.2,.45,(most-min(vColor.r,min(vColor.g,vColor.b)))/(most+.01));
-      float metalnessFactor=layer==2.?.78*bare*(1.-min(1.,rubbed*1.7)):layer==6.?.22*bare*(1.-rubbed):0.;`)
+      float metalnessFactor=layer==2.?(.58+.2*studio)*bare*(1.-min(1.,rubbed*1.7)):layer==6.?.22*bare*(1.-rubbed):0.;`)
     // What shiny things mirror: the sky above, the ground below, and a broken horizon between them.
     .replace("#include <lights_fragment_maps>",`#include <lights_fragment_maps>
       #if defined(RE_IndirectSpecular) && NUM_HEMI_LIGHTS>0
