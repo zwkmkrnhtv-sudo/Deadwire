@@ -141,7 +141,7 @@ const DO={
   back() { showScreen(screenName==="settings"||screenName==="load"?screenBefore:"title",""); },
   resume() { hideScreen(); },
   save() { writeSave("manual"); },
-  quit() { writeSave(); started=false; newGame(20261230); game.elapsed=dayLong()*.8; resetCamera(); showScreen("title",""); },
+  quit() { writeSave(); started=false; titleYard(); resetCamera(); showScreen("title",""); },
   rebuild() { recover(); enterGame(); writeSave(); },
   keysBack() { options.keys={}; saveOptions(); drawScreen(); },
 };

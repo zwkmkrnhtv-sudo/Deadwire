@@ -111,7 +111,11 @@ function buildHouse(kind) {
         if (win) {
           const y=(win.low+win.top)/2, h=win.top-win.low, t=look.trim, bars=win.w>1.2?3:2;
           for (const s of sides) put(timber,t,s*(win.w/2+.05),y,.12,h+.14,.34); put(timber,t,0,win.top+.06,win.w+.3,.13,.36); put(cement,STONE,0,win.low-.05,win.w+.26,.1,.44);
-          if (look.home) placer(into(name("lit")),x,z,a,b)(plainBox,0xe0954a,0,y,win.w,h,.02,.03);
+          if (look.home) {      // lamplight behind the glass: brighter at the top, and a dark curtain at each side
+            const pane=placer(into(name("lit")),x,z,a,b);
+            pane(plainBox,0xa8683a,0,y+h*.25,win.w*.72,h*.5,.02,.03); pane(plainBox,0x84482a,0,y-h*.25,win.w*.72,h*.5,.02,.03);
+            for (const s of sides) pane(plainBox,0x4a2418,s*win.w*.43,y,win.w*.14,h,.02,.03);
+          }
           put(plainBox,[0x222c2d,0x26312f,0x2d302c][Math.floor(roll*9)%3],0,y,win.w,h,.05); put(plainBox,0x3d4d4c,-win.w*.2,y+.1,win.w*.24,h*.66,.06,.004);
           if (roll>.7&&!shop&&!own) put(canvas,[0x7a705c,0x5f6a60,0x6f5648][Math.floor(roll*31)%3],win.w*.26,y,win.w*.42,h*.96,.02,-.05);
           for (let k=1;k<bars;k++) put(timber,t,win.w*(k/bars-.5),y,.05,h,.11); put(timber,t,0,win.top-(shop?.5:h*.45),win.w,.05,.11);
@@ -313,7 +317,8 @@ function prepareHouses(at) {
   geometryOf(list.shift());
   if (!list.length) waitingModels.delete(next);
 }
-MODELS.doorArrow=[["cone",0xe6c27a,[.62,.5,.16],[0,0,0],[180,0,0],"plain"],plainBox(0xe6c27a,.2,.34,.12,0,.48,0)];
+// Two slim bars, like a mark that somebody painted: easy to find, and not a toy.
+MODELS.doorArrow=sides.flatMap(s=>[["box",0x1c1a16,[.22,.84,.04],[s*.24,.0,-.03],[0,0,s*-46],"plain"],["box",0xe0cb92,[.14,.74,.04],[s*.24,.0,0],[0,0,s*-46],"plain"]]);
 // Shapes of buildings that are far behind you are given back, so a long trip doesn't fill the phone's memory.
 const FORGET_FAR=170;
 function forgetHouses(at) {

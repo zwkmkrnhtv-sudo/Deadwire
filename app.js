@@ -8,8 +8,7 @@ let clock=0, leftOver=0, lastTime=0, lastCell="";
 let slowSeconds=0, messageTimer=0;
 
 function start() {
-  newGame(20261230);                     // the yard behind the title
-  game.elapsed=dayLong()*.8;
+  titleYard();
   if (!setUpView(el("view"))) {
     if (location.hash!=="#menus") {      // with #menus the page still opens, to check the menus without 3D
       el("screen").hidden=false;
@@ -244,7 +243,8 @@ function frame(now) {
   if (playing && (saveClock+=dt)>SURVIVAL.saveSeconds) writeSave();
   readInput(dt);
   clock+=dt;
-  if (behind) lens.yawGoal=lens.yaw+dt*.02;
+  titleCamera(behind);
+  if (behind) wanderTitle(dt);
   if (playing) {
     useTool();
     leftOver+=dt;

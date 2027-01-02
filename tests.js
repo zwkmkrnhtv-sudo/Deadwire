@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","camps","garrison","world","floors","trails","bunker","loot","boss","howler","lurker","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","steer","impact","combat","guns","health","guardworks","industry","barter","folktalk","folk","raiders","encounters","vehicles","lockdown","outposts","shelter","drover","plans","death","goals","rules","build","state","impacttests","guntests","qatests","movetests","folktests","planstests","healthtests","industrytests","losstests","vehicletests","darktests","garrisontests","raidertests","outposttests","sheltertests","drovertests"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","camps","garrison","world","floors","trails","bunker","loot","boss","howler","lurker","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","steer","impact","combat","guns","health","guardworks","industry","barter","folktalk","folk","raiders","encounters","vehicles","lockdown","outposts","shelter","drover","titlescene","plans","death","goals","rules","build","state","impacttests","guntests","qatests","movetests","folktests","planstests","healthtests","industrytests","losstests","vehicletests","darktests","garrisontests","raidertests","outposttests","sheltertests","drovertests"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -2055,6 +2055,21 @@ testVehicles({test,expect,freshGame,oneZombie});testDark({test,expect,run,still,
     met++; expect(end >= half - .5, key + " stops " + (half - end) + " metres short");
   }
   expect(met >= 6, "only " + met + " street ends looked at");
+});
+test("The crowd behind the title walks around, stays out of walls and away from you, and is gone in a new game",()=>{
+  titleYard();
+  const crowd = game.zombies, start = crowd.map(z => [z.x, z.z]), hero = game.hero;
+  expect(crowd.length >= 7, "only " + crowd.length + " came");
+  for (let i = 0; i < 6000; i++) {
+    wanderTitle(.05);
+    for (const z of crowd) {
+      expect(!solidAt(z.x, z.z, .4), "one stands in a wall or a tree");
+      expect(Math.hypot(z.x - hero.x, z.z - hero.z) > 2.5, "one reached you");
+      expect(Math.hypot(z.x, z.z) < 22, "one walked off");
+    }
+  }
+  expect(crowd.some((z, i) => Math.hypot(z.x - start[i][0], z.z - start[i][1]) > 3), "nobody moved");
+  newGame(5); expect(!game.zombies.length, "they came along into the game");
 });
 testDrover({test,expect,run,still,freshGame});testOutposts({test,expect,run,still,freshGame});testRaiders({test,expect,run,still,freshGame});testGarrison({test,expect,run,still,freshGame,oneZombie});testGuns({test,expect,run,still,freshGame,oneZombie});testFound({test,expect,run,still,freshGame,oneZombie});testFoundMore({test,expect,freshGame});testHealth({test,expect,run,still,freshGame,oneZombie});testIndustry({test,expect,freshGame,oneZombie});testLoss({test,expect,freshGame});
 testMoves({test,expect,freshGame});

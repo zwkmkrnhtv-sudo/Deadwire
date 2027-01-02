@@ -3,7 +3,8 @@
 
 const WINDOWS=[];                        // where the house glows at night
 function windowFrame(x,y,z,{boarded=false,face=1,lit=null}={}) {
-  if(lit) lit.push(plainBox(0xe08c3a,1.12,1.2,.02,x,y,z+face*.125));
+  // Lamplight behind the glass: brighter at the top, with a dark curtain at each side.
+  if(lit) lit.push(...[[0xb0764a,.32,.56],[0x945a36,-.1,.28],[0x744228,-.42,.36]].map(([c,up,h])=>plainBox(c,.8,h,.02,x,y+up,z+face*.125)),...sides.map(s=>plainBox(0x43241a,.17,1.2,.02,x+s*.48,y,z+face*.125)));
   return [
     timber(beam,1.5,1.66,.16,x,y,z), plainBox(0x26302f,1.22,1.36,.2,x,y,z),
     timber(pale,.06,1.36,.27,x,y,z),timber(pale,1.24,.06,.27,x,y,z),
