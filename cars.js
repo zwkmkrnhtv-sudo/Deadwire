@@ -26,8 +26,8 @@ function carParts(c,{rust=.45,burnt=false,long=2.1,bus=false}={}) {
   const front=Math.atan2(L*.34,roof-.87)*57.3, back=Math.atan2(L*.24,roof-.89)*57.3, len=(a,b)=>Math.hypot(a,b);
   return [part(body,0xffffff,"metal"),part(cabin,0xffffff,"metal"),
     // The windshield and rear window are laid into the slopes, with a dark rubber edge.
-    ["box",SEAM,[1.26,len(L*.34,roof-.87)*.86,.02],[0,(roof+.79)/2+.012,L*.3+.012],[-front,0,0],"plain"],["box",burnt?0x0c0b0a:0x2b383a,[1.18,len(L*.34,roof-.87)*.77,.02],[0,(roof+.79)/2+.02,L*.3+.016],[-front,0,0],"plain"],
-    ["box",SEAM,[1.2,len(L*.24,roof-.89)*.84,.02],[0,(roof+.79)/2+.008,-L*.62-.008],[back,0,0],"plain"],["box",burnt?0x0c0b0a:0x2b383a,[1.12,len(L*.24,roof-.89)*.74,.02],[0,(roof+.79)/2+.016,-L*.62-.012],[back,0,0],"plain"],
+    ["box",SEAM,[1.26,len(L*.34,roof-.87)*.86,.02],[0,(roof+.79)/2+.012,L*.3+.012],[-front,0,0],"plain"],["box",burnt?0x0c0b0a:0x1d2527,[1.18,len(L*.34,roof-.87)*.77,.02],[0,(roof+.79)/2+.02,L*.3+.016],[-front,0,0],"plain"],
+    ["box",SEAM,[1.2,len(L*.24,roof-.89)*.84,.02],[0,(roof+.79)/2+.008,-L*.62-.008],[back,0,0],"plain"],["box",burnt?0x0c0b0a:0x1d2527,[1.12,len(L*.24,roof-.89)*.74,.02],[0,(roof+.79)/2+.016,-L*.62-.012],[back,0,0],"plain"],
     ...sides.flatMap(s=>[pane(-L*.49,-L*.2,s),pane(-L*.165,L*.13,s),
       seam(.012,.5,.014,s*.872,.56,L*.2),seam(.012,.5,.014,s*.876,.56,-L*.18),seam(.012,.5,.014,s*.874,.56,-L*.47),seam(.012,.012,L*.67,s*.868,.31,-L*.135),
       steel(trim,.03,.025,.15,s*.877,.7,-L*.11),steel(trim,.03,.025,.15,s*.877,.7,-L*.4),steel(trim,.02,.03,L*1.2,s*.881,.5,0),
@@ -48,7 +48,7 @@ function vanParts(c,cab=c) {
   const box=skin([VAN_RING(-2.5,.92,.5,2.34),VAN_RING(-2.42,.97,.46,2.42),VAN_RING(-.9,.98,.46,2.45),VAN_RING(.72,.97,.46,2.42)],{sharp:30,fine:1,grain:2,paint:rusty(c,.22)});
   const nose=skin([VAN_RING(.7,.96,.42,2.36),VAN_RING(1.02,.95,.4,2.28,.16),VAN_RING(1.72,.93,.4,1.36,.1),VAN_RING(2.3,.9,.42,1.2,.1),VAN_RING(2.46,.82,.5,1.02,.1)],{sharp:30,fine:1,grain:2,paint:rusty(cab,.24)});
   const lean=Math.atan2(.7,.92)*57.3, black=(w,h,d,at,turn=[0,0,0],k=SEAM)=>["box",k,[w,h,d],at,turn,"plain"];
-  return [part(box,0xffffff,"metal"),part(nose,0xffffff,"metal"),black(1.5,.98,.02,[0,1.83,1.385],[-lean,0,0]),black(1.4,.88,.02,[0,1.835,1.392],[-lean,0,0],0x2b383a),
+  return [part(box,0xffffff,"metal"),part(nose,0xffffff,"metal"),black(1.5,.98,.02,[0,1.83,1.385],[-lean,0,0]),black(1.4,.88,.02,[0,1.835,1.392],[-lean,0,0],0x1d2527),
     ...[-.42,.3].map(x=>["box",0x141514,[.02,.5,.02],[x,1.62,1.57],[-lean,0,x*50],"plain"]),
     ...sides.flatMap(s=>[black(.02,.56,.56,[s*.965,1.72,.92],[0,0,0],CAR_GLASS),black(.012,1.3,.014,[s*.985,1.1,.6]),black(.012,.8,.014,[s*.96,.86,1.3]),steel(0x59605f,.03,.04,.16,s*.97,1.2,.76),steel(0x59605f,.04,.07,2.9,s*.99,.66,-.95),
       ["box",cab,[.12,.28,.1],[s*1.07,1.62,1.34],[0,s*12,0],"plain"],["tube",0x0f0f0e,[.86,.02,.86],[s*.962,.4,1.62],[0,0,90],"plain"],["tube",0x0f0f0e,[.86,.02,.86],[s*.99,.4,-1.7],[0,0,90],"plain"],

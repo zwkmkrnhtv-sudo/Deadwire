@@ -95,9 +95,9 @@ function leafPictures() {
     for(let i=0;i<90;i++) { const x=130+r()*126,y=r()*256; line(x,y,x+5+r()*22,y+(r()-.5)*3,1+r()*2.6,grey(55+100*r())); }
   });
   cell(8,()=>{                                              // fallen leaves
-    for(let i=0;i<150;i++) {
-      const a=r()*6.283,far=Math.pow(r(),.75)*120;
-      leaf(128+Math.cos(a)*far,128+Math.sin(a)*far,6+4*r(),3.2+1.6*r(),r()*3,grey(110+130*r(),r()*1.6-.5));
+    for(let i=0;i<330;i++) {
+      const a=r()*6.283,far=Math.pow(r(),.7)*122;
+      leaf(128+Math.cos(a)*far,128+Math.sin(a)*far,3.4+2.4*r(),2+1.1*r(),r()*3,grey(84+118*r()*(.6+.4*r()),r()*1.3-.5));
     }
   });
   cell(9,()=>{                                              // ivy hanging from the top edge
@@ -191,7 +191,7 @@ class Plant {
 }
 const tint=hex=>new THREE.Color(hex);
 
-function growFir(seed,{tall=7.4,wide=2.1,tiers=12,color=0x586a48,bare=0,arms=8}={}) {
+function growFir(seed,{tall=7.4,wide=2.1,tiers=12,color=0x5f6650,bare=0,arms=8}={}) {
   const plant=new Plant(seed),r=plant.random,bark=tint(0x7d6a57),leaf=tint(color),brown=tint(0x8a6d4a);
   plant.tube(V(0,-.2,0),V(.05,tall*.55,.03),.25,.14,bark,7);
   plant.tube(V(.05,tall*.55,.03),V(0,tall*.97,0),.14,.03,bark,5);
@@ -255,8 +255,9 @@ function growDead(seed,tall=5.4) {
 function growBush(seed,color,second,cell,size=.62,balls=5,cards=7) {
   const plant=new Plant(seed),r=plant.random;
   for(let i=0;i<balls;i++) {
-    const a=i*2.4,far=i?size*(.7+.4*r()):0;
-    plant.tuft(V(Math.cos(a)*far,size*(i?.5:.82),Math.sin(a)*far),size*(i?.7+.25*r():.95),tint(i%2?second:color),cell,cards,true,.85);
+    // Some shoots stand high and some lie low, so no bush is a ball.
+    const a=i*2.4+r()*.9,far=i?size*(.45+.95*r()):0,big=i?.42+.5*r():.8;
+    plant.tuft(V(Math.cos(a)*far,size*(i?.34+.75*r()*(1.2-far/size*.6):.72),Math.sin(a)*far),size*big,tint(i%2?second:color),cell,i?Math.max(4,Math.round(cards*(.5+big*.6))):cards,true,.8+.35*r());
   }
   return plant.geometry();
 }
@@ -331,16 +332,16 @@ function growIvy() {
 }
 
 const FLORA={
-  fir:()=>growFir(3), fir2:()=>growFir(19,{tall:8.6,wide:1.8,tiers:13,color:0x576b52}),
-  fir3:()=>growFir(41,{tall:5.4,wide:1.75,tiers:9,color:0x6b7b4d}), firOld:()=>growFir(77,{tall:7.6,wide:1.7,tiers:10,color:0x74734a,bare:.45,arms:6}),
+  fir:()=>growFir(3), fir2:()=>growFir(19,{tall:8.6,wide:1.8,tiers:13,color:0x5a6254}),
+  fir3:()=>growFir(41,{tall:5.4,wide:1.75,tiers:9,color:0x6a6f50}), firOld:()=>growFir(77,{tall:7.6,wide:1.7,tiers:10,color:0x74734a,bare:.45,arms:6}),
   oak:()=>growBroad(5), oak2:()=>growBroad(23,{tall:6.4,wide:2,color:0x535f42,second:0x5f6649,balls:24}),
   gold:()=>growBroad(61,{color:0x7a7046,second:0x676a42,balls:22,tall:5.9}),
   birch:()=>growBroad(9,{tall:6.6,wide:1.15,color:0x7d7d54,second:0x6b734d,cell:LEAF.broad,birch:true,balls:18,cards:8,ball:.66}),
   deadTree:()=>growDead(8), deadTree2:()=>growDead(31,6.4),
   firFar:()=>growFir(3,{tiers:6,arms:5,wide:2.3}), oakFar:()=>growBroad(5,{balls:4,cards:6,ball:1.7}),
-  berries:()=>growBush(31,0x4d5e3e,0x5a6947,LEAF.small,.62,6),
-  bush:()=>growBush(4,0x546444,0x65724f,LEAF.small), bushDry:()=>growBush(12,0x737151,0x636748,LEAF.sprig,.5,4),
-  fern:()=>growRing(2,{cell:LEAF.fern,count:7,long:.95,wide:.27,rise:.42,color:0x6d7a4c,bend:.45}),
+  berries:()=>growBush(31,0x4c563c,0x626547,LEAF.small,.62,7),
+  bush:()=>growBush(4,0x535a40,0x6c6b4b,LEAF.small,.62,7), bushDry:()=>growBush(12,0x746c4f,0x635f45,LEAF.sprig,.5,6),
+  fern:()=>growRing(2,{cell:LEAF.fern,count:7,long:.95,wide:.27,rise:.42,color:0x77724c,bend:.45}),
   reeds:()=>growRing(6,{cell:LEAF.reeds,count:4,long:1,wide:.5,rise:.88,color:0x8f8d66,bend:.2}),
   weed:()=>growRing(7,{cell:LEAF.weed,count:3,long:1.1,wide:.36,rise:.95,color:0x78785f,bend:.1}),
   herbs:()=>growRing(13,{cell:LEAF.weed,count:7,long:1.25,wide:.36,rise:.85,color:0x8c8260,bend:.2}),

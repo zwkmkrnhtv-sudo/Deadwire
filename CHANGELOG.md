@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.82.0: Faded (Jan 2)
+
+Graphics: colors that time has worn down.
+- **Cars, the bus and everything painted** have faded, dusty paint. Rust starts at the bottom and in a few big patches, not in the same brown spots all over. Car windows are dark.
+- **Bushes** are no longer green balls: some shoots stand high, some lie low, and no two parts have the same green.
+- **Fallen leaves** are as small as real ones, and brown.
+- **Firs and ferns** have the dull green of late autumn.
+
 ## 0.81.0: Roads (Jan 2)
 
 - **Gravel roads are made of gravel.** Since 0.49 they were drawn as two dirt ruts with grass in between, because their width was read from the wrong place. Main roads have a gravel shoulder again.
