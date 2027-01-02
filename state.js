@@ -117,6 +117,8 @@ function makeWhole(state) {
   whole.found = new Set([...(state.found || [])].filter(key => FINDS[key]));
   whole.radio = { ...blank.radio, ...state.radio };
   whole.folk = makeFolk(state.folk);
+  whole.cars = readCars(state.cars);
+  if (whole.hero.drives && !whole.cars.some(c => c.id === whole.hero.drives)) whole.hero.drives = null;
   whole.meet = readMeet(state.meet);
   whole.plans = readPlans(state.plans);
   whole.meetRest = Number.isFinite(state.meetRest) ? state.meetRest : 0;

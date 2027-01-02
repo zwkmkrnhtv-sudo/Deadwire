@@ -128,6 +128,7 @@ function hearPlace() {
 }
 function updateSound(time) {
   if (!audio || !ambience.wind) return;
+  hearMotor(1/60);
   const now=audio.currentTime;
   if (now>ambience.look) { ambience.look=now+.4; hearPlace(); }
   const {where}=ambience, indoors=where==="inside", deep=where==="deep", open=deep?0:indoors?.35:1;

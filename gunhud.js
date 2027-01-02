@@ -92,7 +92,7 @@ function drawLaser() {
 
 const crossAt=new THREE.Vector3(), LOW_LOAD=.34;
 function drawGunHud() {
-  const h=game.hero, stack=held(), gun=!building() && isGun(stack) && !(h.resting>0) && !h.dead, box=el("ammo"), cross=el("cross");
+  const h=game.hero, stack=held(), gun=!building() && !h.drives && isGun(stack) && !(h.resting>0) && !h.dead, box=el("ammo"), cross=el("cross");
   box.hidden=!gun; el("guns").hidden=!gun;
   if (!gun) { cross.hidden=true; return; }
   if (!game.armed.told) { game.armed.told=1; say(document.body.classList.contains("touch")?"Tap Aim to aim, Load to load. Tap the number of rounds to change parts":"Hold the right mouse button to aim. "+keyName(keyFor("turnPiece"))+" loads"); }

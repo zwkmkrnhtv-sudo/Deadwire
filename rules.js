@@ -20,6 +20,7 @@ function newGame(seed = Date.now(), { name = "", difficulty = "Survivor", rules 
     gear: { head: null, torso: null, legs: null, feet: null, back: null, extra: null },
     learned: new Set(), jobs: [],
     plans: [],                                    // what you want to build or make next: plans.js
+    cars: freshCars(),                            // cars that run again: vehicles.js
     meet: null, meetRest: 0,                      // what you run into on the way: encounters.js
     folk: makeFolk(),                             // everyone who is still alive: folk.js
     base: "", homes: {}, visitedBases: 0,         // where you live: headquarters.js. Land and buildings that are yours: properties.js
@@ -169,15 +170,15 @@ let clearedFor = null;
 function updateGame(dt, controls) {
   meetFolk();
   if (isOver()) return lieStill(dt); // only finish the death animation, not another moment of the world
-  if (clearedFor !== game) { clearedFor = game; if (!game.hero.tower) stepClear(game.hero); for (const c of game.crew) if (!c.away) stepClear(c, .32); }        // an old save can put you inside something solid
+  if (clearedFor !== game) { clearedFor = game; settleCars(); if (!game.hero.tower && !game.hero.drives) stepClear(game.hero); for (const c of game.crew) if (!c.away && !c.rides) stepClear(c, .32); }        // an old save can put you inside something solid
   if (game.phase === "lost") return;
   game.played += dt;
   tickTime(dt);
   survival(dt, controls);
-  updateHero(dt, controls);
+  if (game.hero.drives) drive(dt, controls); else updateHero(dt, controls);
   growLand();
   // A pre-collision save or newly streamed block may contain an occupied trunk.
-  if(solidNode(game.hero.x,game.hero.z,.5)) clearNode(game.hero);
+  if(!game.hero.drives && solidNode(game.hero.x,game.hero.z,.5)) clearNode(game.hero);
   harvest(dt);
   updateJobs(dt);
   explore(dt);
@@ -371,6 +372,7 @@ function aroundRuin(zombie, x, z, step) {
 function hurtHero(damage, by = "") {
   const hero = game.hero;
   if (hero.dead || hero.safe > 0) return;
+  if (hero.drives && by !== "crash") { damage = carTakes(damage, by); if (!damage) return; }
   if (by === "gas") damage *= gearFactor0("gas");
   const through = (1 - armor()) * eased();
   hero.hp -= damage * through;
@@ -546,6 +548,7 @@ function updateCrew(dt) {
       else if(c.away.road) roadStep(c,dt); else scoutStep(c,dt);
       continue;
     }
+    if(c.rides) { if(game.hero.drives===c.rides) { c.wait=0; continue; } delete c.rides; stepClear(c,.32); }
     if(solidNode(c.x,c.z,.32)) clearNode(c);
     c.wait=Math.max(0,c.wait-dt); medicStep(c,dt);
     c.scan-=dt;

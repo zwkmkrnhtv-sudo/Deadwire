@@ -120,6 +120,7 @@ function usesOf(key) {
   for (const t of Object.values(TECHS)) if (key in t.cost) add(t.name+" (technology)",t.branch==="Zombie research" && !t.needs?"Zombie":t.needs?.at(-1));
   for (const r of Object.values(RIGS)) if (key in (r.cost||{})) add(r.name,r.need);
   for (const k of GUNS) if (ITEMS[k].gun.ammo===key || ITEMS[k].fix===key || fitsOn({key:k},key)) add(ITEMS[k].name);
+  if (forCars(key)) add("Cars","Motors");
   if (key in POWER.upgrade) add("Faster machines","Lines");
   return goodFor[key]=list;
 }

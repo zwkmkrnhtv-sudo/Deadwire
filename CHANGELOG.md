@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.70.0: Your first car (Jan 2)
+
+Next on the long-term list in DIRECTION.md: vehicles you repair, fuel, change and drive, with companions on board. The roads, bridges and garages were built wide enough for them in 0.49.
+- **Three cars that can run again:** a pickup at Hollow Farm, a station wagon behind Millbrook's workshop, and a delivery van in Graywater Works. None of them runs when you find it. Old worlds have them too.
+- **Repair:** look under the hood and see what is missing: tyres, a battery, an engine part. You need a wrench and the technology Car repair. Its garage manual lies in Millbrook's workshop.
+- **Three new things to find:** tyres, car batteries and petrol cans, mostly in garages, wrecks, farms and boat houses. Batteries and petrol you can also make at a workbench.
+- **Driving:** up and down are the pedals, left and right steer. On a phone you push the stick where you want to go. Settings, Controls has both ways for the keyboard. Fast on asphalt, slower on dirt, slowest in the open. Every car is different.
+- **It has weight:** the nose dips when you brake, it leans in a turn, the wheels turn and steer, it throws up dust and leaves marks in soft ground.
+- **Crashing costs.** Walls, trees and houses stop a car, and fast ones hurt you too. Scraping along something only scratches it.
+- **The infected:** fast, you knock them over. Standing still they beat on the car and not on you. But an engine is loud, and they come to it. The horn calls them from even further away.
+- **Companions who follow you ride along:** four in the pickup, where you see them on the bed, three in the wagon, six in the van.
+- **A trunk:** 24, 14 or 40 slots. Parked at home it counts as storage for crafting.
+- **Put things on it:** bull bar, steel plates, roof rack and light bar. You see each of them.
+- **Real headlights** at night, an engine you hear shift gears, and a display with speed, tank and condition.
+- The camera looks ahead and steps back the faster you go. Cars you know are on the map.
+- Ten new tests for all of it.
+
 ## 0.69.0: Bosses you read (Jan 2)
 
 From DIRECTION.md and ARSENAL.md: "recognizable body movements, sounds and attack animations" in place of red attack marks.

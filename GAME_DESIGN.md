@@ -68,6 +68,9 @@ A private research group tried to restore damaged nerves with a signal. It faile
 3. **Late:** machines, belts, workers and robots, vehicles, a second settlement.
 4. **After that:** bigger hordes, rare places, large automated settlements. No ending.
 
+## Cars (0.70)
+A car is a reason to explore and a way to carry it home, not a weapon. It is found broken, and each part it lacks sends you somewhere. It costs fuel, and every metre is heard: what you save in time you pay with company. Numbers are in `CARS` and `DRIVE` in `vehicles.js`. A car is three circles for walls and trees, and a box for everybody on foot. Hitting the infected wears it, so a horde stops a car. What you put on it shows, and has a price: plates make it slower.
+
 ## The living (0.58)
 
 52 people with names, in six camps and eight bands on the road. Nobody living ever dies: who goes down gets up, and beaten bandits stay away for some days. People are never targets of yours unless they attack.

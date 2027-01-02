@@ -36,6 +36,7 @@ function whyNot(kind, cx, cz, side, turn = game.rotation) {
 function whyNotHere(spec, cx, cz) {      // the same for one square
   const upstairs = levelOf(cx * 2) !== 0;
   const house = siteInside(cx * 2, cz * 2);
+  if (!upstairs && spec.solid && carAt(cx * 2, cz * 2, .9)) return "A car is in the way";
   if (house && !house.home) {
     const no = whyNotRoom(spec, house, cx, cz);
     if (no) return no;

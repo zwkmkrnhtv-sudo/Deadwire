@@ -9,6 +9,7 @@ const lens={
   toEyeX:0, toEyeZ:1,                    // from the player to the camera, on the ground
   tilt:.88,
   leadX:0, leadZ:0,                      // it looks a little ahead of where you go
+  drive:0,                               // the faster the car, the further back
   sightX:0, sightZ:0, sight:0,           // and further out the way you aim. A scope takes it further still
   bossX:0, bossZ:0, boss:0,               // in a boss fight it keeps the boss in the picture too
   zoom:0, close:.93,                     // eased, so nothing jumps. close: nearer in small rooms
@@ -37,8 +38,9 @@ function moveCamera(dt) {
   const high=towerOf(who)?TOWER_UP:0;
   lens.high=(lens.high||0)+((high?1:0)-(lens.high||0))*(1-Math.exp(-dt*3));       // on the watchtower you see further
   lens.up+=(stepUp(who.x,who.z)+high-lens.up)*(1-Math.exp(-dt*8));
-  const housed=siteInside(who.x,who.z)||(homeInterior(who.x,who.z)?homeHouse():null), feet=poseOf(who).feet, early=1-Math.exp(-dt*2.2), ahead=(housed?.1:.27);
-  lens.leadX+=((feet?.go?feet.vx*ahead:0)-lens.leadX)*early; lens.leadZ+=((feet?.go?feet.vz*ahead:0)-lens.leadZ)*early;
+  const housed=siteInside(who.x,who.z)||(homeInterior(who.x,who.z)?homeHouse():null), feet=poseOf(who).feet, early=1-Math.exp(-dt*2.2), ahead=(housed?.1:.27), car=carNow(), pace=car?Math.max(-7,Math.min(17,car.v)):0, lead=car?Math.max(-.5,pace*(.36+1/options.sensitivity)):0;
+  const wantX=car?Math.sin(car.angle)*lead:feet?.go?feet.vx*ahead:0, wantZ=car?Math.cos(car.angle)*lead:feet?.go?feet.vz*ahead:0;
+  lens.leadX+=(wantX-lens.leadX)*early; lens.leadZ+=(wantZ-lens.leadZ)*early; lens.drive+=((car?.18+Math.abs(pace)*.028:0)-lens.drive)*(1-Math.exp(-dt*1.6));
   // Aiming: from your eyes to where the shot goes. In rooms and bunkers only a little, or you would look through walls.
   let out=who.aiming?(gunOf(held())?.view||2)*(housed||isUnder(who.x)?.35:1)*(.45+.55*(who.steady||0)):0; const calmly=1-Math.exp(-dt*(out?4.5:7));
   if (out) {                             // never so far that you leave the picture yourself: most of its half width to the side, less up and down
@@ -59,7 +61,7 @@ function moveCamera(dt) {
   // A cottage is seen from closer than a factory hall.
   if (housed) { const b=housed.box, big=b?Math.max(b.x1-b.x0,b.z1-b.z0):10; lens.close+=(.8+.13*Math.max(0,Math.min(1,(big-9)/13))-lens.close)*(1-Math.exp(-dt*4)); }
   lens.zoom=lens.zoom && dt?lens.zoom+(options.zoom-lens.zoom)*(1-Math.exp(-dt*12)):options.zoom;
-  const far=29.5*(1-(1-lens.close)*indoors)*(1+.3*lens.high+.02*lens.sight+BOSS_VIEW.back*lens.boss)*lens.zoom*(camera.aspect<1?1.26:1);        // stand back on a tall phone screen
+  const far=29.5*(1-(1-lens.close)*indoors)*(1+.3*lens.high+.02*lens.sight+BOSS_VIEW.back*lens.boss+lens.drive)*lens.zoom*(camera.aspect<1?1.26:1);        // stand back on a tall phone screen
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
   const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=isUnder(who.x)?0:landHeight(lens.x,lens.z)+lens.up;
   const low=camera.aspect<1?1.9:0;        // on an upright phone your thumbs cover the lower part, so you stand a little higher

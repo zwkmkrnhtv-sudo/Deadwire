@@ -183,7 +183,7 @@ function inventoryHTML() {
     <h3>Backpack · ${used} of ${game.slots.length-SETTINGS.belt}<span class="row"><button data-go="Stock">All your goods</button><button data-act="sort">Sort</button></span></h3>${kindsHTML()}${grid(game.slots,"pack",SETTINGS.belt)}</div></div>`;
 }
 function storageHTML() {
-  return `<div class="split even"><div class="main"><h3>${openBox.kind?pieceName(openBox.kind):"House storage"} · ${openBox.slots.filter(Boolean).length} of ${openBox.slots.length}
+  return `<div class="split even"><div class="main"><h3>${CARS[openBox.kind]?.name||(openBox.kind?pieceName(openBox.kind):"House storage")} · ${openBox.slots.filter(Boolean).length} of ${openBox.slots.length}
       <span class="row"><button data-act="sortBox">Sort</button><button data-act="takeAll">Take all</button></span></h3>${grid(openBox.slots,"box")}${machineHTML(openBox)}</div>
     <div class="main"><h3>Your pack<span class="row"><button data-act="match">Store what's already here</button><button data-act="stow">Store everything</button></span></h3>${kindsHTML()}${grid(game.slots,"pack")}${detailHTML(chosen)}</div></div>`;
 }
@@ -318,6 +318,7 @@ function setupMenus() {
   content.onclick=e=>{
     if(panel==="Map" && handleMapClick(e)) return;
     if (panel==="Gun" && !dragged && gunPressed(e)) return;
+    if (panel==="Car" && carPressed(e)) return;
     const button=e.target.closest("button");
     if (!button || button.disabled || dragged) return;
     const {box,i,act,go,tab,group,place,tech,craft,n,cancel,radio}=button.dataset;

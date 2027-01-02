@@ -173,9 +173,9 @@ function drawGame(dt, time, input) {
   updateDarkness(dt);
   drawLand(dt);
   drawCables({x:flatX(game.hero.x),z:game.hero.z},options.distance+12);
-  animateHero(dt,time,input);
-  printsOf(hero,1);
-  if (!inside) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
+  if (!hero.drives) { animateHero(dt,time,input); printsOf(hero,1); } else Object.assign(poseOf(hero),{x:hero.x,z:hero.z,yaw:hero.angle,speed:0,feet:null});
+  if (!below) drawCars(dt);
+  if (!inside && !hero.drives) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
   for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z) && onScreen(flatX(z.x),elevation(z.x,z.z),z.z,5)) {
     if (z.boss) { BOSS_LOOKS[z.kind](z,dt,time); addMatrix("contact",flatMatrix(z.x,z.z,0,1.7,1.7,.05)); continue; }
     animateInfected(z,dt,time);

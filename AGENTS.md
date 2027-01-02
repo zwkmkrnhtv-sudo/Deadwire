@@ -80,6 +80,8 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `guns.js` | Guns, their parts, ammunition, aiming, loading, noise, where they are found. No drawing |
 | `health.js` | Wounds, infection, what food, water and medicine do, water from the shore, what you can sow, clothes you sew. No drawing |
 | `guardworks.js` | The medical bench, purifier, alarm, electric fence, big battery, and what you learn for them. No drawing |
+| `vehicles.js` | Cars: where they stand, what they lack, driving, crashing, passengers, fuel. No drawing |
+| `carmodels.js`, `vehicleart.js`, `carmenu.js` | Their shapes; drawing, lamps, engine sound and gauges; the page under the hood |
 | `industry.js` | Machines that work to order, belt lines, the goods depot, the drill, companions at machines, and what a machine is doing in words. No drawing |
 | `craftmenu.js` | The crafting and building pages, search, the filter over your pack, and the page with all your goods |
 | `losstests.js` | Thousands of random moves and saves where nothing may vanish or double |

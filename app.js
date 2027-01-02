@@ -68,7 +68,7 @@ function keyPressed(code) {              // called by input.js
   }
   if (code==="Escape") return building()?equip(game.selected):pause();
   if (TABS[action] || action==="Companions" || action==="Settlement" && settlementOpen()) return openMenu(action);
-  if (action==="turnPiece") { if (building()) turnPiece(); else startLoading(); }
+  if (action==="turnPiece") { if (building()) turnPiece(); else if (!game.hero.drives) startLoading(); }
   if (action==="sound") { soundOn=!soundOn; applyVolume(); say(soundOn?"Sound on":"Sound off"); }
   if (action==="speed") el("fps").hidden=!el("fps").hidden;
   if (action==="sneak") setSneak(!input.sneak);
@@ -100,6 +100,7 @@ function useNearby(target) {
   const hero=game.hero;
   if (!playing || panel || game.swing || hero.resting>0) return;
   const item=target?.kind?target:localAction(), inHand=ITEMS[input.tool];
+  if (item?.kind==="car") return useCar(item);
   if (goodToTake(inHand) && (!item || item.kind==="shore" && helpOf(inHand))) {
     if (!consume()) say(inHand.eat && hero.hunger>=100?"Not hungry":"You don't need that now");
     if (!held()) equip(game.selected);
@@ -166,7 +167,7 @@ let clicked=null;                        // a tree or rock you pressed on: work 
 function toolStarted() {                 // called by input.js
   lastCell="";
   clicked=null;
-  if (!playing || building()) return;
+  if (!playing || building() || game.hero.drives) return;
   readInput();
   const cx=toCell(input.aimX), cz=toCell(input.aimZ), hero=game.hero;
   if (nearestFoe(4.5)) return;
@@ -190,6 +191,7 @@ function aimTarget() {
 }
 function useTool() {                     // while it is held, so you can draw a row of walls
   if (!input.using || game.hero.resting>0 || !building()) return;
+  if (game.hero.drives) { if (lastCell!=="car") { lastCell="car"; say("Get out of the car first"); } return; }
   if (input.tool==="renovate") { if (lastCell!=="picked") { lastCell="picked"; pickPart(); } return; }
   const {cx,cz,side}=aimTarget(), cell=cx+","+cz+(side||"");
   if (cell===lastCell) return;
@@ -246,7 +248,7 @@ function frame(now) {
     leftOver+=dt;
     while (leftOver>=STEP) {
       leftOver-=STEP;
-      updateGame(STEP,{...input,shooting:!building() && (input.striking || (input.using && !clicked))});
+      updateGame(STEP,{...input,shooting:game.hero.drives?input.striking:!building() && (input.striking || (input.using && !clicked))});
       // Keep going on the tree you hold the button on.
       if (clicked && input.using && !game.swing && clicked.kind in SETTINGS.tools && !clicked.returnDay && game.hero.stamina>=SURVIVAL.swingCost) interact(clicked);
     }
@@ -274,7 +276,7 @@ function footsteps() {
 let knockedAt=-1e9;                       // when you were last told about somebody at the door
 function tellPlayer(event) {
   const {type,x,z,more}=event;
-  if (gunEvent(event) || careEvent(event)) return;
+  if (gunEvent(event) || careEvent(event) || carEvent(event)) return;
   const heard=blowSound(event);
   if (heard) playSound(...heard); else playSound(type==="door" && !more?"doorshut":type==="pound" && more.metal?"poundmetal":type,x,z);
   if (type==="pound") { beatenDoor(x,z); if (Math.random()<.4) playSound("groan",x,z); if (more.inside && more.first && performance.now()-knockedAt>15000) { knockedAt=performance.now(); say("Something is beating on the door"); } }
@@ -369,7 +371,7 @@ function drawBars(dt) {
   setBar("swingBar",game.swing?1-game.swing/swingTime():0);
   el("swing").hidden=!game.swing;
   const eats=goodToTake(inHand) && (!item || item.kind==="shore" && helpOf(inHand));
-  const action=eats?takeWord(inHand):item?.kind==="shore"?"Fill up":item?.kind==="tank" && tankFull(item)?"Take water":["gate","door","houseDoor","entry","siteDoor"].includes(item?.kind)?(item.open?"Close":"Open"):
+  const action=item?.kind==="car"?CAR_WORDS[item.part]:eats?takeWord(inHand):item?.kind==="shore"?"Fill up":item?.kind==="tank" && tankFull(item)?"Take water":["gate","door","houseDoor","entry","siteDoor"].includes(item?.kind)?(item.open?"Close":"Open"):
     item?.kind==="page"?"Read":item?.kind==="folk"?isTrader(item.who)?"Trade":"Talk":item?.slots && item.kind!=="pickup"?"Open":({bank:"Power",solarRack:"Power",conveyor:"Inspect",scopeDesk:"Research",cell12:"Inspect",rigBench:"Modify",tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",greenhouse:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",tower:hero.tower?"Climb down":"Climb up",bench:"Craft",find:"Take",hatch:"Go down",stairs:"Go up",generator:"Switch on",console:found(bunkerNow()?.note)?"Open door":"Read",card:"Take",cardDoor:bunkerNow() && bunkerState(bunkerNow().key).card?"Open":"Look",speaker:"Cut cable",cell:found("helmet")?"Fit helmet":"Look",cage:item?cageNeeds(item)||"Baited":"",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
       radioPost:waitingSignal() && game.radio.fixed?"Listen":"Radio",
       radio:!game.radio.fixed?(RADIO_PARTS.every(found)?"Fix":"Look"):waitingSignal()?"Listen":"Radio"})[item?.kind]||(item?trapNeeds(item)||"Salvage":"");
@@ -390,8 +392,9 @@ function drawBars(dt) {
   // The radio calls until you listen.
   if ((radioCall-=dt)<=0) { radioCall=5; if (waitingSignal() && far<30) playSound("call",...(game.base?[home.x,home.z]:RADIO)); }
   const weapon=inHand && (inHand.gun||inHand.throw||inHand.melee);
-  setText("attack",inHand?.gun?"Shoot":inHand?.throw?"Throw":weapon?"Attack":"Punch");
+  setText("attack",hero.drives?"Horn":inHand?.gun?"Shoot":inHand?.throw?"Throw":weapon?"Attack":"Punch");
   drawGunHud();
+  drawCarHud();
   messageTimer-=dt;
   if (messageTimer<=0) el("message").classList.remove("on");
 }
