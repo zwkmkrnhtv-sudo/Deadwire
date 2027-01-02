@@ -61,7 +61,7 @@ test("Solid trunks and rocks block walking until harvested",()=>{
 });
 
 if(!inBrowser) test("The map shows only what you have seen, one name for each place, and the big roads once you have a road map",()=>{
-  const vm=require("vm"), read=n=>require("fs").readFileSync(__dirname+"/"+n+".js","utf8"), context=vm.createContext({game,carsKnown,carRuns,SETTINGS,STANCE,SEEN,MAP,MAP_PINS,letters,placeAt,PLACES,HOUSES,SITES,ROADS,NOTHING,HEART,leads,flatX,shore,heartEdge,inHeart,countryAt,thicket,relief,
+  const vm=require("vm"), read=n=>require("fs").readFileSync(__dirname+"/"+n+".js","utf8"), context=vm.createContext({game,carsKnown,carRuns,SETTINGS,STANCE,SEEN,MAP,MAP_PINS,letters,placeAt,PLACES,HOUSES,SITES,ROADS,NOTHING,HEART,leads,leadWords,flatX,shore,heartEdge,inHeart,countryAt,thicket,relief,
     HOME,baseHouse,landOf,houseOf,homeName,planNow:()=>null,homeFacts:typeof homeFacts==="undefined"?id=>({at:game.homes[id]}):homeFacts,settlementOpen:()=>false,clean:t=>t,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1,requestAnimationFrame:()=>{},el:()=>null});
   vm.runInContext(read("radio")+"\n"+read("worldmap"),context);
   const show=code=>vm.runInContext(code,context);
@@ -1562,6 +1562,11 @@ test("An older save goes on at the first goal that isn't done",()=>{
 test("Site Nine calls when the first companion stands, and shows on the map",()=>{
   game.radio.fixed=game.radio.amp=true; game.radio.heard=["farm","town","twelve","echo12"]; game.decoded=true;
   expect(!waitingSignal(),"too early"); freeSeven(0,9); expect(waitingSignal()?.id==="nine","no call"); game.radio.heard.push("nine"); expect(leads().some(l=>l.id==="nine"),"no lead");
+});
+test("The radio and the map open whatever you have heard: every lead has words",()=>{
+  game.radio.fixed=true; game.radio.heard=SIGNALS.map(s=>s.id); game.supply={x:50,z:50,day:game.day}; game.drops.push({kind:"pickup",supply:true,x:50,z:50,slots:[]});
+  const all=leads(); expect(all.some(l=>l.id==="landing") && all.length>4,"too few"); for (const l of all) expect(leadWords(l)?.length>5,l.id+" says nothing");
+  game.radio.fixed=false; for (const l of leads()) expect(leadWords(l).length>5,l.id);
 });
 // Site Four: another plan, a key card, and a boss that is fed by loudspeakers.
 function goFour() {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.71.1: The radio opens again (Jan 2)
+
+- **Fixed: after the signal from Sill Landing the radio page didn't open any more,** and neither did the map's list of leads, until you had been there. This was in the game since 0.58. Found while testing the next version.
+- One new test: every lead has words, whatever you have heard.
+
 ## 0.71.0: A bolt thrower for the pickup (Jan 2)
 
 From ARSENAL.md: late armored pickups with mounted equipment that a companion works.
