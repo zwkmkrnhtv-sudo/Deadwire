@@ -351,9 +351,11 @@ body.driving #run, body.driving #sneak, body.driving #guns, body.driving #swing,
 
 /* Comfort: Settings, Comfort. saves.js sets these. */
 :root[data-words=big] :is(#content,#tabs,#cardBody) { zoom:var(--words); }
+/* The map keeps its size, so that a tap lands where the finger is in older browsers too */
+:root[data-words=big] .mapframe { zoom:calc(1/var(--words)); }
 :root[data-words=big] #message { font-size:calc(21px*var(--words)); } :root[data-words=big] #goal { font-size:calc(14px*var(--words)); max-width:min(78vw,540px); } :root[data-words=big] #goal b { font-size:calc(17px*var(--words)); } :root[data-words=big] #goal span { font-size:calc(13px*var(--words)); }
 :root[data-words=big] :is(#report,#task,#words div,#gains,#phase,#crewText) { font-size:calc(15px*var(--words)); }
-@media (max-width:560px) { :root[data-words=big] :is(#content,#tabs,#cardBody) { zoom:1.12; } }
+@media (max-width:560px) { :root[data-words=big] :is(#content,#tabs,#cardBody) { zoom:1.12; } :root[data-words=big] .mapframe { zoom:.893; } }
 :root[data-hues=blue] { --good:#7cc4ff; --fine:#4f9fe0; --bad:#ffc531; }
 :root[data-plain=on] { --ink:#ffffff; --soft:#dfe3dd; --line:#9aa3a0; --panel:#050607; --raise:#1b2021; --tile:#0e1112; --dark:#000000f5; }
 :root[data-plain=on] :is(#goal,#clock,#message.on,#hordeBox,#report,#task:not(:empty)) { background:#000000d9; text-shadow:none; }
