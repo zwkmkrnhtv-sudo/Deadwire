@@ -170,6 +170,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] Traps: stakes, barbed wire, jaw trap, swinging log, fire trench, leaf trap
 - [x] The radio, its leads, a farm and a town (never tried on a real phone yet)
 - [x] The first military bunker with a boss whose power you take home (Site Nine and the Ram), after the Warden at Site Twelve
+- [x] Towns that look left alone for months: weeds, creepers, leaves, streaks of rust, worn floors (0.78)
 - [x] A boss that leads the big hordes, with a shield, four moves and its own reward: the Drover (0.77)
 - [x] Boss attacks you read from movement and sound, without red marks; marks as an option (0.69)
 - [x] A military base with a reason to come back: Fort Callow, its armory, night goggles and supply flights (0.73)

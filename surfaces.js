@@ -143,6 +143,15 @@ const SHEET_RUST=`
         float run=texture(surfaceMap,vec3(across*.37+.13,along*.03+.4,3.)).r, thread=texture(surfaceMap,vec3(across*1.9,along*.085,3.)).r, patchy=texture(surfaceMap,vec3(vWorld.xz*.05+vWorld.y*.06,3.)).r;
         rubbed=clamp(smoothstep(RUST_FROM,RUST_FULL,run*.42+thread*.24+patchy*.34)*(.45+1.1*grain.r)+rubbed*.16,0.,1.);
       }`.replace("RUST_FROM",".43").replace("RUST_FULL",".6");
+// Floors people worked on: big soft patches where water stood, tracks, and here and there oil that went into the concrete.
+const WORN_FLOOR=`
+        if(flatUp>.5 && (layer==4. || layer==1. || layer<.5 && vUp<.4)) {
+          float stood=texture(surfaceMap,vec3(vWorld.xz*.043+.31,3.)).r*.62+texture(surfaceMap,vec3(vWorld.zx*.17+.12,3.)).r*.38, spot=texture(surfaceMap,vec3(vWorld.xz*.12+.71,3.)).r*.7+grain.r*.3, trod=texture(surfaceMap,vec3(vWorld.x*.6,vWorld.z*.05,4.)).r;
+          float much=layer==4.?1.:layer<.5?.8:.5;
+          base*=mix(vec3(1.),vec3(.6,.57,.52),much*smoothstep(.45,.58,stood));
+          base*=1.-.16*much*smoothstep(.42,.6,trod);
+          if(layer!=1.) base=mix(base,base*vec3(.34,.32,.3),.75*smoothstep(.535,.6,spot));
+        }`;
 const GRIME=`
       vec4 run=texture(surfaceMap,vec3((vWorld.x+vWorld.z*.83)*.37,vWorld.y*.06,4.));
       float dirty=clamp(smoothstep(.47,.68,run.r)*.75+smoothstep(.12,.75,broad.a)*.7,0.,1.);
@@ -293,6 +302,7 @@ function surfaceMaterial(level,tall,road="") {
         vec3 facet=cross(dFdx(vWorld),dFdy(vWorld)); float flatUp=smoothstep(.55,.95,abs(facet.y)/max(length(facet),1e-9));
         float film=broad.a;
         base=mix(base,vec3(.125,.108,.082)*(.7+.6*grain.r),flatUp*(.10+.42*smoothstep(.15,.75,film))*(layer==2.||layer==6.?1.:.45));
+        ${WORN_FLOOR}
       }`}
       ${tall?GRIME:road?roadDirt(road==="street"):""}
       diffuseColor.rgb=base;`)

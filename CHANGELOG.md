@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.78.0: Overgrown (Jan 2)
+
+Graphics: the towns look like nobody has looked after them for months.
+- **Weeds** grow over the edges of the pavements, out of the kerbs and along the foot of the walls, thick in some stretches and thin in others. Where you live, somebody weeds.
+- **Creepers** climb up some of the houses from the ground.
+- **Leaves** lie in the gutters, where the rain washed them.
+- **Tin roofs and walls** rust in long streaks where the water runs, and no two sheets look the same. Before, the same few spots came back on every one.
+- **Floors** in halls, shops and the clinic have stains and worn patches instead of one clean color.
+- **Ploughed fields** are crumbly ridges of earth now.
+- Nothing here changes a rule, and it is off at low graphics. Walking through a town costs as much as before.
+
 ## 0.77.0: The Drover (Jan 2)
 
 From the list in DIRECTION.md: another boss, and big hordes that change as you go on.
