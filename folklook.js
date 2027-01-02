@@ -104,7 +104,7 @@ function animateFolk(who,dt,time) {
     holdTool("repair",mixPose(ready,struck,(strokeCurve(share)+1)/2),true,pose);
   } else if (tool && !sitting && act!=="tend" && act!=="warm" && act!=="cower" && act!=="yield") {
     shown=tool; gripping.L=gripping.R=false;
-    let shape=tool==="bow"?mixPose(HOLD.bowLow,HOLD.bow,pose.aim):ITEMS[tool]?.gun?mixPose(HOLD.gunLow,HOLD.gun,pose.aim):tool==="spear"?HOLD.spear:tool==="blade"?HOLD.one:mixPose(HOLD.shoulder,HOLD.low,smoother(clamp01(run*2)));
+    let shape=tool==="bow"?mixPose(HOLD.bowLow,HOLD.bow,pose.aim):SMALL_GUNS.has(tool)?mixPose(HOLD.pistolLow,HOLD.pistol,pose.aim):ITEMS[tool]?.gun?mixPose(HOLD.gunLow,HOLD.gun,pose.aim):tool==="spear"?HOLD.spear:tool==="blade"?HOLD.one:mixPose(HOLD.shoulder,HOLD.low,smoother(clamp01(run*2)));
     if (blow && BLOW_FOR[tool]) { const [ready,struck]=BLOWS[BLOW_FOR[tool]]; shape=mixPose(shape,mixPose(ready,struck,(strokeCurve(blow)+1)/2),Math.min(1,blow*7,(1-blow)*4+.1)); }
     pose.draw=tool==="bow"?pose.aim*(who.wait>0?.2:1):0;
     holdTool(tool,shape,ONE_HAND.has(tool) || !blow && !ITEMS[tool]?.gun,pose);
