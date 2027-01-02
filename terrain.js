@@ -110,19 +110,24 @@ for(const line of ROADS) if(line.kind==="main") line.path.forEach((spot,k)=>{
 // Half as wide as the black part. A street in a town is made of its own pieces, see streets.js.
 const ASPHALT=3.5;
 const sideOf=(line,k)=>{ const p=line.path, a=p[Math.max(0,k-1)], b=p[Math.min(p.length-1,k+1)], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1; return [-dz/l,dx/l]; };
+const inStreet=(x,z)=>placesNear(x,z).some(key=>PLACES[key].streets?.some(([a,b,w,d])=>Math.abs(x-a)<w && Math.abs(z-b)<d));
 function asphaltOf(a,b) {
   const list=asphaltBy.get(tileKey(a,b));
   if(!list) return null;
   const pos=[], nor=[], col=[], surf=[], edge=[];
   const corner=(x,z,lift,c)=>{ const n=slope(x,z); pos.push(x,landHeight(x,z)+lift,z); nor.push(n.x,n.y,n.z); col.push(c[0],c[1],c[2]); surf.push(x/2.4,z/2.4,STONY); edge.push(...WHITE_EDGE); };
   const quad=(p,q,r,s,lift,c)=>{ for(const [x,z] of [p,q,r,r,q,s]) corner(x,z,lift,c); };
+  // Color runs from one long side to the other, so that dirt lies along the edge of the road and not in a stripe.
+  const fade=(p,q,r,s,lift,c,e)=>{ corner(...p,lift,c); corner(...q,lift,e); corner(...r,lift,c); corner(...r,lift,c); corner(...q,lift,e); corner(...s,lift,e); };
   for(const [line,k] of list) {
-    const p=line.path[k], q=line.path[k+1], sp=sideOf(line,k), sq=sideOf(line,k+1), cuts=2, across=4;
+    const p=line.path[k], q=line.path[k+1];
+    if(inStreet(p[0],p[1]) && inStreet(q[0],q[1])) continue;      // the town's own street lies there
+    const sp=sideOf(line,k), sq=sideOf(line,k+1), cuts=3, across=4;
     const spot=(t,u)=>{ const x=p[0]+(q[0]-p[0])*t, z=p[1]+(q[1]-p[1])*t, sx=sp[0]+(sq[0]-sp[0])*t, sz=sp[1]+(sq[1]-sp[1])*t; return [x+sx*u,z+sz*u]; };
     for(let i=0;i<cuts;i++) for(let j=0;j<across;j++) {
-      const t=i/cuts, t2=(i+1)/cuts, ragged=(tt,side)=>side*(ASPHALT+.2*(hash(k*cuts+Math.round(tt*cuts),side+7)-.5)), u=j?j/across*2*ASPHALT-ASPHALT:0, u2=j===across-1?0:(j+1)/across*2*ASPHALT-ASPHALT;
-      const A=j?u:ragged(t,-1), B=j===across-1?ragged(t,1):u2, C=j?u:ragged(t2,-1), D=j===across-1?ragged(t2,1):u2, dull=.066+.012*hash(k,9)+.006*(j%3===0?0:1);
-      quad(spot(t,A),spot(t,B),spot(t2,C),spot(t2,D),.06,[dull,dull*.99,dull*.94]);
+      const t=i/cuts, t2=(i+1)/cuts, ragged=(tt,side)=>side*(ASPHALT-.08+.5*(hash(k*cuts+Math.round(tt*cuts),side+7)-.5)), u=j?j/across*2*ASPHALT-ASPHALT:0, u2=j===across-1?0:(j+1)/across*2*ASPHALT-ASPHALT;
+      const A=j?u:ragged(t,-1), B=j===across-1?ragged(t,1):u2, C=j?u:ragged(t2,-1), D=j===across-1?ragged(t2,1):u2, dull=.056+.008*hash(k>>2,9), mid=[dull,dull*.98,dull*.91], rim=[.060,.050,.036];
+      fade(spot(t,A),spot(t,B),spot(t2,C),spot(t2,D),.06,j?mid:rim,j===across-1?rim:mid);
     }
     const paint=.16+.06*hash(k,3), white=[paint,paint*.97,paint*.82];
     if(k%3===1 && hash(k,11)>.15) quad(spot(.0,-.07),spot(.0,.07),spot(.9,-.07),spot(.9,.07),.072,white);

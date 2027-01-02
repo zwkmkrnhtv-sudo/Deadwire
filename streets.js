@@ -111,3 +111,8 @@ Object.assign(FLORA,{
   kerbGrass:()=>growRing(21,{cell:LEAF.reeds,count:5,long:.55,wide:.3,rise:.8,color:0x6a7048,bend:.3}),
 });
 Object.assign(PROP_SHADOW,{carB:[1.1,2.3],carC:[1.1,2.3],policeCar:[1.1,2.3],van:[1.2,2.8],ambulance:[1.2,2.8],dumpster:[1.1,.7],shedOld:[1.5,1.2],woodpile:[1.3,.6],picnic:[1.1,.9],barrels:[.7,.6],planter:[1,.4],pallets:[.65,.65]});
+// The broken edge of a street that just stops: slabs that came loose, crumbs, and the bed of stones under it.
+MODELS.streetEnd=[...repeat(19,i=>{ const k=rolled(i,61), x=i*.41-3.7+wobble(i,.12); return cement([0x4e4e4a,0x484844,0x55544f][i%3],.42+.5*rolled(i,62),.085,.35+.75*k,x,.0-.035*k,.1+.42*k,7*k+wobble(i,3),wobble(i*3,24),wobble(i+2,4)); }),
+  ...repeat(11,i=>cement([0x4e4e4a,0x45443f][i%2],.26+.25*rolled(i,64),.08,.22+.25*rolled(i,65),wobble(i*5,3.7),.02,.85+.75*rolled(i,66),wobble(i,9),i*47,wobble(i+4,8))),
+  ...sides.flatMap(s=>repeat(3,i=>cement([0x75736a,0x6d6b63,0x716d63][i],.7+.3*rolled(i,67),.12,.5+.3*rolled(i,68),s*(4.1+i*.62),.03-.02*i,.12+.2*i,8+wobble(i,4),s*(8+i*13),wobble(i+s,5)))),
+  ...repeat(34,i=>["rockS",[0x6d6b62,0x57554f,0x7b776b][i%3],[.1+.12*rolled(i,70),.08,.1+.1*rolled(i,71)],[wobble(i*7+1,5),.02,.3+1.5*rolled(i,72)*rolled(i,73)],[0,i*50,0],"stone"])];
