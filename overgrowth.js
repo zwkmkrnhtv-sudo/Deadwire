@@ -38,6 +38,16 @@ function wildStreets(key) {
       if (wildRoll(qx,qz,10)<wild*.1) put(a,s*(wide-1.56)*wildRoll(i,s,11),"edgeMat",.35+.4*wildRoll(i,s,12),.8);      // and in the cracks of the road
     }
   });
+  // Where a street just stops, its edge has broken off, and grass comes in over it.
+  all.forEach(([x,z,w,d],n)=>{
+    const flat=w>d, half=flat?w:d, wide=flat?d:w;
+    for (const s of [-1,1]) {
+      const spot=(along,side)=>flat?[x+s*(half+along),z+side]:[x+side,z+s*(half+along)], [ex,ez]=spot(1.5,0), r=roadNear(ex,ez);
+      if (all.some(([a,b,c,e],m)=>m!==n && Math.abs(ex-a)<c && Math.abs(ez-b)<e) || (r && r.d<ROAD_KINDS[r.line.kind].half+1.5) || siteInside(ex,ez)) continue;
+      spots.push(["streetEnd",...spot(0,0),flat?s*Math.PI/2:s>0?0:Math.PI,1,1]);
+      for (let i=0;i<46;i++) { const u=(wildRoll(i,n+s,60)*2-1)*(wide+.3), deep=.9-2.6*Math.pow(wildRoll(i,n+s,61),1.5)*(.5+wildness(ex+u,ez)*.5), [px,pz]=spot(deep,u); spots.push([["edgeMat","edgeDry","edgeGreen"][i%3],px,pz,i*2.4,.6+.7*wildRoll(i,n+s,62),.8]); }
+    }
+  });
   wildSpots.set(key,spots); return spots;
 }
 // Along the outer walls of a building, but never in front of its doors.

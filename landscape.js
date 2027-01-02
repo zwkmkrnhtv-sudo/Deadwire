@@ -64,7 +64,7 @@ const bareSpot=(x,z,dry,fine)=>deadGrass(x,z,dry)*step01(.52,.72,worldNoise(x/3.
 
 // Beyond the heartland each country has its own soil, and water and wide roads leave their mark.
 function wildSoil(x,z,n1,n2,n3,site,path,tended) {
-  const l=countryAt(x,z), get=k=>blendOf(l,c=>c.soil[k]), water=shore(x,z), r=roadNear(x,z), wide=r && r.line.kind!=="track"?r.d-r.line.half:99;
+  const l=countryAt(x,z), get=k=>blendOf(l,c=>c.soil[k]), water=shore(x,z), r=roadNear(x,z), wide=r && r.line.kind!=="track"?r.d-ROAD_KINDS[r.line.kind].half:99;
   const wood=step01(-.05,.3,thicket(x,z)+(n1-.5)*.3)*(.35+.65*blendOf(l,c=>c.woods[0])), earth=get("dirt"), rocky=get("gravel");
   // A track has two ruts, a gravel road is open all the way, asphalt has a rough edge.
   const rut=step01(2.6,1.15,path+(n1-.5)*1.5)*(.42+.62*step01(.1,.75,path)+(n2-.5)*.55), open=step01(.9,-.5,wide+(n1-.5)*1.6)*(r?.line.kind==="main"?1:.72+.3*n2+.22*step01(.35,.05,Math.abs(Math.abs(wide+2.7)-1.15)));
@@ -147,7 +147,7 @@ function slope(x,z) {
 // ---------- Drawing many of one thing at once ----------
 
 const batches=new Map(), transform=new THREE.Object3D();
-const NO_SHADOW=new Set(["creeper","gutterLeaves","wallWeed","edgeGreen","edgeDry","edgeMat","redBerries","mushrooms","rig","frameRig","rockWeeds","streetPapers","pathStone","kerbWeed","kerbGrass","cones","gardenBed","pumpkins","heath","bikeDown","cartDown","luggage","picketDown","tyres","contact","contactBox","lightPool","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassMid","grassLow","bloom","ivy","windowGlow","lampGlow","ripe","pitMouth","pitWalls","pitCover","pitRim"]);
+const NO_SHADOW=new Set(["streetEnd","creeper","gutterLeaves","wallWeed","edgeGreen","edgeDry","edgeMat","redBerries","mushrooms","rig","frameRig","rockWeeds","streetPapers","pathStone","kerbWeed","kerbGrass","cones","gardenBed","pumpkins","heath","bikeDown","cartDown","luggage","picketDown","tyres","contact","contactBox","lightPool","halo","flash","flame","warmth","bullet","litter","fallen","pebbles","brickbits","twig","grass","grassMid","grassLow","bloom","ivy","windowGlow","lampGlow","ripe","pitMouth","pitWalls","pitCover","pitRim"]);
 function batchFor(kind,room=128) {
   let batch=batches.get(kind);
   if(!batch) {

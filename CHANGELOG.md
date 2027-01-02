@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.81.0: Roads (Jan 2)
+
+- **Gravel roads are made of gravel.** Since 0.49 they were drawn as two dirt ruts with grass in between, because their width was read from the wrong place. Main roads have a gravel shoulder again.
+- **Streets and roads meet.** In Millbrook there was a strip of grass between the two. The asphalt of both has one color now, with dirt along its edges.
+- **Where a street just stops,** its edge is broken, with loose slabs and grass growing in.
+- New tests: every street reaches its road; random worlds are played for a while and then checked for lost items, impossible numbers and saves that change when they are loaded (231 worlds, nothing found).
+
 ## 0.80.0: Lived in (Jan 2)
 
 Graphics: your base looks like somebody built it by hand and lives there.
