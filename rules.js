@@ -563,7 +563,7 @@ function updateCrew(dt) {
     const goal=c.order==="Home"?HOME:c.order==="Follow"?game.hero:c.anchor;
     c.task=c.condition>0?c.order:"Needs service · movement only";
     if(c.condition>0 && c.wait<=0 && ["Guard","Follow"].includes(c.order)) {
-      const radius=c.order==="Guard"?(c.modules.includes("sensor")?9:6):3;
+      const radius=(c.order==="Guard"?(c.modules.includes("sensor")?9:6):3)*(prowls(c)?PROWL.sees:1);
       echoReady(c,dt);
       if(ramReady(c,goal,dt)) continue;
       const foe=raidersNear.find(z=>standingFolk(z) && gap(z,goal)<radius && gap(z,c)<radius && sameRoom(c,z)) || game.zombies.find(z=>z.hp>0 && z.rising<=0 && z.does!=="sleep" && gap(z,goal)<radius && gap(z,c)<radius && sameRoom(c,z));
@@ -572,7 +572,7 @@ function updateCrew(dt) {
         if(crewWalk(c,foe,dt,1.6)) {
           const dx=foe.x-c.x, dz=foe.z-c.z, far=Math.hypot(dx,dz)||1;
           markBlow(foe,dx/far,dz/far,c.kind==="big"?2:.7,"fist"); if (!foe.boss) shove(foe,dx/far,dz/far,.18); foe.flinch=.16; unbalance(foe,c.kind==="big"?1.6:.5);
-          if (foe.model) hurtFolk(foe,CREW.damage+Math.min(8,Math.floor(c.xp/5)),"hero"); else hurtZombie(foe,CREW.damage+Math.min(8,Math.floor(c.xp/5)));
+          if (foe.model) hurtFolk(foe,CREW.damage+Math.min(8,Math.floor(c.xp/5)),"hero"); else hurtZombie(foe,firstBlow(c,foe,CREW.damage+Math.min(8,Math.floor(c.xp/5))));
           c.condition=Math.max(0,c.condition-(c.modules.includes("frame")?1:2));
           c.wait=1; c.xp++;
           game.zombies=game.zombies.filter(z=>z.hp>0);

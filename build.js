@@ -396,7 +396,7 @@ function contain() {
   return true;
 }
 const subjects=()=>[...pods().filter(p=>p.subject).map(p=>p.subject),...game.crew];
-const paceOf=c=>c.modules.includes("drive")?CREW.fast:CREW.pace;
+const paceOf=c=>(c.modules.includes("drive")?CREW.fast:CREW.pace)*(prowls(c)?PROWL.quick:1);
 const workTime=c=>CREW.workTime*(c.modules.includes("grip")?.6:1);
 const loadOf=c=>Object.values(c.cargo).reduce((a,b)=>a+b,0);
 const limitOf=c=>c.modules.includes("cargo")?CREW.expanded:CREW.capacity;

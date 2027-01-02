@@ -13,6 +13,7 @@ const TECHS = {
   Cage:{name:"Cage trap",branch:"Zombie research",about:"Build a trap that catches one alive for your lab, day or night.",find:"notes",needs:["Containment"],cost:{scrap:20,ore:6}},
   Ram:{name:"The Ram's power",branch:"Zombie research",about:"A companion with this runs right through a group.",find:"ramcoil",needs:["Control"],cost:{scrap:30,ore:10,circuit:1}},
   Howl:{name:"The Howler's voice",branch:"Zombie research",about:"A companion with this shouts, and every zombie near it stands still for a moment.",find:"voicebox",needs:["Control"],cost:{scrap:30,steel:4,circuit:2}},
+  Night:{name:"The Lurker's lenses",branch:"Zombie research",about:"A companion with these hunts in the dark: at night, in cellars and under the ground.",find:"lenses",needs:["Control"],cost:{scrap:30,steel:4,circuit:3}},
   Survival:{ name:"Field training", branch:"Survival", about:"Harvest 30% faster.", cost:{scrap:5} },
   Distance:{ name:"Long distance", branch:"Survival", about:"Running takes a third less stamina.", find:"runner", needs:["Survival"], cost:{cloth:4,rope:1,papers:1} },
   Surgery:{ name:"Field surgery", branch:"Survival", about:"Bandages and kits heal half as much again.", find:"medic", needs:["Survival"], cost:{bandage:3,cleaner:2,papers:1} },
@@ -59,7 +60,8 @@ const RIGS={
   hauler:{name:"Carrier harness",need:"Worker",cost:{rope:1,bolts:4,cloth:2},about:"Brings goods to machines and stores, and takes finished goods back"},
   grip:{name:"Tool arm",need:"Worker",cost:{motor:1,bolts:4,sheet:1},about:"Gathers and farms almost twice as fast"},
   ram:{name:"The Ram's power",need:"Ram",cost:{scrap:15,circuit:2},about:"Runs through a whole group"},
-  howl:{name:"The Howler's voice",need:"Howl",cost:{scrap:15,circuit:2},about:"Its shout makes a group stand still"}
+  howl:{name:"The Howler's voice",need:"Howl",cost:{scrap:15,circuit:2},about:"Its shout makes a group stand still"},
+  night:{name:"The Lurker's lenses",need:"Night",cost:{scrap:12,glass:2,circuit:2},about:"In the dark it's faster, sees further, and its first blow on each of them counts three times"}
 };
 const CREW={hurry:1.6, lost:38, joins:25, aside:3.4, slots:5,reach:5,pace:4,fast:6,capacity:40,expanded:100,
   workRadius:12,workTime:2,damage:18,service:{scrap:3},scan:.4};

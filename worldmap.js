@@ -83,7 +83,7 @@ function roadLines(k) {
 // Towns have one name, though some are made of several places.
 const TOWNS=Object.values(Object.entries(PLACES).reduce((all,[key,p])=>{ const t=all[p.town||p.level||key]||={name:p.town||(PLACES[p.level]||p).name,parts:[]}; t.parts.push(p); return all; },{}))
   .map(t=>({...t,x:t.parts.reduce((s,p)=>s+p.x,0)/t.parts.length,top:Math.min(...t.parts.map(p=>p.z-p.b)),z:t.parts.reduce((s,p)=>s+p.z,0)/t.parts.length,big:t.parts.some(p=>(p.ground||"town")!=="farm" && p.a*p.b>1600)}));
-const townKnown=t=>t.parts.some(p=>game.visited[p.name])?2:found("roadmap") && t.big && !t.parts.some(p=>["nine","four"].some(k=>PLACES[k]===p))?1:0;
+const townKnown=t=>t.parts.some(p=>game.visited[p.name])?2:found("roadmap") && t.big && !t.parts.some(p=>["nine","four","thirty"].some(k=>PLACES[k]===p))?1:0;
 // The name of a country stands in the middle of what you have seen of it.
 let namesDrawn={size:-1};
 function countryNames() {

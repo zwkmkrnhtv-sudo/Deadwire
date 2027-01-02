@@ -7,6 +7,7 @@
 //   # wall   . floor   E the stairs up   p pillar   v an air shaft the infected climb out of
 //   D blast door, opens with the power   L the lower door, opened from the desk   k generator   n the desk
 //   s the cell of the one that listens   g its glass   b where the boss sleeps   T glass tank   B bunk   t table
+//   F a floodlight   x a breaker that feeds the floodlights
 //   C a door that needs the key card   c the table the card lies on   S loudspeakers   R a rack of radio gear   m a machine: coils in the hall, computers in the laboratory
 // note: what lies on the desk. leaves: what the boss leaves behind, and how far from its place.
 const BUNKERS = {
@@ -79,6 +80,46 @@ const BUNKERS = {
     infected:[["guard",10,21],["walker",13,24],["walker",8,23],["guard",19,20],["walker",21,22],["runner",18,25],["walker",3,25],["guard",19,27],["walker",3,20],
       ["guard",10,15],["walker",12,17],["runner",3,15],["walker",6,17],["guard",19,15],["walker",16,17]],
     nodes:[["footlocker",17,20],["footlocker",21,20],["footlocker",21,25],["medbox",1,27],["cupboard",3,27],["cache",1,23],["cache",5,20],["desk",1,14],["cache",7,17],["desk",21,14],["medbox",15,14],["footlocker",21,17]] },
+  // dark: the power only brings the tanks and a few red lamps back.
+  thirty:{ name:"Site Thirty", place:"thirty", door:[-20,741.5], page:-28, z:728, boss:"lurker", note:"nightlog", leaves:[["lenses",0]], dark:true,
+    props:[["darkBed",3.4,5.2,90],["darkBed",3.4,8.6,86],["darkBed",18.6,5,-90],["darkBed",18.6,8.4,-97],["darkScreen",3.7,6.9,4],["darkScreen",18.2,6.7,-7],["darkCart",5.2,7.4,20],["darkCart",16.9,9.3,-60],["darkLampDown",8.6,2.6,0],["darkLampDown",14.2,11.2,140],["darkLampDown",13.8,5.9,70],["darkBed",18.6,10.7,-88],
+      ["nineGurney",7.6,14.5,84],["darkCart",14.3,18.3,10],["darkScreen",10,14.2,0],["darkBed",2,14.6,90],["darkBed",20,17.6,0],["darkLampDown",9.4,24.4,40],["nineGurney",13.4,20.6,15]],
+    plan:[
+      "#######################",
+      "#####v...........v#####",
+      "####F.............F####",
+      "###.................###",
+      "###...T....T....T...###",
+      "###.................###",
+      "###.................###",
+      "###........b........###",
+      "###.................###",
+      "###.................###",
+      "###...T....T....T...###",
+      "###.................###",
+      "####F.............F####",
+      "###########L###########",
+      "#.....#.........#.....#",
+      "#.x...#..T...T..#...x.#",
+      "#..........n..........#",
+      "#.....#..T...T..#.....#",
+      "#..m..#.........#..m..#",
+      "###########D###########",
+      "#.....#.........#.....#",
+      "#.B.B.#.........#..k..#",
+      "#...............#.....#",
+      "#.B.B.#.........C.....#",
+      "#.....#.........#.....#",
+      "#######.........#######",
+      "#..x..#.........#..c..#",
+      "#.....................#",
+      "#.....#.........#.....#",
+      "#######....E....#######",
+      "#######################",
+    ],
+    infected:[["walker",9,24],["runner",13,22],["walker",3,22],["guard",14,26],["walker",4,27],["walker",18,27],["runner",20,24],["walker",18,22],["walker",8,20],
+      ["guard",11,18],["runner",8,16],["walker",14,16],["walker",3,17],["runner",5,14],["walker",19,14],["guard",18,16]],
+    nodes:[["footlocker",1,20],["footlocker",3,20],["footlocker",5,24],["medbox",1,28],["cupboard",5,28],["cache",17,20],["cache",21,24],["cupboard",17,28],["medbox",1,14],["desk",5,18],["cache",21,14],["medbox",17,14],["desk",17,18],["footlocker",7,28],["cache",15,14]] },
 };
 for (const key in BUNKERS) {
   const b=BUNKERS[key];
@@ -107,20 +148,20 @@ function surfaceSpot(who=game.hero) {
 // What the boss leaves behind lies where it slept.
 for (const b of Object.values(BUNKERS)) for (const [key,off] of b.leaves) { const [x,z]=b.spots.b[0]; Object.assign(FINDS[key],{x:x+off,z}); }
 
-const SOLID_LETTERS="#pTkntBScRm";
+const SOLID_LETTERS="#pTkntBScRmFx";
 function closedAt(b,letter) {
   if (SOLID_LETTERS.includes(letter)) return true;
   const s=bunkerState(b.key);
   return letter==="D"?!s.power:letter==="L"?!s.lower || s.boss==="awake":letter==="g"?s.cell!=="open":letter==="C"?!s.open:false;
 }
-const PROP_SIZE={nineClamp:.4,nineDummy:.35,nineFlood:.15,nineGurney:.6};
+const PROP_SIZE={nineClamp:.4,nineDummy:.35,nineFlood:.15,nineGurney:.6,darkBed:.75,darkCart:.4};
 // A prop stops you only while you walk toward it, so nobody can get stuck in one.
 function propAhead(x,z,fromX,fromZ) {
   const b=isUnder(x)?bunkerAt(x):null;
   return !!b?.props?.some(([name,i,j])=>{ const r=PROP_SIZE[name], px=b.left+i*2+1, pz=b.top+j*2+1, d=Math.hypot(x-px,z-pz); return r && d<r+.4 && d<Math.hypot(fromX-px,fromZ-pz); });
 }
 // Half as wide as the thing in a cell: a pillar is thinner than its square.
-const BLOCK_SIZE={m:.82,p:.75,T:.8,k:.9,n:.85,t:.8,B:.85,S:.8,c:.7,R:.8};
+const BLOCK_SIZE={m:.82,p:.75,T:.8,k:.9,n:.85,t:.8,B:.85,S:.8,c:.7,R:.8,F:.5,x:.5};
 function bunkerWall(b,x,z,radius=0) {
   const [a1,b1]=cellIn(b,x-radius,z-radius), [a2,b2]=cellIn(b,x+radius,z+radius);
   for (let i=a1;i<=a2;i++) for (let j=b1;j<=b2;j++) {
@@ -233,6 +274,8 @@ function bunkerAction() {
   if (!s.card && (at=near("c",2.3))) return {kind:"card",...at};
   if (!s.open && (at=near("C",2.4))) return {kind:"cardDoor",...at};
   if (s.boss==="awake" && (at=b.spots.S?.find(([x,z,i,j])=>!cutAt(s,i,j) && Math.hypot(hero.x-x,hero.z-z)<2.5))) return {kind:"speaker",x:at[0],z:at[1],i:at[2],j:at[3]};
+  if (s.boss==="awake" && (at=floodsOf(b).find(f=>Math.hypot(hero.x-f.x,hero.z-f.z)<2.5 && floodNow(bossNow(),f)<=0))) return {kind:"flood",x:at.x,z:at.z,key:at.key};
+  if (at=b.spots.x?.find(([x,z,i,j])=>!s.on?.includes(i+","+j) && Math.hypot(hero.x-x,hero.z-z)<2.3)) return {kind:"breaker",x:at[0],z:at[1],key:at[2]+","+at[3]};
   if (at=near("n",2.5)) return found(b.note) && s.lower?null:{kind:"console",...at};
   if (s.cell!=="open" && (at=near("g",2.6))) return {kind:"cell",...at};
   return null;
@@ -253,6 +296,7 @@ function useBunker(item) {
   if (item.kind==="console") {
     if (!found(b.note)) { takeFind(b.note); return b.note; }
     if (s.lower) return "";
+    if (breakersLeft(b)) return "breakers"+breakersLeft(b);
     s.lower=true;
     happened("lower",...b.spots.L[0]);
     return "lower";
@@ -265,6 +309,13 @@ function useBunker(item) {
     return "carddoor";
   }
   if (item.kind==="speaker") { cutSpeaker(b,item); return ""; }
+  if (item.kind==="flood") return useFlood(b,item.key);
+  if (item.kind==="breaker") {
+    if (!s.power) return "nocurrent";
+    (s.on||=[]).push(item.key);
+    happened("breaker",item.x,item.z,breakersLeft(b));
+    return "breakerson"+breakersLeft(b);
+  }
   if (item.kind==="cell") {
     if (!found("helmet")) return "nohelmet";
     s.cell="open";

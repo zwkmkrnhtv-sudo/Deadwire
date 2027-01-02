@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.72.0: The dark laboratory (Jan 2)
+
+Next on the long-term list in DIRECTION.md: dark laboratories and more bosses.
+- **Site Thirty,** the third bunker, under an old observatory on the Sorrel Downs, far in the south. The radio tells you about it once you have the Howler's voice and have listened again.
+- **It is really dark down there.** The generator only brings the tanks and a few red lamps back. Take a headlamp, or a light on your gun.
+- **Three breakers** have to be on before the lower door opens. One is by the stairs, two are in the laboratory.
+- **A new boss: the Lurker.** Somebody built night lenses into its eyes. In the dark your blows hardly find it, and a headlamp on it helps a little.
+- **Four floodlights stand around its hall.** Turn one on and get it to come to you through the light: it stands there blind, and every blow counts double. Each lamp burns ten seconds, then it has to cool.
+- **It learns.** Each time it is blind for a little less long. Sometimes it goes around the light and smashes the lamp instead.
+- **Four attacks you can read:** claws from left and right, a dash in a straight line after it crouches and its eyes close to slits, a climb to the ceiling where only falling grit and scratching tell you where it is, and the blow that puts a lamp out. It never drops into the light.
+- **Its power for a companion:** the Lurker's lenses. In the dark it walks faster, sees further, and its first blow on each of the infected counts three times.
+- Beds with straps, torn screens, fallen lamps, 23 new things to search above and below, an observatory with a dome, two new radio signals and nine new goals. Worlds that were already through the goals get the new ones.
+- Seven new tests.
+
 ## 0.71.1: The radio opens again (Jan 2)
 
 - **Fixed: after the signal from Sill Landing the radio page didn't open any more,** and neither did the map's list of leads, until you had been there. This was in the game since 0.58. Found while testing the next version.

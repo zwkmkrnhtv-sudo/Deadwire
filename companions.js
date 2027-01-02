@@ -163,6 +163,7 @@ function animateFriend(f,dt,time,helmet=true) {
   if (!(f.down>0)) wearKit(f,rootM);
   if (f.modules?.includes("ram")) { strapOn("ramKit",rootM,B.head); strapOn("ramKitBack",rootM,B.chest); strapOn("ramKitLight",rootM,B.chest); }
   if (f.modules?.includes("howl")) { strapOn("howlKit",rootM,B.head); strapOn("howlKitBack",rootM,B.chest); strapOn("howlKitLight",rootM,B.chest); }
+  if (f.modules?.includes("night")) { strapOn("nightKit",rootM,B.head); if (isDark(f) && f.condition>0) strapOn("nightKitLight",rootM,B.head); }
 }
 function drawCrew(hero,far,dt,time) {
   game.crew.forEach((c,i)=>{

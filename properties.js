@@ -10,7 +10,7 @@ const PROTECTED=new Set(["relayVault"]);          // the story needs these as th
 
 // What each part of the heartland is good for. Beyond it the countries in atlas.js say it themselves. The first one that fits counts. No type: nobody can settle there.
 const REGIONS=[
-  { name:"Military ground", at:(x,z)=>["nine","four"].some(p=>outside(PLACES[p],x,z)<8) || Math.hypot(x+118,z-112)<18 },
+  { name:"Military ground", at:(x,z)=>["nine","four","thirty"].some(p=>outside(PLACES[p],x,z)<8) || Math.hypot(x+118,z-112)<18 },
   { name:"Millbrook", type:"Residential neighborhood", good:"Rooms and furniture are there already, and the whole town to search is next door.", at:(x,z)=>outside(PLACES.town,x,z)<10 },
   { name:"Hollow Fields", type:"Farmland", good:"Open, flat land for crops and animals.", at:(x,z)=>outside(PLACES.farm,x,z)<30 || x<-130 },
   { name:"Freight Yards", type:"Industrial district", good:"Big halls with room for machines.", at:(x,z)=>Math.hypot(x+86,z-68)<46 || Math.hypot(x-112,z-76)<46 },

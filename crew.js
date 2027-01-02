@@ -10,6 +10,9 @@ function drawCrewChip() {
   if (on) { setText("bossName",SETTINGS.zombies[boss.kind].name+(BOSSES[boss.kind].hint(boss)?" · "+BOSSES[boss.kind].hint(boss):"")); setBar("bossBar",boss.hp/boss.maxHp); }
 }
 const BUNKER_WORDS={
+  breakers3:"The desk is dead. Three breakers have to be on first", breakers2:"Two more breakers, then the lower door opens", breakers1:"One more breaker, then the lower door opens", nocurrent:"No current. Turn the power on first",
+  breakerson2:"The breaker holds. Two to go", breakerson1:"The breaker holds. One to go", breakerson0:"All three are on. The floodlights have current", floodhot:"It's too hot. Use another one",
+  nightlog:"The night log: it can't bear light. Use the floodlights",
   card:"A key card. One of the doors here needs it", nocard:"Locked. It needs a key card", carddoor:"The card works. The door is open", tape:"The tape: it can't shout through concrete. Cut its loudspeakers",
   notes:"The doctor's notes. The cage trap is under Tech now", lower:"The lower door is open. Get ready", nohelmet:"It watches you. It needs a control helmet", locked:"The door is shut. Beat it first",
   power:"The power is on. They heard that", nobait:"Needs food as bait", baited:"Baited. Now wait", nopod:"It rattles the bars. It needs a free containment module", moved:"It's in your lab now",

@@ -2,7 +2,7 @@
 // on the New game screen. What dying does is in death.js.
 
 const WHAT_GOT_YOU={walker:"A walker got you",runner:"A runner got you",big:"A brute got you",guard:"A guard in armor got you",climber:"A climber got you",
-  gas:"A gas carrier got you",ram:"The Ram got you",howler:"The Howler got you",boar:"A boar got you",fall:"You fell from the watchtower"};
+  gas:"A gas carrier got you",ram:"The Ram got you",howler:"The Howler got you",lurker:"The Lurker got you",boar:"A boar got you",fall:"You fell from the watchtower"};
 const causeText=by=>WHAT_GOT_YOU[by]||"You didn't make it";
 
 // Two rows on the New game screen. In Hardcore there is no second one: nothing comes back with you.
