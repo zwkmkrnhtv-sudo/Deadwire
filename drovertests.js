@@ -17,6 +17,9 @@ function testDrover({test,expect,run,still,freshGame}) {
     droverActs(z,.1); expect(droverActs(z,.1)===true && z.does==="walk","it runs ahead"); z.bell=0; droverActs(z,.1); expect(z.does==="ring","no bell"); const far=addZombie("walker",z.x+90,z.z,{look:1,rising:0}); for (let t=0;t<DROVER.ring+.2;t+=.1) droverActs(z,.1);
     expect(others.every(q=>drivenPace(q)>1) && drivenPace(far)===1 && z.does==="walk","who hears it"); for (const q of others.slice(0,9)) q.hp=0; game.zombies=game.zombies.filter(q=>q.hp>0); z.bell=99; expect(droverActs(z,.1)===false,"stays away for ever"); expect(hurryEnds(others[11]),"they run for ever");
   });
+  test("It doesn't wait behind them all night",()=>{
+    const z=field(0,300); Object.assign(z,{x:baseSpot().x+18,z:baseSpot().z}); for (let i=0;i<12;i++) addZombie("walker",z.x-3-i%4,z.z+5+(i>>2),{look:1,rising:0}); let t=0; droverActs(z,.1); for (;t<40 && (z.bell=99) && droverActs(z,.1);t+=.1); expect(t>8 && t<20,"waits "+t);
+  });
   test("Its shield stops blows and arrows from the front, not from behind, and breaks: then it stands stunned and takes more",()=>{
     const z=field(); droverActs(z,0); let hp=z.hp; hit(z,100); expect(Math.abs(hp-z.hp-12)<1e-6 && z.shield<DROVER.shield*game.rules.enemies,"front: "+(hp-z.hp)); hp=z.hp; hit(z,100,false); expect(hp-z.hp===100,"behind: "+(hp-z.hp));
     hp=z.hp; z.shield=50; const heard=listen(()=>hit(z,60)); expect(heard.includes("shieldbreak") && z.does==="stunned","not broken"); hp=z.hp; hit(z,50); expect(Math.abs(hp-z.hp-80)<1e-6,"stunned: "+(hp-z.hp)); z.t=0; droverActs(z,.1); hp=z.hp; hit(z,50); expect(hp-z.hp===50,"a shield that isn't there");
@@ -27,6 +30,13 @@ function testDrover({test,expect,run,still,freshGame}) {
     z=field(0,3); near(z,"slam"); droverActs(z,.1); expect(game.hero.hp<100,"the bell misses"); z=field(0,DROVER.slamReach+.3); near(z,"slam"); droverActs(z,.1); expect(game.hero.hp===100,"the bell reaches too far");
     z=field(0,2.5); const heard=listen(()=>{ for (let t=0;t<9;t+=.05) { game.hero.hp=100; Object.assign(game.hero,{x:z.x,z:z.z+2.5}); droverActs(z,.05); } }); const a=heard.indexOf("droverswing"), b=heard.indexOf("droversweep"), c=heard.indexOf("droverlift"), d=heard.indexOf("droverslam"); expect(a>=0 && a<b && b<c && c<d,"in the wrong order: "+[a,b,c,d]);
     const reach=SETTINGS.hero.run??5; expect(DROVER.slam*.85*4>DROVER.slamReach-2.5,"no time to get away");
+  });
+  test("Shot at from afar it comes behind its shield. You can step aside, and a wall stops it",()=>{
+    const away=(dx,dz)=>{ const z=field(dx,dz); for (let i=0;i<40;i++) { const x=40+i*6; if ([0,2,4,6,8,10].every(q=>!walkBlocked(x,60+q,.8) && !walkBlocked(x+4,60+q,.8))) { z.x=x; z.z=60; game.hero.x=x; game.hero.z=60+dz; return z; } } throw Error("no open ground"); };
+    const rush=(z,each)=>{ for (let t=0;t<DROVER.rush+.3 && z.does==="rush";t+=.05) { each?.(t); droverActs(z,.05); } };
+    let z=away(0,9); droverActs(z,0); z.next=0; expect(droverActs(z,.01)===false,"it runs for nothing"); hit(z,10); droverActs(z,.01); expect(z.does==="rush","shot at, it only walks"); rush(z); expect(game.hero.hp<100 && Math.hypot(game.hero.x-z.x,game.hero.z-60)>9 && z.does==="rest","it misses who stands there: "+[game.hero.hp,z.x,z.z,z.does,z.t]);
+    z=away(0,9); droverActs(z,0); z.next=0; hit(z,10); droverActs(z,.01); rush(z,t=>{ if (t>DROVER.rushWind) game.hero.x+=.05*4; }); expect(game.hero.hp===100,"no way to step aside");
+    z=away(0,9); droverActs(z,0); z.next=0; hit(z,10); droverActs(z,.01); const walls=[-1,0,1].map(d=>{ const i=toCell(z.x)+d, p={kind:"wall",cx:i,cz:32,x:i*2,z:64,rotation:0,hp:500,maxHp:500}; game.pieces.set(i+",32",p); return p; }); game.builds++; rush(z); expect(z.z<64 && game.hero.hp===100 && walls.some(p=>p.hp<500) && z.does==="rest","the wall: "+z.z);
   });
   test("Its bell hurts what you built around it, and nothing far away",()=>{
     const z=field(0,40); const put=(x,y)=>{ const p={kind:"wall",cx:x/2,cz:y/2,x,z:y,rotation:0,hp:500,maxHp:500}; game.pieces.set(p.cx+","+p.cz,p); return p; }, a=put(32,30), b=put(44,30); near(z,"slam"); droverActs(z,.1); expect(a.hp<500 && b.hp===500,a.hp+" and "+b.hp);

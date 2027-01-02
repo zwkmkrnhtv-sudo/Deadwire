@@ -38,7 +38,7 @@ function animateDrover(z,dt,time,falling=0) {
   const breath=Math.sin(time*1.6), sway=Math.sin(pose.phase), up=does==="slam"&&u<.72, back=does==="sweep"&&u<.62, toll=does==="ring"?Math.sin(u*Math.PI*6)*(u>.15?1:u/.15):0;
   // stoop, twist, right arm (forward, out, elbow), left arm (forward, out, elbow), crouch, head
   const S={ walk:[.2,0,-.5,.4,-.9,-.55,.1,-.45,.1,.05],ring:[-.12,0,-1.75,.42,.1,-.1,.5,-.3,.03,-.25],sweep:back?[.1,.95,-1.15,.95,-.55,-.5,.3,-.5,.3,-.05]:[.42,-1.0,-.3,.35,.1,-.2,.7,-.3,.3,-.1],
-    slam:up?[-.35,.12,-2.5,.15,-.15,-.3,.6,-.4,.05,-.2]:[.95,0,-.95,.05,.0,-.1,.6,-.4,.55,-.45],rest:[.72,-.1,-.75,.1,-.2,-.05,.35,-.25,.35,.1],stunned:[.35,.2,-.5,.7,-.9,-.9,1.0,-.9,.3,.45],dead:[.3,.3,-.6,.9,-.5,-.4,.9,-.4,.4,.4] }[does];
+    slam:up?[-.35,.12,-2.5,.15,-.15,-.3,.6,-.4,.05,-.2]:[.95,0,-.95,.05,.0,-.1,.6,-.4,.55,-.45],rush:u<.35?[-.18,.25,-.3,.5,-.7,-.9,.3,-.6,.3,-.1]:[.62,.1,-.3,.6,-.7,-1.15,-.05,-.4,.34,-.35],rest:[.72,-.1,-.75,.1,-.2,-.05,.35,-.25,.35,.1],stunned:[.35,.2,-.5,.7,-.9,-.9,1.0,-.9,.3,.45],dead:[.3,.3,-.6,.9,-.5,-.4,.9,-.4,.4,.4] }[does];
   const quick=(does==="slam"&&!up)||(does==="sweep"&&!back)?26:does==="ring"?12:8;
   const stoop=go("stoop",S[0],quick), twist=go("twist",S[1],quick), rx=go("rx",S[2],quick), rz=go("rz",S[3],quick), re=go("re",S[4],quick), lx=go("lx",S[5]), lz=go("lz",S[6]), le=go("le",S[7]), crouch=go("low",S[8],quick), nod=go("nod",S[9]);
   const lift=stride(pose,{crouch,wide:.08,size}), rough=does==="stunned"?.07*Math.sin(time*10):up?.018*Math.sin(time*34)*u:0;
@@ -68,6 +68,7 @@ function droverCues(z,does,u,dt,root) {
     if (u<.72) { floorSpot("gloom",z.x+Math.sin(z.angle)*1.4,z.z+Math.cos(z.angle)*1.4,DROVER.slamReach*1.9*(.5+.5*u),DROVER.slamReach*1.9*(.5+.5*u),0,0x000000,.42*u); if (Math.random()<dt*22*u) dustAt(z.x+(Math.random()-.5)*3,.1,z.z+(Math.random()-.5)*3,0x8f866f,1,.7,.9,.3); }
     if (options.marks) warnDisc(z.x,z.z,DROVER.slamReach,u);
   }
+  if (does==="rush") { if (cue(z,"stamp",u,.06)) { bossSound("hoof",z); dustAt(z.x,.1,z.z,0x8f866f,4,1,1,.35); } if (u>.36 && Math.random()<dt*26) dustAt(z.x-Math.sin(z.angle)*.6,.1,z.z-Math.cos(z.angle)*.6,0x8f866f,1,1,1.1,.35); }
   if (does==="sweep" && cue(z,"back",u,.05)) { bossSound("creak",z); dustAt(z.x,.1,z.z,0x8f866f,4,1,1,.35); }
   if (does==="ring" && Math.random()<dt*8) puff(bellTip.x,bellTip.y,bellTip.z,0xc8a860,1,1,.04);
   if (does==="walk") { const c=poseOf(z), step=Math.floor(c.phase/Math.PI); if (step!==c.footfall) { c.footfall=step; if (Math.random()<.4) bossSound("littlebell",z); } }
@@ -85,6 +86,9 @@ Object.assign(SOUNDS,{
   drover:()=>{ [0,.9].forEach(d=>bellTone(174,.16,3.2,d)); },
   droverswing:()=>{ hiss(500,.5,.16,.9,"bandpass",.15); bellTone(300,.05,.6,.1); },
   droversweep:()=>{ hiss(1100,.22,.4,.8,"bandpass"); tone(140,60,.16,.2,"triangle",.06); bellTone(240,.14,1,.05); },
+  droverrushes:()=>{ bellTone(220,.08,.8); tone(90,64,.5,.14,"sawtooth",.05); hiss(420,.3,.2,1,"lowpass",.1); },
+  droverrush:()=>{ [0,.14,.28,.42,.56].forEach(d=>{ tone(80,45,.12,.2,"sine",d); hiss(1800,.07,.09,1.4,"bandpass",d); }); },
+  rushhit:()=>{ tone(330,120,.2,.22,"square"); tone(80,36,.35,.4,"sine"); hiss(900,.25,.3,.8,"bandpass"); },
   droverlift:()=>{ tone(70,120,.9,.12,"sawtooth"); bellTone(260,.06,.8,.1); },
   droverslam:()=>{ tone(74,30,.7,.5,"sine"); hiss(200,.5,.5,.7,"lowpass"); bellTone(150,.4,2.6); },
   shieldhit:()=>{ tone(520,300,.1,.16,"square"); hiss(3000,.06,.2,2,"bandpass"); tone(210,190,.25,.12,"triangle",.01); },

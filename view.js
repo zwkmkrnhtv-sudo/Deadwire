@@ -112,6 +112,7 @@ function showEvent({ type, x, z, more }) {
   if (type==="found") { for (let i=0;i<3;i++) puff(x,.8,z,[0xffc069,0xffe0a0,0xd9782c][i],7,4,.06); poseOf(game.hero).tap=1; }
   if (type==="bossdown" || type==="droverdown") { ramFalls={z:{...more,does:"dead",flinch:0},t:0}; poses.set(ramFalls.z,poseOf(more)); if (options.shake) lens.shake=.5; for (let i=0;i<4;i++) dustAt(x+Math.sin(i*1.6)*1.4,.2,z+Math.cos(i*1.6)*1.4,0x9a958a,4,2,1.4,.5); }
   if (type==="droverslam") { for (let i=0;i<10;i++) dustAt(x+Math.sin(i*.63)*DROVER.slamReach*.7,.15,z+Math.cos(i*.63)*DROVER.slamReach*.7,0x9a8a6c,3,1.8,1.4,.5); if (options.shake) lens.shake=Math.max(lens.shake,.5*Math.max(0,1-Math.hypot(x-game.hero.x,z-game.hero.z)/18)); }
+  if (type==="rushhit") { dustAt(x,.3,z,0x9a8a6c,6,1.4,1,.45); if (options.shake) lens.shake=Math.max(lens.shake,.25); }
   if (type==="shieldhit") { puff(x,1.5,z,0xffd9a0,6,5,.04); }
   if (type==="shieldbreak") { puff(x,1.6,z,0xc79a2c,14,7,.12); puff(x,1.4,z,0x8f9a92,12,6,.12); dustAt(x,.3,z,0x9a8a6c,6,1.4,1,.4); if (options.shake) lens.shake=.3; }
   if (type==="digging") { dustAt(x,.9,z,0x8a7355,5+more,1.3,1,.35); puff(x,1,z,0x6b4c2c,8,4,.09); if (options.shake) lens.shake=Math.max(lens.shake,.12); poseOf(game.hero).tap=1; }
