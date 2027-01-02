@@ -240,7 +240,7 @@ function siteWall(x,z,radius=0) {
     if (a+radius>3.75 || b-radius< -2.85 || (b+radius>2.85 && a+radius>1.55)) return true;
   }
   if (levelOf(x)) return !siteInside(x,z);
-  if (tooDeep(x,z,radius)) return true;
+  if (tooDeep(x,z,radius) || carAt(x,z,radius)) return true;
   for (const [bx,bz,wide,deep] of meetBlocks()) if (Math.abs(x-bx)<wide+radius && Math.abs(z-bz)<deep+radius) return true;      // a camp nobody came back to
   for (const [bx,bz,wide,deep] of blocksNear(x,z)) if (Math.abs(x-bx)<wide+radius && Math.abs(z-bz)<deep+radius) return true;      // wrecks, silos and the like
   return false;
@@ -289,6 +289,7 @@ function homeAction() {
 }
 function localAction() {
   const {x,z}=game.hero;
+  if (game.hero.drives) return carAction();
   const drop=game.drops.find(d=>Math.hypot(x-d.x,z-d.z)<1.65);
   if (drop) return drop;
   const only=findNear() || bunkerAction();
@@ -297,6 +298,8 @@ function localAction() {
   if (page) return page;
   const somebody=folkInReach();
   if (somebody) return somebody;
+  const car=carAction();
+  if (car) return car;
   const item=nearby() || shoreHere();
   const door=doorAction();
   if (door && (!item || !door.open || Math.hypot(x-item.x,z-item.z)>Math.hypot(x-door.x,z-door.z))) return door;

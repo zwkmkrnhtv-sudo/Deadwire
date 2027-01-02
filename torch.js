@@ -25,6 +25,15 @@ function setUpTorch() {
 function dressTorch() { if (torch) torch.castShadow=(look.level==="High" || look.level==="Ultra") && options.shadows!=="Off"; }
 const torchWay=new THREE.Vector3();
 function drawTorch(hero,below,dt) {
+  const car=carNow();
+  if (car) {
+    torchNow.on+=((car.works!==false?below?1:clamp01(night*1.3-.15):0)-torchNow.on)*(1-Math.exp(-dt*9));
+    const on=torchNow.on<.01?0:torchNow.on;
+    carLamps(car,on); torch.shadow.needsUpdate=torch.castShadow && on>0; torchBeam.visible=on>0;
+    if (on) { torchBeam.position.copy(torch.position); torchBeam.lookAt(torch.target.position); torchBeam.material.uniforms.strength.value=on*(.07+.16*(typeof weather==="undefined"?0:weather.fog+.5*weather.rain)); }
+    return;
+  }
+  torch.angle=.47; torch.distance=torch.shadow.camera.far=21;
   const ready=!(hero.resting>0) && !hero.dead, head=ITEMS[game.gear.extra?.key]?.light && ready, onGun=!head && ready && !building() && !!gunOf(held())?.light, worn=head || onGun, want=worn?below?1:clamp01(night*1.3-.15):0;
   torchNow.on+=(want-torchNow.on)*(1-Math.exp(-dt*9));
   const on=torchNow.on<.01?0:torchNow.on, yaw=poseOf(hero).yaw, x=flatX(hero.x), y=floorAt(hero.x,hero.z)+(towerOf(hero)?TOWER_UP:0), sneaks=.35*(poseOf(hero).sneak||0);

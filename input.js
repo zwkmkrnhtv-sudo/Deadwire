@@ -139,7 +139,7 @@ function setUpInput(canvas) {
   el("load").addEventListener("click",()=>{ if (playing && !panel) startLoading(); });
   setTouch(matchMedia("(pointer: coarse)").matches);
 }
-const canAim=()=>!building() && !!ITEMS[held()?.key]?.gun;
+const canAim=()=>!building() && !game.hero.drives && !!ITEMS[held()?.key]?.gun;
 function pinchNow() {
   const [a,b]=[...fingers.values()];
   return {far:Math.hypot(b.x-a.x,b.y-a.y),angle:Math.atan2(b.y-a.y,b.x-a.x)};
@@ -176,6 +176,9 @@ function readInput(dt=0) {
   if (input.sprint && (input.moveX || input.moveZ)) setSneak(false);      // running ends it
   const [goX,goZ]=screenToWorld(on("right")-on("left")+stick.x*(push<.15?0:1),on("down")-on("up")+stick.z*(push<.15?0:1));
   // You have weight: it takes a tenth of a second to get going, and a little less to stop.
+  // In a car the keys are the pedals and the wheel. The stick, and the keys if you like it better, say where to go.
+  const pedals=game.hero.drives && push<.15 && options.steer!=="way";
+  input.gas=pedals?on("up")-on("down"):undefined; input.wheel=pedals?on("left")-on("right"):undefined;
   const ease=1-Math.exp(-dt*(goX||goZ?17:24));
   input.moveX+=(goX-input.moveX)*ease; input.moveZ+=(goZ-input.moveZ)*ease;
   if (!goX && !goZ && Math.hypot(input.moveX,input.moveZ)<.08) input.moveX=input.moveZ=0;

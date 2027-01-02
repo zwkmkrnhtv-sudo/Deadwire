@@ -138,7 +138,8 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 53 Production overview shows grid use, storage, recipes, rates and worker assignments. No history yet
 
 ## Vehicles and settlements (54 to 57)
-- [ ] Vehicles, customization, second settlements, fast travel
+- [~] Vehicles (0.70): three cars with repair, fuel, crashes, trunks, passengers and four things to put on. Missing: building one, garages, gear that companions work
+- [ ] Second settlements, fast travel
 
 ## Screens (58 to 60)
 - [x] 58 Clean playing screen with horde countdown

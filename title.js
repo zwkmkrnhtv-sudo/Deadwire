@@ -1,6 +1,6 @@
 // The screens around the game: main menu, new game, saves, settings, credits, pause and the end.
 
-const GAME_VERSION="0.69.0";
+const GAME_VERSION="0.70.0";
 let screenName="title", screenBefore="title", newChoice={difficulty:"Survivor",rules:{},mode:"Normal",penalty:"keep"}, settingsTab="Graphics", waitingForKey="", sureOf="";
 
 const timeText=s=>s<3600?Math.max(1,Math.round(s/60))+" min":(s/3600).toFixed(1)+" h";
@@ -102,7 +102,7 @@ function settingsHTML() {
     pick("shake","Shake when the house is hit",[[true,"On"],[false,"Off"]])+pick("marks","Marks on the floor for a boss's attacks",[[false,"Off"],[true,"On"]])+`<p class="fine">Turn the camera with ${keyName(keyFor("lookLeft"))} and ${keyName(keyFor("lookRight"))}, the right mouse button, or two fingers.</p>`;
   if (settingsTab==="Sound") return slide("master","Everything",0,1,.05)+slide("effects","Effects",0,1,.05)+slide("ambience","Wind and nature",0,1,.05)+slide("music","Music",0,1,.05);
   if (settingsTab==="Game") return `<p class="rule"><b>${modeText()}</b> This was set when the world was made.</p>`+rulesHTML(game.rules)+`<p class="fine">These change this game only.</p>`;
-  return pick("touch","Controls",[["Auto","Automatic"],["Touch","Touch"],["Keyboard","Keyboard and mouse"]])+
+  return pick("touch","Controls",[["Auto","Automatic"],["Touch","Touch"],["Keyboard","Keyboard and mouse"]])+pick("steer","Driving with the keyboard",[["car","Gas and steering"],["way","Press where you want to go"]])+
     `<div class="binds">${Object.entries(ACTIONS).map(([key,[name]])=>`<button data-bind="${key}"><span>${name}</span><b>${waitingForKey===key?"Press a key":keyName(keyFor(key))}</b></button>`).join("")}</div>
     <button data-do="keysBack">Back to the normal keys</button>`;
 }

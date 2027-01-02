@@ -80,7 +80,8 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.69 | The two bosses show their attacks with body, sound and room; the Ram throws pieces of the floor | done |
 | Later | Five to ten bosses in laboratories, military sites and bunkers, each with two or three attacks you read from how they move | planned |
 | Later | About five towns of their own kind, one or two military bases, dark bunkers, night vision | planned |
-| Later | Vehicles: repair, build, storage, armor, garages, fuel, companions riding along | planned |
+| 0.70 | Three cars: repair, fuel, drive, crash, trunk, four things to put on, companions riding along, headlights | done |
+| Later | More vehicles: building one from parts, garages at home, gear on the pickup that companions work, companions who drive goods | planned |
 | Later | One main headquarters with a few outposts for mining, farming and making things; bunkers you dig yourself, which can be broken into | planned |
 | Later | **Priority 6:** more places, vehicles, several settlements, robots, desktop package | planned |
 

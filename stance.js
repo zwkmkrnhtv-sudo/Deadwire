@@ -8,8 +8,8 @@ const paceNow=()=>game.hero.running?STANCE.run:sneaking()?STANCE.sneak:1;
 const noticeNow=()=>(game.hero.shows||1)*gearFactor("hides")*(game.hero.running?STANCE.loud:sneaking()?STANCE.quiet*(knows("Tracking")?BONUS.tracking:1):1);          // a light on your gun gives you away
 function updateStance(controls) {
   const hero=game.hero, moving=controls.moveX || controls.moveZ;
-  hero.aiming=!!controls.aiming && !!ITEMS[held()?.key]?.gun && hero.resting<=0 && !game.swing;
-  hero.running=!!(controls.sprint && moving && !hero.aiming && hero.stamina>0 && !hero.exhausted && !game.swing && hero.resting<=0);
+  hero.aiming=!hero.drives && !!controls.aiming && !!ITEMS[held()?.key]?.gun && hero.resting<=0 && !game.swing;
+  hero.running=!hero.drives && !!(controls.sprint && moving && !hero.aiming && hero.stamina>0 && !hero.exhausted && !game.swing && hero.resting<=0);
   hero.sneaking=!!controls.sneak && !hero.running && hero.resting<=0 && !hero.tower;
 }
 // It doesn't know you are there. The first blow from the dark counts three times.

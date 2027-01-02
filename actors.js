@@ -45,10 +45,11 @@ function poseOf(actor) {
   return pose;
 }
 function follow(pose,actor,dt,quick,scale=0) {       // scale: how big they are, for feet that are planted (feet.js)
-  const dx=actor.x-pose.x, dz=actor.z-pose.z, far=Math.hypot(dx,dz);
+  const dx=actor.rides?0:actor.x-pose.x, dz=actor.rides?0:actor.z-pose.z, far=Math.hypot(dx,dz);
   pose.x=actor.x; pose.z=actor.z; pose.x0=flatX(actor.x); pose.scale=scale;
+  if (actor.rides) { pose.feet=null; pose.yaw=actor.angle; pose.speed=0; }
   if (!scale || far>3 || pose.feet && Math.abs(pose.feet.L.x-pose.x0)+Math.abs(pose.feet.L.z-pose.z)>4) pose.feet=null;
-  if (scale) pose.ground=floorAt(actor.x,actor.z);
+  if (scale) pose.ground=floorAt(actor.x,actor.z)+(actor.rides?RIDE_UP:0);
   if (!dt || far>3) { if (scale) pose.feet||=newFeet(pose,actor,scale); return; }
   const before=pose.speed;
   pose.speed+=(far/dt-pose.speed)*(1-Math.exp(-dt*14));
@@ -186,7 +187,7 @@ function heroParts() {
   return bit(...on);
 }
 function rootAt(actor,yaw,scale,lift=0,tilt=0,roll=0) {
-  transform.position.set(flatX(actor.x),floorAt(actor.x,actor.z)+(actor===game.hero && towerOf(actor)?TOWER_UP:0)+lift,actor.z);
+  transform.position.set(flatX(actor.x),floorAt(actor.x,actor.z)+(actor===game.hero && towerOf(actor)?TOWER_UP:0)+(actor.rides?RIDE_UP:0)+lift,actor.z);
   transform.rotation.set(tilt,yaw,roll,"YXZ");
   transform.scale.setScalar(scale);
   transform.updateMatrix();

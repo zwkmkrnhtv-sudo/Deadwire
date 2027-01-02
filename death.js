@@ -44,6 +44,7 @@ function die(by = "") {
   const hero = game.hero;
   if (hero.dead) return;
   hero.hp = 0;
+  if (hero.drives) leaveCar(true);
   hero.attack = null;
   hero.tower = null;
   hero.resting = DEATH.fall;

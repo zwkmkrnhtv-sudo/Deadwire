@@ -329,3 +329,15 @@ button.entry[data-map] { text-align:left; width:100%; font:inherit; color:inheri
   .recipe-card .who b { font-size:18px; } .recipe-card .who p:not(.facts), .recipe-card .uses, .needlist li:not(.short) small { display:none; } .needlist { margin:7px 0; gap:4px; } .needlist img, .needlist .letter { width:32px; height:32px; } .needlist li { padding:3px 8px 3px 4px; }
   [data-menu=Crafting] .tabs, [data-menu=Building] .tabs { max-width:100%; min-width:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-bottom:7px; } [data-menu=Crafting] .tabs button, [data-menu=Building] .tabs button { flex:none; } [data-menu=Crafting] #find, [data-menu=Building] #find { flex:none; width:130px; } #find { max-width:none; } }
 .list.top { margin-bottom:8px; } .list.top:empty { display:none; } .tile.unknown img { opacity:.28; } .recipe-card .recipes { margin:0 0 10px; } .row button[data-go=Stock] { white-space:nowrap; } h3 .row { flex-wrap:nowrap; }
+
+/* ---------- Driving ---------- */
+#drive { position:absolute; left:50%; bottom:calc(var(--base) + var(--slot) + 20px); transform:translateX(-50%); display:flex; align-items:center; gap:14px; padding:8px 14px 9px; background:#14191be0; border-left:3px solid var(--accent); border-radius:3px; }
+#drive[hidden] { display:none; } #drive .pace { min-width:84px; white-space:nowrap; } #drive .pace b { font:700 32px/1 var(--head); } #drive .pace span { margin-left:5px; font-size:11px; color:#b9beb6; }
+#drive .gauges { width:136px; } #drive .gauges p { display:flex; justify-content:space-between; margin:0 0 4px; font-size:11px; line-height:1; color:#b9beb6; }
+#drive i { display:block; height:6px; margin-top:4px; background:#0b0e0f; border-radius:3px; overflow:hidden; } #drive s { display:block; height:100%; background:#d8a04a; transform-origin:left; } #drive .dents s { background:#8fa9a6; }
+#drive.dry .tank s, #drive.hurt .dents s { background:var(--bad,#d0533a); }
+.carlist { display:flex; flex-direction:column; gap:6px; } .carlist .entry .row button { min-width:64px; }
+body.driving #run, body.driving #sneak, body.driving #guns, body.driving #swing, body.driving #task { display:none; }
+.carview { width:100%; border-radius:3px; display:block; }
+@media (max-width:620px) { #drive { bottom:calc(var(--base) + var(--slot) + 236px); } }
+@media (max-height:500px) { #drive { bottom:calc(var(--base) + var(--slot) + 8px); padding:4px 10px; } }
