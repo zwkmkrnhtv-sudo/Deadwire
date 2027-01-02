@@ -37,6 +37,7 @@ function memberHTML(c,i,button) {
       <small>${clean(active?taskOf(c):"Fit a control helmet, and it will follow you")}</small><span class="health"><i style="width:${c.condition}%"></i></span><small>Condition ${c.condition}%</small></div></div>
     ${c.news?`<p class="static">Last scouting: ${clean(c.news)}</p>`:""}
     ${active?`<h3>Orders</h3><div class="row lab orders">${orders.map(key=>button(key,ORDER_WORDS[key],i,key!=="Cancel" || c.order!=="Hold",c.order===key)).join("")}</div>
+    ${knows("Command")?`<div class="row lab">${button("lead","Lead it yourself",i,!whyNotGuide(c))}</div>${whyNotGuide(c)?`<small class="where">${whyNotGuide(c)}</small>`:""}`:""}
     ${knows("Teams")?`<div class="row lab orders">${[0,...TEAMS].map(n=>button("team:"+n,n?"Team "+n:"No team",i,true,(c.team||0)===n)).join("")}</div>`:""}
     ${jobsHTML(c,i,button)}
     <h3>Its load · ${loadOf(c)}/${limitOf(c)}</h3><p class="facts">${loadOf(c)?clean(materials(c.cargo)):"Nothing"}</p>
@@ -72,6 +73,7 @@ function labPressed(action,i) {
   if (op==="all") { orderAll(key,+team||0); return; }
   if (!c) return;
   if (op==="show") { shownMember=c; scrollToMember=innerWidth<=620; return; }
+  if (op==="lead") { if (!startGuide(c)) closeMenu(); return; }
   if (op==="detach") { if (!detachRig(c,key)) note="Take its load first"; return; }
   if (op==="fit") { if (fitRig(c,key)) shownMember=c; return; }
   if (op==="repair") { if (labReady() && pay(CREW.service)) c.condition=100; return; }

@@ -98,6 +98,7 @@ function useNearby(target) {
   wakeSound();
   const hero=game.hero;
   if (!playing || panel || game.swing || hero.resting>0) return;
+  if (guideNow()) return endGuide();
   const item=target?.kind?target:localAction(), inHand=ITEMS[input.tool];
   if (item?.kind==="car") return useCar(item);
   if (goodToTake(inHand) && (!item || item.kind==="shore" && helpOf(inHand))) {
@@ -168,7 +169,7 @@ let clicked=null;                        // a tree or rock you pressed on: work 
 function toolStarted() {                 // called by input.js
   lastCell="";
   clicked=null;
-  if (!playing || building() || game.hero.drives) return;
+  if (!playing || building() || game.hero.drives || guideNow()) return;
   readInput();
   const cx=toCell(input.aimX), cz=toCell(input.aimZ), hero=game.hero;
   if (nearestFoe(4.5)) return;
@@ -191,7 +192,7 @@ function aimTarget() {
   return wall && Math.abs(edge.side==="x"?x-wall.x:z-wall.z)<.45?edge:{cx:toCell(x),cz:toCell(z)};
 }
 function useTool() {                     // while it is held, so you can draw a row of walls
-  if (!input.using || game.hero.resting>0 || !building()) return;
+  if (!input.using || game.hero.resting>0 || !building() || guideNow()) return;
   if (game.hero.drives) { if (lastCell!=="car") { lastCell="car"; say("Get out of the car first"); } return; }
   if (input.tool==="renovate") { if (lastCell!=="picked") { lastCell="picked"; pickPart(); } return; }
   const {cx,cz,side}=aimTarget(), cell=cx+","+cz+(side||"");
@@ -250,9 +251,9 @@ function frame(now) {
     leftOver+=dt;
     while (leftOver>=STEP) {
       leftOver-=STEP;
-      updateGame(STEP,{...input,shooting:game.hero.drives?input.striking:!building() && (input.striking || (input.using && !clicked))});
+      updateGame(STEP,{...input,shooting:guideNow()?input.striking || input.using:game.hero.drives?input.striking:!building() && (input.striking || (input.using && !clicked))});
       // Keep going on the tree you hold the button on.
-      if (clicked && input.using && !game.swing && clicked.kind in SETTINGS.tools && !clicked.returnDay && game.hero.stamina>=SURVIVAL.swingCost) interact(clicked);
+      if (clicked && input.using && !guideNow() && !game.swing && clicked.kind in SETTINGS.tools && !clicked.returnDay && game.hero.stamina>=SURVIVAL.swingCost) interact(clicked);
     }
     footsteps(dt);
   }
@@ -294,6 +295,9 @@ function tellPlayer(event) {
   if (type==="visitleft") say(more+" went on before the night");
   if (type==="goal") goalFlash=2.5;
   if (type==="crafted") gained({[madeBy(more)]:RECIPES[more].makes||1},"Made");
+  if (type==="guide") { equip(game.selected); say("You see through "+more.name+" now. Your own body stands still"); }
+  if (type==="guideend") say(more?more+": you are back":"You are back");
+  if (type==="guidefar") say("The signal ends here");
   if (type==="learned") say("Learned: "+TECHS[more].name);
   if (type==="pulled") gained({scrap:roomOf(more.body.kind)*2});
   if (type==="food") gained(more||{food:2});
@@ -376,13 +380,15 @@ function drawBars(dt) {
   el("hordeBox").classList.toggle("near",hordeDay());
   const home=baseSpot(), far=farTo(home.x,home.z);
   drawCrewChip();
-  setText("way",exitText()||far>14?exitText()||`Home ${arrowTo(home.x,home.z)} ${Math.round(far)} m · ${walkText(far)}`:"");
+  const leads=guideNow();
+  if (leads) setText("way","You lead "+leads.name+" · your body is "+arrowTo(game.hero.x-leads.x+game.hero.x,game.hero.z-leads.z+game.hero.z)+" "+Math.round(gap(leads,game.hero))+" m");
+  else setText("way",exitText()||far>14?exitText()||`Home ${arrowTo(home.x,home.z)} ${Math.round(far)} m · ${walkText(far)}`:"");
   const item=localAction(), inHand=ITEMS[input.tool];
   setText("task",game.swing?"":game.jobs[0]?itemName(game.jobs[0].key)+" · "+Math.ceil(game.jobs[0].left)+" s":item?.planted?"Crop "+Math.floor(item.growth*100)+"%":"");
   setBar("swingBar",game.swing?1-game.swing/swingTime():0);
   el("swing").hidden=!game.swing;
   const eats=goodToTake(inHand) && (!item || item.kind==="shore" && helpOf(inHand));
-  const action=CALLOW_ACTS[item?.kind]?callowAct(item):item?.kind==="car"?CAR_WORDS[item.part]:eats?takeWord(inHand):item?.kind==="shore"?"Fill up":item?.kind==="tank" && tankFull(item)?"Take water":["gate","door","houseDoor","entry","siteDoor"].includes(item?.kind)?(item.open?"Close":"Open"):
+  const led=guideNow(), action=led?"Come back":CALLOW_ACTS[item?.kind]?callowAct(item):item?.kind==="car"?CAR_WORDS[item.part]:eats?takeWord(inHand):item?.kind==="shore"?"Fill up":item?.kind==="tank" && tankFull(item)?"Take water":["gate","door","houseDoor","entry","siteDoor"].includes(item?.kind)?(item.open?"Close":"Open"):
     item?.kind==="page"?"Read":item?.kind==="folk"?isTrader(item.who)?"Trade":"Talk":item?.slots && item.kind!=="pickup"?"Open":({shelter:"Go down",dig:"Dig",yardBell:"Ring",bank:"Power",solarRack:"Power",conveyor:"Inspect",scopeDesk:"Research",cell12:"Inspect",rigBench:"Modify",tree:"Chop",rock:"Mine",ore:"Mine",herbs:"Pick",berries:"Pick",mushrooms:"Pick",stones:"Pick up",crate:"Search",debris:"Search",campfire:"Cook",fireplace:"Cook",pickup:"Take",bed:"Rest",plot:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",greenhouse:item?.planted?(item.growth<1?(!item.fed && carried("fertilizer")?"Fertilize":"Growing"):"Harvest"):"Plant",tower:hero.tower?"Climb down":"Climb up",bench:"Craft",find:"Take",hatch:"Go down",stairs:"Go up",generator:"Switch on",console:found(bunkerNow()?.note)?"Open door":"Read",card:"Take",cardDoor:bunkerNow() && bunkerState(bunkerNow().key).card?"Open":"Look",speaker:"Cut cable",flood:"Light",breaker:"Switch on",cell:found("helmet")?"Fit helmet":"Look",cage:item?cageNeeds(item)||"Baited":"",hay:"Gather",cupboard:"Search",wreck:"Search",medbox:"Search",footlocker:"Search",wardrobe:"Search",desk:"Search",safe:"Search",coop:item?.eggs?"Take eggs":found("hens")?"Hens":"Look",
       radioPost:waitingSignal() && game.radio.fixed?"Listen":"Radio",
       radio:!game.radio.fixed?(RADIO_PARTS.every(found)?"Fix":"Look"):waitingSignal()?"Listen":"Radio"})[item?.kind]||(item?trapNeeds(item)||"Salvage":"");

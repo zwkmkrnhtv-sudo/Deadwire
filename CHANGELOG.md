@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.84.0: Through their eyes (Jan 2)
+
+- **Lead one of your zombies yourself.** Companions, pick one, **Lead it yourself** (needs Basic Companion Management). The camera goes with it, you walk and hit with the same keys, stick and buttons as always, and it hits harder and faster than on its own. One that carries the Ram's power charges when you strike and nobody stands in reach.
+- Your own body stands still meanwhile, so find a safe spot first. Being hurt brings you back at once, and so does the use key.
+- It works above ground and up to 24 meters from your body.
+
 ## 0.83.0: First look (Jan 2)
 
 - **A new picture behind the title:** dusk at the cabin, the lamps are on, you stand in front of the porch, and infected wander around in the yard. Nothing of it is saved, and a new game starts as before. On a wide screen it stands next to the menu and not under it.

@@ -30,7 +30,7 @@
 - [x] Priority 2: everyday supplies, loot by place and container, working tools, wider recipes, what a thing is good for. Missing: a filter for big stores
 - [x] Playtest of Dec 31 (0.19.1): title without the icon, solid furniture, visible doors, one room at a time, walking and sneaking. Bunkers still show the whole floor
 - [x] Priority 3 (0.19): zombie control after the first horde, first companion, modification with visible modules, companions menu, teams, and the roles guard, gatherer, farmer, carrier and scout
-- [ ] Still open from sections 15 to 17: direct control of one companion
+- [x] Sections 15 to 17: direct control of one companion (0.84)
 - [x] Priority 4: moving the headquarters, claiming buildings, building anywhere, a radio that moves (0.20; not tried on a real device yet)
 - [x] Playtest of Dec 31, 22:11 (0.21): line of sight in rooms, narrow doors for each kind of room, hinges, beating on doors, furniture and loot for every room. Not tried on a real device yet; the sounds were only checked in code, nobody has listened to them
 - [x] PROPERTIES.md 1 (0.22): property details, boundaries, claiming, boundary posts for open land

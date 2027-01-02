@@ -180,6 +180,7 @@ function updateGame(dt, controls) {
   if (game.phase === "lost") return;
   game.played += dt;
   tickTime(dt);
+  controls = guideHands(controls);
   survival(dt, controls);
   if (game.hero.drives) drive(dt, controls); else updateHero(dt, controls);
   growLand();
@@ -548,6 +549,15 @@ function runWorker(c,dt) {
   }
   takeNode(node); j.node=null; c.condition--;
 }
+// One blow of a companion. It wears down a little with each.
+function crewBlow(c,foe,times=1) {
+  const dx=foe.x-c.x, dz=foe.z-c.z, far=Math.hypot(dx,dz)||1;
+  markBlow(foe,dx/far,dz/far,c.kind==="big"?2:.7,"fist"); if (!foe.boss) shove(foe,dx/far,dz/far,.18); foe.flinch=.16; unbalance(foe,c.kind==="big"?1.6:.5);
+  if (foe.model) hurtFolk(foe,times*(CREW.damage+Math.min(8,Math.floor(c.xp/5))),"hero"); else hurtZombie(foe,times*(rallied(c)?RALLY.hits:1)*firstBlow(c,foe,CREW.damage+Math.min(8,Math.floor(c.xp/5))));
+  c.condition=Math.max(0,c.condition-(c.modules.includes("frame")?1:2));
+  c.xp++;
+  game.zombies=game.zombies.filter(z=>z.hp>0);
+}
 function updateCrew(dt) {
   const limit=Math.max(LEAD_ALWAYS,crewLimit());
   const ranks={}; let led=0;
@@ -566,6 +576,7 @@ function updateCrew(dt) {
     if(isUnder(c.x) && !isUnder(game.hero.x) && !staysBelow(c)) bringUp(c);
     if(!signal) { c.task="No signal: a control mast needs power"; continue; }
     if(c.dash>0) { ramOn(c,dt); continue; }
+    if(c===guiding) { guideStep(c,dt); continue; }
     if(c.delay>0) { c.delay-=dt; continue; }
     if(c.order==="Gather" && (c.condition>0 || loadOf(c))) { runWorker(c,dt); continue; }
     if(c.order==="Haul" && (c.condition>0 || loadOf(c))) { haulStep(c,dt); continue; }
@@ -581,12 +592,7 @@ function updateCrew(dt) {
       if(foe) {
         c.task="Defending";
         if(crewWalk(c,foe,dt,1.6)) {
-          const dx=foe.x-c.x, dz=foe.z-c.z, far=Math.hypot(dx,dz)||1;
-          markBlow(foe,dx/far,dz/far,c.kind==="big"?2:.7,"fist"); if (!foe.boss) shove(foe,dx/far,dz/far,.18); foe.flinch=.16; unbalance(foe,c.kind==="big"?1.6:.5);
-          if (foe.model) hurtFolk(foe,CREW.damage+Math.min(8,Math.floor(c.xp/5)),"hero"); else hurtZombie(foe,(rallied(c)?RALLY.hits:1)*firstBlow(c,foe,CREW.damage+Math.min(8,Math.floor(c.xp/5))));
-          c.condition=Math.max(0,c.condition-(c.modules.includes("frame")?1:2));
-          c.wait=1; c.xp++;
-          game.zombies=game.zombies.filter(z=>z.hp>0);
+          crewBlow(c,foe); c.wait=1;
         }
         continue;
       }
@@ -620,7 +626,7 @@ function catchUp(c,dt) {
 }
 // They keep out of each other's way and step aside for you. Whoever is on a way around something, or in a door, goes first.
 function makeRoom(dt) {
-  const all=game.crew.filter(c=>!c.away && !c.dash), hero=game.hero, step=CREW.aside*dt;
+  const all=game.crew.filter(c=>!c.away && !c.dash && c!==guiding), hero=game.hero, step=CREW.aside*dt;
   for(const c of all) {
     if(c.path?.length || c.order==="Gather" || c.order==="Haul" || c.order==="Tend" || doorsNear(c.x,c.z,1.2).length || Math.abs(flatX(c.x))<1 && Math.abs(c.z-2.9)<1.2) continue;
     let px=0, pz=0;

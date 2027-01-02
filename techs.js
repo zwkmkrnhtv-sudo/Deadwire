@@ -5,7 +5,7 @@ const TECHS = {
   Interface:{name:"Neural Interface",branch:"Zombie research",about:"Build a modification station. Requires a research workstation.",needs:["Analysis"],cost:{circuit:1,scrap:8,cable:2}},
   Containment:{name:"Infected Containment",branch:"Zombie research",about:"Build containment modules and link nearby walkers or runners.",needs:["Analysis"],cost:{scrap:10,wood:10}},
   Control:{name:"Control Module",branch:"Zombie research",about:"Fit a controller at the modification station. You can lead your first companion.",needs:["Interface","Containment"],cost:{circuit:1,scrap:12,drive:1}},
-  Command:{name:"Basic Companion Management",branch:"Zombie research",about:"Lead a second companion. Return home, guard, scout, and sensors.",needs:["Control"],cost:{scrap:12}},
+  Command:{name:"Basic Companion Management",branch:"Zombie research",about:"Lead a second companion. Return home, guard, scout, and sensors. See through one of them and lead it yourself.",needs:["Control"],cost:{scrap:12}},
   Augment:{name:"Mechanical Augmentation",branch:"Zombie research",about:"Lead a third companion. Leg braces, frames and cargo racks.",needs:["Control"],cost:{scrap:15,ore:3}},
   Worker:{name:"Worker Specialization",branch:"Zombie research",about:"Companions that gather, farm, repair, carry goods and feed your machines.",needs:["Command","Augment"],cost:{scrap:12,circuit:1,papers:1}},
   Teams:{name:"Team control",branch:"Zombie research",about:"Lead two more companions, and give orders to teams.",needs:["Worker"],cost:{circuit:2,drive:1,cable:4}},

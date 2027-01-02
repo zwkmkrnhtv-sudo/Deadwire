@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","camps","garrison","world","floors","trails","bunker","loot","boss","howler","lurker","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","steer","impact","combat","guns","health","guardworks","industry","barter","folktalk","folk","raiders","encounters","vehicles","lockdown","outposts","shelter","drover","titlescene","plans","death","goals","rules","build","state","impacttests","guntests","qatests","movetests","folktests","planstests","healthtests","industrytests","losstests","vehicletests","darktests","garrisontests","raidertests","outposttests","sheltertests","drovertests"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","camps","garrison","world","floors","trails","bunker","loot","boss","howler","lurker","horde","guide","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","steer","impact","combat","guns","health","guardworks","industry","barter","folktalk","folk","raiders","encounters","vehicles","lockdown","outposts","shelter","drover","titlescene","plans","death","goals","rules","build","state","impacttests","guntests","qatests","movetests","folktests","planstests","healthtests","industrytests","losstests","vehicletests","darktests","garrisontests","raidertests","outposttests","sheltertests","drovertests"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -2055,6 +2055,18 @@ testVehicles({test,expect,freshGame,oneZombie});testDark({test,expect,run,still,
     met++; expect(end >= half - .5, key + " stops " + (half - end) + " metres short");
   }
   expect(met >= 6, "only " + met + " street ends looked at");
+});
+test("You can lead a companion yourself: your body stands still, the signal ends, and pain brings you back",()=>{
+  freshGame(); Object.assign(game.hero,{x:12,z:12,hp:100}); freeSeven(14,12); const c=game.crew[0], go=(x,z,more)=>({...still,moveX:x,moveZ:z,aimX:c.x+x*5,aimZ:c.z+z*5,...more});
+  expect(startGuide(c)!=="" && !guideNow(),"without the technology"); for (const t of ["Containment","Control","Command"]) game.learned.add(t);
+  expect(startGuide(c)==="" && guideNow()===c,"can't start");
+  const at=c.x; run(1,go(1,0)); expect(c.x>at+1 && game.hero.x===12,"it doesn't walk, or you do");
+  oneZombie("walker",c.x+1.1,c.z); const foe=game.zombies[0], hp=foe.hp; run(.5,go(0,0,{aimX:foe.x,aimZ:foe.z,shooting:true})); expect(foe.hp<hp,"no blow");
+  game.zombies=[]; c.condition=100; run(20,go(0,1)); expect(guideNow()===c && gap(c,game.hero)<=GUIDE.reach+.01,"it left the signal: "+gap(c,game.hero));
+  expect(!/guid/i.test(JSON.stringify(packGame(game))),"it is in the save");
+  game.hero.hp-=6; run(.1,go(0,1)); expect(!guideNow(),"pain doesn't bring you back"); const z=game.hero.z; run(.5,{...still,moveZ:1}); expect(game.hero.z>z+.5,"your hands are not yours again");
+  Object.assign(c,{x:game.hero.x+2,z:game.hero.z}); startGuide(c); c.condition=0; run(.1,still); expect(!guideNow(),"a worn out one still obeys"); c.condition=100;
+  startGuide(c); freshGame(); run(.1,still); expect(!guideNow(),"it came along into another world");
 });
 test("The crowd behind the title walks around, stays out of walls and away from you, and is gone in a new game",()=>{
   titleYard();
