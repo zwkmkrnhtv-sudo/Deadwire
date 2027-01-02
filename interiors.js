@@ -24,6 +24,11 @@ const ROOM_LOOKS={
   barn:{ high:[0x6d5540], low:0x64503c, band:1.2, wood:true, planks:true, floor:"boards" },
   chapel:{ high:[0xc9c2ab], low:0x7a624a, band:1.0, wood:true, floor:"boards" },
   vestry:{ high:[0xc2b79c], floor:"boards" },
+  armory:{ high:[0x8f948c], low:0x4e564a, band:1.2, floor:"slab", tones:[[0x7c7d76]], line:0xb99a3c },
+  guard:{ high:[0xa6ab9e], low:0x5d6a58, band:1.3, floor:"slab", tones:[[0x8a8b82]] },
+  bunks:{ high:[0xb2b5a4], low:0x6b7a66, band:1.2, floor:"tiles", tones:[[0x8f9488,0x868b7f]] },
+  briefing:{ high:[0xb4b8a4], low:0x6b7a66, band:1.1, floor:"tiles", tones:[[0x9da08f,0x93968a]] },
+  signals:{ high:[0x9fa79f], low:0x55615a, band:1.1, floor:"tiles", tones:[[0x848b85,0x7b827c]] },
   added:{ high:[0xb39a74], floor:"boards" },
 };
 const PLAIN_ROOM={ high:[0xb5b29e], floor:"boards" };
@@ -132,6 +137,7 @@ const HANGINGS={
 };
 const BOOKS_OF=[0x8a4434,0x4d6458,0xa28a50,0x44546a,0x7a5a48,0xaaa28c];
 const ON_WALLS={
+  armory:["fuses","pipes","sign","extinguisher"], guard:["board","clock","sign","fuses"], bunks:["calendar","photos","posterOld","photos"], briefing:["board","whiteboard","clock"], signals:["fuses","board","clock","pipes"],
   kitchen:["cabinets","cabinets","utensils","calendar","shelf","clock"], bath:["mirror","towel","toiletries","towel"], bedroom:["picture","photos","poster","shelf","mirror"],
   living:["picture","photos","shelf","clock","picture","posterOld"], hall:["picture","photos","mirror","fuses","calendar"], stairs:["picture","photos","picture"], office:["board","clock","whiteboard","picture","posterOld","calendar"],
   shop:["poster","sign","poster","clock"], dining:["poster","picture","clock","sign","poster"], store:["shelf","fuses","pipes","extinguisher"], ward:["iv","iv","clock","sign","towel"], waiting:["poster","board","clock","sign"],

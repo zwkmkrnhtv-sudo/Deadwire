@@ -27,6 +27,11 @@ const ROOMS={
   lab:{ name:"Lab", door:"lab", first:8 },
   chapel:{ name:"Nave", door:"plank", first:2 },
   vestry:{ name:"Vestry", door:"plank", first:5 },
+  briefing:{ name:"Briefing room", door:"office", first:5, loot:"office" },
+  armory:{ name:"Armory", door:"lab", first:9 },
+  bunks:{ name:"Dormitory", door:"metal", first:5, loot:"lockerroom" },
+  guard:{ name:"Guard room", door:"metal", first:4, loot:"lockerroom" },
+  signals:{ name:"Signal room", door:"metal", first:6 },
 };
 // One line for each floor, from the lowest up: letter:room.
 const ROOM_PLANS={
@@ -54,6 +59,9 @@ const ROOM_PLANS={
   sciencehall:["L:lab S:store M:lab H:hall C:ward R:waiting D:lockers","O:office A:lab B:lab H:hall P:office Q:lab"],
   ranger:["L:living H:stairs K:kitchen","R:office B:bedroom H:hall A:bedroom"],
   boathouse:["W:slip O:office"],
+  command:["L:briefing S:store M:office H:hall C:ward R:waiting D:lockers","O:office A:store B:signals H:hall P:bunks Q:bunks"],
+  armory:["V:armory B:armory G:guard"],
+  barracks:["B:bunks T:bath L:lockers"],
   bunkhouse:["B:bedroom T:bath L:lockers"],
   cabin2:["*:living"], cabin3:["*:living","*:bedroom"],
 };

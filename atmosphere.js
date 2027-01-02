@@ -67,14 +67,16 @@ function drawLess() {
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace(
   "vec3 CustomToneMapping( vec3 color ) { return color; }",`uniform float moonlit;
   vec3 CustomToneMapping(vec3 color) {
+    float moon=moonlit<1.5?moonlit:0., goggles=max(0.,moonlit-2.);      // 2 and up: night goggles, garrisonlook.js
     vec3 x=max(color*toneMappingExposure*1.12,0.);
     vec3 film=(x*(2.35*x+.09))/(x*(2.3*x+.62)+.15);       // a little light stays in the shadows
     float light=dot(film,vec3(.2126,.7152,.0722));
     float warm=smoothstep(.62,1.05,(film.r+.01)/(film.b+.01));
-    film=mix(film,light*vec3(.66,.95,1.38),moonlit*.55*(1.-smoothstep(.14,.42,light))*(1.-warm));      // by moonlight the eye sees little color. Lamps and fires keep theirs
-    film.g+=moonlit*1.4*max(0.,min(film.r,film.b*1.15)*1.03-film.g);
-    film.b=mix(film.b,max(0.,min(film.b,film.g-.7*max(0.,film.r-film.g))),min(1.,moonlit*2.)*.5);                      // where lamplight fades into moonlight, nothing turns pink
+    film=mix(film,light*vec3(.66,.95,1.38),moon*.55*(1.-smoothstep(.14,.42,light))*(1.-warm));      // by moonlight the eye sees little color. Lamps and fires keep theirs
+    film.g+=moon*1.4*max(0.,min(film.r,film.b*1.15)*1.03-film.g);
+    film.b=mix(film.b,max(0.,min(film.b,film.g-.7*max(0.,film.r-film.g))),min(1.,moon*2.)*.5);                      // where lamplight fades into moonlight, nothing turns pink
     film*=mix(vec3(.965,.995,1.04),vec3(1.02,1.,.965),smoothstep(.04,.5,light));
+    if (goggles>0.) { float seen=pow(clamp(light*1.7-.008,0.,1.),.82); film=mix(film,vec3(.34,1.,.44)*seen+vec3(.25,.3,.25)*smoothstep(.72,1.,seen),goggles); }
     return clamp(film,0.,1.);
   }`);
 
@@ -131,6 +133,7 @@ function drawLight(dt, time) {
   sky.color.copy(air.sky);
   sky.groundColor.copy(air.ground);
   sky.intensity=air.fill*1.3;
+  updateGoggles(dt);
   // Keep the shadow picture on whole pixels as you walk, or its edges shimmer.
   sunWay.normalize();
   const wide=Math.min(46,(camera.aspect<1?27:31)*Math.max(.85,options.zoom)), box=sun.shadow.camera, pixel=2*wide/sun.shadow.mapSize.x;
@@ -160,7 +163,7 @@ function drawLight(dt, time) {
   materialOf("warmth").opacity=.10+night*(look.depth?.10:.3);
   materialOf("lightPool").opacity=night*(look.depth?.95:.5);          // without the last pass, light is added after the film look and counts for more
   materialOf("glow").color.setScalar(.75+.5*night);
-  if(isUnder(game.hero.x)) underLight(); else { materialOf("halo").color.setHex(0xffb669); materialOf("lightPool").color.setHex(look.depth?0xffd9a0:0xffbe78); }
+  if(isUnder(game.hero.x)) { underLight(); sky.intensity*=1+1.1*goggleNow; } else { materialOf("halo").color.setHex(0xffb669); materialOf("lightPool").color.setHex(look.depth?0xffd9a0:0xffbe78); }
   updateDust(time); if(cellar) dust.visible=false;
   drawRain();
 }

@@ -171,6 +171,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] The radio, its leads, a farm and a town (never tried on a real phone yet)
 - [x] The first military bunker with a boss whose power you take home (Site Nine and the Ram), after the Warden at Site Twelve
 - [x] Boss attacks you read from movement and sound, without red marks; marks as an option (0.69)
+- [x] A military base with a reason to come back: Fort Callow, its armory, night goggles and supply flights (0.73)
 - [~] More bunkers and labs, each with its own boss and power: Site Nine, Site Four and Site Thirty (0.72). More to come
 - [x] A cage trap that catches the infected alive, unlocked by bunker research
 - [~] Zombie control: link, modification station, eleven modules, wood, stone and farm workers, builders that repair, carriers, scouts, teams

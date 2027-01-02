@@ -175,7 +175,7 @@ function heroLook(who=game.hero) {
 }
 const BOOT=new THREE.Color(0x3a2e25);
 const bit=(...parts)=>parts.reduce((sum,p)=>sum+2**p,0);
-const WORN_PARTS={helmet:[PARTS.helmet],lampcap:[PARTS.lamp],jacket:[PARTS.jacket],vest:[PARTS.jacket,PARTS.vest],guards:[PARTS.guards],boots:[PARTS.trail],pack:[PARTS.pack],bigpack:[PARTS.bigPack],coat:[PARTS.armor],cloak:[PARTS.hood],respirator:[PARTS.mask],toolbelt:[PARTS.tool]};
+const WORN_PARTS={helmet:[PARTS.helmet],lampcap:[PARTS.lamp],jacket:[PARTS.jacket],vest:[PARTS.jacket,PARTS.vest],guards:[PARTS.guards],boots:[PARTS.trail],pack:[PARTS.pack],bigpack:[PARTS.bigPack],coat:[PARTS.armor],cloak:[PARTS.hood],respirator:[PARTS.mask],toolbelt:[PARTS.tool],armorvest:[PARTS.jacket,PARTS.vest]};
 function heroParts() {
   const on=new Set([PARTS.scarf]);
   for (const s of Object.values(game.gear)) for (const p of WORN_PARTS[s?.key]||[]) on.add(p);
@@ -274,6 +274,7 @@ function animateHero(dt,time,input) {
   if (pose.feet) plantLegs(pose,HERO_SIZE,hipMove);
   placeBones(bends,HERO_SIZE,hipMove);
   drawFigure("survivor",root,{dyes:heroLook(),parts:heroParts(),flash:Math.max(0,pose.hit-=dt)*.5});
+  wearExtras(root);
   if (hold && !down) {
     boneLocal.multiplyMatrices(root,boneFrames[B.chest]).multiply(toolM);
     if (GUN_POINTS[hold]) drawGun(held(),boneLocal,!!hero.loading);

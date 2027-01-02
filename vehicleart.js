@@ -43,6 +43,7 @@ function drawCar(car,dt,driven) {
   onCar(l.model,0,0,0);
   if (hasMod(car,"bullbar")) onCar("bullbar",...l.bar);
   if (hasMod(car,"plates")) { onCar("plates",0,car.kind==="van"?.2:car.kind==="wagon"?-.22:0,0,car.kind==="wagon"?.9:1); onCar("plateFront",0,l.lamp[1]+.02,l.front[1]-.02,l.front[0]); }
+  if (hasMod(car,"cab")) onCar("cabArmor",0,0,0);
   if (hasMod(car,"rack")) { onCar("rack",...l.rack); if (car.slots.some(Boolean)) onCar("rackLoad",...l.rack); }
   if (hasMod(car,"beams")) { onCar("beams",...l.beams); if (lit) onCar("beamsLit",...l.beams); }
   if (hasMod(car,"thrower")) { onCar("throwerBase",0,RIDE_UP,THROWER.at); onCar("throwerTop",0,RIDE_UP+.83,THROWER.at,1,-.12*Math.max(0,(car.reload||0)-THROWER.reload+.16)/.16,(car.aim??car.angle)-car.angle); }

@@ -79,8 +79,9 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | later | From PROPERTIES.md: opening the outer walls of the starter cabin | planned |
 | 0.69 | The two bosses show their attacks with body, sound and room; the Ram throws pieces of the floor | done |
 | 0.72 | Site Thirty: a dark laboratory, floodlights, and the Lurker with four attacks and a power of its own | done |
+| 0.73 | Fort Callow: a military base, an armory you hold while its lock turns, ballistic armor, night goggles and supply flights | done |
 | Later | Five to ten bosses in laboratories, military sites and bunkers, each with two or three attacks you read from how they move | planned |
-| Later | About five towns of their own kind, one or two military bases, dark bunkers, night vision | planned |
+| Later | About five towns of their own kind, a second military base | planned |
 | 0.70 | Three cars: repair, fuel, drive, crash, trunk, four things to put on, companions riding along, headlights | done |
 | 0.71 | A bolt thrower on the pickup that a companion works while you drive | done |
 | Later | More vehicles: building one from parts, garages at home, companions who drive goods | planned |

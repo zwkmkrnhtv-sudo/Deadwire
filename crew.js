@@ -6,7 +6,9 @@ function drawCrewChip() {
   chip.hidden=!list.length;
   if (list.length) setText("crewText",list.map(c=>`${c.name} · ${c.away?.road?roadWords(c):c.away?"Scouting":taskOf(c)}`).slice(0,crewLines()).join("\n")+(list.length>crewLines()?`\nand ${list.length-crewLines()} more`:""));
   const boss=bossNow(), on=!!boss && boss.does!=="sleep";
-  el("boss").hidden=!on;
+  const turning=!on && game.callow.left>0;
+  el("boss").hidden=!on && !turning;
+  if (turning) { setText("bossName","The lock is turning · "+Math.ceil(game.callow.left)+" s · Stay close"); setBar("bossBar",1-game.callow.left/LOCK.hold); }
   if (on) { setText("bossName",SETTINGS.zombies[boss.kind].name+(BOSSES[boss.kind].hint(boss)?" · "+BOSSES[boss.kind].hint(boss):"")); setBar("bossBar",boss.hp/boss.maxHp); }
 }
 const BUNKER_WORDS={

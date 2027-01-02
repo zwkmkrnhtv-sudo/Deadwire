@@ -205,6 +205,7 @@ function doorsNear(x,z,reach) {
 const doorAction=()=>doorsNear(game.hero.x,game.hero.z,1.75)[0]||null;
 function useSiteDoor({house,door,x,z}) {
   const key=doorKey(house,door.n);
+  if (isBarred(house,door)) { happened("barred",x,z); return false; }
   if (game.openDoors.has(key)) {         // not while someone stands in it
     for (const who of [game.hero,...game.zombies,...game.crew.filter(c=>!c.away)]) if (Math.abs(who.x-x)<(door.flat?1.4:.7) && Math.abs(who.z-z)<(door.flat?.7:1.4)) return false;
     game.openDoors.delete(key);
@@ -216,7 +217,7 @@ function useSiteDoor({house,door,x,z}) {
 // street holds longer, and several of them are faster than one. Sneak away from the door and they lose interest.
 const DOOR_BLOWS={ outer:10, inner:6 };
 function beatDoor(zombie) {
-  const at=doorsNear(zombie.x,zombie.z,1.5).find(d=>!d.open);
+  const at=doorsNear(zombie.x,zombie.z,1.5).find(d=>!d.open && !isBarred(d.house,d.door));
   if (!at) return false;
   if (zombie.wait>0) return true;
   zombie.wait=1;
@@ -356,7 +357,7 @@ function slip(zombie,x,z,step) {
 }
 // A free square inside one of a place's buildings, for those who never got out.
 function roomFor(place) {
-  const list=HOUSES.filter(h=>h.site[5]===place && !claimed(h)), house=list[Math.floor(random()*list.length)];
+  const list=HOUSES.filter(h=>h.site[5]===place && !claimed(h) && h.name!==ARMORY), house=list[Math.floor(random()*list.length)];
   if (!house) return null;
   const floor=house.plan.floors[Math.floor(random()*house.plan.floors.length)], i=Math.floor(random()*house.wide), j=Math.floor(random()*house.deep);
   const x=house.ox+i*2+floor.level*PAGE, z=house.oz+j*2;
