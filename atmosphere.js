@@ -118,7 +118,7 @@ function drawLight(dt, time) {
   // Clouds take the sun and turn everything a little grey; lightning lights it all up for a moment.
   updateWeather(dt);
   const {cloud,fog,rain,flash}=weather, dull=Math.max(cloud,fog*.7);
-  air.power*=1-.6*dull; air.fill*=1+.22*dull*(1-night)+flash*1.6;
+  air.power*=1-.6*dull; air.fill*=1+.22*dull*(1-night)+flash*(options.calm?.25:1.6);
   for(const key of ["sky","ground","air"]) { const c=air[key], g=c.r*.3+c.g*.55+c.b*.15; c.lerp(greyAir.setRGB(g*.97,g,g*1.05),dull*.55); }
   air.air.multiplyScalar(1-.16*rain); air.mist=Math.min(.95,air.mist+fog*.7+rain*.18); air.wind*=1+rain*.7+weather.storm*.8;
   const cellar=levelOf(game.hero.x)<0;    // no sky down there, only what falls down the stairs

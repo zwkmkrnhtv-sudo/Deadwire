@@ -168,11 +168,17 @@ function setSneak(on) {
   el("sneak").classList.toggle("active",on);
   if (on) el("run").classList.remove("active");
 }
+const goingAnywhere=()=>["up","down","left","right"].some(isDown) || Math.hypot(stick.x,stick.z)>=.15;
 // Once a frame: turn keys, stick and mouse into numbers for the game.
 function readInput(dt=0) {
   const on=action=>isDown(action)?1:0;
   const push=Math.hypot(stick.x,stick.z);
-  input.sprint=!!on("sprint") || el("run").classList.contains("active");
+  // "Run with one press": the key switches it on, and standing still or a second press ends it.
+  const held=!!on("sprint");
+  if (options.runTap && held && !input.sprintWas) input.runs=!input.runs;
+  input.sprintWas=held;
+  if (!options.runTap || (!goingAnywhere() && !held)) input.runs=false;
+  input.sprint=(options.runTap?input.runs:held) || el("run").classList.contains("active");
   if (input.sprint && (input.moveX || input.moveZ)) setSneak(false);      // running ends it
   const [goX,goZ]=screenToWorld(on("right")-on("left")+stick.x*(push<.15?0:1),on("down")-on("up")+stick.z*(push<.15?0:1));
   // You have weight: it takes a tenth of a second to get going, and a little less to stop.
