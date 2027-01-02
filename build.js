@@ -307,6 +307,7 @@ function updateStructures(dt) {
     if (piece.tended > 0) piece.tended -= dt;
     if (spec.cares) careFor(piece, dt);
     if (spec.trap) { updateTrap(piece, dt); continue; }
+    if (piece.kind === "yardBell") { piece.hush = Math.max(0, (piece.hush || 0) - dt); continue; }
     if (piece.kind === "alarm") { updateAlarm(piece, dt); continue; }
     if (!spec.reload) continue;          // only pieces that shoot have a reload time
     piece.wait -= dt;
@@ -402,7 +403,7 @@ function contain() {
   return true;
 }
 const subjects=()=>[...pods().filter(p=>p.subject).map(p=>p.subject),...game.crew];
-const paceOf=c=>(c.modules.includes("drive")?CREW.fast:CREW.pace)*(prowls(c)?PROWL.quick:1);
+const paceOf=c=>(c.modules.includes("drive")?CREW.fast:CREW.pace)*(prowls(c)?PROWL.quick:1)*(rallied(c)?RALLY.pace:1);
 const workTime=c=>CREW.workTime*(c.modules.includes("grip")?.6:1);
 const loadOf=c=>Object.values(c.cargo).reduce((a,b)=>a+b,0);
 const limitOf=c=>c.modules.includes("cargo")?CREW.expanded:CREW.capacity;

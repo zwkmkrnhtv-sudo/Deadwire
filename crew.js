@@ -5,11 +5,11 @@ function drawCrewChip() {
   const list=game.crew, chip=el("crew");
   chip.hidden=!list.length;
   if (list.length) setText("crewText",list.map(c=>`${c.name} · ${c.away?.road?roadWords(c):c.away?"Scouting":taskOf(c)}`).slice(0,crewLines()).join("\n")+(list.length>crewLines()?`\nand ${list.length-crewLines()} more`:""));
-  const boss=bossNow(), on=!!boss && boss.does!=="sleep";
+  const leader=bossNow()?null:droverNow(), boss=bossNow()||(leader?.does && gap(leader,game.hero)<45?leader:null), on=!!boss && boss.does!=="sleep";
   const turning=!on && game.callow.left>0;
   el("boss").hidden=!on && !turning;
   if (turning) { setText("bossName","The lock is turning · "+Math.ceil(game.callow.left)+" s · Stay close"); setBar("bossBar",1-game.callow.left/LOCK.hold); }
-  if (on) { setText("bossName",SETTINGS.zombies[boss.kind].name+(BOSSES[boss.kind].hint(boss)?" · "+BOSSES[boss.kind].hint(boss):"")); setBar("bossBar",boss.hp/boss.maxHp); }
+  if (on) { const hint=boss===leader?droverHint(boss):BOSSES[boss.kind].hint(boss); setText("bossName",SETTINGS.zombies[boss.kind].name+(hint?" · "+hint:"")); setBar("bossBar",boss.hp/boss.maxHp); }
 }
 const BUNKER_WORDS={
   digneeds:"A new room takes 10 planks, 8 blocks and 6 bolts", digpick:"You need a pickaxe to dig", digtired:"Catch your breath first", dug:"A new room. It is yours to furnish", dugstale:"A new room, but the air is getting stale. Set up a ventilator with power", hatchbroken:"The hatch is broken. Anything can come down here until you repair it",

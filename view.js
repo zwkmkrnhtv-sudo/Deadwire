@@ -110,7 +110,10 @@ function showEvent({ type, x, z, more }) {
   if (type==="fall") { dustAt(x,.2,z,0x9a8a6c,9,1.6,1.4,.4); for (const c of LEAF_COLORS) puff(x,.3,z,c,6,5,.1); }
   if (type==="pulled") { pullOut(more); dustAt(x,.1,z,0x9a8a6c,4,1.4,1,.3); poseOf(game.hero).tap=1; }
   if (type==="found") { for (let i=0;i<3;i++) puff(x,.8,z,[0xffc069,0xffe0a0,0xd9782c][i],7,4,.06); poseOf(game.hero).tap=1; }
-  if (type==="bossdown") { ramFalls={z:{...more,does:"dead",flinch:0},t:0}; poses.set(ramFalls.z,poseOf(more)); if (options.shake) lens.shake=.5; for (let i=0;i<4;i++) dustAt(x+Math.sin(i*1.6)*1.4,.2,z+Math.cos(i*1.6)*1.4,0x9a958a,4,2,1.4,.5); }
+  if (type==="bossdown" || type==="droverdown") { ramFalls={z:{...more,does:"dead",flinch:0},t:0}; poses.set(ramFalls.z,poseOf(more)); if (options.shake) lens.shake=.5; for (let i=0;i<4;i++) dustAt(x+Math.sin(i*1.6)*1.4,.2,z+Math.cos(i*1.6)*1.4,0x9a958a,4,2,1.4,.5); }
+  if (type==="droverslam") { for (let i=0;i<10;i++) dustAt(x+Math.sin(i*.63)*DROVER.slamReach*.7,.15,z+Math.cos(i*.63)*DROVER.slamReach*.7,0x9a8a6c,3,1.8,1.4,.5); if (options.shake) lens.shake=Math.max(lens.shake,.5*Math.max(0,1-Math.hypot(x-game.hero.x,z-game.hero.z)/18)); }
+  if (type==="shieldhit") { puff(x,1.5,z,0xffd9a0,6,5,.04); }
+  if (type==="shieldbreak") { puff(x,1.6,z,0xc79a2c,14,7,.12); puff(x,1.4,z,0x8f9a92,12,6,.12); dustAt(x,.3,z,0x9a8a6c,6,1.4,1,.4); if (options.shake) lens.shake=.3; }
   if (type==="digging") { dustAt(x,.9,z,0x8a7355,5+more,1.3,1,.35); puff(x,1,z,0x6b4c2c,8,4,.09); if (options.shake) lens.shake=Math.max(lens.shake,.12); poseOf(game.hero).tap=1; }
   if (type==="dug") { dustAt(x,.8,z,0x8a7355,16,2.6,2.2,.6); puff(x,1.2,z,0x6b4c2c,22,6,.14); if (options.shake) lens.shake=.35; }
   if (type==="crash") { dustAt(x,1,z,0xa8a59b,12,2.4,1.8,.5); puff(x,1.4,z,0x85867f,16,7,.16); if (options.shake) lens.shake=.45; }
@@ -185,6 +188,7 @@ function drawGame(dt, time, input) {
   if (!inside && !hero.drives) addMatrix("contact",flatMatrix(hero.x,hero.z,0,.62,.62,.05));
   for (const z of game.zombies) if(Math.hypot(flatX(z.x)-here.x,z.z-hero.z)<options.distance && inView(z.x,z.z) && onScreen(flatX(z.x),elevation(z.x,z.z),z.z,5)) {
     if (z.boss) { BOSS_LOOKS[z.kind](z,dt,time); addMatrix("contact",flatMatrix(z.x,z.z,0,1.7,1.7,.05)); continue; }
+    if (z.kind==="drover") { animateDrover(z,dt,time); addMatrix("contact",flatMatrix(z.x,z.z,0,1.3,1.3,.05)); continue; }
     animateInfected(z,dt,time);
     printsOf(z,lookOf(z).scale/FIGURE_SCALE,lookOf(z).limp);
     if (!(z.down>0)) drawKindGear(z,time);
@@ -206,7 +210,7 @@ function drawGame(dt, time, input) {
   if (!below) drawMeet(here,options.distance);
   drawWaves(dt);
   drawBlasts(dt);
-  if (ramFalls) { ramFalls.t+=dt; BOSS_LOOKS[ramFalls.z.kind](ramFalls.z,dt,time,ramFalls.t); if (ramFalls.t>3.8) ramFalls=null; }
+  if (ramFalls) { ramFalls.t+=dt; (BOSS_LOOKS[ramFalls.z.kind]||animateDrover)(ramFalls.z,dt,time,ramFalls.t); if (ramFalls.t>3.8) ramFalls=null; }
   animateResting(dt,time);
   updateCrows(dt,time);
   animateFallen(dt);
@@ -262,6 +266,7 @@ function drawGame(dt, time, input) {
     }
     if (piece.kind==="outpostMast") { drawMast(piece,base,time); continue; }
     if (drawShelterPiece(piece,base,time)) continue;
+    if (piece.kind==="yardBell") { drawYardBell(piece,base,time); continue; }
     if (piece.kind==="cage") { drawCage(piece,base,dt,time); continue; }
     if (piece.subject) drawCaught(piece,piece.subject,dt,time);
     if (drawFort(piece,base,health,dt,time) || drawYard(piece,base,dt,time)) continue;
