@@ -51,7 +51,7 @@ function papersHTML() {
     ${list.some(isLetter)?'<div class="row"><button data-go="Map">Open the map</button></div>':""}</div>`;
 }
 function leadHTML(l) {
-  const far=farTo(l.x,l.z), inside=far<l.size, what={four:"Look under the big mast",nine:"Something is under the ground there",echo12:"Find Site Twelve and search below ground",decode:"Return the blueprint to your cabin radio",farm:"Bring the hens home",town:[!found("amp")&&"an amplifier",!found("board")&&"a targeting board"].filter(Boolean).join(" and "),supply:"It won't be there for long",battery:"A battery for the radio",wire:"Copper wire for the radio"}[l.id]||l.what;
+  const far=farTo(l.x,l.z), inside=far<l.size, what=leadWords(l);
   return `<div class="entry lead ${l.main?"main":""}"><em>${inside?"•":arrowTo(l.x,l.z)}</em><span><b>${l.name}</b><small>${what[0].toUpperCase()+what.slice(1)}</small><small>${inside?"Somewhere right here":`About ${roughly(far)} m · ${walkText(far)} on foot`}</small></span></div>`;
 }
 // What the radio's own buttons do.

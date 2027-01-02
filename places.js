@@ -156,6 +156,8 @@ function supplyDawn() {
   }
 }
 
+// What to do at a lead, in a few words.
+const leadWords=l=>({four:"Look under the big mast",nine:"Something is under the ground there",echo12:"Find Site Twelve and search below ground",decode:"Return the blueprint to your cabin radio",farm:"Bring the hens home",landing:"People who trade, by the river",town:[!found("amp")&&"an amplifier",!found("board")&&"a targeting board"].filter(Boolean).join(" and "),supply:"It won't be there for long",battery:"A battery for the radio",wire:"Copper wire for the radio"}[l.id]||l.what||"Have a look around there");
 // What the radio and the map show. A lead is a rough area: size says how rough.
 function leads() {
   const list = [];
