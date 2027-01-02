@@ -82,10 +82,10 @@ function careFor(piece,dt) {
 // ---------- Growing ----------
 
 const cropOf=kind=>SETTINGS.pieces[kind].crop;
-const cropFood=kind=>Math.round(cropOf(kind).food*(knows("Seedcraft")?BONUS.seedcraft:1));
+const cropFood=(kind,piece)=>Math.round(cropOf(kind).food*(knows("Seedcraft")?BONUS.seedcraft:1)*(piece && depositAt(piece.x,piece.z)?.crop||1));
 function growRate(piece) {
   const house=cropOf(piece.kind), rain=weatherNow().rain && !house.inside;
-  let rate=(game.learned.has("Agriculture")?BONUS.crops:1)*(carried("hoe")?BONUS.hoe:1)*(carried("sprinkler")?BONUS.sprinkler:1)*(rain?BONUS.rain:1)*(house.rate||1);
+  let rate=(game.learned.has("Agriculture")?BONUS.crops:1)*(carried("hoe")?BONUS.hoe:1)*(carried("sprinkler")?BONUS.sprinkler:1)*(rain?BONUS.rain:1)*(house.rate||1)*(depositAt(piece.x,piece.z)?.grow||1);
   for (const p of game.pieces.values()) if (p.kind==="tank" && farFrom(p,piece.x,piece.z)<SETTINGS.pieces.tank.reach) { rate*=BONUS.water; break; }
   return rate;
 }
@@ -241,7 +241,7 @@ function powerStep(group) {
     if(!engine.fuel) {
       const key=fuelIn(engine);
       takeFrom(engine.slots,key,1);
-      engine.fuel=SETTINGS.pieces[engine.kind].burns[key];
+      engine.fuel=SETTINGS.pieces[engine.kind].burns[key]*(engine.kind==="oilgen" && depositAt(engine.x,engine.z)?.fuel||1);
     }
     engine.fuel=Math.max(0,engine.fuel-POWER.step);
     engine.powered=true;

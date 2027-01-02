@@ -306,6 +306,8 @@ function tellPlayer(event) {
   if(type==="warden") say("Warden online · Site Twelve");
   if (type==="arrived") say(PLACES[more].name);
   if (type==="supply") say("Radio: a supply crate came down. See the map");
+  if (type==="outpost") say(more+" is yours now. The place has more to give than any other");
+  if (type==="outpostraid") say(more.held?more.name+" was attacked in the night and held":more.name+" was attacked in the night. "+(more.lost?more.lost+" things are gone, and the":"The")+" mast is "+(more.broken?"broken":"damaged"));
   if (CALLOW_NEWS[type]) say(CALLOW_NEWS[type]);
   if (type==="headhome") say("Radio: the horde is moving. Head home now");
   if (type==="friend") say(more+" listens to you now");

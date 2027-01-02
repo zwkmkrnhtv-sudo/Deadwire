@@ -21,6 +21,7 @@ function settlementHTML() {
   const all=allHomes(); if (!all.includes(openHome)) openHome=all[0];
   const f=homeFacts(openHome), far=farTo(f.at.x,f.at.z), names=kinds=>Object.entries(kinds).map(([k,n])=>(n>1?n+" × ":"")+pieceName(k).toLowerCase()).join(", ");
   const rows=[["Type",f.kind],["Where",f.region.name+(f.region.type?", "+f.region.type.toLowerCase():"")],["Distance",far<20?"You are here":walkText(far)+" on foot "+arrowTo(f.at.x,f.at.z)],["Land",Math.round(f.land.x1-f.land.x0)+" by "+Math.round(f.land.z1-f.land.z0)+" m"],
+    ...outpostRows(f.id),
     ...(f.condition===null?[]:[["Condition",f.condition+"%"]]),["Storage",f.slots?f.used+" of "+f.slots+" slots used":"None yet"],["Workplaces",names(f.work)||"None yet"],["Built",f.built+(f.built===1?" piece":" pieces")],["Radio",f.id?f.post?"Radio station works":"None yet":game.radio.fixed?"Works":"Broken"],["Companions",f.crew.length?f.crew.map(c=>clean(c.name)).join(", "):"Nobody there now"]];
   const list=all.map(id=>{ const h=homeFacts(id); return `<button class="entry ${id===openHome?"picked":""}" data-home="open" data-id="${clean(id)}"><span><b>${clean(h.name)}</b><small>${h.kind}${h.home?" · Headquarters":""}</small></span></button>`; }).join("");
   const post=f.post, no=f.home?"":f.id && !post?"No radio station":whyNotMove(f.id?post:null);
@@ -35,13 +36,13 @@ function settlementHTML() {
     <h3>Headquarters</h3>${move}${all.length>1?`<h3>Bring goods from here</h3>${roadHTML(all)}`:""}</div></div>`;
 }
 // Goods from this place to another: where to, what, and who goes. Below it everybody who is on the road now.
-const roadPick={ to:"", goods:"", who:"" };      // what you chose last, kept while the menu draws itself again
+const roadPick={ to:"", goods:"", who:"", long:"once" };      // what you chose last, kept while the menu draws itself again
 function roadHTML(all) {
   if (!knows("Logistics")) return `<p class="static">Learn ${TECHS.Logistics.name} to send companions with goods from one place to another.</p>`;
   const others=all.filter(id=>id!==openHome), goods=goodsAt(openHome), free=game.crew.map((c,i)=>[c,i]).filter(([c])=>canCarry(c)), out=roadCrew();
   const pick=(id,label,list,now)=>`<label class="pick"><small>${label}</small><select aria-label="${label}" id="road_${id}" data-road="${id}">${list.map(([v,text])=>`<option value="${clean(String(v))}" ${String(v)===now?"selected":""}>${clean(text)}</option>`).join("")}</select></label>`;
   const form=!goods.length?'<p class="static">The stores here are empty.</p>':!free.length?`<p class="static">Nobody is free. You need a companion with a ${RIGS.hauler.name.toLowerCase()}.</p>`
-    :`<div class="row lab">${pick("to","Bring to",others.map(id=>[id,homeName(id)]),roadPick.to)}${pick("goods","What",[["","Everything"],...goods.map(([k,n])=>[k,ITEMS[k].name+" · "+n])],roadPick.goods)}${pick("who","Who goes",free.map(([c,i])=>[i,c.name+" · carries "+limitOf(c)]),roadPick.who)}</div><div class="row big"><button data-home="send">Send</button></div>`;
+    :`<div class="row lab">${pick("to","Bring to",others.map(id=>[id,homeName(id)]),roadPick.to)}${pick("goods","What",[["","Everything"],...goods.map(([k,n])=>[k,ITEMS[k].name+" · "+n])],roadPick.goods)}${pick("who","Who goes",free.map(([c,i])=>[i,c.name+" · carries "+limitOf(c)]),roadPick.who)}${knows("Network")?pick("long","How long",[["once","Until nothing is left"],["steady","Until you call it back"]],roadPick.long):""}</div><div class="row big"><button data-home="send">Send</button></div>`;
   return form+(out.length?`<div class="list">${out.map(c=>`<div class="entry fitted"><span><b>${clean(c.name)}</b><small>${c.away.goods?ITEMS[c.away.goods].name:"Everything"}: ${clean(homeName(c.away.from))} to ${clean(homeName(c.away.to))} · ${c.away.moved} brought</small><small>${clean(roadWords(c))}, about ${Math.max(1,Math.ceil(c.away.left))} s</small></span><button data-home="stop" data-id="${game.crew.indexOf(c)}" ${c.away.after?"disabled":""}>Call back</button></div>`).join("")}</div>`:"");
 }
 function trackHome(f) {
@@ -55,9 +56,9 @@ function homePressed(button) {
   if (what==="land") { shownLand={id:openHome,left:14}; closeMenu(); return say("Its land ends at the orange line"); }
   if (what==="track") { const pin=trackHome(f); note=pin?"Follow the arrow on the map":"You have "+MAP_PINS+" pins already. Remove one on the map"; }
   if (what==="send") {
-    for (const id of ["to","goods","who"]) roadPick[id]=el("road_"+id).value;
+    for (const id of ["to","goods","who","long"]) if (el("road_"+id)) roadPick[id]=el("road_"+id).value;
     const c=game.crew[+roadPick.who];
-    note=sendGoods(c,openHome,roadPick.to,roadPick.goods)?c.name+" is on the way":whyNotSend(c,openHome,roadPick.to);
+    note=sendGoods(c,openHome,roadPick.to,roadPick.goods,roadPick.long==="steady")?c.name+" is on the way":whyNotSend(c,openHome,roadPick.to);
   }
   if (what==="stop") { const c=game.crew[+button.dataset.id]; if (c?.away?.road) { issueOrder(c,"Hold"); note=c.name+" is coming back"; } }
   if (what==="ask") askHome=openHome;

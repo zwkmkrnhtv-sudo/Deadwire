@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.75.0: Outposts (Jan 2)
+
+From the list in DIRECTION.md: one headquarters, and a few special places near what the land has to give.
+- **Eight rich places:** two veins of ore, two fields of black soil, two old forests and two oil seeps. You see them in the world, and on the map once you have been near.
+- **An outpost mast makes one of them yours.** An ore drill there works three times as fast. Crops grow twice as fast and give half as much again. Trees give twice the wood and are back the next day. An oil generator hardly needs fuel.
+- **Two outposts at the same time,** four with a second technology. Both technologies come late and need the carrier harness first.
+- **Carriers can go on until you call them back.** They wait when there is nothing to bring or no room, and say so.
+- **The big horde still only comes to your headquarters.** After it, a smaller group tries one of your outposts. Guards, turrets and walls there hold them off. If they don't, some goods are gone and the mast is damaged. A broken mast gives nothing until you repair it, but the place stays yours.
+- Five new tests and two new play runs.
+
 ## 0.74.0: Bandits who think (Jan 2)
 
 From the list of things to choose from on Jan 1, and from ROADMAP.md: smarter bandits.

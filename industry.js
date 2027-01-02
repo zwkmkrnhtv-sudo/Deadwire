@@ -53,7 +53,7 @@ function richLand(x,z) {
   const land=countryAt(flatX(x),z).here, roll=land.roll||{};
   return Math.round(Math.max(.5,Math.min(2.5,.45+(roll.ore||.02)*9+(roll.rock||.05)*5.5))*10)/10;
 }
-const landPace=piece=>piece.kind==="drill"?(piece.rich||=richLand(piece.x,piece.z)):1;
+const landPace=piece=>piece.kind==="drill"?(piece.rich||=richLand(piece.x,piece.z))*drillBoost(piece):1;
 // Somebody stands at it who knows what they do.
 const TEND={ boost:1.5, mends:.6, tires:45, reach:1.5 };
 const workPace=piece=>landPace(piece)*(piece.tended>0?TEND.boost:1);

@@ -169,7 +169,7 @@ function supplyDawn() {
 }
 
 // What to do at a lead, in a few words.
-const leadWords=l=>({callow:found("armorycard")?"Start the lock on the armory, and stay close":"The captain kept the card upstairs in the command building",flight:"On the helipad. It stays until the next one",thirty:"Look under the old observatory",four:"Look under the big mast",nine:"Something is under the ground there",echo12:"Find Site Twelve and search below ground",decode:"Return the blueprint to your cabin radio",farm:"Bring the hens home",landing:"People who trade, by the river",town:[!found("amp")&&"an amplifier",!found("board")&&"a targeting board"].filter(Boolean).join(" and "),supply:"It won't be there for long",battery:"A battery for the radio",wire:"Copper wire for the radio"}[l.id]||l.what||"Have a look around there");
+const leadWords=l=>({deposit:"A rich place. Put an outpost mast there",callow:found("armorycard")?"Start the lock on the armory, and stay close":"The captain kept the card upstairs in the command building",flight:"On the helipad. It stays until the next one",thirty:"Look under the old observatory",four:"Look under the big mast",nine:"Something is under the ground there",echo12:"Find Site Twelve and search below ground",decode:"Return the blueprint to your cabin radio",farm:"Bring the hens home",landing:"People who trade, by the river",town:[!found("amp")&&"an amplifier",!found("board")&&"a targeting board"].filter(Boolean).join(" and "),supply:"It won't be there for long",battery:"A battery for the radio",wire:"Copper wire for the radio"}[l.id]||l.what||"Have a look around there");
 // What the radio and the map show. A lead is a rough area: size says how rough.
 function leads() {
   const list = [];
@@ -183,7 +183,7 @@ function leads() {
   if (heard("four") && !found("voicebox")) list.push({ id: "four", name: PLACES.four.name, x: PLACES.four.x - 7, z: PLACES.four.z - 5, size: 46, main: true });
   if (heard("thirty") && !found("lenses")) list.push({ id: "thirty", name: "Site Thirty", x: PLACES.thirty.x + 8, z: PLACES.thirty.z - 6, size: 44, main: true });
   if (heard("landing") && !game.visited[PLACES.landing.name]) list.push({ id: "landing", name: PLACES.landing.name, x: PLACES.landing.x + 9, z: PLACES.landing.z + 6, size: 30, main: true });
-  list.push(...trailLeads(),...rumorLeads(),...meetLeads(),...callowLeads());
+  list.push(...trailLeads(),...rumorLeads(),...meetLeads(),...callowLeads(),...depositLeads());
   if (game.supply && game.drops.some(d => d.supply)) list.push({ id: "supply", name: "Supply crate", x: game.supply.x + 9, z: game.supply.z - 7, size: 22 });
   return list;
 }

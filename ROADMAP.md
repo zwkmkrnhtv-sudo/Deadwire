@@ -86,7 +86,8 @@ What is exactly done is in DEVELOPMENT_CHECKLIST.md.
 | 0.70 | Three cars: repair, fuel, drive, crash, trunk, four things to put on, companions riding along, headlights | done |
 | 0.71 | A bolt thrower on the pickup that a companion works while you drive | done |
 | Later | More vehicles: building one from parts, garages at home, companions who drive goods | planned |
-| Later | One main headquarters with a few outposts for mining, farming and making things; bunkers you dig yourself, which can be broken into | planned |
+| 0.75 | Outposts on eight rich places, with a mast, steady carriers and raids after a horde | done |
+| Later | Bunkers you dig yourself, which can be broken into | planned |
 | Later | **Priority 6:** more places, vehicles, several settlements, robots, desktop package | planned |
 
 The order comes from section 30 of DIRECTION.md (Dec 31). It replaces every earlier order.

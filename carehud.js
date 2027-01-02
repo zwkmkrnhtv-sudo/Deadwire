@@ -61,7 +61,7 @@ function cropsHTML() {
   const seeds=carried("seed"), bed=openBox && !openBox.planted?openBox:null, all=emptyPlots(), per=bed?cropOf(bed.kind).seeds:1, needed=all.reduce((n,p)=>n+cropOf(p.kind).seeds,0);
   if (!bed) return "<p>Something grows here already.</p>";
   const cards=Object.entries(CROPS).map(([key,c])=>{
-    const [what,n]=Object.entries(harvestOf({crop:key},cropFood(bed.kind)))[0], ok=seeds>=per;
+    const [what,n]=Object.entries(harvestOf({crop:key},cropFood(bed.kind,bed)))[0], ok=seeds>=per;
     return `<div class="entry ${ok?"":"off"} ${key===(game.sown||"food")?"picked":""}">${itemIcon(c.gives)}<span><b>${c.name}</b><small>${n} ${itemName(what).toLowerCase()} each time · ${c.time===1?"normal speed":c.time<1?"fast":"slow"}</small><small>${c.about}</small></span>
       <span class="buy">${ok?`<button data-act="sow" data-crop="${key}">Sow</button>${all.length>1?`<button data-act="sowAll" data-crop="${key}">All ${all.length} plots</button>`:""}`:"<i>Need seeds</i>"}</span></div>`;
   }).join("");
