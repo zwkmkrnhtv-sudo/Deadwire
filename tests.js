@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","camps","garrison","world","floors","trails","bunker","loot","boss","howler","lurker","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","steer","impact","combat","guns","health","guardworks","industry","barter","folktalk","folk","encounters","vehicles","lockdown","plans","death","goals","rules","build","state","impacttests","guntests","qatests","movetests","folktests","planstests","healthtests","industrytests","losstests","vehicletests","darktests","garrisontests"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","camps","garrison","world","floors","trails","bunker","loot","boss","howler","lurker","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","steer","impact","combat","guns","health","guardworks","industry","barter","folktalk","folk","raiders","encounters","vehicles","lockdown","plans","death","goals","rules","build","state","impacttests","guntests","qatests","movetests","folktests","planstests","healthtests","industrytests","losstests","vehicletests","darktests","garrisontests","raidertests"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -2042,7 +2042,7 @@ if (!inBrowser) test("Losing pointer capture releases both the touch stick and t
   expect(vm.runInContext("!input.using && viewFinger===null",context),"mouse keeps using the tool after capture is lost");
 });
 testImpact({test,expect,run,still,freshGame,oneZombie});
-testVehicles({test,expect,freshGame,oneZombie});testDark({test,expect,run,still,freshGame,oneZombie});testGarrison({test,expect,run,still,freshGame,oneZombie});testGuns({test,expect,run,still,freshGame,oneZombie});testFound({test,expect,run,still,freshGame,oneZombie});testFoundMore({test,expect,freshGame});testHealth({test,expect,run,still,freshGame,oneZombie});testIndustry({test,expect,freshGame,oneZombie});testLoss({test,expect,freshGame});
+testVehicles({test,expect,freshGame,oneZombie});testDark({test,expect,run,still,freshGame,oneZombie});testRaiders({test,expect,run,still,freshGame});testGarrison({test,expect,run,still,freshGame,oneZombie});testGuns({test,expect,run,still,freshGame,oneZombie});testFound({test,expect,run,still,freshGame,oneZombie});testFoundMore({test,expect,freshGame});testHealth({test,expect,run,still,freshGame,oneZombie});testIndustry({test,expect,freshGame,oneZombie});testLoss({test,expect,freshGame});
 testMoves({test,expect,freshGame});
 testFolk({test,expect,run,still,freshGame});
 testPlans({test,expect,run,still,freshGame});

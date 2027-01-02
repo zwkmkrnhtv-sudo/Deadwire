@@ -148,7 +148,7 @@ function updateBullets(dt) {
       if (bullet.left<=0) { game.lures.push({x:bullet.x,z:bullet.z,left:bullet.lure}); happened("clatter",bullet.x,bullet.z); }
       continue;
     }
-    if (bullet.by) { folkArrow(bullet); if (stuck && bullet.left>0) { bullet.left=0; happened("stick",stuck.x,stuck.z,bullet); } continue; }          // somebody else's
+    if (bullet.by) { folkArrow(bullet,fromX,fromZ); if (stuck && bullet.left>0) { bullet.left=0; happened("stick",stuck.x,stuck.z,bullet); } continue; }          // somebody else's
     for (const list of [game.zombies,raidersNear,game.animals]) for (const foe of list) {
       if (bullet.left<=0 || foe.hp<=0 || foe.model && foe.down>0 || foe===bullet.last || missedBy(bullet,foe,fromX,fromZ)) continue;
       if (list===game.animals && bullet.kind!=="arrow" && !round) continue;          // turrets leave animals alone

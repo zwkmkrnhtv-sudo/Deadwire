@@ -88,6 +88,7 @@ function animateFolk(who,dt,time) {
   if (act==="stand" && !tool) idleHands(t,n,busy);
   if (act==="warm") for (const s of sides) easeReach(side(s),s*(.13+.02*Math.sin(t*2)),1.13+.03*Math.sin(t*1.3+s),.44,.5,busy);
   if (act==="tend") for (const s of sides) easeReach(side(s),s*.13+.05*Math.sin(t*2.3+s),.86+.07*Math.sin(t*4.1+s*1.5),.46,.5,busy);
+  if (act==="yield") for (const s of sides) easeReach(side(s),s*(.24+.01*Math.sin(t*3)),1.74+.02*Math.sin(t*2.3+s),.1,1.4,busy);
   if (act==="cower") for (const s of sides) easeReach(side(s),s*.08,1.62,.14,.9,busy);
   if (act==="talk") {                                                     // they speak in bursts, and the hands speak with them
     const word=busy*(.45+.55*smoother(clamp01(.5+1.2*Math.sin(t*.8)+.5*Math.sin(t*.31))));
@@ -101,9 +102,9 @@ function animateFolk(who,dt,time) {
   if (act==="work" && still>.5) {
     const share=(t*.62)%1, [ready,struck]=STROKES.build; shown="repair"; gripping.L=gripping.R=false;
     holdTool("repair",mixPose(ready,struck,(strokeCurve(share)+1)/2),true,pose);
-  } else if (tool && !sitting && act!=="tend" && act!=="warm" && act!=="cower") {
+  } else if (tool && !sitting && act!=="tend" && act!=="warm" && act!=="cower" && act!=="yield") {
     shown=tool; gripping.L=gripping.R=false;
-    let shape=tool==="bow"?mixPose(HOLD.bowLow,HOLD.bow,pose.aim):ITEMS[tool]?.gun?mixPose(HOLD.gunLow,HOLD.gun,pose.aim):tool==="spear"?HOLD.spear:tool==="blade"?HOLD.one:mixPose(HOLD.shoulder,HOLD.low,smoother(clamp01(run*2)));
+    let shape=tool==="bow"?mixPose(HOLD.bowLow,HOLD.bow,pose.aim):SMALL_GUNS.has(tool)?mixPose(HOLD.pistolLow,HOLD.pistol,pose.aim):ITEMS[tool]?.gun?mixPose(HOLD.gunLow,HOLD.gun,pose.aim):tool==="spear"?HOLD.spear:tool==="blade"?HOLD.one:mixPose(HOLD.shoulder,HOLD.low,smoother(clamp01(run*2)));
     if (blow && BLOW_FOR[tool]) { const [ready,struck]=BLOWS[BLOW_FOR[tool]]; shape=mixPose(shape,mixPose(ready,struck,(strokeCurve(blow)+1)/2),Math.min(1,blow*7,(1-blow)*4+.1)); }
     pose.draw=tool==="bow"?pose.aim*(who.wait>0?.2:1):0;
     holdTool(tool,shape,ONE_HAND.has(tool) || !blow && !ITEMS[tool]?.gun,pose);

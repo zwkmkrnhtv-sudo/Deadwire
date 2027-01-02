@@ -28,6 +28,11 @@ lines("attack","Wrong answer!","Then we'll take all of it!","Get them!","You had
 lines("scared","They listen to... Back! Everybody back!","Those things are on a leash? I'm not paid for this. Run!");
 lines("trap","Surprise. Nobody is hurt. Yet.","You should have kept walking.","You came to help. That's sweet. Empty your pack.");
 lines("bait","Please, my leg. I can't get up!","Help me! They left me here!");
+lines("cover","Behind something! Move!","Head down!","Keep low. Keep low.");
+lines("flank","Around the back!","Keep them busy!","Get behind them!");
+lines("loads","Loading!","I'm out! Cover me!","Give me a second!");
+lines("bossdown","They got the boss!","Who's in charge now?","Forget the toll! Let's go!");
+lines("yield","Stop! Take it. Take all of it.","I give up. Please. Here, it's all yours.","Enough! I never wanted this.");
 lines("runs","Not worth it! Not worth it!","I'm done! I'm done!","Fall back!");
 // ---------- When you talk ----------
 lines("talk","What do you need?","I've got a minute.","Talk to me. It's a long day.");

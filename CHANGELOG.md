@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.74.0: Bandits who think (Jan 2)
+
+From the list of things to choose from on Jan 1, and from ROADMAP.md: smarter bandits.
+- **Whoever shoots takes cover.** They run behind a wall, a car or a tree, step out, aim, shoot, and go back to load. You see them aim and hear it, every time. Stand somewhere else and they look for a new place.
+- **Guns turn up among them after the first big horde:** old pistols and a double barrel. They hit less than an arrow does, but there are more of them. Whoever had a gun drops rounds for it.
+- **Never more than two strike at you at once.** The others walk around you, and somebody always tries to get behind you. After a blow they step back. Aim at them from far away and they don't run straight at you any more.
+- **They lose heart.** When their leader falls, about half of them run. The last one left gives up, puts their hands up and leaves you everything they had. Let them go, and word gets around in the camps.
+- **Archers in a camp** no longer stand still behind the fence when they can't see you.
+- They call out what they do: cover, loading, around the back.
+- Five new tests. Each fight stays fair: a made-up player with a bat and a vest beats the whole Tollhouse on day 8, but keeps about 75 of 100 health where it used to keep all of it.
+
 ## 0.73.0: Fort Callow (Jan 2)
 
 Next on the long-term list in DIRECTION.md: a military base, with night vision and a reason to come back.

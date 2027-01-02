@@ -75,7 +75,7 @@ function scanFolk() {
   const f=game.folk, {x,z}=surfaceSpot(), under=isUnder(game.hero.x);
   folkNear=[];
   for (const p of everyone()) {
-    if (p.gone && !(p.awake && p.down>0)) { if (game.day<p.gone+FOLK.away) { p.awake=false; continue; } p.gone=0; p.hp=p.maxHp; p.awake=false; }
+    if (p.gone && !(p.awake && (p.down>0 || p.gives>0 || p.leaves>0))) { if (game.day<p.gone+FOLK.away) { p.awake=false; continue; } p.gone=0; p.hp=p.maxHp; p.awake=false; }
     const at=p.awake?p:belongs(p), far=under?999:Math.hypot(at.x-x,at.z-z);
     if (!p.awake && far<FOLK.near) wakeFolk(p,at);
     else if (p.awake && far>FOLK.far) { p.awake=false; p.hp=p.maxHp; p.down=0; p.says=""; continue; }
@@ -85,7 +85,7 @@ function scanFolk() {
   raidersNear=folkNear.filter(p=>isRaider(p.group) && standingFolk(p) && f.units[unitOf(p)].angry);
 }
 function wakeFolk(p,at) {
-  Object.assign(p,{awake:true,x:at.x,z:at.z,angle:Math.atan2(at.lookX-at.x,at.lookZ-at.z),act:at.act,path:[],plan:null,down:p.down>0?p.down:0,blow:0,aiming:false,flinch:0,mind:0});
+  Object.assign(p,{awake:true,x:at.x,z:at.z,angle:Math.atan2(at.lookX-at.x,at.lookZ-at.z),act:at.act,path:[],plan:null,raid:null,gives:0,leaves:0,weapon:isRaider(p.group)?raidArms(p):p.weapon,down:p.down>0?p.down:0,blow:0,aiming:false,flinch:0,mind:0});
   if (p.act!=="sit" && !crewClear(p.x,p.z)) stepClear(p,.32);
 }
 function stepFolk(p,dt) {
@@ -97,13 +97,15 @@ function stepFolk(p,dt) {
     if (isRaider(p.group)) { p.awake=false; p.quiet=true; return; }
     p.hp=p.maxHp*.6; p.act="stand"; sayAs(p,"up");
   }
+  if (p.gives>0) return standGivenUp(p,dt);
+  if (p.leaves>0) { p.leaves-=dt; runFrom(p,{from:game.hero},dt); if (p.leaves<=0 || gap(p,game.hero)>26) { p.leaves=0; p.awake=false; p.quiet=true; } return; }
   if (p.stun>0) { p.stun-=dt; p.blow=0; p.draw=0; p.aiming=false; p.act="guard"; return; }        // a good hit stops them for a moment
   if (p.blow>0) { const was=p.blow; p.blow=Math.max(0,p.blow-dt/.62); if (was>.5 && p.blow<=.5) landFolkBlow(p); }
   if ((p.mind-=dt)<=0 || !p.plan) { p.mind=FOLK.think*(.85+.3*(p.look%7)/7); p.plan=decide(p); }
   const plan=p.plan;
   p.aiming=false;
   if (p.band && plan.what!=="home") game.folk.bands[p.band].held=.6;      // nobody is left behind
-  if (plan.what==="fight") return fightOn(p,plan.foe,dt);
+  if (plan.what==="fight") return isRaider(p.group)?raidOn(p,plan.foe,dt):fightOn(p,plan.foe,dt);
   if (plan.what==="flee") return runFrom(p,plan,dt);
   if (plan.what==="face") {                 // you are being talked to, or stopped
     p.act=isRaider(p.group)?"guard":"talk";
@@ -202,20 +204,20 @@ function landFolkBlow(p) {
   if (!foe || foe.hp<=0 || gap(foe,p)>(p.weapon==="spear"?3.1:2.3)) return;
   hurtByFolk(p,foe,Math.sin(p.angle),Math.cos(p.angle));
 }
-function hurtByFolk(p,foe,dx,dz,arrow=false) {
+function hurtByFolk(p,foe,dx,dz,shot=0) {
   const d=FOLK.damage, raider=isRaider(p.group);
-  if (foe===game.hero) hurtHero((arrow?d.arrow:p.role==="boss"?d.boss:d.hero)*game.rules.enemies,"raider");
-  else if (foe.model) hurtFolk(foe,d.folk,p);
+  if (foe===game.hero) hurtHero((shot||(p.role==="boss"?d.boss:d.hero))*game.rules.enemies,"raider");
+  else if (foe.model) hurtFolk(foe,shot?shot*1.5:d.folk,p);
   else strikeFoe(foe,raider?d.folk:d.zombie,dx,dz,.5,.25);
 }
 // An arrow somebody else shot: it hits whoever it was not shot by.
-function folkArrow(bullet) {
-  const raider=bullet.by==="raider", p=everyone().find(p=>p.id===bullet.from), hits=(o,wide)=>Math.hypot(flatX(o.x)-flatX(bullet.x),o.z-bullet.z)<wide;
+function folkArrow(bullet,fromX=bullet.x,fromZ=bullet.z) {
+  const raider=bullet.by==="raider", p=everyone().find(p=>p.id===bullet.from), hits=(o,wide)=>{ const ax=flatX(fromX), x=flatX(o.x)-ax, z=o.z-fromZ, along=Math.max(0,Math.min(Math.hypot(flatX(bullet.x)-ax,bullet.z-fromZ),x*bullet.dx+z*bullet.dz)); return Math.hypot(x-bullet.dx*along,z-bullet.dz*along)<wide; };
   if (!p) return;
   const foe=raider && !game.hero.dead && hits(game.hero,.6)?game.hero:folkNear.find(o=>isRaider(o.group)!==raider && standingFolk(o) && hits(o,.6)) || game.zombies.find(z=>z.hp>0 && !(z.rising>.4) && hits(z,.9));
   if (!foe) return;
   bullet.left=0;
-  hurtByFolk(p,foe,bullet.dx,bullet.dz,true);
+  hurtByFolk(p,foe,bullet.dx,bullet.dz,bullet.damage);
 }
 function hurtFolk(p,damage,by=null) {
   if (!standingFolk(p)) return;
@@ -231,16 +233,23 @@ function hurtFolk(p,damage,by=null) {
 function raiderFalls(p,by) {
   // From this moment they count as gone. Or you could save, or walk away and come back, and empty the same pockets twice.
   p.gone=game.day;
-  const f=game.folk, roll=k=>(folkNumber(p.id+k+game.day)%1000)/1000, goods=[["food",1+Math.floor(roll("a")*3)],["scrap",4+Math.floor(roll("b")*9)],["nails",6+Math.floor(roll("c")*10)],["arrow",5+Math.floor(roll("d")*9)],["rounds",4+Math.floor(roll("g")*8)],["shells",2+Math.floor(roll("h")*5)],["cloth",2+Math.floor(roll("e")*3)],["patch",1],["ration",1]];
+  const f=game.folk;
+  dropPurse(p);
+  loseHeart(p);
+  if (by!=="hero") return;
+  f.beaten++;
+  for (const key in PEOPLES) if (!isRaider(key)) earn(key,p.role==="boss"?6:2);
+}
+function dropPurse(p) {
+  const roll=k=>(folkNumber(p.id+k+game.day)%1000)/1000, goods=[["food",1+Math.floor(roll("a")*3)],["scrap",4+Math.floor(roll("b")*9)],["nails",6+Math.floor(roll("c")*10)],["arrow",5+Math.floor(roll("d")*9)],["rounds",4+Math.floor(roll("g")*8)],["shells",2+Math.floor(roll("h")*5)],["cloth",2+Math.floor(roll("e")*3)],["patch",1],["ration",1]];
   const take=[...goods].sort((a,b)=>roll(a[0])-roll(b[0])).slice(0,p.role==="boss"?3:2).map(([key,n])=>({...newStack(key),n}));
   if (p.role==="boss") { const key=["kit","circuit","gears","cell","cable"][Math.floor(roll("z")*5)]; take.push({...newStack(ITEMS[key]?key:"kit"),n:ITEMS[key]?.kind==="Parts"?2:1}); }
+  const ammo={pistol:"rounds",coach:"shells"}[p.weapon];
+  if (ammo && !take.some(s=>s.key===ammo)) take.push({...newStack(ammo),n:3+Math.floor(roll("g")*6)});
   // It falls in front of their feet: they go down backward.
   const spot=[.9,-1.2,0].map(d=>[p.x+Math.sin(p.angle)*d,p.z+Math.cos(p.angle)*d]).find(([x,z])=>crewClear(x,z))||[p.x,p.z];
   dropAt(...spot,take);
   game.drops.at(-1).bag=true;
-  if (by!=="hero") return;
-  f.beaten++;
-  for (const key in PEOPLES) if (!isRaider(key)) earn(key,p.role==="boss"?6:2);
 }
 function runFrom(p,{from},dt) {
   p.pace=FOLK.run; p.act="stand";
@@ -293,7 +302,7 @@ function huntFolk(zombie,dt) {
 function enrage(unit) {
   const u=game.folk.units[unit];
   if (u.angry) return;
-  u.angry=true; u.hail=null; u.truce=0; u.grudge=game.day+FOLK.grudge;
+  u.angry=true; u.fell=0; u.hail=null; u.truce=0; u.grudge=game.day+FOLK.grudge;
   const loud=folkNear.find(p=>unitOf(p)===unit && standingFolk(p));
   if (loud) sayAs(loud,"attack",true);
   happened("raid",game.hero.x,game.hero.z);

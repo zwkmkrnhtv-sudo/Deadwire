@@ -79,6 +79,7 @@ A car is a reason to explore and a way to carry it home, not a weapon. It is fou
 
 52 people with names, in six camps and eight bands on the road. Nobody living ever dies: who goes down gets up, and beaten bandits stay away for some days. People are never targets of yours unless they attack.
 
+- **A fight with them (0.74)** is a small puzzle: one or two press you, one is on the way around you, one shoots from cover and has to step out to do it. Warnings come first, always. Nobody has to be beaten to the last: a fallen leader or a hopeless moment ends it.
 - **Standing:** every group has its own, 0 to 100: Stranger, Known here, Friend, One of us. It grows with deals, food, infected put down near them and bandits beaten, and only so much a day.
 - **Trade:** no money. Every thing has a worth (`barter.js`), a stranger pays more, and each camp is short of something. Going back and forth never makes you richer at one table.
 - **Bandits:** they ask first. The toll is a part of what you have most of, and never what is in your hands. Three companions behind you, and they run.

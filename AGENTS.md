@@ -55,6 +55,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `howler.js` | Site Four's boss, its power for companions, and the guards' armor. A new boss is a file like this: a line in `SETTINGS.zombies` and one in `BOSSES` |
 | `horde.js` | How a horde finds its way (a map of costs from the house outward), climbers and gas carriers |
 | `hordelook.js` | What each kind of infected wears, and the blast |
+| `raiders.js` | How bandits fight: cover, guns, who strikes and who goes around you, when they give up. Tests in `raidertests.js` |
 | `garrison.js`, `lockdown.js`, `garrisonlook.js` | Fort Callow: its buildings and layout; the armory lock, the beacon and the flights, armor and night goggles; how all of it looks and sounds. Tests in `garrisontests.js` |
 | `lurker.js`, `lurkerlook.js` | Site Thirty's boss, the floodlights and its power for companions; how all of it looks and sounds. Tests in `darktests.js` |
 | `howlerlook.js` | How Site Four, the Howler and the guards look. A new boss gets a line in `BOSS_LOOKS` |
