@@ -2,6 +2,9 @@
 
 const legs=(x,z,w,d,h,c=0x5b4734)=>sides.flatMap(a=>sides.map(b=>timber(c,.08,h,.08,x+a*w/2,h/2+.12,z+b*d/2)));
 const tableAt=(x,z,w,d,h=.8,c=0x87755c)=>[timber(c,w,.07,d,x,h+.12,z),...legs(x,z,w-.16,d-.16,h)];
+// A ridge of ploughed earth along z: crumbly, a little crooked, flat at both ends.
+const soilRidge=(long,wide,high,seed)=>part(skin(repeat(Math.round(long*6)+1,k=>{ const n=Math.round(long*6), t=k/n, z=(t-.5)*long, end=Math.min(1,Math.sin(Math.PI*(.02+.96*t))*5), h=end*(high+.04*Math.sin(t*67+seed)+.03*Math.sin(t*151+seed*3));
+  return [[-1.1,-.05],[-.85,h*.3],[-.6,h*.62],[-.3,h*.93],[0,h],[.3,h*.9],[.6,h*.6],[.85,h*.28],[1.1,-.05]].map(([a,y],m)=>[a*wide*(.7+.3*end)+.05*Math.sin(t*37+seed*2+m*.4)+.035*Math.sin(t*211+m*2.9),y+(m>0&&m<8?.035*Math.sin(k*91.7+m*47.3+seed)*end:0),z]); }).reverse(),{sharp:70,fine:1,grain:1,paint:p=>shade(0x40300f,.2+1.05*noisy(p.x*9,p.y*9,p.z*9,17)-(p.y<.04?.12:0))}),0xffffff,"cloth");
 const RED=0x8c3b2a, RED2=0x7a3226;
 
 // ---------- Cars: the shape is in cars.js ----------
@@ -46,8 +49,8 @@ Object.assign(MODELS,{
   trough:[timber(0x6d5a48,2.2,.5,.08,0,.35,.35,-10),timber(0x6d5a48,2.2,.5,.08,0,.35,-.35,10),...sides.map(s=>timber(0x5b4734,.1,.55,.8,s*1.1,.32,0)),plainBox(0x3d5550,2.1,.03,.55,0,.46,0)],
   windpump:[...sides.flatMap(a=>sides.map(b=>steel(0x6a706e,.09,7.4,.09,a*.75,3.6,b*.75,-b*5,0,a*5))),...repeat(4,i=>[steel(0x6a706e,1.5-i*.28,.05,.05,0,1+i*1.6,.85-i*.16),steel(0x6a706e,.05,.05,1.5-i*.28,.85-i*.16,1+i*1.6,0)]).flat(),steel(0x8a5630,.05,.8,1.3,0,7.3,-1.3),steel(0x59605f,.08,.08,1.6,0,7.3,-.4)],
   windWheel:repeat(12,i=>steel([0x9aa09c,0x8a7a6a][i%2],.26,.95,.03,Math.sin(i*.5236)*.72,Math.cos(i*.5236)*.72,0,0,22,-i*30)).concat([["tube",0x59605f,[.26,.12,.26],[0,0,0],[90,0,0],"metal"]]),
-  furrow:[["ball",0x3f3022,[1.9,.1,10.4],[0,.01,0],[0,0,0],"plain"],...repeat(15,i=>["ball",[0x4a3826,0x52402b,0x443423][i%3],[.74+wobble(i,.1),.34,2.3],[wobble(i+2,.05),.02,i*.57-4],[0,wobble(i,5),0],"plain"]),
-    ...repeat(26,i=>["rockS",[0x57442f,0x3f3122][i%2],[.13+.06*(i%3),.09,.14],[wobble(i*3,.62),.06,i*.32-4.1],[0,i*50,0],"plain"]),...repeat(9,i=>{ const z=i*.95-3.8, h=.9+.5*((i*7)%5)/5; return [pipe(0xa08a4a,.035,h,wobble(i,.1),h/2+.1,z,wobble(i,8),0,wobble(i+3,9),"plain"),...repeat(3,k=>plainBox(0xb39a55,.05,.5,.012,wobble(i,.1)+Math.sin(k*2+i)*.14,.35+k*.24*h,z+Math.cos(k*2+i)*.14,38*Math.cos(k*2+i),0,-38*Math.sin(k*2+i)))]; }).flat()],
+  furrow:[soilRidge(9.8,.72,.2,3),
+    ...repeat(34,i=>["rockS",[0x4a3313,0x38270f][i%2],[.13+.06*(i%3),.09,.14],[wobble(i*3,.62),.05,i*.28-4.6],[0,i*50,0],"cloth"]),...repeat(9,i=>{ const z=i*.95-3.8, h=.9+.5*((i*7)%5)/5; return [pipe(0xa08a4a,.035,h,wobble(i,.1),h/2+.1,z,wobble(i,8),0,wobble(i+3,9),"plain"),...repeat(3,k=>plainBox(0xb39a55,.05,.5,.012,wobble(i,.1)+Math.sin(k*2+i)*.14,.35+k*.24*h,z+Math.cos(k*2+i)*.14,38*Math.cos(k*2+i),0,-38*Math.sin(k*2+i)))]; }).flat()],
   farmFence:[...[-1.95,0].map((x,i)=>timber(0x7d6b57,.14,1.25,.14,x,.6,0,0,0,wobble(i,4))),timber(0x87755c,3.9,.13,.06,0,.95,.06,0,0,1.5),timber(0x7d6b57,3.9,.13,.06,0,.55,.06,0,0,-2)],
   tractor:[part(skin([[-.2,.34,.3,1.05],[.3,.36,.34,1.05],[1.4,.33,.3,1.0],[1.55,.28,.24,.98]].map(([z,w,h,y])=>softBox(w,h,.07).map(([a,b])=>[a,b+y,z])),{sharp:30,fine:1,grain:2,paint:rusty(0x8c3b2a,.5)}),0xffffff,"metal"),steel(0x3a3f40,.6,.5,.9,0,.8,-.5),...sides.flatMap(s=>[["tube",0x1e1d1b,[1.5,.4,1.5],[s*.85,.75,-.75],[0,0,90],"plain"],["tube",0xb0843a,[.7,.42,.7],[s*.85,.75,-.75],[0,0,90],"metal"],["tube",0x1e1d1b,[.75,.24,.75],[s*.6,.37,1.25],[0,0,90],"plain"],["tube",0xb0843a,[.36,.26,.36],[s*.6,.37,1.25],[0,0,90],"metal"],steel(0x8c3b2a,.42,.07,1.2,s*.85,1.55,-.7,-4)]),
     steel(0x23282a,.5,.1,.45,0,1.2,-.85),steel(0x23282a,.5,.5,.08,0,1.45,-1.08,-8),pipe(0x3a3f40,.09,1.0,.2,1.8,.9),pipe(0x23282a,.04,.7,0,1.4,-.25,-35),["tube",0x23282a,[.46,.04,.46],[0,1.72,-.42],[55,0,0],"metal"]],
