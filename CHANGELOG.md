@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.71.0: A bolt thrower for the pickup (Jan 2)
+
+From ARSENAL.md: late armored pickups with mounted equipment that a companion works.
+- **A bolt thrower on a stand, behind the cab of the pickup.** Put it on under the hood, like the other things. It needs the new technology Mounted gear, which comes after Car outfitting and Turrets.
+- **A companion who rides along works it.** The one in the back stands up to it, turns it, aims and shoots while you drive. Without a companion on board it stays still.
+- **It shoots the bolts in the back of the pickup.** Load them yourself. When they run out, you are told.
+- It can't shoot through walls or houses, and it never hits you or your own.
+- One new test for it.
+
 ## 0.70.0: Your first car (Jan 2)
 
 Next on the long-term list in DIRECTION.md: vehicles you repair, fuel, change and drive, with companions on board. The roads, bridges and garages were built wide enough for them in 0.49.

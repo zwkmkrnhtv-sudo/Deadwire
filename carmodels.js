@@ -65,6 +65,11 @@ Object.assign(MODELS,MODELS_CARS,{
   rackLoad:[["box",0x5d5a3f,[.56,.2,.5],[-.25,.21,.35],[0,8,0],"cloth"],["box",0x4a5358,[.42,.26,.34],[.3,.24,.4],[0,-12,0],"cloth"],pipe(0x6c4a33,.16,.9,0,.2,-.35,0,0,90),...[-.3,.28].map(x=>["box",0x2a2724,[.03,.02,.34],[x,.295,-.35],[0,0,0],"cloth"])],
   beams:[steel(0x26292a,1.1,.06,.06,0,.06,0),...[-.42,-.14,.14,.42].flatMap(x=>[part(lathe([[0,.05],[.03,.095],[.07,.1],[.075,.085],[.05,.08],[.045,.001]],{n:14,sharp:40,fine:2}),0x2d3031,"metal",[x,.17,-.01],[90,0,0]),["tube",0xd9d5c4,[.15,.01,.15],[x,.17,.052],[90,0,0],"plain"]])],
   beamsLit:[-.42,-.14,.14,.42].map(x=>["ball",0xfff0cf,[.15,.15,.05],[x,.17,.065],[0,0,0],"glow"]),
+  // The bolt thrower: a post on the bed, and on top a rail with two springs, a drum of bolts, a plate to stand behind and two handles.
+  throwerBase:[steel(0x3a3f3e,.62,.05,.62,0,.025,0),pipe(0x474d4c,.13,.72,0,.38,0),...[0,90,180,270].map(r=>["box",0x3a3f3e,[.05,.34,.3],[Math.sin(r/57.3)*.16,.17,Math.cos(r/57.3)*.16],[-28,r,0],"metal"]),pipe(0x6c7270,.24,.07,0,.75,0)],
+  throwerTop:[steel(0x454b49,.13,.13,1.25,0,.1,.18),steel(0x2f3433,.05,.05,1.4,0,.19,.24),part(lathe([[-.07,.05],[-.07,.17],[.07,.17],[.07,.05]],{n:18,sharp:40,fine:2}),0x59514a,"metal",[0,.3,-.06],[0,0,90]),
+    ...sides.flatMap(s=>[["box",0x3d4243,[.52,.06,.045],[s*.28,.14,.62],[0,s*24,0],"metal"],["box",0x565c5b,[.3,.065,.03],[s*.2,.14,.645],[0,s*24,0],"metal"],pipe(0x8b8f8a,.05,.34,s*.24,.1,.3,90,s*-20,0),pipe(0x9aa09c,.012,.66,s*.27,.15,.3,90,s*48,0),pipe(0x2a2c2b,.04,.3,s*.14,.02,-.46,-50),steel(0x5f645f,.3,.5,.03,s*.27,.22,.02,0,s*14,0)]),
+    steel(0x5a5f5a,.26,.12,.03,0,.44,.03),["cone",0xa9aeab,[.05,.14,.05],[0,.19,.98],[90,0,0],"metal"]],
   lampLit:[["ball",0xfff0cf,[.19,.19,.07],[0,0,0],[0,0,0],"glow"]], tailLit:[["box",0xb02a1c,[.13,.2,.04],[0,0,0],[0,0,0],"glow"]],
   // things to carry
   tyre:[part(bigTyre,0x24211f,"cloth",[0,.13,0],[0,0,0]),...repeat(22,i=>{ const a=i*.2856; return ["box",0x1b1918,[.05,.2,.022],[Math.sin(a)*.392,.13,Math.cos(a)*.392],[0,a*57.3,i%2?9:-9],"cloth"]; })],

@@ -27,13 +27,16 @@ const CAR_MODS={
   plates:{ name:"Steel plates", about:"The car takes half the damage, and is a little slower.", cost:{sheet:8,bolts:10,steel:4} },
   rack:{ name:"Roof rack", about:"Ten more slots.", cost:{tube:6,bolts:4,rope:2} },
   beams:{ name:"Light bar", about:"Shines twice as far at night.", cost:{lightbulb:4,cable:3,fuse:1} },
+  thrower:{ name:"Bolt thrower", only:"truck", tech:"Mounted", about:"Stands on the bed. The first companion who rides along works it, with bolts out of the back of the car.", cost:{steel:6,gears:4,tube:4,motor:1} },
 };
+const THROWER={ range:17, damage:36, reload:.9, turn:5, ammo:"bolts", at:-1.32, behind:.62 };
 const MOD_SLOTS=10;
 
 Object.assign(FINDS,{ carbook:{ name:"Garage manual", model:"bookBlue", about:"Oil on every page. Somebody crossed out half of it and wrote down what really works.", where:"Millbrook", ...spotIn("Workshop",0,.55,1) } });
 Object.assign(TECHS,{
   Motors:{ name:"Car repair", branch:"Transport", about:"Get an old car running: tyres, a battery, the engine and the tank.", find:"carbook", needs:["Machines"], cost:{oil:1,manual:1} },
   Outfit:{ name:"Car outfitting", branch:"Transport", about:"A bull bar, steel plates, a roof rack and a light bar.", needs:["Motors","Carpentry"], cost:{steel:4,bolts:10,manual:1} },
+  Mounted:{ name:"Mounted gear", branch:"Transport", about:"A bolt thrower for the bed of a pickup, worked by a companion.", needs:["Outfit","Turrets"], cost:{steel:8,gears:4,circuit:2,papers:1} },
 });
 Object.assign(RECIPES,{
   petrol:{ needs:{oil:2,cleaner:1}, time:5, tech:"Motors", at:"bench", group:"Supplies" },
@@ -163,7 +166,8 @@ function mendCar(car) {
 function outfitCar(car,key) {
   const mod=CAR_MODS[key];
   if (!mod || hasMod(car,key)) return "It has one";
-  if (!knows("Outfit")) return "You don't know how";
+  if (mod.only && mod.only!==car.kind) return "It doesn't fit on this car";
+  if (!knows(mod.tech||"Outfit")) return "You don't know how";
   if (missingTool(CAR_MENDS.tools)) return needTool(CAR_MENDS.tools);
   if (!affordable(mod.cost)) return "Need more";
   pay(mod.cost);
@@ -238,6 +242,7 @@ function drive(dt,controls) {
   if (works) car.fuel=Math.max(0,car.fuel-dt*(DRIVE.idle+DRIVE.burn*Math.abs(car.v)*spec.mass*(ground<1?1.25:1)));
   if (works && !car.fuel) happened("carempty",car.x,car.z,car);
   Object.assign(hero,{x:car.x,z:car.z,angle:car.angle,running:false,sneaking:false,aiming:false});
+  workThrower(car,dt);
   seatRiders(car);
   meetCar(car,dt);
   car.noise=(car.noise||0)-dt;
@@ -308,7 +313,30 @@ function beatCar(car,foe,at,dt) {
   hurtCar(car,SETTINGS.zombies[foe.kind].damage*.32);
   happened("pound",foe.x,foe.z,{metal:true,inside:true});
 }
-const SEATS={ truck:[[-1.0,.42],[-1.0,-.42],[-1.95,.42],[-1.95,-.42]], wagon:[[.1,-.4],[-.8,.4],[-.8,-.4]], van:[[.9,-.4],[-.4,.45],[-.4,-.45],[-1.2,.45],[-1.2,-.45],[-1.9,0]] };
-function seatRiders(car) { ridersOf(car).forEach((c,i)=>{ const [a,b]=SEATS[car.kind][i]||[0,0], p=besideCar(car,a,b); Object.assign(c,{x:p.x,z:p.z,angle:car.angle,path:[],wait:0,task:"Riding along"}); }); }
+// The companion at the bolt thrower turns it to whoever is closest and in plain sight, and shoots while there are bolts.
+const gunnerOf=car=>hasMod(car,"thrower")?ridersOf(car)[0]:null;
+function workThrower(car,dt) {
+  const who=gunnerOf(car), at=besideCar(car,THROWER.at,0);
+  car.reload=Math.max(0,(car.reload||0)-dt);
+  if (!who) { car.aim=undefined; return; }
+  let best=null, least=THROWER.range;
+  if (countIn(car.slots,THROWER.ammo)) for (const list of [game.zombies,raidersNear]) for (const foe of list) {
+    const far=Math.hypot(foe.x-at.x,foe.z-at.z);
+    if (foe.hp>0 && !(foe.down>0) && !(foe.rising>.3) && far<least && far>1.6 && !pastCar(car,()=>stuckAt(at.x,at.z,foe.x,foe.z))) { least=far; best=foe; }
+  }
+  const now=car.aim??car.angle, goal=best?Math.atan2(best.x-at.x,best.z-at.z):car.angle, off=Math.atan2(Math.sin(goal-now),Math.cos(goal-now));
+  car.aim=now+Math.sign(off)*Math.min(Math.abs(off),THROWER.turn*dt);
+  if (!best || car.reload>0 || Math.abs(off)>.09) return;
+  car.reload=THROWER.reload;
+  takeFrom(car.slots,THROWER.ammo,1);
+  shoot(at.x,at.z,goal,THROWER.damage,THROWER.range,1);
+  game.bullets.at(-1).car=car;
+  happened("carshot",at.x,at.z,goal);
+  if (!countIn(car.slots,THROWER.ammo)) happened("nobolts",at.x,at.z,who.name);
+}
+// Something that looks past this one car, like a shot from its own bed.
+function pastCar(car,look) { const was=notThisCar; notThisCar=car||was; const seen=look(); notThisCar=was; return seen; }
+const SEATS={ around:[[0,0],[-2.28,.6],[-2.28,-.6],[-2.3,0]], truck:[[-1.0,.42],[-1.0,-.42],[-1.95,.42],[-1.95,-.42]], wagon:[[.1,-.4],[-.8,.4],[-.8,-.4]], van:[[.9,-.4],[-.4,.45],[-.4,-.45],[-1.2,.45],[-1.2,-.45],[-1.9,0]] };
+function seatRiders(car) { ridersOf(car).forEach((c,i)=>{ const [a,b]=(hasMod(car,"thrower")?SEATS.around:SEATS[car.kind])[i]||[0,0], gun=c===gunnerOf(car), way=car.aim??car.angle, p=gun?besideCar(car,THROWER.at,0):besideCar(car,a,b); if (gun) { p.x-=Math.sin(way)*THROWER.behind; p.z-=Math.cos(way)*THROWER.behind; } Object.assign(c,{x:p.x,z:p.z,angle:gun?way:car.angle,path:[],wait:0,task:gun?"At the bolt thrower":"Riding along"}); }); }
 // Where the closest one you can use stands, for the map and the line on the screen.
 const carsKnown=()=>(game.cars||[]).filter(c=>c.used || game.seen.has(Math.floor(c.x/SEEN)+","+Math.floor(c.z/SEEN)));
