@@ -9,6 +9,7 @@
 - Indoors you only see the room you are in; open a door to see behind it. Walking is the normal pace, running is loud, sneaking is quiet.
 - Surviving the first horde opens the way to controlling the infected: a new signal, a research site, a blueprint, then your first companion. It has to feel earned.
 - Later you can lead more than 20 companions, a few at a time, with research and buildings.
+- You can see through one of them and steer it yourself (`guide.js`). Your own body stands still and stays vulnerable, pain brings you back, and the signal carries 24 metres above ground. Nothing of it is saved.
 - Later the headquarters can move, and the radio with it. Hordes go to the active headquarters. The old place stays.
 - Ordinary supplies matter (nails, tape, bulbs, tools). What you find depends on the place.
 - Technology is industrial machines and mechanical frames. Blueprints and finds unlock it, not only heaps of scrap.

@@ -172,7 +172,7 @@ function drawCrew(hero,far,dt,time) {
     if (c.rides) return;
     addMatrix("contact",flatMatrix(c.x,c.z,0,.62,.62,.05));
     const ring=markMesh("friend"+i,flatRing(.93,1),0x8fc4cc,.24), pulse=1+.05*Math.sin(time*3);
-    ring.material.color.setHex(c.condition>0?0x8fc4cc:0xd9782c);
+    ring.material.color.setHex(c===guiding?0xe6c27a:c.condition>0?0x8fc4cc:0xd9782c);
     ring.position.set(flatX(c.x),elevation(c.x,c.z)+.07,c.z); ring.scale.setScalar(.85*pulse);
   });
 }

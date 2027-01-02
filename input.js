@@ -139,7 +139,7 @@ function setUpInput(canvas) {
   el("load").addEventListener("click",()=>{ if (playing && !panel) startLoading(); });
   setTouch(matchMedia("(pointer: coarse)").matches);
 }
-const canAim=()=>!building() && !game.hero.drives && !!ITEMS[held()?.key]?.gun;
+const canAim=()=>!guideNow() && !building() && !game.hero.drives && !!ITEMS[held()?.key]?.gun;
 function pinchNow() {
   const [a,b]=[...fingers.values()];
   return {far:Math.hypot(b.x-a.x,b.y-a.y),angle:Math.atan2(b.y-a.y,b.x-a.x)};
@@ -194,12 +194,13 @@ function readInput(dt=0) {
   // Weapons aim at chest height, building tools at the ground.
   const at=groundUnder(mouse.x,mouse.y,building()?homeInterior(game.hero.x,game.hero.z)?HOME_FLOOR:0:1);
   // The button and the space bar turn you to whoever is closest. On a phone a tap does too.
-  const foe=(input.striking || (input.using && !input.pointing)) && !building() && (nearestFoe(reachNow()+1.2) || (input.attack && nearestFoe(7)));
+  const led=guideNow(), who=led||game.hero;
+  const foe=led?input.striking && guideNear(led):(input.striking || (input.using && !input.pointing)) && !building() && (nearestFoe(reachNow()+1.2) || (input.attack && nearestFoe(7)));
   if (foe) { input.aimX=foe.x; input.aimZ=foe.z; return; }
   // Running, you look where you run. Otherwise you look where the mouse is, and walk any way you like.
   if ((!input.pointing || game.hero.running) && !input.using) {
     const moving=input.moveX || input.moveZ;
-    input.aimX=game.hero.x+(moving?input.moveX:Math.sin(game.hero.angle));
-    input.aimZ=game.hero.z+(moving?input.moveZ:Math.cos(game.hero.angle));
+    input.aimX=who.x+(moving?input.moveX:Math.sin(who.angle));
+    input.aimZ=who.z+(moving?input.moveZ:Math.cos(who.angle));
   } else if (at) { input.aimX=at.x; input.aimZ=at.z; }
 }

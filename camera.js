@@ -21,7 +21,7 @@ const setTilt=v=>{ options.tilt=Math.max(TILT.least,Math.min(TILT.most,v)); };
 const turnCamera=by=>{ lens.yawGoal+=by; };
 
 function resetCamera() {
-  const who=game.hero;
+  const who=guideNow()||game.hero;
   lens.x=flatX(who.x); lens.z=who.z; lens.up=stepUp(who.x,who.z)+(towerOf(who)?TOWER_UP:0);
   lens.shake=lens.leadX=lens.leadZ=lens.bossX=lens.bossZ=lens.boss=0;
 }
@@ -33,7 +33,7 @@ function bossInPicture(who) {
   return z && z.does!=="sleep" && bunkerState(b.key).boss==="awake" && Math.hypot(z.x-who.x,z.z-who.z)<24 ? z : null;
 }
 function moveCamera(dt) {
-  const who=game.hero, follow=1-Math.exp(-dt*options.sensitivity);
+  const who=guideNow()||game.hero, follow=1-Math.exp(-dt*options.sensitivity);
   const at=flatX(who.x);
   if (Math.hypot(at-lens.x,who.z-lens.z)>60) resetCamera();
   const high=towerOf(who)?TOWER_UP:0;
