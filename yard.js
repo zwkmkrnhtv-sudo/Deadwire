@@ -22,11 +22,9 @@ function boarded(u0,u1,y0,y1,at,alongX,colors) {
 }
 const GREY_BOARDS=[0x7c6c59,0x857562,0x716250,0x8d7d68,0x6b5f51], GREEN_BOARDS=[0x55604e,0x5d6856,0x4c5646,0x636d5b], RED_BOARDS=[0x6a4234,0x744a3b,0x5e3a2e];
 const post=(x,z,h,w=.17,c=beam)=>timber(c,w,h,w,x,h/2,z,0,wobble(x+z,3));
-const packedEarth=(w,d)=>["ball",0x5a4c3b,[w,.05,d],[0,.0,0],[0,0,0],"cloth"];
 
 Object.assign(MODELS,{
   sawmill:[
-    packedEarth(6.1,4.2),
     ...[-2.7,0,2.7].flatMap(x=>[post(x,-1.7,3.3),post(x,1.6,2.6)]),timber(beam,5.7,.2,.17,0,3.3,-1.7),timber(beam,5.7,.2,.17,0,2.6,1.6),
     ...[-2.7,0,2.7].map(x=>timber(old,.12,.16,3.7,x,3.03,-.05,11.8)),...sheets(6,4.0,0,3.17,-.05,11.8),
     ...boarded(-2.7,2.7,.2,2.1,-1.78,true,GREY_BOARDS),timber(beam,1.5,.1,.1,-2.05,2.5,-1.7,0,0,42),timber(beam,1.5,.1,.1,2.05,2.5,-1.7,0,0,-42),
@@ -43,7 +41,6 @@ Object.assign(MODELS,{
   ],
   sawBlade:[steel(0x9aa09c,.035,.86,.86,0,0,0),steel(0x9aa09c,.036,.86,.86,0,0,0,45),steel(0x8a908c,.037,.86,.86,0,0,0,22.5),steel(0x8a908c,.038,.86,.86,0,0,0,67.5),pipe(0x4a4f4f,.2,.16,0,0,0,0,0,90)],
   smelter:[
-    packedEarth(4.3,4.2),
     // A stone tower with an iron mouth, hooped with old steel
     masonry(0x6d6b64,2.6,.5,2.5,-.35,.25,-.45),
     ...repeat(6,j=>repeat(4,k=>{ const a=k*90+(j%2?0:0), w=2.3-j*.17, [dx,dz]=[[0,1],[1,0],[0,-1],[-1,0]][k]; return masonry([0x7d7a70,0x6d6b64,0x8a8679,0x625f57][(j+k)%4],dx?.5:w,.36,dx?w-.4:.5,-.35+dx*(w/2-.25),.66+j*.36,-.45+dz*(w/2-.25),0,wobble(j+k,1.2)); })).flat(),
@@ -60,7 +57,6 @@ Object.assign(MODELS,{
     ...repeat(5,i=>log(BARK[i%4],.2,1.0,-1.75,.12+(i>2?.18:0),-1.2+(i%3)*.22+(i>2?.11:0),0,0,90)),
   ],
   smokehouse:[
-    packedEarth(4.1,4.0),
     ...repeat(3,j=>[...sides.map(s=>masonry([0x7d7a70,0x6d6b64,0x8a8679][j],2.7,.3,.34,0,.15+j*.28,s*1.0-.3,0,wobble(j+s,1))),...sides.map(s=>masonry([0x6d6b64,0x8a8679,0x7d7a70][j],.34,.3,1.9,s*1.2,.15+j*.28,-.3))]).flat(),
     ...boarded(-1.25,-.42,.85,2.35,.72,true,RED_BOARDS),...boarded(.42,1.25,.85,2.35,.72,true,RED_BOARDS),...boarded(-1.25,1.25,.85,2.35,-1.32,true,RED_BOARDS),...sides.flatMap(s=>boarded(-1.3,.7,.85,2.35,s*1.25,false,RED_BOARDS)),
     ...sides.flatMap(s=>[timber(beam,.16,2.35,.16,s*1.25,1.2,.72),timber(beam,.16,2.35,.16,s*1.25,1.2,-1.32),timber(beam,.1,1.6,.12,s*.44,1.55,.76)]),
@@ -89,7 +85,6 @@ Object.assign(MODELS,{
     ...sides.map(s=>plainBox(0x9fb3aa,5.5,.02,1.95,0,2.52,s*.9,s*27)),...sides.map(s=>plainBox(0x93a89f,.02,1.6,3.5,s*2.76,1.22,0)),
   ],
   tank:[
-    packedEarth(4.0,4.0),
     ...sides.flatMap(a=>sides.map(b=>[masonry(0x716f64,.42,.3,.42,a*1.15,.1,b*1.15),timber(beam,.2,2.1,.2,a*1.1,1.1,b*1.1,-b*2.5,0,a*2.5)])).flat(),
     ...sides.flatMap(s=>[timber(beam,2.7,.2,.2,0,2.15,s*1.0),timber(old,2.7,.11,.11,0,1.1,s*1.14,0,0,s*36),timber(old,.11,.11,2.7,s*1.14,1.1,0,s*36)]),...repeat(6,i=>timber(GREY_BOARDS[i%5],.42,.09,2.7,-1.08+i*.43,2.3,0)),
     // The tank: barrel staves in steel hoops

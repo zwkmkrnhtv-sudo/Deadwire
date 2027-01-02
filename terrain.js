@@ -8,8 +8,8 @@ let tileJob=null;                        // the tile being made right now
 // ---------- One tile ----------
 
 const WHITE_EDGE=[9,9,9,9], STONY=4;
-function* makeTile(a,b) {
-  // First the picture of what covers it, a strip at a time.
+// The picture of what covers it, a strip at a time.
+function* maskTile(a,b) {
   const mask=shared.groundMask.value, data=mask.image.data, dots=TILE*MASK_DOTS/MASK_METRES, wrap=v=>((v%MASK_DOTS)+MASK_DOTS)%MASK_DOTS, step=MASK_METRES/MASK_DOTS;
   for(let j=0;j<dots;j++) {
     const row=wrap(b*dots+j), left=wrap(a*dots);
@@ -21,6 +21,9 @@ function* makeTile(a,b) {
   }
   if(!mask.needsFull) for(let j=0;j<dots;j++) mask.addUpdateRange((wrap(b*dots+j)*MASK_DOTS+wrap(a*dots))*4,dots*4);
   mask.needsUpdate=true;
+}
+function* makeTile(a,b) {
+  yield* maskTile(a,b);
   // Then the hills. One row more on every side, so the slopes meet the next tile's.
   const n=TILE_CUTS+1, wide=n+2, cut=TILE/TILE_CUTS, high=new Float32Array(wide*wide);
   for(let j=0;j<wide;j++) { for(let i=0;i<wide;i++) high[j*wide+i]=landHeight(a*TILE+(i-1)*cut,b*TILE+(j-1)*cut); if(j%8===7) yield; }

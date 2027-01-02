@@ -29,12 +29,18 @@ function groundAt(x,z) {
   }
   const bald=step01(.62,.8,n1*.62+n3*.42)*.85;
   soil.wet=0; soil.crop="";
-  if (!inHeart(x,z)) { wildSoil(x,z,n1,n2,n3,site,path,tended); if (lived) { soil.gravel*=1-.72*Math.min(1,lived*1.4); soil.dirt=Math.max(soil.dirt,Math.min(1,lived*.95)); } return soil; }
+  if (!inHeart(x,z)) { wildSoil(x,z,n1,n2,n3,site,path,tended); if (lived) { soil.gravel*=1-.72*Math.min(1,lived*1.4); soil.dirt=Math.max(soil.dirt,Math.min(1,lived*.95)); } return withBase(x,z,n1,n2); }
   const wood=Math.max(step01(-10,-30,x),step01(.16,.45,Math.sin(x*.135)*Math.cos(z*.11)));
   soil.dirt=clamp01(Math.max(worn,yard,site*.75,bald,bareSpot(x,z,.5,n2)));
   soil.gravel=clamp01(Math.max(site*.8*step01(.25,.6,n2+site*.2),step01(34,48,x)*step01(.42,.7,n1)*.9,step01(2.4,1,path)*step01(.62,.85,n2)*.7));
   soil.litter=clamp01(wood*step01(.28,.62,n1*.6+n2*.4)*1.05*tended-worn);
   soil.tone=clamp01(n3*.62+n1*.26+n2*.16-.02);
+  return withBase(x,z,n1,n2);
+}
+// What your own base does to the ground, see basewear.js.
+function withBase(x,z,n1,n2) {
+  const w=baseWear(x,z,(n1-.5)*.7+(n2-.5)*.45);
+  if (w) { const t=w*(.72+.5*n2); soil.dirt=Math.max(soil.dirt,Math.min(1,t)); soil.gravel*=1-.6*w; soil.litter*=1-.9*w; }
   return soil;
 }
 

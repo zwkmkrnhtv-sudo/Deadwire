@@ -56,6 +56,7 @@ There is no build step. The page runs as it is, and opens by double-click.
 | `horde.js` | How a horde finds its way (a map of costs from the house outward), climbers and gas carriers |
 | `hordelook.js` | What each kind of infected wears, and the blast |
 | `saves.js`, `applyComfort` | The Comfort settings. Colors for good and bad come from `--good`, `--bad`, `--fine` in style.css and from `hueOf()` in the 3D world: never write a green or red of your own |
+| `basewear.js` | How bare the ground gets around what you build. `baseWear()` is asked by `groundAt()`; `updateWear()` has the ground and the grass made again when `game.builds` changes. Nothing is saved |
 | `overgrowth.js` | Weeds along streets and walls, creepers, leaves in the gutters. Only looks; worked out once per town and per house |
 | `drover.js`, `droverlook.js` | The Drover, who leads every third big horde from the fifth on, its bell for your yard; and how they look and sound. It walks like the rest of the horde and has no `boss` mark of its own: ask `droverNow()`. Tests in `drovertests.js` |
 | `shelter.js`, `shelterlook.js` | The shelter you dig yourself: rooms, air, digging, the hatch and who comes through it; and how it looks. For the rest of the game it is one more bunker, with a drawing that changes. Tests in `sheltertests.js` |

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.80.0: Lived in (Jan 2)
+
+Graphics: your base looks like somebody built it by hand and lives there.
+- **The ground wears down** where you live: bare earth around the fire, in front of benches and machines and along the palisade, and mud at the gate. Take something away, and the grass comes back. It follows from what stands there, so saves don't change.
+- **Palisades, gates and stone walls of rough logs:** crooked, half of the bark gone, green at the foot, each pointed with an axe. Some stretches are mended with a board or a sheet of tin.
+- **Steel looks like old steel.** Plates no longer shine white in the sun, and rust stains what is around it. Fallen leaves on a trap are brown and not orange.
+
 ## 0.79.0: Comfort (Jan 2)
 
 - **A bar while the game loads,** instead of an empty screen. The first visit downloads about 11 MB, so on a phone that can take a while.

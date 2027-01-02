@@ -23,7 +23,7 @@ const leafCards=(spots,seed)=>{
   const plant=new Plant(seed), r=plant.random;
   spots.forEach(([x,z,size,y],i)=>{
     const a=r()*6.283, c=Math.cos(a)*size, s=Math.sin(a)*size, at=(u,v)=>V(x+u*c+v*s,y+.02*(r()-.5),z-u*s+v*c);
-    plant.card([at(-1,1),at(1,1),at(1,-1),at(-1,-1)],[UP,UP,UP,UP],tint(LEAF_COLORS[i%5]),[1,1,1,1],LEAF.litter);
+    plant.card([at(-1,1),at(1,1),at(1,-1),at(-1,-1)],[UP,UP,UP,UP],tint(LEAF_COLORS[i%5]).multiplyScalar(.5),[1,1,1,1],LEAF.litter);
   });
   return plant.geometry();
 };
