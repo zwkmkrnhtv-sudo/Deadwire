@@ -171,6 +171,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] The radio, its leads, a farm and a town (never tried on a real phone yet)
 - [x] The first military bunker with a boss whose power you take home (Site Nine and the Ram), after the Warden at Site Twelve
 - [x] Gravel roads, street ends, streets that meet the main road (0.81)
+- [x] Faded paint on cars and metal, natural bushes, leaves and firs (0.82)
 - [x] Ground that wears down around a base, rough palisades, old steel (0.80)
 - [x] Comfort settings and a loading bar (0.79). Open: reading aloud, a controller
 - [x] Towns that look left alone for months: weeds, creepers, leaves, streaks of rust, worn floors (0.78)

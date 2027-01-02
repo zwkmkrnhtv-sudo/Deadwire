@@ -282,7 +282,13 @@ function surfaceMaterial(level,tall,road="") {
       ${tall?"rubbed*=.15+1.25*smoothstep(.25,.62,broad.r);":""}      // one roof plate rusts, the next does not
       ${tall?SHEET_RUST:""}
       if(layer==2. && !oiled && studio<.5) {      // rust stains the metal around it, and what stands outside is never clean
-        float halo=textureLod(surfaceMap,vec3(vSurf.xy,2.),4.).a;
+        float keep=1.;
+        ${road?"":`// Paint goes chalky in the sun. It rusts from below and in a few big patches, not in spots all over.
+        float most=max(vColor.r,max(vColor.g,vColor.b)), coat=max(smoothstep(.25,.5,(most-min(vColor.r,min(vColor.g,vColor.b)))/(most+.01)),smoothstep(.16,.32,most));
+        float chalk=dot(base,vec3(.3,.55,.15));
+        base=mix(base,mix(vec3(chalk)*vec3(1.02,1.,.95),base,.74)*(.60+.42*broad.g),coat);
+        keep=mix(1.,clamp(.06+.95*(1.-smoothstep(.15,.85,vUp+(broad.r-.45)*1.2))+1.2*smoothstep(.58,.76,broad.r),0.,1.),coat); rubbed*=keep;`}
+        float halo=textureLod(surfaceMap,vec3(vSurf.xy,2.),4.).a*keep;
         base*=mix(vec3(.86,.84,.80),vec3(.66,.50,.38),smoothstep(.03,.26,halo));
         rubbed=mix(rubbed,smoothstep(.1,.9,rubbed+(grain.r-.5)*.5)*.85,.6);
       }
