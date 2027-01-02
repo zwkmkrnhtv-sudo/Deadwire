@@ -74,6 +74,7 @@ const ANYWHERE=new Set(["campfire","locker","claimPost","powerPole"]);
 const needsLand=kind=>{ const s=SETTINGS.pieces[kind]; return !s.trap && !JOINS.has(kind) && !ANYWHERE.has(kind); };
 function whyNotLand(kind,cx,cz) {
   const x=flatX(cx*2), z=cz*2;
+  if (kind==="outpostMast") return whyNotOutpost(x,z);
   if (kind==="claimPost") return !regionAt(x,z).type?"Nobody can settle here":ownLandAt(x,z)!==null?"Already your land":"";
   return needsLand(kind) && ownLandAt(x,z)===null?"Not your land":"";
 }

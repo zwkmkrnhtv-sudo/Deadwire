@@ -105,6 +105,7 @@ const fixedPlaces=()=>{
 };
 // What grows on one free square, or nothing. small: the second throw, for the little things.
 function wildAt(i,j) {
+  if (depositNear(i*2,j*2,6.5)) return "";               // what lies there is drawn by outpostlook.js
   const x=i*2, z=j*2, roll=luck(i,j), more=luck(i,j,3);
   if (inHeart(x,z)) {
     const forest=x < -22 || Math.sin(i*.27)*Math.cos(j*.22)>.28;
@@ -188,6 +189,7 @@ function growLand(x=flatX(game.hero.x),z=game.hero.z,wide=3) {
   }
 }
 function takeNode(node,day=game.day+(SETTINGS.regrow[node.kind]||SETTINGS.regrowDays)) {
+  if (node.kind==="tree" && depositAt(node.x,node.z)?.wood) day=Math.min(day,game.day+1);
   node.returnDay=day;
   game.taken.set(node.cx+","+node.cz,day);
 }
@@ -221,7 +223,7 @@ function weatherNow() {
 // What stands in the open and blocks the way, sorted by squares of 16 metres.
 const blocksBy=new Map();
 function blocksNear(x,z) {
-  if (!blocksBy.size) for (const place of PLACE_LIST) for (const block of place.blocks) {
+  if (!blocksBy.size) for (const place of [...PLACE_LIST,{blocks:depositBlocks()}]) for (const block of place.blocks) {
     const [a,b,w,d]=block;
     for (let i=Math.floor((a-w-1.5)/16);i<=Math.floor((a+w+1.5)/16);i++) for (let j=Math.floor((b-d-1.5)/16);j<=Math.floor((b+d+1.5)/16);j++) { const key=(i+512)*1024+j+512; if (!blocksBy.has(key)) blocksBy.set(key,[]); blocksBy.get(key).push(block); }
   }

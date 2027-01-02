@@ -2,7 +2,7 @@
 // Run them after every change. A cross means something that worked is now broken.
 // Found a bug? First add a test here that shows it, then fix it.
 
-const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","camps","garrison","world","floors","trails","bunker","loot","boss","howler","lurker","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","steer","impact","combat","guns","health","guardworks","industry","barter","folktalk","folk","raiders","encounters","vehicles","lockdown","plans","death","goals","rules","build","state","impacttests","guntests","qatests","movetests","folktests","planstests","healthtests","industrytests","losstests","vehicletests","darktests","garrisontests","raidertests"].map(f => f + ".js");
+const RULE_FILES = ["settings","items","supplies","pieces","techs","atlas","places","scenery","blueprints","towns","camps","garrison","world","floors","trails","bunker","loot","boss","howler","lurker","horde","friends","teams","transport","stance","sight","rooms","furnishings","headquarters","properties","renovate","storeys","dressing","inventory","base","cabin","walls","traps","animals","steer","impact","combat","guns","health","guardworks","industry","barter","folktalk","folk","raiders","encounters","vehicles","lockdown","outposts","plans","death","goals","rules","build","state","impacttests","guntests","qatests","movetests","folktests","planstests","healthtests","industrytests","losstests","vehicletests","darktests","garrisontests","raidertests","outposttests"].map(f => f + ".js");
 const inBrowser = typeof document !== "undefined";
 if (!inBrowser) for (const file of RULE_FILES)
   require("vm").runInThisContext(require("fs").readFileSync(__dirname + "/" + file, "utf8"));
@@ -61,7 +61,7 @@ test("Solid trunks and rocks block walking until harvested",()=>{
 });
 
 if(!inBrowser) test("The map shows only what you have seen, one name for each place, and the big roads once you have a road map",()=>{
-  const vm=require("vm"), read=n=>require("fs").readFileSync(__dirname+"/"+n+".js","utf8"), context=vm.createContext({game,carsKnown,carRuns,SETTINGS,STANCE,SEEN,MAP,MAP_PINS,letters,placeAt,PLACES,HOUSES,SITES,ROADS,NOTHING,HEART,leads,leadWords,flatX,shore,heartEdge,inHeart,countryAt,thicket,relief,
+  const vm=require("vm"), read=n=>require("fs").readFileSync(__dirname+"/"+n+".js","utf8"), context=vm.createContext({game,DEPOSITS,DEPOSIT_KINDS,outpostIds,carsKnown,carRuns,SETTINGS,STANCE,SEEN,MAP,MAP_PINS,letters,placeAt,PLACES,HOUSES,SITES,ROADS,NOTHING,HEART,leads,leadWords,flatX,shore,heartEdge,inHeart,countryAt,thicket,relief,
     HOME,baseHouse,landOf,houseOf,homeName,planNow:()=>null,homeFacts:typeof homeFacts==="undefined"?id=>({at:game.homes[id]}):homeFacts,settlementOpen:()=>false,clean:t=>t,claimHTML:()=>"",hordeDay,secondsToHorde,found,note:"",surfaceSpot,isUnder,trackedPin,lens:{toEyeZ:1,toEyeX:0},towardEye:()=>1,requestAnimationFrame:()=>{},el:()=>null});
   vm.runInContext(read("radio")+"\n"+read("worldmap"),context);
   const show=code=>vm.runInContext(code,context);
@@ -2042,7 +2042,7 @@ if (!inBrowser) test("Losing pointer capture releases both the touch stick and t
   expect(vm.runInContext("!input.using && viewFinger===null",context),"mouse keeps using the tool after capture is lost");
 });
 testImpact({test,expect,run,still,freshGame,oneZombie});
-testVehicles({test,expect,freshGame,oneZombie});testDark({test,expect,run,still,freshGame,oneZombie});testRaiders({test,expect,run,still,freshGame});testGarrison({test,expect,run,still,freshGame,oneZombie});testGuns({test,expect,run,still,freshGame,oneZombie});testFound({test,expect,run,still,freshGame,oneZombie});testFoundMore({test,expect,freshGame});testHealth({test,expect,run,still,freshGame,oneZombie});testIndustry({test,expect,freshGame,oneZombie});testLoss({test,expect,freshGame});
+testVehicles({test,expect,freshGame,oneZombie});testDark({test,expect,run,still,freshGame,oneZombie});testOutposts({test,expect,run,still,freshGame});testRaiders({test,expect,run,still,freshGame});testGarrison({test,expect,run,still,freshGame,oneZombie});testGuns({test,expect,run,still,freshGame,oneZombie});testFound({test,expect,run,still,freshGame,oneZombie});testFoundMore({test,expect,freshGame});testHealth({test,expect,run,still,freshGame,oneZombie});testIndustry({test,expect,freshGame,oneZombie});testLoss({test,expect,freshGame});
 testMoves({test,expect,freshGame});
 testFolk({test,expect,run,still,freshGame});
 testPlans({test,expect,run,still,freshGame});

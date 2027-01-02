@@ -74,6 +74,7 @@ function placePiece(kind, cx, cz, side) {
   else if (spec.layer) game.layers.set(spec.layer + ":" + cx + "," + cz, piece);
   else game.pieces.set(cx + "," + cz, piece);
   if (kind === "claimPost") addPost(piece);
+  if (kind === "outpostMast") addOutpost(piece);
   game.builds++;
   happened("build", piece.x, piece.z);
   planDone("piece", kind);
@@ -106,7 +107,7 @@ const refundOf = kind => Object.fromEntries(Object.entries(priceOf(kind)).map(([
 function removePiece(cx, cz, side) {     // gives half of the materials back
   const piece = topPiece(cx, cz, side);
   if (!piece || piece === basePost() || piece.subject || piece.slots?.some(Boolean) || piece.caught?.length || piece.kind === "tower" && towerOf(game.hero) === piece || !receive(refundOf(piece.kind))) return false;
-  if (piece.kind === "claimPost") delete game.homes["post:" + cx + "," + cz];      // you give the land up
+  if (piece.kind === "claimPost" || piece.kind === "outpostMast") delete game.homes["post:" + cx + "," + cz];      // you give the land up
   forget(piece);
   happened("remove", piece.x, piece.z);
   return true;
@@ -193,7 +194,7 @@ const swingTime = () => SETTINGS.harvestTime * gearFactor("hands") * (SETTINGS.t
 const yieldOf = kind => scaled(SETTINGS.yields[kind], game.rules.resources * (kind === "tree" && knows("Forestry") ? BONUS.forestry : 1));
 // What was in it: always the same basics, and sometimes a lucky find.
 function lootOf(node) {
-  const kind = node.kind, goods = yieldOf(kind);
+  const kind = node.kind, goods = richerWood(yieldOf(kind), node);
   for (const [key, chance] of Object.entries(SETTINGS.finds[kind] || {}))
     if (random() < chance * game.rules.loot) goods[key] = (goods[key] || 0) + ({ arrow: 6, fiber: 3, ore: 4 }[key] || 1);
   if (BOXES[kind]) for (const [key, n] of Object.entries(rollLoot(node))) goods[key] = (goods[key] || 0) + n;
@@ -223,7 +224,7 @@ function interact(item = nearby()) {
       happened("fed", item.x, item.z, "plot");
       return true;
     }
-    if (item.growth < 1 || !receive(harvestOf(item, cropFood(item.kind)))) return false;
+    if (item.growth < 1 || !receive(harvestOf(item, cropFood(item.kind,item)))) return false;
     item.fed = false;
     item.growth = 0; item.planted = false;
     happened("food", item.x, item.z);

@@ -117,6 +117,7 @@ function dawn() {
   for (const p of game.pieces.values()) if (p.kind === "coop" && found("hens")) { p.eggs = Math.min(SETTINGS.pieces.coop.most, (p.eggs || 0) + SETTINGS.pieces.coop.lays * (p.fed ? BONUS.feed : 1)); p.fed = false; }
   supplyDawn();
   flightDawn();
+  outpostDawn();
   meetDawn();
   happened("dawn");
 }
@@ -532,7 +533,7 @@ function runWorker(c,dt) {
   if(!crewWalk(c,node,dt,1.8)) return;
   j.progress+=dt;
   if(j.progress<workTime(c)) return;
-  const goods=yieldOf(node.kind);
+  const goods=richerWood(yieldOf(node.kind),node);
   for(const [key,n] of Object.entries(goods)) {
     const fit=Math.min(n,limitOf(c)-loadOf(c));
     if(fit) c.cargo[key]=fit;

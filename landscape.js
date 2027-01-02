@@ -325,6 +325,7 @@ function* growCover(a,b) {
       if(inside || onAsphalt(x,z,.5) || shore(x,z)<.5) continue;
       const town=placeAt(x,z); if(town && (PLACES[town].ground||"town")==="town") near=Math.max(near,.5);
       if(town && PLACES[town].camp && BUSHY.has(kind) && outside(PLACES[town],x,z)<-1) continue;      // they cleared it
+      if(!flat && depositNear(x,z,DEPOSIT_BARE[depositNear(x,z,5)?.kind]||0)) continue;
       if(!flat && PLACES[town]?.kept?.some(([kx,kz,w,d])=>Math.abs(x-kx)<w && Math.abs(z-kz)<d)) continue;          // concrete that is still whole
       const s=groundAt(x,z);
       if(grow(s,worldNoise(x*.42+3,z*.42),worldNoise(x*.17+60,z*.17+20),near)<luck) continue;
