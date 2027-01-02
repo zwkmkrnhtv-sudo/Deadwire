@@ -60,7 +60,7 @@ const SCREENS={
       <div class="choices"><label class="button">Open a save file<input type="file" id="saveFile" accept=".json,application/json"></label><button data-do="back">Back</button></div>`;
   },
   settings() {
-    const tabs=["Graphics","Camera","Sound","Controls",...(started?["Game"]:[])];
+    const tabs=["Graphics","Camera","Sound","Controls","Comfort",...(started?["Game"]:[])];
     if (!tabs.includes(settingsTab)) settingsTab="Graphics";
     return `<h2>Settings</h2><div class="tabs">${tabs.map(t=>`<button data-settings="${t}" aria-pressed="${t===settingsTab}">${t}</button>`).join("")}</div>
       <div class="options">${settingsHTML()}</div><div class="choices"><button class="main" data-do="back">Done</button></div>`;
@@ -101,6 +101,9 @@ function settingsHTML() {
   if (settingsTab==="Camera") return slide("zoom","Distance",ZOOM.least,ZOOM.most,.05)+slide("tilt","Angle",TILT.least,TILT.most,1)+slide("sensitivity","Follow speed",3,14,1)+
     pick("shake","Shake when the house is hit",[[true,"On"],[false,"Off"]])+pick("marks","Marks on the floor for a boss's attacks",[[false,"Off"],[true,"On"]])+`<p class="fine">Turn the camera with ${keyName(keyFor("lookLeft"))} and ${keyName(keyFor("lookRight"))}, the right mouse button, or two fingers.</p>`;
   if (settingsTab==="Sound") return slide("master","Everything",0,1,.05)+slide("effects","Effects",0,1,.05)+slide("ambience","Wind and nature",0,1,.05)+slide("music","Music",0,1,.05);
+  if (settingsTab==="Comfort") return pick("text","Size of the words",[[1,"Normal"],[1.15,"Large"],[1.3,"Very large"]])+pick("plain","Stronger contrast",[[false,"Off"],[true,"On"]])+
+    pick("hues","Colors for good and bad",[["usual","Green and red"],["blue","Blue and yellow"]])+pick("calm","Less shaking and flashing",[[false,"Off"],[true,"On"]])+
+    pick("runTap","Run",[[false,"Hold the key"],[true,"Press once"]])+`<p class="fine">Marks on the floor for a boss's attacks are under Camera.</p>`;
   if (settingsTab==="Game") return `<p class="rule"><b>${modeText()}</b> This was set when the world was made.</p>`+rulesHTML(game.rules)+`<p class="fine">These change this game only.</p>`;
   return pick("touch","Controls",[["Auto","Automatic"],["Touch","Touch"],["Keyboard","Keyboard and mouse"]])+pick("steer","Driving with the keyboard",[["car","Gas and steering"],["way","Press where you want to go"]])+
     `<div class="binds">${Object.entries(ACTIONS).map(([key,[name]])=>`<button data-bind="${key}"><span>${name}</span><b>${waitingForKey===key?"Press a key":keyName(keyFor(key))}</b></button>`).join("")}</div>
@@ -167,7 +170,7 @@ function setUpScreens() {
       return;
     }
     if (!option) return;
-    const value=e.target.value, number=e.target.type==="range"||option==="frames";
+    const value=e.target.value, number=e.target.type==="range"||option==="frames"||option==="text";
     if (option==="quality") {
       options.auto=value==="Auto";
       if (!options.auto) { options.quality=value; options.shadows=value==="Ultra"?"High":value==="Low"?"Medium":value; }

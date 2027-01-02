@@ -344,7 +344,7 @@ function drawGhost(input) {
   ghostRange.visible = ghost.visible && Boolean(spec?.range);
   if (input.tool==="renovate" && placing) {
     if (ghost.kind!=="renovate") { ghost.kind="renovate"; ghost.clear(); ghost.add(new THREE.Mesh(geometryOf("partBox"),ghost.paint)); }
-    ghost.rotation.y=0; ghost.paint.color.set(pickedPart?0xffb25e:0x8dff9a);
+    ghost.rotation.y=0; ghost.paint.color.set(pickedPart?0xffb25e:hueOf(true));
     ghost.visible=lightPart(ghost);
     return;
   }
@@ -357,7 +357,7 @@ function drawGhost(input) {
     for (const name of ["repair","upgrade"].includes(input.tool)?["marker"]:modelsFor(input.tool)) ghost.add(new THREE.Mesh(geometryOf(name), ghost.paint));
   }
   const good = spec ? canPlace(input.tool, cx, cz, side) : input.tool==="repair" ? !!repairCost(cx, cz, side) : input.tool==="upgrade" ? !!(upgradeCost(cx, cz, side) || (!side && atHome(cx, cz) && houseCost())) : Boolean(topPiece(cx, cz, side));
-  ghost.paint.color.set(good ? 0x8dff9a : 0xff5a4a);
+  ghost.paint.color.set(hueOf(good));
   const [near]=SIDES.flatMap(([a,b],i)=>JOINS.has(pieceAt(cx+a,cz+b)?.kind)?[i]:[]);     // a palisade turns by itself to meet the last one
   ghost.rotation.y=side?(side==="x"?Math.PI/2:0):JOINS.has(input.tool) && near!==undefined?(near%2?Math.PI/2:0):game.rotation;
   ghost.position.set(flatX(gx), elevation(gx,gz)+(homeInterior(gx,gz)?HOME_FLOOR:0)+.03, gz);

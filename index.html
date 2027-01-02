@@ -74,10 +74,20 @@
 
   <!-- Main menu, saves, settings, pause and the end: title.js fills it -->
   <div id="screen" data-name="title">
-    <div id="card"><div id="cardBody"></div><div id="saveStatus" role="status"></div></div>
+    <div id="card"><div id="cardBody"><div id="loading"><h1>DEADWIRE<span>HORDE PROTOCOL</span></h1><p>Getting everything ready</p><i><s id="loaded"></s></i></div></div><div id="saveStatus" role="status"></div></div>
   </div>
 
   <!-- The order matters: each file uses the ones above it. -->
+  <script>
+    // The bar on the first screen. Nearly all of the wait is a few big files, so those count for more.
+    (function () {
+      var big={"three.min.js":4,"people.js":44,"pictures.js":18}, sum=0;
+      document.addEventListener("load",function (e) {
+        var bar=document.getElementById("loaded"); if (!bar || e.target.tagName!=="SCRIPT") return;
+        sum+=big[(e.target.src||"").split("/").pop().split("?")[0]]||.2; bar.style.width=Math.min(100,4+sum)+"%";
+      },true);
+    })();
+  </script>
   <script src="three.min.js"></script>
   <script src="settings.js?v=055"></script>
   <script src="items.js?v=055"></script>

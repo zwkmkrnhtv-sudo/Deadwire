@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.79.0: Comfort (Jan 2)
+
+- **A bar while the game loads,** instead of an empty screen. The first visit downloads about 11 MB, so on a phone that can take a while.
+- **A new page in the settings, Comfort:** bigger words in three sizes, stronger contrast, blue and yellow instead of green and red for good and bad, less shaking and flashing, and running with one press instead of holding the key.
+- One new test run on computer and phone size that turns all of it on and plays with it.
+
 ## 0.78.0: Overgrown (Jan 2)
 
 Graphics: the towns look like nobody has looked after them for months.

@@ -9,6 +9,7 @@ const options={
   quality:"Medium", auto:true, shadows:"Medium", brightness:1, distance:44, sharpness:1, plants:1, frames:0,
   master:.75, effects:.8, ambience:.7, music:.5,
   sensitivity:7, zoom:1, tilt:51, touch:"Auto", keys:{}, shake:true, steer:"car", marks:false,
+  text:1, plain:false, hues:"usual", calm:false, runTap:false,      // Comfort
 };
 const SLOTS=6, PREV_AFTER=240000;       // the older autosave is at least four minutes older
 let db=null, saveClock=0, started=false, loading=true;
@@ -181,7 +182,17 @@ async function readSaveFile(file) {
   showScreen("load");
 }
 
+// Comfort: bigger words, stronger contrast, other colors for good and bad. style.css does the rest.
+const HUES={ usual:{good:0x8dff9a,bad:0xff5a4a}, blue:{good:0x59b4ff,bad:0xffc531} };
+const hueOf=good=>(HUES[options.hues]||HUES.usual)[good?"good":"bad"];
+function applyComfort() {
+  if (typeof document==="undefined") return;
+  const root=document.documentElement, size=Math.max(1,Math.min(1.4,+options.text||1));
+  root.style?.setProperty?.("--words",String(size));
+  root.dataset.plain=options.plain?"on":"off"; root.dataset.hues=options.hues; root.dataset.words=size>1?"big":"usual";
+}
 function applyOptions() {
+  applyComfort();
   if (!flat) renderer.toneMappingExposure=options.brightness;
   setTouch(matchMedia("(pointer:coarse)").matches);
   applyVolume();

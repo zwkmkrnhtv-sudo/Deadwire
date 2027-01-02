@@ -64,7 +64,7 @@ function moveCamera(dt) {
   lens.zoom=lens.zoom && dt?lens.zoom+(options.zoom-lens.zoom)*(1-Math.exp(-dt*12)):options.zoom;
   const far=29.5*(1-(1-lens.close)*indoors)*(1+.3*lens.high+.02*lens.sight+BOSS_VIEW.back*lens.boss+lens.drive)*lens.zoom*(camera.aspect<1?1.26:1);        // stand back on a tall phone screen
   const flat=far*Math.cos(lens.tilt), up=far*Math.sin(lens.tilt);
-  const jolt=lens.shake*Math.sin(lens.shake*90)*.8, level=isUnder(who.x)?0:landHeight(lens.x,lens.z)+lens.up;
+  const jolt=(options.calm?0:lens.shake)*Math.sin(lens.shake*90)*.8, level=isUnder(who.x)?0:landHeight(lens.x,lens.z)+lens.up;
   const low=camera.aspect<1?1.9:0;        // on an upright phone your thumbs cover the lower part, so you stand a little higher
   const covered=!housed && !isUnder(who.x) && behindHouse(who);
   shared.hole.value+=((covered?1:0)-shared.hole.value)*(1-Math.exp(-dt*5));
