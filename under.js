@@ -83,9 +83,10 @@ function drawUnder(hero,dt,time,lights) {
       if (low) continue;
       for (const [a,d,yaw] of [[0,1,0],[1,0,1.571],[0,-1,3.142],[-1,0,-1.571]]) {
         if (!open(i+a,j+d)) continue;
-        const pick=hash(i*3+a+9,j*5+d+4), lamp=(i*7+j*3+a+d*2+70)%4===0;
+        const pick=hash(i*3+a+9,j*5+d+4), lamp=(i*7+j*3+a+d*2+70)%4===0 && !(b.dark && j<b.arena);
         if (b.studio && j<b.arena && !lamp) { instance("uFoam",x,0,z,yaw); continue; }
-        if (lamp) { instance("uLamp",x,0,z,yaw); instance(s.power?"uLampCold":"uLampRed",x,0,z,yaw); lamps.push([x+a*1.5,z+d*1.5,x+a*1.15,z+d*1.15]); }
+        if (lamp) { instance("uLamp",x,0,z,yaw); instance(s.power && !b.dark?"uLampCold":"uLampRed",x,0,z,yaw); lamps.push([x+a*1.5,z+d*1.5,x+a*1.15,z+d*1.15]); }
+        else if (b.dark && lamp===false && pick>.9) instance("uSign",x,0,z,yaw);
         else if (pick<.24) instance("uPipes",x,0,z,yaw);
         else if (pick<.36) instance("uPanel",x,0,z,yaw);
         else if (pick<.42) instance("uSign",x,0,z,yaw);
@@ -112,9 +113,10 @@ function drawUnder(hero,dt,time,lights) {
     if (c==="E") instance("uStairs",x,0,z+.4,0);
     if (c==="k") { instance("uGenerator",x+(s.power?.015*Math.sin(time*50):0),0,z,0); if (s.power) glowAt(x+.4,1.6,z+.6,.5); }
     if (c==="n") { instance("uDesk",x,0,z,0); if (s.power) instance("uScreens",x,0,z,0); if (!found(b.note)) { instance("doctorNotes",x-.7,.86,z+.15,.2); instance("glint",x-.7,1.7+.1*Math.sin(time*2.2),z+.15,time*1.4,.8); } }
-    if (c==="T") { const whole=n>.45; instance(whole?"uTank":"uTankBroken",x,0,z,n*6); if (whole && s.power) { instance("uTankGlow",x,0,z,n*6); glowAt(x,1.5,z,1.3); } }
+    if (c==="T") { const whole=n>.45; instance(whole?"uTank":"uTankBroken",x,0,z,n*6); if (whole && s.power) { instance("uTankGlow",x,0,z,n*6); if (b.dark) warmGlow("tank"+i+"_"+j,x,1.4,z,2.9,0x4fc4a0,.34); else glowAt(x,1.5,z,1.3); } }
     if (c==="g") { const up=doorsSlid.g=(doorsSlid.g||0)+((s.cell==="open"?1:0)-(doorsSlid.g||0))*Math.min(1,dt*3); if (up<.97) { instance("uGlass",x,-2.5*up,z,0); instance("uGlassLight",x,-2.5*up,z,0); } }
     if (c==="s" && s.cell!=="open") drawSeven(b,x,z,dt,time);
+    if (c==="x") { const way=[[0,1,0],[1,0,1.571],[0,-1,3.142],[-1,0,-1.571]].find(([a,d])=>open(i+a,j+d)); drawBreaker(s,i,j,x,z,way?way[2]:0); }
     if (c==="S") drawSpeaker(s,b,i,j,x,z,time);
     if (c==="R") { instance("uRack",x,0,z,0); if (s.power) instance("uRackOn",x,0,z,0); }
     if (c==="c") { instance("uCardTable",x,0,z,0); if (!s.card) { instance("uCard",x-.2,0,z+.1,0); instance("glint",x-.2,1.7+.1*Math.sin(time*2.2),z+.1,time*1.4,.8); } }
@@ -125,16 +127,19 @@ function drawUnder(hero,dt,time,lights) {
     if (c==="b") for (let q=0;q<4;q++) instance("uChain",x+Math.sin(q*1.57+.6)*1.9,0,z+Math.cos(q*1.57+.6)*1.9,q*1.57+.6);
   }
   if (b.key==="nine") drawHallOfNine(b,s,time);
+  if (b.props) drawProps(b,s);
+  if (b.spots.F) lights=drawFloods(b,s,time,lights);
+  const lit=s.power && !b.dark;
   darkenHouse(underHouse(b),levelOf(hero.x),0);
   // The two lamps closest to you really shine.
   lamps.sort((a,c)=>(a[0]-hero.x)**2+(a[1]-hero.z)**2-(c[0]-hero.x)**2-(c[1]-hero.z)**2);
   lamps.forEach(([x,z,gx,gz],i)=>{
-    const flick=s.power?(hash(Math.round(x),Math.round(z))>.8 && Math.sin(time*23+x)>.6?.35:1):.55+.45*Math.sin(time*2.4);
-    glowAt(gx,2.65,gz,(s.power?.75:.8)*flick);
+    const flick=lit?(hash(Math.round(x),Math.round(z))>.8 && Math.sin(time*23+x)>.6?.35:1):.55+.45*Math.sin(time*2.4);
+    glowAt(gx,2.65,gz,(lit?.75:.8)*flick);
     for (const size of [5.5,4,2.4]) addMatrix("lightPool",flatMatrix(x+(x-gx)*1.6,z+(z-gz)*1.6,0,size*flick,size*flick,.05));
     if (i>1 || lights>=lampPool.length-1) return;
     const lamp=lampPool[lights++];
-    lamp.position.set(x,2.6,z); lamp.color.setHex(s.power?0xd6eef0:0xff4a30); lamp.intensity=(s.power?46:26)*flick;
+    lamp.position.set(x,2.6,z); lamp.color.setHex(lit?0xd6eef0:0xff4a30); lamp.intensity=(lit?46:26)*flick;
   });
   return lights;
 }
@@ -151,13 +156,14 @@ function drawSeven(b,x,z,dt,time) {      // it stands quietly behind the glass a
   Object.assign(sevenActor,{x,z,angle:Math.hypot(hero.x-x,hero.z-z)<11?Math.atan2(hero.x-x,hero.z-z):1.571,wait:0,flinch:0});
   animateFriend(sevenActor,dt,time,false);
 }
+const hallLit=b=>bunkerState(b.key).boss==="dead" && cellIn(b,game.hero.x,game.hero.z)[1]<b.arena;
 // Light under the ground: no sun, dark haze, and a little from above so shapes stay readable.
 function underLight() {
-  const s=bunkerState(bunkerNow().key);
+  const b=bunkerNow(), s={power:bunkerState(b.key).power && !b.dark}, dim=!b.dark?1:hallLit(b)?.62:bunkerState(b.key).power?.5:.38;      // in the dark laboratory the power brings back very little
   sunWay.set(.3,1.2,.42).normalize();
-  sun.color.setHex(s.power?0xcfe2e6:0xffb09a); sun.intensity=s.power?2.5:1.25;
+  sun.color.setHex(b.dark?0x9fb4c8:s.power?0xcfe2e6:0xffb09a); sun.intensity=(s.power?2.5:1.25)*dim;
   sun.position.copy(spotAt).addScaledVector(sunWay,62);
-  sky.color.setHex(s.power?0xa9c3c8:0x7d6f78); sky.groundColor.setHex(0x4a4642); sky.intensity=s.power?2.3:1.6;
+  sky.color.setHex(b.dark?0x74869a:s.power?0xa9c3c8:0x7d6f78); sky.groundColor.setHex(0x4a4642); sky.intensity=(s.power?2.3:1.6)*(b.dark?.75*dim+.12:1);
   air.air.setHex(0x0a0d0f);
   shared.mist.value.set(air.air.r,air.air.g,air.air.b,.1);
   scene.background.copy(air.air); scene.fog.color.copy(air.air);

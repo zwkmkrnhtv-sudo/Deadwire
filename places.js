@@ -26,6 +26,12 @@ const PLACES = {
     props:[["hatch",150,161.4,0],["radioMast",165,168,0],["radioHut",132,166,0],["armyTruck",158,183,-.1],["watchTower",129,189,.1],["radarDish",140,157,.5],["radarDish",145,155.6,.2],["radarDish",157,156,-.4],["armyTent",168.5,157,-.1],["sandbags",147,189,0],["sandbags",155,189,0],
       ...[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>["wireFence",128+i*4,152.6,0]),...[0,1,2,3].map(i=>["wireFence",128+i*4,191.4,0]),...[8,9,10,11].map(i=>["wireFence",128+i*4,191.4,0]),...[0,1,2,3,4,5,6,7,8].map(i=>["wireFence",126,155-0+i*4.1,1.571]),...[0,1,2,3,4,5,6,7,8].map(i=>["wireFence",174,155+i*4.1,1.571])] },
 };
+PLACES.thirty={ name:"Sorrel Observatory", ground:"base", x:-20, z:752, a:23, b:20, risk:5, infected:{walker:9,runner:5,guard:2,big:1},
+  nodes:[["cache",-38,764],["footlocker",-6,766],["footlocker",-3,764],["crate",-37,742],["wreck",-2,742],["desk",-31,758],["salvage",-36,753],["debris",-10,768]],
+  blocks:[[-20,739.4,3.1,2.3],[-31,749,4.4,4.4],[-7.5,757,3.2,2.1],[-3,749,1.1,2.3]],
+  props:[["hatch",-20,739.4,0],["observatory",-31,749,.5],["radioHut",-7.5,757,0],["armyTruck",-29,765,1.45],["carB",-3,749,.08],["radarDish",-9,739,-.5],["sandbags",-24,770,0],["sandbags",-16,770,0],["telescope",-13,746,.7],["telescope",-22,760,2.4],["bench2",-14,750,1.2],
+    ...[0,1,2,3,4,5,6,7,8,9,10].map(i=>["wireFence",-41+i*4,732.4,0]),...[0,1,2,3].map(i=>["wireFence",-41+i*4,771.4,0]),...[7,8,9,10].map(i=>["wireFence",-41+i*4,771.4,0]),...[0,1,2,3,4,5,6,7,8].map(i=>["wireFence",-43,734.6+i*4.1,1.571]),...[0,1,2,3,4,5,6,7,8].map(i=>["wireFence",3,734.6+i*4.1,1.571])] };
+PLACES.thirty.blocks.push([-29,765,3.1,1.35]);
 // Buildings: name, kind, x, z of the middle, risk, the place they belong to. Kinds are in blueprints.js.
 const PLACE_SITES = [
   ["Farmhouse","farmstead",-192,-23,0,"farm"],["Barn","barnhall",-172,-24,0,"farm"],
@@ -63,6 +69,8 @@ const FINDS = {
   ramcoil:{ name:"The Ram's coil", about:"It made the Ram that strong. Research it at home for your own zombie.", where:"Site Nine", when:()=>bunkerState("nine").boss==="dead" },
   tape:{ name:"Operator's tape", about:"'It got into the microphone. Now it talks through everything. It can't shout through concrete. Cut the loudspeakers first.'", x:9999, z:0, where:"Site Four", quiet:true },
   voicebox:{ name:"The Howler's voice", about:"A throat microphone, still warm. Research it at home for your own zombie.", where:"Site Four", when:()=>bunkerState("four").boss==="dead" },
+  nightlog:{ name:"Night log", about:"'It sees us and we don't see it. It can't bear light any more. Three breakers feed the four floodlights in its hall. Turn one on, wait behind it, and let it come.'", x:9999, z:0, where:"Site Thirty", quiet:true },
+  lenses:{ name:"The Lurker's lenses", about:"Two lenses that turn starlight into day. Research them at home for your own zombie.", where:"Site Thirty", when:()=>bunkerState("thirty").boss==="dead" },
   helmet:{ name:"Control helmet", about:"The only one that still works. It was made for Seven.", where:"Site Nine", when:()=>bunkerState("nine").boss==="dead" },
 };
 const found = key => game.found.has(key);
@@ -109,6 +117,10 @@ const SIGNALS = [
     text:["(A long tone. Then a voice that is too loud for any radio.)","Unknown: that is Site Four, far in the southeast, under the big mast. Its operator never stopped sending.","The soldiers down there still wear their armor, so hit hard. And when it breathes in, get behind concrete."] },
   { id:"after4", from:"Unknown", when:()=>found("voicebox"),
     text:["It is quiet now. I had forgotten what quiet sounds like.","Two of them are gone. I am still listening for the others."] },
+  { id:"thirty", from:"Site Thirty", when:()=>heard("after4"), place:"thirty",
+    text:["(Somebody breathes. For a long time there is no voice.)","Unknown: I found the third. Site Thirty, under the old observatory on the Sorrel Downs, far in the south.","They wanted one that sees in the dark. Take a lamp with you. And whatever light you find down there, turn it on."] },
+  { id:"after30", from:"Unknown", when:()=>found("lenses"),
+    text:["Three. I didn't think anybody would get to three.","You have its eyes now. Sleep with a lamp on for a while.","There is more out there. It has learned to be quiet."] },
 ];
 const waitingSignal = () => game.radio.fixed ? SIGNALS.find(s => !game.radio.heard.includes(s.id) && s.when()) : null;
 const heard = id => game.radio.heard.includes(id);
@@ -157,7 +169,7 @@ function supplyDawn() {
 }
 
 // What to do at a lead, in a few words.
-const leadWords=l=>({four:"Look under the big mast",nine:"Something is under the ground there",echo12:"Find Site Twelve and search below ground",decode:"Return the blueprint to your cabin radio",farm:"Bring the hens home",landing:"People who trade, by the river",town:[!found("amp")&&"an amplifier",!found("board")&&"a targeting board"].filter(Boolean).join(" and "),supply:"It won't be there for long",battery:"A battery for the radio",wire:"Copper wire for the radio"}[l.id]||l.what||"Have a look around there");
+const leadWords=l=>({thirty:"Look under the old observatory",four:"Look under the big mast",nine:"Something is under the ground there",echo12:"Find Site Twelve and search below ground",decode:"Return the blueprint to your cabin radio",farm:"Bring the hens home",landing:"People who trade, by the river",town:[!found("amp")&&"an amplifier",!found("board")&&"a targeting board"].filter(Boolean).join(" and "),supply:"It won't be there for long",battery:"A battery for the radio",wire:"Copper wire for the radio"}[l.id]||l.what||"Have a look around there");
 // What the radio and the map show. A lead is a rough area: size says how rough.
 function leads() {
   const list = [];
@@ -169,6 +181,7 @@ function leads() {
     {id:"echo12",name:"Repeating carrier",x:-111,z:105,size:21,main:true});
   if (heard("nine") && bunkerState("nine").cell!=="open") list.push({ id: "nine", name: PLACES.nine.name, x: PLACES.nine.x + 7, z: PLACES.nine.z + 6, size: 44, main: true });
   if (heard("four") && !found("voicebox")) list.push({ id: "four", name: PLACES.four.name, x: PLACES.four.x - 7, z: PLACES.four.z - 5, size: 46, main: true });
+  if (heard("thirty") && !found("lenses")) list.push({ id: "thirty", name: "Site Thirty", x: PLACES.thirty.x + 8, z: PLACES.thirty.z - 6, size: 44, main: true });
   if (heard("landing") && !game.visited[PLACES.landing.name]) list.push({ id: "landing", name: PLACES.landing.name, x: PLACES.landing.x + 9, z: PLACES.landing.z + 6, size: 30, main: true });
   list.push(...trailLeads(),...rumorLeads(),...meetLeads());
   if (game.supply && game.drops.some(d => d.supply)) list.push({ id: "supply", name: "Supply crate", x: game.supply.x + 9, z: game.supply.z - 7, size: 22 });

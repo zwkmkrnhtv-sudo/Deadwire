@@ -120,6 +120,10 @@ function showEvent({ type, x, z, more }) {
   if (type==="burst") startBlast(x,z,more);
   if (type==="climbing") dustAt(x,.4,z,0x94866e,4,1.2,1,.28);
   if (type==="speaker") { for (let i=0;i<4;i++) sparkAt(x+wobble(i,.6),.8+.4*i,z+wobble(i+3,.6),1.2); puff(x,1.2,z,0xffc069,14,7,.07); }
+  if (type==="dazzled") { puff(x,2.3,z,0xfff0c8,16,6,.08); if (options.shake) lens.shake=Math.max(lens.shake,.25); }
+  if (type==="floodout") { for (let i=0;i<5;i++) sparkAt(x+wobble(i,.5),2.1+.1*i,z+wobble(i+3,.5),1.2); if (more==="broken") puff(x,2.3,z,0xcfd6d0,16,6,.06); }
+  if (type==="breaker") for (let i=0;i<4;i++) sparkAt(x+wobble(i,.3),.9+.2*i,z+wobble(i+2,.3),.9);
+  if (type==="prowl") puff(x,1.5,z,0xb8f0a0,6,4,.05);
   if (type==="choked") puff(x,2.2,z,0x8ff0ff,18,7,.09);
   if (type==="friend") for (let i=0;i<3;i++) puff(x,1.6,z,[0x59d0e8,0xbfeef6,0x2f9ab4][i],8,4,.07);
   if (type==="worndown") dustAt(x,.3,z,0x9a937a,5,1.1,1.1,.3);

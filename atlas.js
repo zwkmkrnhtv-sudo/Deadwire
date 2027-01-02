@@ -121,6 +121,7 @@ const ROADS=[
   { name:"", kind:"track", at:[[274,-316],[280,-322],[286,-326]] },
   { name:"", kind:"track", at:[[850,-280],[836,-274],[822,-266]] },
   { name:"", kind:"track", at:[[150,566],[190,660],[170,760],[200,850]] },
+  { name:"", kind:"track", at:[[-30,562],[-38,620],[-52,690],[-50,750],[-40,790],[-20,792],[-20,772]] },
 ];
 const WATER=-2, BANK=WATER+1.05;         // how high the water stands everywhere, and the land beside it
 // half: half as wide. A river is too deep to cross, except on a bridge.

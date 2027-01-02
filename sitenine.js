@@ -69,16 +69,20 @@ function drawMachine(hall,s,x,z,n,time) {
 const NINE_WALLS=[["nineWindow",9,0],["nineBoard",6.4,0],["nineHit",11.9,0]];
 const nineCables=[];
 MODELS.nineCable=[part(cord([[0,.03,0],[.3,.03,1.1],[-.25,.03,2.3],[.2,.03,3.6],[0,.03,5.0],[.1,.03,6.2]],.05,22),0x1f2426,"plain"),part(cord([[.16,.03,0],[.0,.03,1.3],[.3,.03,2.5],[-.05,.03,3.8],[.25,.03,5.2],[.1,.03,6.2]],.04,22),0x6e3322,"plain")];
+// What stands around down there.
+function drawProps(b,s) {
+  const hero=game.hero, near=(x,z)=>Math.hypot(x-hero.x,z-hero.z)<24;
+  for (const [name,i,j,turn] of b.props) {
+    const x=b.left+i*2+1, z=b.top+j*2+1; if (!near(x,z)) continue;
+    instance(name,x,0,z,turn/57.3); addMatrix("contact",flatMatrix(x,z,0,.8,.8,.014));
+    if (name==="nineFlood" && s.power) { const a=turn/57.3; instance("nineFloodOn",x,0,z,a); glowAt(x+Math.sin(a)*.2,2.02,z+Math.cos(a)*.2,1.2); addMatrix("warmth",flatMatrix(x+Math.sin(a)*2.4,z+Math.cos(a)*2.4,a,1.9,2.6,.06)); }
+  }
+}
 function drawHallOfNine(b,s,time) {
   const hero=game.hero, [bx,bz]=b.spots.b[0], near=(x,z)=>Math.hypot(x-hero.x,z-hero.z)<24;
   if (near(bx,bz)) {
     instance("nineRing",bx,0,bz,0);
     for (const [x,z] of b.spots.m.slice(0,4)) instance("nineCable",bx+(x-bx)*.28,0,bz+(z-bz)*.28,Math.atan2(x-bx,z-bz));
-  }
-  for (const [name,i,j,turn] of b.props) {
-    const x=b.left+i*2+1, z=b.top+j*2+1; if (!near(x,z)) continue;
-    instance(name,x,0,z,turn/57.3); addMatrix("contact",flatMatrix(x,z,0,.8,.8,.014));
-    if (name==="nineFlood" && s.power) { const a=turn/57.3; instance("nineFloodOn",x,0,z,a); glowAt(x+Math.sin(a)*.2,2.02,z+Math.cos(a)*.2,1.2); addMatrix("warmth",flatMatrix(x+Math.sin(a)*2.4,z+Math.cos(a)*2.4,a,1.9,2.6,.06)); }
   }
   for (const [name,i,j] of NINE_WALLS) instance(name,b.left+i*2+1,0,b.top+j*2+1,0);
 }

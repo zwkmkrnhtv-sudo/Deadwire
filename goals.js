@@ -7,6 +7,12 @@ const placeSpot=key=>({x:PLACES[key].x,z:PLACES[key].z,name:PLACES[key].name,pla
 const below=(key="nine")=>bunkerState(key);
 // Down there it points at the spot; from outside at the place.
 const underSpot=(letter,key="nine")=>{ const b=BUNKERS[key]; if (bunkerNow()!==b) return placeSpot(b.place); const [x,z]=b.spots[letter][0]; return {x,z,name:{k:"Generator",n:"The lab",b:"The lower hall",g:"The glass cell",c:"The key card"}[letter]}; };
+function breakerSpot() {                 // the closest one that is still off
+  const b=BUNKERS.thirty, s=bunkerState("thirty"), h=game.hero;
+  if (bunkerNow()!==b) return placeSpot("thirty");
+  const at=b.spots.x.filter(([,,i,j])=>!s.on?.includes(i+","+j)).sort((p,q)=>Math.hypot(p[0]-h.x,p[1]-h.z)-Math.hypot(q[0]-h.x,q[1]-h.z))[0];
+  return at && {x:at[0],z:at[1],name:"A breaker"};
+}
 const GOALS=[
   ["Take the axe from the table",()=>holds("axe") || game.day>1],
   ["Open the door and go outside",()=>!homeInterior(game.hero.x,game.hero.z)],
@@ -65,6 +71,15 @@ const GOALS=[
   ["Give a companion the Howler's voice",()=>game.crew.some(c=>c.modules.includes("howl")),()=>HOME],
   ["Learn Property management. Then claim a building you like, or mark land of your own",()=>!!game.visitedBases || Object.keys(game.homes).length>0 || [...game.pieces.values()].some(p=>p.kind==="radioPost")],
   ["Build a radio station there and move your headquarters",()=>!!game.visitedBases],
+  ["A new signal. Listen to the radio",()=>heard("thirty"),()=>HOME],
+  ["Find Site Thirty, under the observatory far in the south. Take a lamp",()=>!!game.visited["Site Thirty below"],()=>placeSpot("thirty")],
+  ["Find the key card",()=>!!below("thirty").card,()=>underSpot("c","thirty")],
+  ["Turn the power on",()=>below("thirty").power,()=>underSpot("k","thirty")],
+  ["Switch on the three breakers. One is by the stairs, two are in the laboratory",()=>!breakersLeft(BUNKERS.thirty),()=>breakerSpot()],
+  ["Read the night log on the desk, then open the lower door",()=>below("thirty").lower,()=>underSpot("n","thirty")],
+  ["Beat the Lurker. Turn on a floodlight and let it come to you",()=>below("thirty").boss==="dead",()=>underSpot("b","thirty")],
+  ["Take its lenses",()=>found("lenses"),()=>underSpot("b","thirty")],
+  ["Give a companion the Lurker's lenses",()=>game.crew.some(c=>c.modules.includes("night")),()=>HOME],
 ];
 function goalNow() {
   if (game.phase==="night" && hordeDay()) return {text:"Defend the "+baseName(),at:HOME,hot:true};

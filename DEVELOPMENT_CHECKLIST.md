@@ -120,7 +120,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [~] 35 Walker, runner, brute, armored guard, climber, gas carrier
 - [x] 36 Eight weapons with their own reach, speed and push; stun, knockback, luring, sound
 - [x] 37 Every third day, countdown, warning, growing without end, recovery
-- [~] 38 Site Twelve's Warden, Site Nine's Ram and Site Four's Howler, each with moves you can read. More to come
+- [~] 38 Site Twelve's Warden, Site Nine's Ram, Site Four's Howler and Site Thirty's Lurker (0.72), each with moves you can read. More to come
 
 ## Modified infected (39 to 45)
 - [x] Site Twelve, follow-up signal, two documents, Warden, blueprint and return to the cabin radio
@@ -171,7 +171,7 @@ Every section of the owner's plan. `[x]` done and tested, `[~]` partly, `[ ]` no
 - [x] The radio, its leads, a farm and a town (never tried on a real phone yet)
 - [x] The first military bunker with a boss whose power you take home (Site Nine and the Ram), after the Warden at Site Twelve
 - [x] Boss attacks you read from movement and sound, without red marks; marks as an option (0.69)
-- [~] More bunkers and labs, each with its own boss and power: Site Nine and Site Four. More to come
+- [~] More bunkers and labs, each with its own boss and power: Site Nine, Site Four and Site Thirty (0.72). More to come
 - [x] A cage trap that catches the infected alive, unlocked by bunker research
 - [~] Zombie control: link, modification station, eleven modules, wood, stone and farm workers, builders that repair, carriers, scouts, teams
 

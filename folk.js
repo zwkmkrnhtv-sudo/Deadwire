@@ -387,7 +387,7 @@ function healAt(p) {
 }
 
 // Everyone has heard of some place. Each tells you one a day, and you find it on your map.
-const SECRET=new Set(["nine","four","haldenst"]);
+const SECRET=new Set(["nine","four","thirty","haldenst"]);
 function rumorFor(p) {
   const f=game.folk, known=name=>game.visited[name] || f.rumors.some(r=>r.name===name) || game.homes[name], list=[];
   for (const key in PLACES) { const q=PLACES[key], name=q.town||q.name; if (!SECRET.has(key) && q.camp!==p.group && !known(q.name) && !list.some(l=>l.name===name)) list.push({name,x:q.x,z:q.z,risk:q.camp?isRaider(q.camp)?"raider":"camp":"town"}); }

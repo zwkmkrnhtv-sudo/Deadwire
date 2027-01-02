@@ -36,6 +36,8 @@ After the first horde the cabin radio picks up a transmission from Site Twelve. 
 
 **Bunkers** are built from the same rooms and doors, but each has its own boss, attacks you can read, and power. Ideas: a charger (ramming), a jumper (speed), an armored one (toughness). One great bunker comes before many. Scary, never gory.
 
+**Site Thirty (0.72)** turns that around: the room is the weapon. In the dark the Lurker is nearly untouchable, so the fight is about when to burn a floodlight and where to stand, not about how hard you hit. A made-up player who uses the lamps wins with every weapon from a machete up; one who never touches them always loses.
+
 ## The idea
 An isometric survival sandbox. A lone survivor turns a small house into a fortified, powered, automated settlement, and learns to modify and command the infected.
 Every third night a horde comes. There is no last day.
