@@ -166,13 +166,14 @@ function updateBullets(dt) {
   if (game.lures.length) game.lures=game.lures.filter(l=>l.left>0);
 }
 function hurtZombie(zombie,amount) {
-  amount=zombie.boss?amount*bossTakes(zombie):throughArmor(zombie,amount);
+  amount=zombie.boss?amount*bossTakes(zombie):zombie.kind==="drover"?droverTakes(zombie,amount):throughArmor(zombie,amount);
   zombie.hp-=amount;
   if (zombie.hp>0) return happened("hit",zombie.x,zombie.z,zombie);
   game.stats.down++;
   if (folkNear.length) witnessed(zombie);
   if(zombie.warden) game.wardenDown=true;
   if (zombie.boss) return bossBeaten(zombie);
+  if (zombie.kind==="drover") return droverBeaten(zombie);
   goesOff(zombie);
   happened("pop",zombie.x,zombie.z,zombie);
 }

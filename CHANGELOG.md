@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.77.0: The Drover (Jan 2)
+
+From the list in DIRECTION.md: another boss, and big hordes that change as you go on.
+- **Somebody leads them now.** The Drover comes with your fifth big horde, and with every third after that. It is a huge one in a wide hat, with a lantern on its back, a bell on a pole and a shield made of road signs.
+- **It rings them on.** Whoever hears the bell runs for five seconds. It hangs back for a while and then comes itself.
+- **Four moves you can read:** it winds up to sweep with the pole, lifts the bell high before it brings it down, and stamps before it runs at you behind its shield. Shooting from far away brings on the run. You can step out of all of them, and after each one it needs a moment.
+- **The shield stops what comes from the front.** Get behind it, hit it while it rings or rests, or break the shield: then it stands there stunned.
+- **Its bell is yours when it falls.** Research it and put a bell in your yard: for 25 seconds your companions are faster and hit harder, and infected close by lose their way.
+- The camera keeps it in the picture when it is close.
+- Eleven new tests and two new play runs.
+
 ## 0.76.0: Under your yard (Jan 2)
 
 From the list in DIRECTION.md: a shelter you build yourself, which strong infected can break into.

@@ -101,6 +101,7 @@ function tickTime(dt) {
     const j = Math.floor(random() * (i + 1));
     [game.toSpawn[i], game.toSpawn[j]] = [game.toSpawn[j], game.toSpawn[i]];
   }
+  sendDrover(game.toSpawn);
   game.spawnGap = Math.min(SETTINGS.spawnGap, (nightLong() - 12) / game.toSpawn.length);
   game.spawnWait = 1;
   happened("night");
@@ -267,7 +268,9 @@ function updateZombies(dt) {
     zombie.wait -= dt;
     zombie.flinch = Math.max(0, (zombie.flinch || 0) - dt);
     zombie.mad = Math.max(0, (zombie.mad || 0) - dt);
-    if (spec.boss) { updateBoss(zombie, dt); continue; }
+    if (zombie.driven > 0) zombie.driven -= dt;
+    if (zombie.kind === "drover") { if (droverActs(zombie, dt)) continue; }
+    else if (spec.boss) { updateBoss(zombie, dt); continue; }
     if (zombie.over) { keepClimbing(zombie, dt); continue; }
     if (!slideOn(zombie, dt)) continue;
     if (zombie.down > 0) { zombie.down -= dt; zombie.stun = 0; continue; }          // off their feet
@@ -307,7 +310,7 @@ function updateZombies(dt) {
     const far = Math.hypot(toX, toZ) || 1;
     const straight = Math.atan2(toX, toZ), closeBy = target === hero && far < 1.6, way = closeBy ? straight : steer(zombie, straight, far, dt, target === hero && !homeInterior(hero.x, hero.z), goal === hero);
 
-    let speed = spec.speed * turnTo(zombie, way, dt) * ownPace(zombie);
+    let speed = spec.speed * turnTo(zombie, way, dt) * ownPace(zombie) * drivenPace(zombie);
     if (target === hero && far > 1.5 && far < 3.2 && Math.abs(zombie.crowd || 0) > .3) speed *= .4;      // no room in front: they wait behind the others
     if(zombie.warden) {
       zombie.cycle=((zombie.cycle||0)+dt)%WARDEN.period;
@@ -558,7 +561,7 @@ function updateCrew(dt) {
     }
     if(c.rides) { if(game.hero.drives===c.rides) { c.wait=0; continue; } delete c.rides; stepClear(c,.32); }
     if(solidNode(c.x,c.z,.32)) clearNode(c);
-    c.wait=Math.max(0,c.wait-dt); medicStep(c,dt);
+    c.wait=Math.max(0,c.wait-dt*(rallied(c)?1.3:1)); if(c.rally>0) c.rally-=dt; medicStep(c,dt);
     c.scan-=dt;
     if(isUnder(c.x) && !isUnder(game.hero.x) && !staysBelow(c)) bringUp(c);
     if(!signal) { c.task="No signal: a control mast needs power"; continue; }
@@ -580,7 +583,7 @@ function updateCrew(dt) {
         if(crewWalk(c,foe,dt,1.6)) {
           const dx=foe.x-c.x, dz=foe.z-c.z, far=Math.hypot(dx,dz)||1;
           markBlow(foe,dx/far,dz/far,c.kind==="big"?2:.7,"fist"); if (!foe.boss) shove(foe,dx/far,dz/far,.18); foe.flinch=.16; unbalance(foe,c.kind==="big"?1.6:.5);
-          if (foe.model) hurtFolk(foe,CREW.damage+Math.min(8,Math.floor(c.xp/5)),"hero"); else hurtZombie(foe,firstBlow(c,foe,CREW.damage+Math.min(8,Math.floor(c.xp/5))));
+          if (foe.model) hurtFolk(foe,CREW.damage+Math.min(8,Math.floor(c.xp/5)),"hero"); else hurtZombie(foe,(rallied(c)?RALLY.hits:1)*firstBlow(c,foe,CREW.damage+Math.min(8,Math.floor(c.xp/5))));
           c.condition=Math.max(0,c.condition-(c.modules.includes("frame")?1:2));
           c.wait=1; c.xp++;
           game.zombies=game.zombies.filter(z=>z.hp>0);
