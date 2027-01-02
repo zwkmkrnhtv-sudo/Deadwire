@@ -227,6 +227,8 @@ function drawGame(dt, time, input) {
   }
   for (const l of game.lures) instance("hold_can",l.x,elevation(l.x,l.z)+.12+.12*Math.abs(Math.sin(time*17)),l.z,time*5,1.5,.8*Math.sin(time*23),.5*Math.cos(time*19));
   let lights=0;
+  if (droverLight && Math.hypot(droverLight.x-here.x,droverLight.z-here.z)<32) { const lamp=lampPool[lights++]; lamp.position.copy(droverLight); lamp.color.setHex(0xff9d4a); lamp.intensity=30; }
+  droverLight=null;
   for (const piece of game.layers.values()) {
     if (below) break;
     if (piece.kind==="roof" && Math.hypot(piece.x-hero.x-lens.toEyeX*1.5,piece.z-hero.z-lens.toEyeZ*1.5)<3.4) continue;

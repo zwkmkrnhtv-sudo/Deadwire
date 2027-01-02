@@ -28,6 +28,7 @@ function resetCamera() {
 // The boss that is up and fighting you in this room, if there is one.
 const BOSS_VIEW={ share:.42, most:5, back:.2 };      // how far the picture moves toward it, and how far it steps back
 function bossInPicture(who) {
+  if (!levelOf(who.x)) { const d=droverNow(); return d?.does && Math.hypot(d.x-who.x,d.z-who.z)<15?d:null; }
   const b=isUnder(who.x)?bunkerNow():null, z=b && bossNow();
   return z && z.does!=="sleep" && bunkerState(b.key).boss==="awake" && Math.hypot(z.x-who.x,z.z-who.z)<24 ? z : null;
 }

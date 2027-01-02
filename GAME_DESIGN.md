@@ -28,6 +28,7 @@ After the first horde the cabin radio picks up a transmission from Site Twelve. 
 - A survival game seen from above, with real exploring, a home you defend, and infected you learn to control.
 - Almost mission based, but you explore on your own. A lead gives you a rough area, never a marker on the door. Later several leads are open at once, in any order.
 - Many military bunkers are hidden across the map. In each one, scientists tried to make an infected friendly, with the same technology you will use. It failed, and what is left is very strong: the boss.
+- From the fifth big horde on, a boss comes to you: the Drover leads every third one. Break its shield or get behind it, and take its bell for your yard.
 - Beat a boss and you take its power home. There you research it and fit it to your own infected.
 - Friendly infected are found in the military bunkers and labs. That research then unlocks a **capture trap**: a cage that catches ordinary ones alive. Those from bunkers and labs stay special and stronger.
 - Other games may inspire how it feels. Their art, names and characters never go in.

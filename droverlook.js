@@ -15,7 +15,8 @@ Object.assign(MODELS,{
   droverChest:[part(lathe([[1.06,.235],[1.2,.25],[1.36,.255],[1.46,.2],[1.5,.12]],{n:22,sharp:50,fine:1,grain:1,bump:(a,y)=>(1-.24*Math.abs(Math.cos(a)))*(1+.02*Math.sin(a*9+y*20)),paint:p=>shade(0x3d3b2d,.5+.75*noisy(p.x*4,p.y*3,p.z*4,5))}),0xffffff,"cloth",[0,0,-.01]),
     strap([[.2,1.45,.06],[.1,1.33,.2],[-.06,1.18,.22],[-.19,1.06,.13]],.06,0x5a452c),...repeat(5,i=>part(bellShape(.17),0xffffff,"metal",[.15-i*.075,1.335-i*.062,.215+.012*Math.sin(i*1.5)],[8,0,i*9-18])),
     ...sides.map(s=>part(sweep([[s*.1,1.49,.12],[s*.13,1.35,.215],[s*.11,1.2,.225],[s*.1,1.07,.215]],()=>[[-.035,-.008],[.035,-.008],[.035,.008],[-.035,.008]],{steps:10,side:[1,0,0],sharp:40}),0x2f2d22,"cloth")),
-    canvas(0x4c4634,.3,.34,.13,0,1.27,-.25,8),...sides.map(s=>canvas(0x6b5f45,.1,.26,.1,s*.19,1.3,-.25,8)),timber(0x5d4a33,.62,.05,.05,0,1.5,-.24,0,0,4)],
+    canvas(0x4c4634,.3,.34,.13,0,1.27,-.25,8),...sides.map(s=>canvas(0x6b5f45,.1,.26,.1,s*.19,1.3,-.25,8)),timber(0x5d4a33,.62,.05,.05,0,1.5,-.24,0,0,4),steel(0x3a3f40,.03,.05,.16,-.3,1.52,-.2),["tube",0x3a3f40,[.11,.03,.11],[-.3,1.47,-.13],[0,0,0],"metal"],["tube",0x3a3f40,[.11,.03,.11],[-.3,1.29,-.13],[0,0,0],"metal"],...[0,1,2,3].map(i=>["tube",0x3a3f40,[.012,.17,.012],[-.3+.045*Math.sin(i*1.57+.78),1.38,-.13+.045*Math.cos(i*1.57+.78)],[0,0,0],"metal"])],
+  droverLamp:[["ball",0xffc070,[.075,.13,.075],[-.3,1.38,-.13],[0,0,0],"glow"]],
   droverCoat:[part(skin(repeat(7,i=>{ const t=i/6, y=1.06-.62*t, r=.225+.13*t; return repeat(19,j=>{ const a=.34+j/18*(6.2832-.68), w=1+.06*Math.sin(a*7+i)*t; return [Math.sin(a)*r*w,y-(j%3===1&&i===6?.07:0),Math.cos(a)*r*.86*w]; }); }),{sharp:50,fine:1,grain:1,open:true,paint:p=>shade(0x3a382b,.42+.8*noisy(p.x*4,p.y*3,p.z*4,5)+(p.y<.62?-.12:0))}),0xffffff,"cloth"),strap([[.2,1.04,.1],[.1,1.03,.2],[0,1.03,.22],[-.1,1.03,.2],[-.2,1.04,.1]],.06,0x4a3823),...repeat(3,i=>["tube",0x8a918e,[.06,.03,.06],[.16-i*.05,.98,.235],[90,0,0],"metal"])],
   droverShield:shieldPart([signPlate(0x5c5a4e,.74,1.06,0,0,-.02),signPlate(0xc79a2c,.62,.62,-.04,.28,.0,0,45),signPlate(0x8f9a92,.66,.36,.06,-.3,.012,0,-4),signPlate(0x7d3a2c,.34,.34,.26,.02,.024,0,12),["tube",0xb9b4a0,[.42,.012,.42],[-.22,-.04,.03],[90,0,0],"metal"],["tube",0x8a3a2c,[.34,.016,.34],[-.22,-.04,.032],[90,0,0],"metal"],
     ...repeat(8,i=>["tube",0x9aa09c,[.035,.03,.035],[(i%2?1:-1)*.3,.44-.28*(i>>1),.03],[90,0,0],"metal"]),pipe(0x6a716f,.04,1.12,.37,0,.0),pipe(0x6a716f,.04,1.12,-.37,0,.0),plainBox(0x26241e,.2,.05,.008,-.05,.34,.014,0,0,-38),plainBox(0x26241e,.05,.2,.008,.02,.25,.014,0,0,-8)]),
@@ -29,6 +30,7 @@ Object.assign(MODELS,{
 FINDS.bell.model="droverBellProp";
 PIECE_MODELS.yardBell=["yardBell","yardBellPicture"];
 
+let droverLight=null;      // where its lantern burns: view.js puts one of the few real lights there
 const droverLook={ dyes:hue(0x6f6a5a,0x4a4636,0x3d3b2d,0x1c1a17,0x2a2620,0x55503f),
   sizes:{[B.chest]:[1.24,1.03,1.24],[B.hips]:[1.16,1,1.16],[B.head]:[1,1,1],[B.armL]:[1.3,1.04,1.3],[B.armR]:[1.3,1.04,1.3],[B.foreL]:[1.35,1.05,1.35],[B.foreR]:[1.35,1.05,1.35],[B.thighL]:[1.14,1,1.14],[B.thighR]:[1.14,1,1.14]} };
 function animateDrover(z,dt,time,falling=0) {
@@ -53,11 +55,13 @@ function animateDrover(z,dt,time,falling=0) {
   const root=falling?rootAt(z,pose.yaw,FIGURE_SCALE*size,.24*Math.min(1,falling*2)*size,-1.4*smoother(clamp01(falling*1.2))):rootAt(z,pose.yaw,FIGURE_SCALE*size,z.rising>0?-1.9*size*z.rising:0), fade=falling?clamp01((falling-2.2)/1.4):0;
   if (fade>=1) return;
   drawFigure("dead1",root,{dyes:droverLook.dyes,parts:0,flash:(z.flinch||0)*(shieldUp(z)?.35:1.4),fade});
-  strapOn("droverHead",root,B.head); strapOn("droverChest",root,B.chest); strapOn("droverCoat",root,B.hips); strapOn("droverPole",root,B.foreR);
+  strapOn("droverHead",root,B.head); strapOn("droverChest",root,B.chest); strapOn("droverLamp",root,B.chest); strapOn("droverCoat",root,B.hips); strapOn("droverPole",root,B.foreR);
   if (z.shield>0 || z.shield===undefined) strapOn("droverShield",root,B.foreL);
   if (falling) return;
   strapOn("droverEyes",root,B.head);
   const e=eyeAt.set(0,1.735,.2).applyMatrix4(boneFrames[B.head]).applyMatrix4(root); warmGlow("droverEyes",e.x,e.y,e.z,does==="ring"?.5:.34,0xffa64a,.16);
+  // The lantern on its back: at night you see from afar where it stands.
+  const w=eyeAt.set(-.34,1.4,.12).applyMatrix4(boneFrames[B.chest]).applyMatrix4(root), dark=game.phase==="night"?1:0; warmGlow("droverLamp",w.x,w.y,w.z,1.5+.14*Math.sin(time*9)*Math.sin(time*5.3),0xffa850,.08+.2*dark); droverLight=dark && falling===0 ? {x:w.x,y:w.y+.6,z:w.z} : null;
   droverCues(z,does,u,dt,root);
 }
 const bellTip=new THREE.Vector3();
