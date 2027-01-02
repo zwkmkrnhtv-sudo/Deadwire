@@ -134,6 +134,24 @@ const SEE_THROUGH=`
     if(smoothstep(.8+hole*3.5,1.8+hole*4.,aside)<grain*.98+.01) discard;
   }`;
 // Years of rain: dark runs down the walls, and patches of dirt and moss. Only on things that never move.
+// Corrugated sheet rusts where the water runs: long streaks down the slope, from sheet to sheet, and never the same twice.
+const SHEET_RUST=`
+      if(layer==6. && studio<.5) {
+        vec3 sheetUp=cross(dFdx(vWorld),dFdy(vWorld)); sheetUp/=max(length(sheetUp),1e-9);
+        vec2 down=length(sheetUp.xz)>.08?normalize(sheetUp.xz):vec2(0.,1.);
+        float across=dot(vWorld.xz,vec2(-down.y,down.x)), along=abs(sheetUp.y)<.35?vWorld.y:dot(vWorld.xz,down);
+        float run=texture(surfaceMap,vec3(across*.37+.13,along*.03+.4,3.)).r, thread=texture(surfaceMap,vec3(across*1.9,along*.085,3.)).r, patchy=texture(surfaceMap,vec3(vWorld.xz*.05+vWorld.y*.06,3.)).r;
+        rubbed=clamp(smoothstep(RUST_FROM,RUST_FULL,run*.42+thread*.24+patchy*.34)*(.45+1.1*grain.r)+rubbed*.16,0.,1.);
+      }`.replace("RUST_FROM",".43").replace("RUST_FULL",".6");
+// Floors people worked on: big soft patches where water stood, tracks, and here and there oil that went into the concrete.
+const WORN_FLOOR=`
+        if(flatUp>.5 && (layer==4. || layer==1. || layer<.5 && vUp<.4)) {
+          float stood=texture(surfaceMap,vec3(vWorld.xz*.043+.31,3.)).r*.62+texture(surfaceMap,vec3(vWorld.zx*.17+.12,3.)).r*.38, spot=texture(surfaceMap,vec3(vWorld.xz*.12+.71,3.)).r*.7+grain.r*.3, trod=texture(surfaceMap,vec3(vWorld.x*.6,vWorld.z*.05,4.)).r;
+          float much=layer==4.?1.:layer<.5?.8:.5;
+          base*=mix(vec3(1.),vec3(.6,.57,.52),much*smoothstep(.45,.58,stood));
+          base*=1.-.16*much*smoothstep(.42,.6,trod);
+          if(layer!=1.) base=mix(base,base*vec3(.34,.32,.3),.75*smoothstep(.535,.6,spot));
+        }`;
 const GRIME=`
       vec4 run=texture(surfaceMap,vec3((vWorld.x+vWorld.z*.83)*.37,vWorld.y*.06,4.));
       float dirty=clamp(smoothstep(.47,.68,run.r)*.75+smoothstep(.12,.75,broad.a)*.7,0.,1.);
@@ -262,6 +280,7 @@ function surfaceMaterial(level,tall,road="") {
       ${road?"":"vec4 broad=texture(surfaceMap,vec3(vWorld.xz*.09+vWorld.y*.11,3.));      // big soft patches: rust, dust and damp all follow them"}
       float grey=dot(base,vec3(.3,.55,.15)), rubbed=grain.a;
       ${tall?"rubbed*=.15+1.25*smoothstep(.25,.62,broad.r);":""}      // one roof plate rusts, the next does not
+      ${tall?SHEET_RUST:""}
       // What age does to each surface: grey wood, rust, moss on stone, stains on concrete.
       vec3 aged=layer==1.?vec3(grey)*vec3(1.12,1.04,.93):
         layer==2.||layer==6.?mix(base*.6,mix(vec3(.150,.066,.034),vec3(.048,.027,.021),smoothstep(.45,.95,rubbed+(grain.r-.5)*.7))*(.5+grain.r*1.1),smoothstep(.12,.5,rubbed)):      // a dull halo where the paint lifts, brown rust, and nearly black in the middle
@@ -283,6 +302,7 @@ function surfaceMaterial(level,tall,road="") {
         vec3 facet=cross(dFdx(vWorld),dFdy(vWorld)); float flatUp=smoothstep(.55,.95,abs(facet.y)/max(length(facet),1e-9));
         float film=broad.a;
         base=mix(base,vec3(.125,.108,.082)*(.7+.6*grain.r),flatUp*(.10+.42*smoothstep(.15,.75,film))*(layer==2.||layer==6.?1.:.45));
+        ${WORN_FLOOR}
       }`}
       ${tall?GRIME:road?roadDirt(road==="street"):""}
       diffuseColor.rgb=base;`)

@@ -103,7 +103,7 @@ function planHouse(house) {
   if (before!==house.baseKind && before!==house.kind) delete layouts[before];
   if (before!==house.kind) house.oldKind||=before;
   measure(house);
-  house.ways=new Map(); house.ivy=null; house.marks=null;
+  house.ways=new Map(); house.ivy=null; house.wild=null; house.marks=null;
 }
 let plannedFor=null;
 function planHouses() {                  // another world was opened
